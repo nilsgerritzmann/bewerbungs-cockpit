@@ -1,0 +1,124 @@
+// Start: Anmeldung, Datenverbindung, Einrichtungsassistent.
+import { supabase, db, auth } from "./db.js";
+import { sample, saveKey } from "./gemini.js";
+import { openSettings } from "./settings.js";
+
+const C = window.cockpit;
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const say = (m) => (typeof toast === "function" ? toast(m) : console.log(m));
+let started = false, overlay = null;
+
+// ---------- Anmeldung ----------
+function showLogin(note) {
+  overlay?.remove();
+  overlay = el("div", "scrim on"); overlay.style.zIndex = 400;
+  const box = el("form", "drawer"); box.style.width = "min(420px,100%)";
+  box.append(el("h2", null, "Bewerbungs-Cockpit"), el("div", "note", "Melde dich an oder lege ein Konto an. Deine Daten sind nur für dich sichtbar."));
+  const mk = (label, type, ac) => { const w = el("label"); w.style.cssText = "display:flex;flex-direction:column;gap:4px"; const i = el("input", "fld"); i.type = type; i.autocomplete = ac; i.required = true; w.append(el("span", "lbl", label), i); box.append(w); return i; };
+  const email = mk("E-Mail", "email", "email"), pw = mk("Passwort (mind. 8 Zeichen)", "password", "current-password");
+  const msg = el("div", "note"); msg.setAttribute("role", "status"); if (note) msg.textContent = note;
+  const row = el("div"); row.style.cssText = "display:flex;gap:8px";
+  const inB = el("button", "btn pri", "Anmelden"), upB = el("button", "btn", "Konto anlegen");
+  inB.type = "submit"; upB.type = "button"; row.append(inB, upB); box.append(row, msg);
+  const run = async (fn, ok) => {
+    if (!box.reportValidity()) return;
+    inB.disabled = upB.disabled = true; msg.textContent = "Einen Moment …";
+    const { data, error } = await fn(email.value.trim(), pw.value);
+    inB.disabled = upB.disabled = false;
+    if (error) { msg.textContent = /invalid login/i.test(error.message) ? "E-Mail oder Passwort stimmt nicht." : error.message; return; }
+    if (!data.session) msg.textContent = ok;
+  };
+  box.onsubmit = (e) => { e.preventDefault(); run(auth.signIn, ""); };
+  upB.onclick = () => run(auth.signUp, "Fast geschafft: Wir haben dir eine E-Mail geschickt. Bestätige sie und melde dich dann an.");
+  overlay.append(box); document.body.append(overlay); email.focus();
+}
+
+// ---------- Start nach Anmeldung ----------
+function start() {
+  if (started) return; started = true; overlay?.remove(); overlay = null;
+  C.sample = sample;
+  C.resolveDb({ doc: db.doc, collection: db.collection });
+}
+
+auth.onChange((s) => { if (s) start(); else if (started) location.reload(); });
+auth.session().then((s) => (s ? start() : showLogin()));
+
+// ---------- Profil und Einrichtung ----------
+let step = 0, form = { name: "", city: "", text: "" }, st = { key: null }, ov = null;
+const STEPS = ["Profil", "Gemini", "Google", "Fertig"];
+
+function applyProfile() {
+  const p = S.profile || {};
+  UFULL = (p.name || "").trim();
+  const parts = UFULL.split(/\s+/).filter(Boolean);
+  UNAME = parts[0] || ""; ULAST = parts.length > 1 ? parts[parts.length - 1] : "";
+  UCITY = (p.city || "").trim();
+  PROFIL = (UFULL ? UFULL + ". " : "") + (p.text || "(noch kein Profil hinterlegt)");
+  const sr = p.search || {};
+  const want = [["Zielrollen", sr.roles], ["Branchen und Unternehmen", sr.industries], ["Orte", sr.locations], ["Arbeitsmodell", sr.mode], ["Verfügbar ab", sr.start], ["Wünsche und Ausschlüsse", sr.notes]].filter(([, v]) => v);
+  if (want.length) PROFIL += "\n\nWas gesucht wird. " + want.map(([k, v]) => k + ": " + v).join(". ") + ".";
+}
+
+window.initProfile = () => {
+  S.db.doc("meta/profile").onSnapshot((s) => {
+    const d = s && s.exists ? s.data() : null;
+    S.profile = d; applyProfile();
+    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "" }; openOnb(0); }
+  }, () => {});
+};
+
+async function keyStatus() { const { data } = await supabase.rpc("my_connections"); return Object.fromEntries((data || []).map((r) => [r.kind, r.updated_at])); }
+async function saveProfile(done) {
+  await S.db.doc("meta/profile").set({ name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), done: !!done || !!S.profile?.done, updated: Date.now() });
+}
+
+function openOnb(s) {
+  step = s;
+  if (!ov) { ov = el("div", "scrim on"); ov.style.zIndex = 300; document.body.append(ov); }
+  renderOnb();
+}
+const closeOnb = () => { ov?.remove(); ov = null; };
+
+async function renderOnb() {
+  ov.textContent = "";
+  const dr = el("div", "drawer"); dr.style.width = "min(620px,100%)"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
+  const bar = el("div", "bar"), fill = el("i"); fill.style.width = ((step + 1) / STEPS.length) * 100 + "%"; bar.append(fill);
+  dr.append(el("div", "note", `Schritt ${step + 1} von ${STEPS.length} · ${STEPS[step]}`), bar);
+  const body = el("div"); body.style.cssText = "display:flex;flex-direction:column;gap:12px"; dr.append(body);
+  const nav = el("div"); nav.style.cssText = "display:flex;gap:8px;justify-content:space-between;margin-top:6px";
+  const back = el("button", "btn", "Zurück"); back.style.visibility = step ? "visible" : "hidden"; back.onclick = () => openOnb(step - 1);
+  const next = el("button", "btn pri", step === STEPS.length - 1 ? "Fertig" : "Weiter");
+  const mid = el("button", "btn", "Abmelden"); mid.onclick = () => auth.signOut();
+  nav.append(back, mid, next);
+
+  if (step === 0) {
+    body.append(el("h2", null, "Willkommen"), el("div", "note", "Dein Profil nutzt die KI für Hinweise, Anschreiben und Interviewvorbereitung. Es bleibt in deinem privaten Bereich."));
+    const mk = (lab, key, ph, area) => { const w = el("label"); w.style.cssText = "display:flex;flex-direction:column;gap:4px"; const i = el(area ? "textarea" : "input", "fld"); if (area) i.rows = 9; i.value = form[key]; i.placeholder = ph; i.oninput = () => (form[key] = i.value); w.append(el("span", "lbl", lab), i); return w; };
+    body.append(mk("Dein Name", "name", "Vorname Nachname"), mk("Wohnort (für Anschreiben, optional)", "city", "z. B. Berlin"),
+      mk("Profil: Lebenslauf, Stationen, Stärken, Ziele", "text", "Füge deinen Lebenslauf als Text ein oder schreibe Stichpunkte.", true));
+    next.onclick = async () => { if (!form.name.trim()) return say("Bitte gib deinen Namen ein"); try { await saveProfile(false); openOnb(1); } catch { say("Profil konnte nicht gespeichert werden"); } };
+  } else if (step === 1) {
+    st.key = (await keyStatus()).gemini_key;
+    body.append(el("h2", null, "Gemini-Key"), el("div", "note", "Die KI läuft über deinen eigenen kostenlosen Google-Gemini-Key. So hängt niemand an einem fremden Limit."));
+    const ol = el("ol", "note"); ["Öffne aistudio.google.com/apikey und melde dich mit deinem Google-Konto an.", "Wähle „Create API key“ und kopiere den Key.", "Füge ihn unten ein. Er wird geprüft und verschlüsselt gespeichert, der Browser sieht ihn danach nie wieder."].forEach((t) => ol.append(el("li", null, t))); body.append(ol);
+    const inp = el("input", "fld"); inp.type = "password"; inp.autocomplete = "off"; inp.placeholder = st.key ? "Key gespeichert, zum Ersetzen neuen Key einfügen" : "AIza…";
+    const out = el("div", "note"); out.setAttribute("role", "status"); if (st.key) { out.textContent = "✓ Key ist gespeichert."; out.style.color = "var(--grnInk)"; }
+    const b = el("button", "btn", "Key prüfen und speichern");
+    b.onclick = async () => { if (!inp.value.trim()) return; b.disabled = true; out.style.color = ""; out.textContent = "Prüfe …"; try { await saveKey(inp.value.trim()); inp.value = ""; st.key = true; out.textContent = "✓ Key ist gespeichert."; out.style.color = "var(--grnInk)"; } catch (e) { out.textContent = "✗ " + e.message; out.style.color = "var(--red)"; } b.disabled = false; };
+    body.append(inp, b, out); next.onclick = () => openOnb(2);
+  } else if (step === 2) {
+    body.append(el("h2", null, "Gmail und Kalender"), el("div", "note", "Die Google-Anmeldung für Gmail und Kalender kommt als nächster Baustein. Du kannst die Einrichtung jetzt abschließen und später über das Zahnrad zurückkehren."));
+    next.onclick = () => openOnb(3);
+  } else {
+    body.append(el("h2", null, "Alles bereit"));
+    const ks = (await keyStatus()).gemini_key;
+    [["Profil", !!form.name], ["Gemini-Key", !!ks], ["Gmail und Kalender (folgt)", false]].forEach(([n, v]) => body.append(el("div", "sg", (v ? "✓ " : "○ ") + n)));
+    next.onclick = async () => { try { await saveProfile(true); closeOnb(); say("Einrichtung abgeschlossen"); } catch { say("Konnte nicht speichern"); } };
+  }
+  dr.append(nav); ov.append(dr);
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.("#setupBtn") && typeof S !== "undefined" && S.db) openSettings();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ov) closeOnb(); });

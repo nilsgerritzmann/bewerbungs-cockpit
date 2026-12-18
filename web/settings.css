@@ -1,0 +1,53 @@
+/* Einstellungen: Optik nach dem Learning Tool (Tintenblau, Space Grotesk, zwei Spalten, runde Karten). */
+#settings {
+  --st-bg: light-dark(#F4F5F7, #0E1014); --st-panel: light-dark(#FFFFFF, #171A21);
+  --st-text: light-dark(#16181D, #E8EAF0); --st-muted: light-dark(#5E6470, #98A0AE);
+  --st-line: light-dark(#E3E5EA, #2A2F3A); --st-line2: light-dark(#D5D8DF, #363C49);
+  --st-accent: light-dark(#1D3BD1, #7C93FF); --st-accent-soft: light-dark(#EEF1FD, #1E2547);
+  --st-danger: light-dark(#C2410C, #F08A5D); --st-danger-soft: light-dark(#FDECEC, #3A1E17);
+  --st-ok: light-dark(#17603A, #A6DFBF);
+  position: fixed; inset: 0; z-index: 350; overflow: auto; overscroll-behavior: contain;
+  background: var(--st-bg); color: var(--st-text);
+  font: 15px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+}
+#settings * { box-sizing: border-box; min-width: 0; }
+#settings .st-page { max-width: 920px; margin: 0 auto; padding: 20px 20px 80px; }
+#settings .st-bar { margin-bottom: 12px; }
+#settings h1 { font: 700 40px/1.05 "Space Grotesk", Inter, sans-serif; letter-spacing: -.01em; margin: 8px 0 6px; }
+#settings h2 { font: 700 22px/1.2 "Space Grotesk", Inter, sans-serif; margin: 0; }
+#settings h3 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+#settings .st-sub { color: var(--st-muted); font-size: 14px; margin: 6px 0 0; }
+#settings .st-lead { margin-bottom: 28px; }
+#settings .st-row { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; padding: 22px 0; border-top: 1px solid var(--st-line); }
+#settings .st-left .st-sub { font-size: 14px; }
+#settings .st-card { background: var(--st-panel); border: 1px solid var(--st-line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+#settings .st-field { display: flex; flex-direction: column; gap: 6px; }
+#settings .st-lbl { font-size: 13px; font-weight: 600; color: var(--st-muted); }
+#settings .st-hint { font-size: 13px; color: var(--st-muted); }
+#settings .st-in { width: 100%; font: inherit; color: inherit; background: var(--st-bg); border: 1px solid var(--st-line2); border-radius: 10px; padding: 10px 12px; min-height: 44px; }
+#settings textarea.st-in { resize: vertical; line-height: 1.5; }
+#settings .st-in:focus-visible { outline: 2px solid var(--st-accent); outline-offset: 1px; border-color: transparent; }
+#settings .st-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+#settings .st-line strong[data-state=ok] { color: var(--st-ok); }
+#settings .st-line strong[data-state=warn] { color: var(--st-danger); }
+#settings .st-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+#settings .st-btn { font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--st-line2); background: var(--st-panel); color: var(--st-text); cursor: pointer; align-self: flex-start; }
+#settings .st-btn:hover:not(:disabled) { border-color: var(--st-accent); }
+#settings .st-btn.pri { background: var(--st-accent); border-color: var(--st-accent); color: light-dark(#fff, #0E1014); }
+#settings .st-btn.ghost { border-color: transparent; background: transparent; color: var(--st-accent); padding: 0 8px 0 0; }
+#settings .st-btn.danger { background: var(--st-danger); border-color: var(--st-danger); color: light-dark(#fff, #0E1014); }
+#settings .st-btn.danger-ghost { color: var(--st-danger); }
+#settings .st-btn:disabled { opacity: .45; cursor: not-allowed; }
+#settings .st-status { min-height: 1.4em; font-size: 14px; color: var(--st-muted); }
+#settings .st-status[data-state=ok] { color: var(--st-ok); }
+#settings .st-status[data-state=err] { color: var(--st-danger); }
+#settings .st-link { font-size: 14px; color: var(--st-accent); }
+#settings .st-danger { border: 1px solid var(--st-danger); background: var(--st-danger-soft); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+#settings :focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
+@media (max-width: 700px) {
+  #settings .st-page { padding: 14px 14px 80px; }
+  #settings h1 { font-size: 32px; }
+  #settings .st-row { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) { #settings { animation: stIn .18s ease-out; } @keyframes stIn { from { opacity: 0; } to { opacity: 1; } } }

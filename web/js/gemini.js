@@ -1,0 +1,114 @@
+// Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
+// Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
+import { supabase } from "./db.js";
+
+const MODEL = "gemini-2.5-flash";
+const MAX_STEPS = 12;
+
+const err = (code, message) => Object.assign(new Error(message), { code });
+
+// Gemini versteht nur eine Teilmenge von JSON-Schema.
+function cleanSchema(s) {
+  if (Array.isArray(s)) return s.map(cleanSchema);
+  if (!s || typeof s !== "object") return s;
+  const out = {};
+  for (const k of ["type", "description", "enum", "format", "required", "nullable"]) if (s[k] !== undefined) out[k] = s[k];
+  if (s.properties) { out.properties = {}; for (const [k, v] of Object.entries(s.properties)) out.properties[k] = cleanSchema(v); }
+  if (s.items) out.items = cleanSchema(s.items);
+  return out;
+}
+
+function declarations(tools) {
+  return tools.map((t) => {
+    const d = { name: t.name, description: t.description || t.name };
+    const sc = cleanSchema(t.inputSchema);
+    if (sc && sc.properties && Object.keys(sc.properties).length) d.parameters = sc;
+    return d;
+  });
+}
+
+function toContents(input) {
+  if (typeof input === "string") return [{ role: "user", parts: [{ text: input }] }];
+  return input.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: [{ text: typeof m.content === "string" ? m.content : JSON.stringify(m.content) }],
+  }));
+}
+
+async function call(body, signal) {
+  for (let attempt = 0; ; attempt++) {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw err("not_signed_in", "Bitte melde dich an.");
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/gemini`, {
+      method: "POST", signal,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ model: MODEL, body }),
+    });
+    if (r.ok) return r.json();
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 412 || j.error === "no_gemini_key") throw err("no_gemini_key", "Hinterlege zuerst deinen Gemini-Key (Zahnrad oben).");
+    if (r.status === 401) throw err("not_signed_in", "Bitte melde dich erneut an.");
+    if (r.status === 429) throw err("rate_limited", "Das Gratis-Limit deines Gemini-Keys ist gerade erreicht. Versuche es gleich noch einmal.");
+    if ((r.status === 503 || r.status === 500) && attempt < 2) { await new Promise((res) => setTimeout(res, 1200 * (attempt + 1))); continue; }
+    throw err("gemini_" + r.status, j.error?.message || j.error || "Gemini-Fehler " + r.status);
+  }
+}
+
+const textOf = (resp) => (resp.candidates?.[0]?.content?.parts || []).filter((p) => p.text).map((p) => p.text).join("");
+
+export async function sample(input, opts = {}) {
+  const contents = toContents(input);
+  const tools = opts.tools || [];
+  const byName = new Map(tools.map((t) => [t.name, t]));
+  let text = "";
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const body = { contents };
+    if (tools.length) body.tools = [{ functionDeclarations: declarations(tools) }];
+    const resp = await call(body, opts.signal);
+    const parts = resp.candidates?.[0]?.content?.parts || [];
+    const calls = parts.filter((p) => p.functionCall);
+    const t = textOf(resp);
+    if (t) { text = t; opts.onText && opts.onText({ text }); }
+    if (!calls.length) {
+      if (!t) throw err("empty", resp.promptFeedback?.blockReason ? "Gemini hat die Anfrage blockiert." : "Gemini hat nicht geantwortet.");
+      return { text };
+    }
+    contents.push({ role: "model", parts });
+    const results = [];
+    for (const p of calls) {
+      const tool = byName.get(p.functionCall.name);
+      let out;
+      try { out = tool ? await tool.execute(p.functionCall.args || {}) : "Unbekanntes Werkzeug"; }
+      catch (e) { out = "Fehler: " + String(e && e.message || e).slice(0, 300); }
+      results.push({ functionResponse: { name: p.functionCall.name, response: { result: typeof out === "string" ? out : JSON.stringify(out) } } });
+    }
+    contents.push({ role: "user", parts: results });
+  }
+  return { text: text || "Das hat zu viele Schritte gebraucht, ich habe abgebrochen." };
+}
+
+export async function saveKey(apiKey) {
+  const { data } = await supabase.auth.getSession();
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/save-gemini-key`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify({ apiKey }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw err(j.error || "failed", j.error === "key_rejected" ? "Google hat den Key abgelehnt. Prüfe, ob er vollständig kopiert ist." : "Der Key konnte nicht gespeichert werden.");
+  return true;
+}
+
+export async function manage(action) {
+  const { data } = await supabase.auth.getSession();
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/manage-account`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify({ action }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw err(j.error || "failed", j.message || "Das hat nicht geklappt.");
+  return true;
+}

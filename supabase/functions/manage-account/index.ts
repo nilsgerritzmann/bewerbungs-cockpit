@@ -1,0 +1,37 @@
+// Konto-Verwaltung für den angemeldeten Nutzer.
+// Body: { action: "delete_key" | "delete_data" | "delete_account" }
+import { admin, cors, json, userIdFrom } from "../_shared/crypto.ts";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const uid = await userIdFrom(req);
+  if (!uid) return json({ error: "not_signed_in" }, 401);
+  const { action } = await req.json().catch(() => ({}));
+  const sb = admin();
+
+  const wipe = async (table: string, extra?: (q: any) => any) => {
+    let q = sb.from(table).delete().eq("user_id", uid);
+    if (extra) q = extra(q);
+    const { error } = await q;
+    if (error) throw new Error(error.message);
+  };
+
+  try {
+    if (action === "delete_key") {
+      await wipe("user_secrets", (q) => q.eq("kind", "gemini_key"));
+    } else if (action === "delete_data") {
+      await wipe("documents");
+      await wipe("user_secrets");
+    } else if (action === "delete_account") {
+      await wipe("documents");
+      await wipe("user_secrets");
+      const { error } = await sb.auth.admin.deleteUser(uid);
+      if (error) throw new Error(error.message);
+    } else {
+      return json({ error: "bad_action" }, 400);
+    }
+    return json({ ok: true });
+  } catch (e) {
+    return json({ error: "failed", message: String((e as Error).message ?? e) }, 500);
+  }
+});

@@ -1,0 +1,91 @@
+// Datenadapter: bildet die bisherige Artefakt-API (db.doc / db.collection / onSnapshot) auf Supabase ab.
+// So muss der bestehende Cockpit-Code kaum geändert werden.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const snapDoc = (row, id) => ({
+  id,
+  exists: !!row,
+  data: () => (row ? structuredClone(row.data) : undefined),
+});
+const meta = { fromCache: false, hasPendingWrites: false };
+
+function docRef(path) {
+  return {
+    path,
+    async get() {
+      const { data, error } = await supabase.from("documents").select("data").eq("path", path).maybeSingle();
+      if (error) throw error;
+      return { ...snapDoc(data, path.split("/").pop()), metadata: meta };
+    },
+    async set(obj) {
+      const { error } = await supabase.from("documents").upsert({ path, data: obj }, { onConflict: "user_id,path" });
+      if (error) throw error;
+    },
+    async update(patch) {
+      const { error } = await supabase.rpc("doc_update", { p_path: path, p_patch: patch });
+      if (error) throw error;
+    },
+    async delete() {
+      const { error } = await supabase.from("documents").delete().eq("path", path);
+      if (error) throw error;
+    },
+    onSnapshot(next, fail) {
+      return subscribe(
+        () => path,
+        async () => (await this.get()),
+        (p) => p.path === path,
+        next, fail,
+      );
+    },
+  };
+}
+
+function collectionRef(name) {
+  const prefix = name + "/";
+  const load = async () => {
+    const { data, error } = await supabase.from("documents").select("path,data").like("path", prefix + "%");
+    if (error) throw error;
+    // nur direkte Kinder, keine tieferen Pfade
+    const docs = data.filter((r) => !r.path.slice(prefix.length).includes("/"))
+      .map((r) => snapDoc(r, r.path.slice(prefix.length)));
+    return { docs, size: docs.length, empty: !docs.length, metadata: meta, forEach: (f) => docs.forEach(f) };
+  };
+  return {
+    get: load,
+    onSnapshot(next, fail) {
+      return subscribe(() => name, load, (p) => p.path.startsWith(prefix), next, fail);
+    },
+  };
+}
+
+// Erste Ladung per Abfrage, danach bei jeder Änderung neu laden (einfach und robust).
+let chanSeq = 0;
+function subscribe(_key, load, matches, next, fail) {
+  let alive = true, timer = null;
+  const run = async () => {
+    try { const s = await load(); if (alive) next(s); } catch (e) { if (alive && fail) fail(e); }
+  };
+  run();
+  const ch = supabase.channel("docs-" + (++chanSeq))
+    .on("postgres_changes", { event: "*", schema: "public", table: "documents" }, (payload) => {
+      const row = payload.new?.path ? payload.new : payload.old;
+      if (row && row.path && !matches(row)) return;
+      clearTimeout(timer); timer = setTimeout(run, 120); // mehrere Änderungen bündeln
+    })
+    .subscribe();
+  return () => { alive = false; clearTimeout(timer); supabase.removeChannel(ch); };
+}
+
+export const db = { doc: docRef, collection: collectionRef };
+
+// ---- Login -------------------------------------------------------------
+export const auth = {
+  session: async () => (await supabase.auth.getSession()).data.session,
+  signUp: (email, password) => supabase.auth.signUp({ email, password }),
+  signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
+  signOut: () => supabase.auth.signOut(),
+  onChange: (f) => supabase.auth.onAuthStateChange((_e, s) => f(s)),
+};

@@ -1,0 +1,8 @@
+private/
+legacy/
+.claude/
+.env
+.env.*
+supabase/.temp/
+node_modules/
+.DS_Store
