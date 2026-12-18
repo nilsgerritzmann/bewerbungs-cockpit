@@ -55,7 +55,7 @@ export async function openSettings(tab = "profile") {
   const p = (typeof S !== "undefined" && S.profile) || {};
   const sr = p.search || {};
 
-  const scrim = el("div", "scrim on"); scrim.id = "stScrim";
+  const scrim = el("div", "scrim on ds-pop"); scrim.id = "stScrim";
   const drawer = el("aside", "drawer"); drawer.id = "stDrawer"; drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-modal", "true"); drawer.setAttribute("aria-label", "Settings"); drawer.tabIndex = -1;
   scrim.append(drawer);
 

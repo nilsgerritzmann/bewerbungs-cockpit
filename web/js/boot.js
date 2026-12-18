@@ -1,4 +1,4 @@
-// Start: Anmeldung, Datenverbindung, Einrichtungsassistent.
+// Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
 import { supabase, db, auth } from "./db.js";
 import { sample, saveKey } from "./gemini.js";
 import { openSettings } from "./settings.js";
@@ -6,41 +6,65 @@ import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./goo
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-// Eigene Meldung, weil toast() der App nicht von außen erreichbar ist
+const NS = "http://www.w3.org/2000/svg";
+const checkIcon = () => { const s = document.createElementNS(NS, "svg"); for (const [k, v] of [["width", "14"], ["height", "14"], ["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2.5"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"]]) s.setAttribute(k, v); s.innerHTML = '<path d="M5 12.5l4.5 4.5L19 7.5"/>'; return s; };
+// Own toast (design system: ink ground, white text, corner 16), because the app's toast() is not reachable from here
 function say(m, long) {
   if (!m) return;
   const d = el("div", null, m); d.setAttribute("role", "status");
-  d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,92vw);background:#1D3BD1;color:#fff;padding:12px 16px;border-radius:12px;font:500 14px/1.4 Inter,system-ui,sans-serif;z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+  d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,92vw);background:var(--ink,#161A2B);color:#fff;padding:12px 16px;border-radius:16px;font:15px/1.45 -apple-system,'SF Pro Text',Inter,system-ui,sans-serif;z-index:1000;box-shadow:0 12px 32px rgba(22,26,43,.16)";
   document.body.append(d); setTimeout(() => d.remove(), long ? 15000 : 4000);
 }
+const btn = (txt, cls) => { const b = el("button", "btn" + (cls ? " " + cls : ""), txt); b.type = "button"; return b; };
+const msgNode = () => { const m = el("span", "note stmsg"); m.setAttribute("role", "status"); return m; };
+const setMsg = (m, ok, t) => { m.textContent = t; m.dataset.state = ok === null ? "" : ok ? "ok" : "err"; };
+const footer = (msg, ...btns) => { const f = el("div", "pfoot"); f.append(msg, el("span", "sp"), ...btns); return f; };
+function head(title, sub, ...actions) {
+  const dh = el("div", "dh"); const dht = el("div", "dht"); const nd = el("div", "nd-t"); nd.append(el("h2", null, title)); dht.append(nd);
+  if (sub) dht.append(el("div", "note", sub));
+  const dha = el("div", "dha"); dha.append(...actions); dh.append(dht, dha); return dh;
+}
+function field(label, control, hint) {
+  const w = el("label", "stf"); w.append(el("span", "stfl", label), control); if (hint) w.append(el("span", "note", hint)); return w;
+}
+const input = (type, ph, ac) => { const i = el("input", "fld"); i.type = type; i.placeholder = ph || ""; if (ac) i.autocomplete = ac; return i; };
+const card = (...k) => { const c = el("div", "stcard"); c.append(...k); return c; };
+function row(title, sub, ...trail) {
+  const r = el("div", "strow"); const tx = el("div", "strt"); tx.append(el("div", "stt", title)); if (sub) tx.append(el("div", "note", sub));
+  const end = el("div", "stend"); end.append(...trail); r.append(tx, end); return r;
+}
+const list = (...r) => { const c = el("div", "stlist"); c.append(...r); return c; };
+const chip = (txt, cls) => el("span", "chip" + (cls ? " " + cls : ""), txt);
+
+// before the assistant button, so the shared rule `.scrim.on ~ .fab` hides it
+const mount = (n) => { const fab = document.getElementById("fab"); if (fab && fab.parentNode === document.body) document.body.insertBefore(n, fab); else document.body.append(n); };
 let started = false, overlay = null;
 
-// ---------- Anmeldung ----------
+// ---------- Sign in ----------
 function showLogin(note) {
   overlay?.remove();
-  overlay = el("div", "scrim on"); overlay.style.zIndex = 400;
-  const box = el("form", "drawer"); box.style.width = "min(420px,100%)";
-  box.append(el("h2", null, "Bewerbungs-Cockpit"), el("div", "note", "Melde dich an oder lege ein Konto an. Deine Daten sind nur für dich sichtbar."));
-  const mk = (label, type, ac) => { const w = el("label"); w.style.cssText = "display:flex;flex-direction:column;gap:4px"; const i = el("input", "fld"); i.type = type; i.autocomplete = ac; i.required = true; w.append(el("span", "lbl", label), i); box.append(w); return i; };
-  const email = mk("E-Mail", "email", "email"), pw = mk("Passwort (mind. 8 Zeichen)", "password", "current-password");
-  const msg = el("div", "note"); msg.setAttribute("role", "status"); if (note) msg.textContent = note;
-  const row = el("div"); row.style.cssText = "display:flex;gap:8px";
-  const inB = el("button", "btn pri", "Anmelden"), upB = el("button", "btn", "Konto anlegen");
-  inB.type = "submit"; upB.type = "button"; row.append(inB, upB); box.append(row, msg);
+  overlay = el("div", "scrim on ds-pop"); overlay.style.zIndex = 400;
+  const box = el("form", "drawer psm"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Sign in");
+  const email = input("email", "you@example.com", "email"), pw = input("password", "At least 8 characters", "current-password");
+  email.required = pw.required = true;
+  const body = el("div", "ptp stbody"); body.append(field("Email", email), field("Password", pw));
+  const msg = msgNode(); if (note) setMsg(msg, null, note);
+  const upB = btn("Create account"), inB = el("button", "btn pri", "Sign in"); inB.type = "submit";
+  box.append(head("Bewerbungs-Cockpit", "Your data is only visible to you"), body, footer(msg, upB, inB));
   const run = async (fn, ok) => {
     if (!box.reportValidity()) return;
-    inB.disabled = upB.disabled = true; msg.textContent = "Einen Moment …";
+    inB.disabled = upB.disabled = true; setMsg(msg, null, "One moment");
     const { data, error } = await fn(email.value.trim(), pw.value);
     inB.disabled = upB.disabled = false;
-    if (error) { msg.textContent = /invalid login/i.test(error.message) ? "E-Mail oder Passwort stimmt nicht." : error.message; return; }
-    if (!data.session) msg.textContent = ok;
+    if (error) { setMsg(msg, false, /invalid login/i.test(error.message) ? "Email or password is wrong" : error.message); return; }
+    setMsg(msg, !!ok, data.session ? "" : ok);
   };
   box.onsubmit = (e) => { e.preventDefault(); run(auth.signIn, ""); };
-  upB.onclick = () => run(auth.signUp, "Fast geschafft: Wir haben dir eine E-Mail geschickt. Bestätige sie und melde dich dann an.");
-  overlay.append(box); document.body.append(overlay); email.focus();
+  upB.onclick = () => run(auth.signUp, "We sent you an email. Confirm it, then sign in");
+  overlay.append(box); mount(overlay); email.focus();
 }
 
-// ---------- Start nach Anmeldung ----------
+// ---------- Start after sign in ----------
 function start() {
   if (started) return; started = true; overlay?.remove(); overlay = null;
   C.sample = sample;
@@ -51,9 +75,9 @@ function start() {
 auth.onChange((s) => { if (s) start(); else if (started) location.reload(); });
 auth.session().then((s) => (s ? start() : showLogin()));
 
-// ---------- Profil und Einrichtung ----------
+// ---------- Profile and setup ----------
 let step = 0, form = { name: "", city: "", text: "" }, st = { key: null }, ov = null;
-const STEPS = ["Profil", "Gemini", "Google", "Fertig"];
+const STEPS = ["Profile", "AI key", "Google", "Done"];
 
 function applyProfile() {
   const p = S.profile || {};
@@ -67,8 +91,8 @@ function applyProfile() {
   if (want.length) PROFIL += "\n\nWas gesucht wird. " + want.map(([k, v]) => k + ": " + v).join(". ") + ".";
 }
 
-// Rückkehr von Google
-const GOOGLE_MSG = { connected: "Google ist verbunden.", denied: "Die Google-Verbindung wurde abgebrochen.", error: "Die Google-Verbindung hat nicht geklappt. Versuche es noch einmal." };
+// Return from Google
+const GOOGLE_MSG = { connected: "Google is connected.", denied: "The Google connection was cancelled.", error: "The Google connection did not work. Try again." };
 const googleReason = new URL(location.href).searchParams.get("reason");
 const googleBack = takeGoogleResult();
 
@@ -83,65 +107,86 @@ window.initProfile = () => {
 
 async function keyStatus() { const { data } = await supabase.rpc("my_connections"); return Object.fromEntries((data || []).map((r) => [r.kind, r.updated_at])); }
 async function saveProfile(done) {
-  await S.db.doc("meta/profile").set({ name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), done: !!done || !!S.profile?.done, updated: Date.now() });
+  const cur = S.profile || {};
+  await S.db.doc("meta/profile").set({ ...cur, name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), done: !!done || !!cur.done, updated: Date.now() });
 }
 
 function openOnb(s) {
   step = s;
-  if (!ov) { ov = el("div", "scrim on"); ov.style.zIndex = 300; document.body.append(ov); }
+  if (!ov) { ov = el("div", "scrim on ds-pop"); ov.style.zIndex = 300; mount(ov); }
   renderOnb();
 }
 const closeOnb = () => { ov?.remove(); ov = null; };
 
+// Steps: a 2 px line over each step, the current one in ink, done ones with a green check
+function stepsBar() {
+  const ol = el("ol", "obsteps"); ol.setAttribute("aria-label", "Setup progress");
+  STEPS.forEach((n, i) => {
+    const li = el("li", i < step ? "done" : i === step ? "cur" : ""); if (i === step) li.setAttribute("aria-current", "step");
+    const lab = el("span", "obl"); if (i < step) lab.append(checkIcon()); lab.append(document.createTextNode(n)); li.append(lab); ol.append(li);
+  });
+  return ol;
+}
+
 async function renderOnb() {
-  ov.textContent = "";
-  const dr = el("div", "drawer"); dr.style.width = "min(620px,100%)"; dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true");
-  const bar = el("div", "bar"), fill = el("i"); fill.style.width = ((step + 1) / STEPS.length) * 100 + "%"; bar.append(fill);
-  dr.append(el("div", "note", `Schritt ${step + 1} von ${STEPS.length} · ${STEPS[step]}`), bar);
-  const body = el("div"); body.style.cssText = "display:flex;flex-direction:column;gap:12px"; dr.append(body);
-  const nav = el("div"); nav.style.cssText = "display:flex;gap:8px;justify-content:space-between;margin-top:6px";
-  const back = el("button", "btn", "Zurück"); back.style.visibility = step ? "visible" : "hidden"; back.onclick = () => openOnb(step - 1);
-  const next = el("button", "btn pri", step === STEPS.length - 1 ? "Fertig" : "Weiter");
-  const mid = el("button", "btn", "Abmelden"); mid.onclick = () => auth.signOut();
-  nav.append(back, mid, next);
+  const my = ++renderOnb.n;
+  const out = msgNode();
+  const body = el("div", "ptp stbody");
+  const back = btn("Back"), next = btn("Next", "pri");
+  let title = STEPS[step], sub = "Step " + (step + 1) + " of " + STEPS.length, gs = {};
 
   if (step === 0) {
-    body.append(el("h2", null, "Willkommen"), el("div", "note", "Dein Profil nutzt die KI für Hinweise, Anschreiben und Interviewvorbereitung. Es bleibt in deinem privaten Bereich."));
-    const mk = (lab, key, ph, area) => { const w = el("label"); w.style.cssText = "display:flex;flex-direction:column;gap:4px"; const i = el(area ? "textarea" : "input", "fld"); if (area) i.rows = 9; i.value = form[key]; i.placeholder = ph; i.oninput = () => (form[key] = i.value); w.append(el("span", "lbl", lab), i); return w; };
-    body.append(mk("Dein Name", "name", "Vorname Nachname"), mk("Wohnort (für Anschreiben, optional)", "city", "z. B. Berlin"),
-      mk("Profil: Lebenslauf, Stationen, Stärken, Ziele", "text", "Füge deinen Lebenslauf als Text ein oder schreibe Stichpunkte.", true));
-    next.onclick = async () => { if (!form.name.trim()) return say("Bitte gib deinen Namen ein"); try { await saveProfile(false); openOnb(1); } catch { say("Profil konnte nicht gespeichert werden"); } };
+    title = "Welcome";
+    const name = input("text", "First and last name"), city = input("text", "e.g. Berlin");
+    const text = el("textarea", "fld"); text.rows = 9; text.placeholder = "CV as text or bullet points";
+    name.value = form.name; city.value = form.city; text.value = form.text;
+    name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value); text.oninput = () => (form.text = text.value);
+    body.append(card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters"), field("CV and profile", text, "Used for hints, cover letters and interview prep. Stays in your private area")));
+    next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save the profile"); next.disabled = false; } };
   } else if (step === 1) {
     st.key = (await keyStatus()).gemini_key;
-    body.append(el("h2", null, "Gemini-Key"), el("div", "note", "Die KI läuft über deinen eigenen kostenlosen Google-Gemini-Key. So hängt niemand an einem fremden Limit."));
-    const ol = el("ol", "note"); ["Öffne aistudio.google.com/apikey und melde dich mit deinem Google-Konto an.", "Wähle „Create API key“ und kopiere den Key.", "Füge ihn unten ein. Er wird geprüft und verschlüsselt gespeichert, der Browser sieht ihn danach nie wieder."].forEach((t) => ol.append(el("li", null, t))); body.append(ol);
-    const inp = el("input", "fld"); inp.type = "password"; inp.autocomplete = "off"; inp.placeholder = st.key ? "Key gespeichert, zum Ersetzen neuen Key einfügen" : "AIza…";
-    const out = el("div", "note"); out.setAttribute("role", "status"); if (st.key) { out.textContent = "✓ Key ist gespeichert."; out.style.color = "var(--grnInk)"; }
-    const b = el("button", "btn", "Key prüfen und speichern");
-    b.onclick = async () => { if (!inp.value.trim()) return; b.disabled = true; out.style.color = ""; out.textContent = "Prüfe …"; try { await saveKey(inp.value.trim()); inp.value = ""; st.key = true; out.textContent = "✓ Key ist gespeichert."; out.style.color = "var(--grnInk)"; } catch (e) { out.textContent = "✗ " + e.message; out.style.color = "var(--red)"; } b.disabled = false; };
-    body.append(inp, b, out); next.onclick = () => openOnb(2);
+    if (my !== renderOnb.n) return;
+    const ol = el("ol", "stsl");
+    ["Open aistudio.google.com/apikey and sign in with your Google account.", "Choose Create API key and copy the key.", "Paste it below. It is checked and stored encrypted, and the browser never sees it again."].forEach((t) => ol.append(el("li", null, t)));
+    const key = input("password", st.key ? "Saved, paste a new key to replace it" : "AIza…", "off");
+    const save = btn("Check and save");
+    body.append(card(ol, field("Key", key, "Free tier of Google Gemini. Your own key means nobody depends on someone else's limit"), save));
+    save.style.alignSelf = "flex-start";
+    const paint = () => { next.textContent = st.key ? "Next" : "Skip for now"; };
+    paint(); if (st.key) setMsg(out, true, "A key is saved");
+    save.onclick = async () => { if (!key.value.trim()) { setMsg(out, false, "Paste a key first"); key.focus(); return; } save.disabled = true; setMsg(out, null, "Checking"); try { await saveKey(key.value.trim()); key.value = ""; st.key = true; paint(); setMsg(out, true, "Key saved"); } catch (e) { setMsg(out, false, e.message || "Could not save the key"); } save.disabled = false; };
+    next.onclick = () => openOnb(2);
   } else if (step === 2) {
-    const gs = await googleStatus();
-    body.append(el("h2", null, "Google verbinden"), el("div", "note", "Verbinde, was du nutzen willst. Beides ist freiwillig und du kannst es später über das Zahnrad ändern. Das Cockpit verschickt nie selbst Mails."));
-    const out = el("div", "note"); out.setAttribute("role", "status");
-    if (googleBack === "denied" || googleBack === "error") { out.textContent = "✗ " + GOOGLE_MSG[googleBack]; out.style.color = "var(--red)"; }
-    for (const [key, name, desc] of [["calendar", "Kalender", "Tagesplan, Termine für Interviews und Nachfassen."], ["gmail", "Gmail", "Bewerbungsmails als Vorschläge, Mailentwürfe."]]) {
-      const w = el("div"); w.style.cssText = "display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap";
-      const l = el("div"); l.append(el("strong", null, name + (gs[key] ? " ✓ verbunden" : "")), el("div", "note", desc));
-      const g = el("button", "btn" + (gs[key] ? "" : " pri"), gs[key] ? "Neu verbinden" : "Verbinden");
-      g.onclick = async () => { g.disabled = true; out.style.color = ""; out.textContent = "Weiter zu Google …"; try { await connectGoogle([key]); } catch (e) { g.disabled = false; out.textContent = "✗ " + e.message; out.style.color = "var(--red)"; } };
-      w.append(l, g); body.append(w);
-    }
-    body.append(out, el("div", "note", "Google zeigt eventuell „Nicht bestätigte App“. Wähle dann „Erweitert“ und „Weiter“. Lass alle Häkchen gesetzt."));
+    gs = await googleStatus().catch(() => ({}));
+    if (my !== renderOnb.n) return;
+    if (googleBack === "denied" || googleBack === "error") setMsg(out, false, GOOGLE_MSG[googleBack]);
+    const rows = [["calendar", "Calendar", "Shows your day, creates and moves interview events"], ["gmail", "Gmail", "Reads application mails for suggestions, creates drafts, never sends"]].map(([k, name, desc]) => {
+      const on = !!gs[k]; const go = btn(on ? "Reconnect" : "Connect", "sm");
+      go.onclick = async () => { go.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle([k]); } catch (e) { go.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
+      return row(name, desc, chip(on ? "Connected" : "Not connected", on ? "ok" : ""), go);
+    });
+    body.append(list(...rows), el("p", "note stlead", "Both are optional and you can change them later in the settings. Google may show \"Unverified app\". Choose Advanced, then Continue, and keep every box ticked."));
+    next.textContent = gs.calendar || gs.gmail ? "Next" : "Skip for now";
     next.onclick = () => openOnb(3);
   } else {
-    body.append(el("h2", null, "Alles bereit"));
-    const ks = (await keyStatus()).gemini_key, gs = await googleStatus();
-    [["Profil", !!form.name], ["Gemini-Key", !!ks], ["Kalender", !!gs.calendar], ["Gmail", !!gs.gmail]].forEach(([n, v]) => body.append(el("div", "sg", (v ? "✓ " : "○ ") + n)));
-    next.onclick = async () => { try { await saveProfile(true); closeOnb(); say("Einrichtung abgeschlossen"); } catch { say("Konnte nicht speichern"); } };
+    title = "All set";
+    const ks = (await keyStatus()).gemini_key; gs = await googleStatus().catch(() => ({}));
+    if (my !== renderOnb.n) return;
+    const r = ([n, v, skip]) => row(n, null, v ? chip("Done", "ok") : chip(skip || "Skipped"));
+    body.append(list(...[["Profile", !!form.name || !!S.profile?.name], ["AI key", !!ks], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail]].map(r)));
+    if (!ks) body.append(el("p", "note stlead", "Without an AI key the assistant and hints stay off. Add it any time in the settings."));
+    next.textContent = "Open the cockpit";
+    next.onclick = async () => { next.disabled = true; try { await saveProfile(true); closeOnb(); say("Setup finished"); } catch { setMsg(out, false, "Could not save"); next.disabled = false; } };
   }
-  dr.append(nav); ov.append(dr);
+
+  back.onclick = () => openOnb(step - 1);
+  const signOut = btn("Sign out", "sm"); signOut.onclick = () => auth.signOut();
+  const dr = el("div", "drawer"); dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true"); dr.setAttribute("aria-label", "Setup");
+  dr.append(head(title, sub, signOut), stepsBar(), body, footer(out, ...(step ? [back] : []), next));
+  if (ov.firstChild) dr.style.animation = "none"; // no re-animation between steps
+  ov.replaceChildren(dr);
 }
+renderOnb.n = 0;
 
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("#setupBtn") && typeof S !== "undefined" && S.db) openSettings();

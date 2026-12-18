@@ -1,35 +1,46 @@
 /* Settings pop-up. The frame (scrim, drawer, header, tabs, footer, chips, buttons, fields) comes from the design system in index.html.
    Only the few parts it has no class for live here, all built from its variables. */
-#stScrim .stbody { display: flex; flex-direction: column; gap: 24px; }
-#stScrim .ptp[hidden] { display: none !important; }
-#stScrim .stf { display: flex; flex-direction: column; gap: 8px; }
-#stScrim .stfl { font-size: 15px; font-weight: 600; }
-#stScrim .stf .fld { width: 100%; box-sizing: border-box; }
-#stScrim textarea.fld { resize: vertical; line-height: 22px; }
-#stScrim .stf a, #stScrim .stlead a { color: var(--blue); text-decoration: none; }
-#stScrim .stf a:hover { text-decoration: underline; }
-#stScrim .stcard { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 24px; display: flex; flex-direction: column; gap: 24px; }
-#stScrim .stcard .stp { margin: 0; }
-#stScrim .stlist { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); display: flex; flex-direction: column; }
-#stScrim .strow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
-#stScrim .strow:first-child { border-top: 0; }
-#stScrim .strt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#stScrim .stt { font-size: 15px; font-weight: 600; }
-#stScrim .stend { display: flex; align-items: center; gap: 8px; flex: none; }
-#stScrim .stend [hidden] { display: none !important; }
-#stScrim .chip.warn { background: var(--orgBg); color: var(--orgInk); }
-#stScrim .stlead { margin: 0; color: var(--mute); }
-#stScrim .stmsg[data-state=ok] { color: var(--grnInk); }
-#stScrim .stmsg[data-state=err] { color: var(--red); }
-#stScrim .btn.stdanger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
-#stScrim .btn.stdanger:hover { background: var(--red); filter: brightness(.92); }
-#stScrim .pmenu > button[hidden] { display: none; }
-#stScrim .pfoot .btn { white-space: nowrap; }
+.ds-pop .stbody { display: flex; flex-direction: column; gap: 24px; }
+.ds-pop .ptp[hidden] { display: none !important; }
+.ds-pop .stf { display: flex; flex-direction: column; gap: 8px; }
+.ds-pop .stfl { font-size: 15px; font-weight: 600; }
+.ds-pop .stf .fld { width: 100%; box-sizing: border-box; }
+.ds-pop textarea.fld { resize: vertical; line-height: 22px; }
+.ds-pop .stf a, .ds-pop .stlead a { color: var(--blue); text-decoration: none; }
+.ds-pop .stf a:hover { text-decoration: underline; }
+.ds-pop .stcard { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.ds-pop .stcard .stp { margin: 0; }
+.ds-pop .stlist { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); display: flex; flex-direction: column; }
+.ds-pop .strow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.ds-pop .strow:first-child { border-top: 0; }
+.ds-pop .strt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ds-pop .stt { font-size: 15px; font-weight: 600; }
+.ds-pop .stend { display: flex; align-items: center; gap: 8px; flex: none; }
+.ds-pop .stend [hidden] { display: none !important; }
+.ds-pop .chip.warn { background: var(--orgBg); color: var(--orgInk); }
+.ds-pop .stlead { margin: 0; color: var(--mute); }
+.ds-pop .stmsg[data-state=ok] { color: var(--grnInk); }
+.ds-pop .stmsg[data-state=err] { color: var(--red); }
+.ds-pop .btn.stdanger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+.ds-pop .btn.stdanger:hover { background: var(--red); filter: brightness(.92); }
+.ds-pop .pmenu > button[hidden] { display: none; }
+.ds-pop .pfoot .btn { white-space: nowrap; }
 @media (max-width: 560px) {
-  #stScrim .pfoot { flex-wrap: wrap; }
-  #stScrim .pfoot .stmsg { flex: 1 0 100%; }
-  #stScrim .pfoot .sp { display: none; }
-  #stScrim .pfoot .btn:first-of-type { margin-left: auto; }
-  #stScrim .strow { flex-wrap: wrap; }
-  #stScrim .stend { margin-left: auto; }
+  .ds-pop .pfoot { flex-wrap: wrap; }
+  .ds-pop .pfoot .stmsg { flex: 1 0 100%; }
+  .ds-pop .pfoot .sp { display: none; }
+  .ds-pop .pfoot .btn:first-of-type { margin-left: auto; }
+  .ds-pop .strow { flex-wrap: wrap; }
+  .ds-pop .stend { margin-left: auto; }
 }
+
+/* Setup steps (first run): a 2 px line over each step, current in ink, done with a green check */
+.ds-pop .obsteps { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.ds-pop .obsteps li { flex: 1; min-width: 0; border-top: 2px solid var(--line2); padding-top: 8px; color: var(--mute); font-size: 13px; }
+.ds-pop .obsteps li.cur { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.ds-pop .obsteps li.done { border-color: var(--grn); color: var(--ink); }
+.ds-pop .obl { display: inline-flex; align-items: center; gap: 4px; }
+.ds-pop .obsteps li.done svg { color: var(--grn); }
+.ds-pop .stsl { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.ds-pop .stinline { justify-content: space-between; }
+.ds-pop .drawer.psm .stbody { gap: 16px; }
