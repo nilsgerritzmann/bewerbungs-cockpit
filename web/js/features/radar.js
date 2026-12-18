@@ -1,0 +1,296 @@
+// Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
+import { S } from '../core/state.js?v=1.3.16';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.16';
+import { norm } from './coverletter.js?v=1.3.16';
+import { scrimOn } from '../core/ui.js?v=1.3.16';
+import { anorm } from './calendar.js?v=1.3.16';
+import { mcpCall } from './assistant.js?v=1.3.16';
+import { renderAll } from './dashboard.js?v=1.3.16';
+
+
+/* Job-Radar: lives in the cockpit database (collection radar). The bot writes new jobs there every weekday. */
+export const mapDoc=(id,d)=>({id,stelle:d.stelle||'',firma:d.firma||'',ort:d.ort||'',score:Number(d.score)||0,kat:d.kategorie||'Sonstiges',status:d.status||'Neu',link:d.link||'',ein:d.einschaetzung||'',found:d.gefundenAm||'',quelle:d.quelle||'',vertrag:d.vertrag||'',details:d.details||'',notionUrl:d.notionUrl||'',statusBy:d.statusBy||''});
+export const radarAppId=it=>'radar-'+String(it.id).replace(/[^a-z0-9]/gi,'').slice(-10);
+const RKAT={'Traineeprogramm':'Trainee','Inhouse Consulting':'Inhouse Consulting','Finance Consulting':'Consulting','Controlling / FP&A':'Sonstige','Sonstiges':'Sonstige'};
+const RF=[['alle','All'],['Traineeprogramm','Trainee'],['Controlling / FP&A','Controlling'],['Inhouse Consulting','Inhouse'],['Finance Consulting','Consulting'],['Sonstiges','Other']];
+export const shortCo=s=>{const x=String(s||'').replace(/\s*\([^)]*\)/g,'').replace(/\b(GmbH\s*&\s*Co\.?\s*KGaA|GmbH\s*&\s*Co\.?\s*KG|AG\s*&\s*Co\.?\s*KG|GmbH|AG|SE|KGaA|KG|mbH|Inc\.?|Ltd\.?|B\.V\.|N\.V\.)(?=[\s,]|$)/g,'').replace(/[\s,&]+$/,'').replace(/\s+/g,' ').trim();return x||String(s||'').trim()};
+export const cleanPos=s=>String(s||'').replace(/\s*\((?:[mwdfxi]\s*\/\s*){1,3}[mwdfxi]\)|\s*\((?:gn|all genders)\)/gi,'').replace(/\s+/g,' ').trim();
+export function inCockpit(it){
+  const base=u=>String(u||'').split('?')[0].replace(/\/$/,'');const l=base(it.link);
+  const c=norm(shortCo(it.firma)).slice(0,6),p=norm(cleanPos(it.stelle));
+  for(const a of S.apps.values()){
+    if(a.radarUrl&&(a.radarUrl===it.id||(it.notionUrl&&a.radarUrl===it.notionUrl)))return a;
+    if(l&&a.link&&base(a.link)===l)return a;
+    const ac=norm(a.company);if(c.length>=3&&ac&&ac.startsWith(c.slice(0,Math.min(c.length,ac.length)))&&p&&norm(cleanPos(a.position))===p)return a}
+  return null;
+}
+export function radarOpenList(){return S.radar.filter(r=>r.id&&!S.radarDone.has(r.id))}
+export function renderRadarBtn(){
+  const b=$('radarBtn');if(!b)return;
+  const n=radarOpenList().filter(r=>r.status==='Neu'&&!inCockpit(r)).length;
+  const rb=$('radarN');const show=S.radarLoaded&&n;rb.textContent=n>99?'99+':n;rb.hidden=!show;const t='Job radar'+(show?', '+n+' new':'');b.title=t;b.setAttribute('aria-label',t);
+}
+export function openRadar(){S.open=null;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.radarOpen=true;S.radarView='list';S.radarMode='open';S.rq=null;S.rDrag=S.rFly=false;
+  if(S.radarPrev==null){try{S.radarPrev=localStorage.getItem('cockpit-radar-seen')||'';localStorage.setItem('cockpit-radar-seen',today)}catch(e){S.radarPrev=''}}scrimOn();renderRadar();setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
+/* Archive: only what was sorted out and is not in the cockpit. Saved jobs (In Job List) live on the bookmark list, duplicates are technical copies. */
+function radarReason(r){
+  if(inCockpit(r))return null;
+  if(S.radarDone.has(r.id)&&(r.status==='Neu'||r.status==='Interessant'))return 'hidden';
+  if(r.status==='Offline')return 'offline';
+  if(r.status==='Nicht relevant')return(!r.statusBy&&r.score<50)?'low':'hidden';
+  return null;
+}
+const RAF=[['hidden','Hidden by you'],['offline','No longer online'],['low','Score below 50']];
+/* Job radar: list (default) and review mode (swipe: left hide, up save, right later) */
+function radarIsNew(r){return !!(S.radarPrev&&r.found&&r.found>S.radarPrev)}
+function radarSplit(t){const s=String(t||'').trim();const m=s.split(/\s[−–-]\s(?=[A-ZÄÖÜa-zäöü„"(0-9])/);
+  if(s.startsWith('+')&&m.length>1)return[m[0].replace(/^\+\s*/,''),m.slice(1).join(' − ')];
+  return[s.replace(/^\+\s*/,''),''];}
+function radarFiltered(){return radarOpenList().filter(r=>S.radarF==='alle'||r.kat===S.radarF).sort((x,y)=>y.score-x.score||String(y.found).localeCompare(String(x.found)))}
+function radarPool(){return radarFiltered().filter(r=>!inCockpit(r)).map(r=>r.id)}
+function radarTone(s){return s>=85?['var(--ink)','#fff']:s>=70?['#D9DDE8','var(--ink)']:['#EEF0F5','var(--mute)']}
+export const IEXT='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+const RICO={chk:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>',
+  hide:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/></svg>',
+  plus:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  x:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+export function renderRadar(){
+  if(!S.radarOpen)return;if(S.rDrag||S.rFly){S.rPend=true;return}
+  const dr=$('drawer');const arch=S.radarMode==='arch';const rev=!arch&&S.radarView==='review';
+  if(rev)return renderReview(dr);
+  const all=radarOpenList();
+  const chkT=S.chk?S.chk:'Check if postings are still online'+(chkLast()?', last check '+chkLast():'');
+  const chkB='<button type="button" class="rib'+(S.chk?' run':'')+'" id="rChk" title="'+esc(chkT)+'" aria-label="'+esc(chkT)+'"'+(S.chk?' disabled':'')+'>'+RICO.chk+'</button>'+(S.chk?'<span class="rchk">'+esc(S.chk.replace('Checking ',''))+'</span>':'');
+  const closeB='<button type="button" class="rib" id="rX" aria-label="Close">'+RICO.x+'</button>';
+  if(arch){
+    const archAll=(S.radarAll||[]).map(r=>[r,radarReason(r)]).filter(x=>x[1]);
+    const af=S.radarAF||'hidden';const q=anorm(S.radarQ||'').trim();
+    const list=archAll.filter(([r,w])=>w===af&&(!q||q.split(/\s+/).every(t=>anorm(r.firma+' '+r.stelle+' '+r.ort).includes(t)))).map(x=>x[0]).sort((x,y)=>String(y.found).localeCompare(String(x.found))||y.score-x.score);
+    dr.innerHTML='<div class="dh ph"><div class="phbc"><nav><button type="button" class="rback" data-rmode="open">Job radar</button><span aria-hidden="true">›</span><span style="color:var(--ink)">Archive</span></nav>'+closeB+'</div><div class="dht"><h2>Archive</h2><div class="note">'+archAll.length+' hidden or saved</div></div></div><div class="rtabs">'+RAF.map(([k,n])=>{const c=archAll.filter(x=>x[1]===k).length;return(c||af===k)?'<button type="button" data-raf="'+k+'" class="'+(af===k?'on':'')+'">'+esc(n)+' <span>'+c+'</span></button>':''}).join('')+'</div>'
+      +'<input id="rQ" class="fld" type="search" placeholder="Search company, title or city" autocomplete="off" aria-label="Search the archive" style="height:40px">'
+      +'<div class="rlist">'+(list.length?list.slice(0,50).map((r,i)=>{const[bg,ink]=radarTone(r.score);
+        return '<div class="rrow'+(S.radarBusy.has(r.id)?' busy':'')+'"><span class="rsc" style="background:'+bg+';color:'+ink+'">'+esc(Math.round(r.score))+'</span><div class="rtx"><div class="rt">'+esc(cleanPos(r.stelle)||'Untitled')+'</div><div class="rm">'+esc([shortCo(r.firma),r.ort,r.found?fmtD(r.found):''].filter(Boolean).join(' · '))+'</div></div><button type="button" class="btn sm" data-rr="'+esc(r.id)+'">Restore</button></div>'}).join(''):'<div class="empty" style="min-height:120px">'+(q?'Nothing found.':'Nothing here.')+'</div>')+'</div>'
+      +(list.length>50?'<div class="note">The newest 50 are shown.</div>':'');
+    const qi=$('rQ');qi.value=S.radarQ||'';qi.oninput=()=>{S.radarQ=qi.value;renderRadar();const n=$('rQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};
+    return;
+  }
+  const list=radarFiltered();const left=radarPool().length;
+  let h='<div class="dh rhd"><h2 style="flex:1">Job radar</h2>'+(left?'<button type="button" class="rrev" data-rrev="1">Review '+left+'</button>':'')+chkB+closeB+'</div>';
+  if(S.radarErr)h+='<div class="note">'+esc(S.radarErr)+'</div>';
+  h+='<div class="rtabs">'+RF.map(([k,n])=>{const c=k==='alle'?all.length:all.filter(r=>r.kat===k).length;return(k==='alle'||c)?'<button type="button" data-rf="'+esc(k)+'" class="'+(S.radarF===k?'on':'')+'">'+esc(n)+' <span>'+c+'</span></button>':''}).join('')+'<span style="flex:1"></span><button type="button" data-rmode="arch">Archive</button></div>';
+  if(!S.radarLoaded)h+='<div class="note">Loading…</div>';
+  else if(!list.length)h+='<div class="empty" style="min-height:120px">'+(S.radarErr?'No data right now.':'All reviewed. The bot refills the radar every day.')+'</div>';
+  else h+='<div class="rlist">'+list.map(r=>{const ex=inCockpit(r);const[bg,ink]=radarTone(r.score);
+    const meta=[shortCo(r.firma),r.ort,r.quelle].filter(Boolean).join(' · ');
+    const acts=ex?'<button type="button" class="rstate" data-ro="'+esc(ex.id)+'" title="'+esc(PHN[ex.phase]||ex.phase)+' · open">✓ Saved</button>'
+      :'<button type="button" class="rib" data-rh="'+esc(r.id)+'" aria-label="Hide" title="Hide">'+RICO.hide+'</button><button type="button" class="btn sm" data-rm="'+esc(r.id)+'">Save</button>';
+    return '<div class="rrow'+(S.radarBusy.has(r.id)?' busy':'')+'"><button type="button" class="rmain" data-rgo="'+esc(r.id)+'"'+(ex?' disabled':'')+'><span class="rsc" style="background:'+bg+';color:'+ink+'">'+esc(Math.round(r.score))+'</span><span class="rtx"><span class="rt"><span class="rtt">'+esc(cleanPos(r.stelle)||'Untitled')+'</span>'+(radarIsNew(r)&&!ex?'<i class="rnew" title="New since your last visit"></i>':'')+'</span><span class="rm">'+esc(meta)+'</span></span></button><div class="racts">'+acts+'</div></div>'}).join('')+'</div>';
+  dr.innerHTML=h;
+}
+function radarCardHTML(it,k){
+  if(!it)return'';const[bg,ink]=radarTone(it.score);const[pro,con]=radarSplit(it.ein);
+  const chips=[it.ort,(RF.find(x=>x[0]===it.kat)||[])[1],it.quelle,it.vertrag,it.found?'found '+fmtD(it.found):''].filter(Boolean);
+  return'<div class="rcard rk'+(k?'':' rtop swipe')+'" style="--i:'+k+'" data-id="'+esc(it.id)+'"'+(k?' aria-hidden="true"':' id="rCard"')+'><span class="rbadge"></span>'
+    +'<div style="display:flex;gap:16px;align-items:flex-start"><div style="flex:1;min-width:0"><div class="rco">'+esc(shortCo(it.firma))+(radarIsNew(it)?' <i class="rnew"></i>':'')+'</div><div class="rtitle">'+esc(cleanPos(it.stelle)||'Untitled')+'</div></div><span class="rsc big" style="background:'+bg+';color:'+ink+'">'+esc(Math.round(it.score))+'</span></div>'
+    +'<div class="rchips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>'
+    +(pro||con?'<div class="rpc'+(con?'':' one')+'"><div><div class="rlab g">Fits</div><div>'+esc(pro)+'</div></div>'+(con?'<div><div class="rlab o">Watch out</div><div>'+esc(con)+'</div></div>':'')+'</div>':'')
+    +(/^https:\/\//.test(it.link)?'<a href="'+esc(it.link)+'" target="_blank" rel="noopener" class="btn rpost"'+(k?' tabindex="-1"':'')+'>Open posting '+IEXT+'</a>':'')+'</div>'}
+function radarHead(){
+  const n=document.querySelector('.rhd .note'),b=document.querySelector('.rbar i');if(!n||!b)return;
+  const acts=S.rActs||0,left=S.rq.length,total=acts+left||1,later=(S.rLater||new Set()).size;
+  n.textContent=left?left+' left'+(later?' · '+later+' later':''):'Done';b.style.width=Math.round(acts/total*100)+'%'}
+/* advance the deck in place: the next card is already rendered underneath, so nothing is rebuilt */
+function radarAdvance(){
+  const st=$('rStage');const old=$('rCard');
+  if(!st||!old||!S.rq.length){renderRadar();return}
+  old.remove();
+  const cards=[...st.querySelectorAll('.rk')].sort((a,b)=>+a.style.getPropertyValue('--i')-+b.style.getPropertyValue('--i'));
+  const want=S.rq.slice(0,3);
+  if(cards.map(c=>c.dataset.id).join()!==want.slice(0,cards.length).join()){renderRadar();return}
+  st.classList.remove('dragging','gl','gr');st.style.setProperty('--p','0');
+  cards.forEach((c,k)=>c.style.setProperty('--i',k));
+  const top=cards[0];if(top){top.classList.add('rtop','swipe');top.id='rCard';top.removeAttribute('aria-hidden');const a=top.querySelector('a');a&&a.removeAttribute('tabindex')}
+  if(want.length>cards.length){const id=want[cards.length];const t=document.createElement('div');t.innerHTML=radarCardHTML(S.radar.find(r=>r.id===id),cards.length);const el=t.firstChild;if(el){el.classList.add('new');st.insertBefore(el,st.querySelector('.rk'))}}
+  radarHead();bindSwipe();
+}
+function renderReview(dr){
+  const open=new Set(radarOpenList().filter(r=>!inCockpit(r)).map(r=>r.id));
+  S.rq=(S.rq||[]).filter(id=>open.has(id));
+  const id=S.rq[0];const it=id&&(S.radar.find(r=>r.id===id));
+  const cur=$('rStage');if(it&&cur&&dr.contains(cur)&&[...cur.querySelectorAll('.rk')].map(c=>c.dataset.id).sort().join()===S.rq.slice(0,3).sort().join()&&$('rCard')&&$('rCard').dataset.id===id){radarHead();return}
+  const acts=S.rActs||0,left=S.rq.length,total=acts+left||1,later=(S.rLater||new Set()).size;
+  let h='<div class="dh rhd"><button type="button" class="rback" data-rback="1">'+RICO.back+'All jobs</button><span style="flex:1"></span><span class="note" style="font-variant-numeric:tabular-nums">'+(it?left+' left'+(later?' · '+later+' later':''):'Done')+'</span><button type="button" class="rib" id="rX" aria-label="Close">'+RICO.x+'</button></div>'
+    +'<div class="rbar"><i style="width:'+Math.round(acts/total*100)+'%"></i></div>';
+  if(!it){h+='<div class="rcard rdone"><div class="rok">✓</div><b>All jobs reviewed</b><div class="note">The bot brings new ones every weekday.</div><button type="button" class="btn pri" data-rback="1" style="margin-top:8px">Back to all jobs</button></div>';dr.innerHTML=h;return}
+  const[bg,ink]=radarTone(it.score);const[pro,con]=radarSplit(it.ein);
+  const chips=[it.ort,(RF.find(x=>x[0]===it.kat)||[])[1],it.quelle,it.vertrag,it.found?'found '+fmtD(it.found):''].filter(Boolean);
+  h+='<div class="rstage" id="rStage"><span class="rhint l">← Hide</span><span class="rhint r">Later →</span>'+S.rq.slice(0,3).map((q,k)=>radarCardHTML(S.radar.find(r=>r.id===q),k)).reverse().join('')+'</div><div class="ract3"><button type="button" class="btn" data-ract="hide">← Hide</button><button type="button" class="btn pri" data-ract="save">↑ Save to list</button><button type="button" class="btn" data-ract="later">Later →</button></div>'
+    +'<div class="note" style="text-align:center">Drag or swipe the card, or use the arrow keys. Left hides, up saves, right comes back later.</div>';
+  dr.innerHTML=h;bindSwipe();
+}
+export function radarReview(startId){
+  const pool=radarPool();let q=pool;
+  if(startId){const at=pool.indexOf(startId);q=at<0?[startId,...pool]:[...pool.slice(at),...pool.slice(0,at)]}
+  S.rq=q;S.rqTotal=q.length;S.rRs=1;S.rActs=0;S.rLater=new Set();S.radarView='review';$('drawer').scrollTop=0;renderRadar();
+}
+export function radarAct(kind,v){
+  if(S.rFly||!S.rq||!S.rq.length)return;
+  const id=S.rq[0];const it=S.radar.find(r=>r.id===id);if(!it)return;
+  const card=$('rCard'),stage=$('rStage');
+  S.rFly=true;S.rDrag=false;
+  const fin=()=>{S.rFly=false;S.rPos=[0,0];S.rq=S.rq.filter(x=>x!==id);S.rActs=(S.rActs||0)+1;S.rLater=S.rLater||new Set();if(kind==='later'){S.rq.push(id);S.rLater.add(id)}else S.rLater.delete(id);S.rPend=false;radarAdvance()};
+  if(kind==='hide'){S.radarDone.add(it.id);radarSet(it,'Nicht relevant').then(renderRadarBtn).catch(()=>{S.radarDone.delete(it.id);toast('Could not hide '+shortCo(it.firma))})}
+  else if(kind==='save'){radarKeep(it)}
+  if(!card||!stage)return fin();
+  /* release phase: the card keeps the speed it had when let go and accelerates off the stage */
+  stage.classList.add('dragging');card.style.transition='none';
+  const W=stage.offsetWidth||600,H=stage.offsetHeight||450,D={hide:[-1,0],later:[1,0],save:[0,-1]}[kind];
+  let [x,y]=S.rPos||[0,0],vx=v?v[0]:0,vy=v?v[1]:0,last=0,t0=0;
+  if(D[0]){vx=D[0]*Math.max(1.2,D[0]*vx);vy*=.5}else{vy=-Math.max(1.2,-vy);vx*=.5}
+  const step=t=>{
+    if(!last)last=t0=t-16;const dt=Math.min(32,t-last);last=t;
+    vx+=D[0]*.008*dt;vy+=D[1]*.008*dt;x+=vx*dt;y+=vy*dt;
+    const pr=D[0]?Math.abs(x)/(W*.95):-y/(H*1.05);
+    card.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) rotate('+((S.rRs||1)*Math.max(-30,Math.min(30,x/16))).toFixed(2)+'deg)';
+    card.style.opacity=Math.max(0,1-Math.max(0,pr-.55)/.45).toFixed(2);
+    stage.style.setProperty('--p',Math.min(1,.4+pr).toFixed(2));
+    if(pr>=1||t-t0>700)fin();else requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+function bindSwipe(){
+  const c=$('rCard'),st=$('rStage');if(!c||!st)return;const B=c.querySelector('.rbadge');
+  if(S.rAC)S.rAC.abort();const AC=S.rAC=new AbortController(),sig={signal:AC.signal};
+  let dx=0,dy=0,p0=null,smp=[],spr=0;
+  const W=()=>c.offsetWidth||560;
+  const dirOf=(vx=0,vy=0)=>{
+    const far=Math.min(150,W()*.3),fl=.55;
+    if(-dy>Math.abs(dx)){return(-dy>far||(-vy>fl&&-dy>40))?'save':''}
+    if(dx<0)return(-dx>far||(-vx>fl&&-dx>40))?'hide':'';
+    if(dx>0)return(dx>far||(vx>fl&&dx>40))?'later':'';return''};
+  const paint=()=>{const ty=dy<0?dy:dy*.25;c.style.transform='translate3d('+dx.toFixed(1)+'px,'+ty.toFixed(1)+'px,0) rotate('+(S.rRs*Math.max(-22,Math.min(22,dx/16))).toFixed(2)+'deg)';S.rPos=[dx,ty];
+    const d=dirOf();B.textContent={save:'SAVE TO LIST',hide:'HIDE',later:'LATER'}[d]||'';B.className='rbadge'+(d?' '+d:'');
+    c.classList.toggle('d-save',d==='save');c.classList.toggle('d-hide',d==='hide');c.classList.toggle('d-later',d==='later');
+    st.style.setProperty('--p',Math.min(1,Math.hypot(dx,Math.min(dy,0))/200).toFixed(2));st.classList.toggle('gl',dx<-20);st.classList.toggle('gr',dx>20)};
+  const start=()=>{cancelAnimationFrame(spr);S.rDrag=true;st.classList.add('dragging');c.classList.add('lift');c.style.transition='none'};
+  /* spring back, seeded with the release speed */
+  const back=(vx=0,vy=0)=>{
+    let x=dx,y=dy<0?dy:dy*.25,last=0;B.className='rbadge';c.classList.remove('d-save','d-hide','d-later');st.classList.remove('gl','gr');
+    const k=.00025,cd=.032,step=t=>{
+      if(!last)last=t-16;const dt=Math.min(32,t-last);last=t;
+      vx+=(-k*x-cd*vx)*dt;vy+=(-k*y-cd*vy)*dt;x+=vx*dt;y+=vy*dt;
+      c.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) rotate('+(S.rRs*Math.max(-22,Math.min(22,x/16))).toFixed(2)+'deg)';st.style.setProperty('--p',Math.min(1,Math.hypot(x,Math.min(y,0))/200).toFixed(2));
+      if(Math.abs(x)+Math.abs(y)<.4&&Math.abs(vx)+Math.abs(vy)<.02){c.style.transform='';c.classList.remove('lift');st.style.setProperty('--p','0');st.classList.remove('dragging');S.rDrag=false;S.rPos=[0,0];
+        if(S.rPend){S.rPend=false;if(!S.rFly)renderRadar()}}
+      else spr=requestAnimationFrame(step)};
+    dx=dy=0;spr=requestAnimationFrame(step)};
+  const release=(vx,vy)=>{const d=dirOf(vx,vy);if(d)radarAct(d,[vx,vy]);else back(vx,vy)};
+  const vel=()=>{const n=performance.now();smp=smp.filter(s=>n-s[0]<90);if(smp.length<2)return[0,0];const a=smp[0],b=smp[smp.length-1],t=Math.max(16,b[0]-a[0]);return[(b[1]-a[1])/t,(b[2]-a[2])/t]};
+  /* pointer: the card is glued to the finger, no easing while dragging */
+  c.addEventListener('pointerdown',e=>{if(e.button||S.rFly||e.target.closest('a'))return;p0=[e.clientX-dx,e.clientY-dy];{const r=c.getBoundingClientRect();S.rRs=e.clientY>r.top+r.height*.55?-1:1}smp=[[performance.now(),e.clientX,e.clientY]];start();try{c.setPointerCapture(e.pointerId)}catch(x){}},sig);
+  c.addEventListener('pointermove',e=>{if(!p0)return;dx=e.clientX-p0[0];dy=e.clientY-p0[1];smp.push([performance.now(),e.clientX,e.clientY]);paint()},sig);
+  const up=()=>{if(!p0)return;p0=null;const v=vel();release(v[0],v[1])};
+  c.addEventListener('pointerup',up,sig);c.addEventListener('pointercancel',up,sig);
+  /* two-finger trackpad swipe. Browsers have no "fingers lifted" event, so (like the wheel-gestures library)
+     we treat the start of the momentum tail (deltas shrinking) or a short pause as the release,
+     then swallow the rest of the momentum so it cannot move the next card */
+  let w=null,wt=null,tx=0,ty=0,raf=0;
+  const follow=()=>{raf=0;if(!S.rDrag||!w)return;dx+=(tx-dx)*.45;dy+=(ty-dy)*.45;paint();if(Math.abs(tx-dx)+Math.abs(ty-dy)>.3)raf=requestAnimationFrame(follow)};
+  const wEnd=()=>{if(!w)return;const g=w;w=null;clearTimeout(wt);cancelAnimationFrame(raf);raf=0;dx=tx;dy=ty;paint();{const n=performance.now();S.rWL={t:n,t0:n,m:g.prev,up:0,sg:-g.sg}};
+    const sp=g.sg*g.pk/16*.7;release(g.ax==='x'?sp:0,g.ax==='x'?0:sp)};
+  st.addEventListener('wheel',e=>{
+    const n=performance.now();
+    /* swallow the momentum tail until the trackpad has been quiet for 200 ms, also on the next card */
+    const L=S.rWL;
+    if(L&&n-L.t<200){
+      /* momentum only ever slows down; a new swipe speeds up or changes direction, so it unlocks at once */
+      const m=Math.abs(e.deltaX)+Math.abs(e.deltaY),sg=Math.sign(e.deltaX||e.deltaY);
+      L.up=m>L.m+1?L.up+1:0;
+      if(L.up>=2||(sg&&L.sg&&sg!==L.sg)||n-L.t0>1500)S.rWL=null;
+      else{L.t=n;L.m=m;e.preventDefault();return}
+    }
+    if(S.rFly||p0)return;
+    const h=Math.abs(e.deltaX)>Math.abs(e.deltaY);
+    if(!w){
+      if(!h&&(e.deltaMode!==0||e.deltaY<=0||e.deltaY>40))return;   /* a mouse wheel never moves the card */
+      w={ax:h?'x':'y',pk:0,dec:0,prev:0,sg:0};tx=dx;ty=dy;S.rRs=1;start();
+    }
+    e.preventDefault();
+    const d=w.ax==='x'?e.deltaX:e.deltaY,m=Math.abs(d);
+    if(w.ax==='x')tx-=d;else ty=Math.min(0,ty-d);
+    if(m>0)w.sg=d>0?-1:1;
+    if(!raf)raf=requestAnimationFrame(follow);
+    w.dec=(m<w.prev||m===0)?w.dec+1:0;w.prev=m;w.pk=Math.max(w.pk,m);
+    if(w.pk>6&&w.dec>=3&&m<w.pk*.6)return wEnd();
+    clearTimeout(wt);wt=setTimeout(wEnd,70)},{passive:false,signal:AC.signal});
+}
+export async function radarSet(it,status){
+  if(!S.db)throw new Error('db');
+  await S.db.doc('radar/'+it.id).update({status,statusBy:'nils',statusAt:today});
+}
+export async function radarKeep(it){
+  if(!S.db)return toast('Saving is not possible right now');
+  S.radarBusy.add(it.id);renderRadar();
+  try{
+    const id=radarAppId(it);const co=shortCo(it.firma);
+    await S.db.doc('apps/'+id).set({id,company:co,tab:co,legalName:it.firma||'',position:cleanPos(it.stelle),location:it.ort||'',link:/^https:\/\//.test(it.link)?it.link:'',category:RKAT[it.kat]||'Sonstige',prio:it.score>=85?'A':it.score>=70?'B':'C',phase:'merkliste',next:'',nextDue:'',contact:'',notes:it.ein?'Job radar, score '+Math.round(it.score)+'\n'+it.ein:'',learnings:'',lastMove:today,createdAt:today,events:[{date:today,title:'Saved from job radar',reply:false}],rounds:[],docs:[],radarUrl:it.id,score:it.score});
+    S.radarDone.add(it.id);
+    try{await radarSet(it,'In Job List');toast('Saved to list')}catch(e){toast('Saved to list, the radar could not be updated')}
+  }catch(e){toast(e.code==='quota_exceeded'?'Storage full':'Could not save')}
+  S.radarBusy.delete(it.id);renderRadar();renderRadarBtn();
+}
+export async function radarStatus(it,status,msg){
+  S.radarBusy.add(it.id);renderRadar();
+  try{await radarSet(it,status);S.radarDone.add(it.id);toast(msg)}catch(e){toast('Could not save')}
+  S.radarBusy.delete(it.id);renderRadar();renderRadarBtn();
+}
+/* Check online: fetches every open posting (radar and list) and archives the ones that are gone */
+const CHK_OFF=['no longer accepting applications','not accepting applications','no longer available','job is no longer','position has been filled','job has expired','job posting has expired','this job has been removed','nimmt keine bewerbungen mehr','keine bewerbungen mehr angenommen','nicht mehr verfügbar','nicht mehr online','nicht mehr aktiv','bereits besetzt','stelle ist besetzt','anzeige ist abgelaufen','stellenanzeige ist abgelaufen','stellenangebot ist abgelaufen','bewerbungsportal geschlossen','bewerbungsphase ist beendet','bewerbungsphase beendet','bewerbungsfrist ist abgelaufen','seite nicht gefunden','page not found'];
+function chkLast(){let d='';try{d=localStorage.getItem('cockpit-chk')||''}catch(e){}return d?(d===today?'today':fmtD(d)):''}
+function chkVerdict(x){const t=(String(x.title||'')+'\n'+(x.excerpts||[]).join('\n')+'\n'+String(x.full_content||'')).toLowerCase();
+  if(CHK_OFF.some(k=>t.includes(k)))return 'off';
+  if(/linkedin\.com\/jobs\/view/.test(x.url)&&!/linkedin jobs|\d+ applicants|bewerbungen|bewerber/.test(t))return '?';
+  return 'on'}
+async function chkApify(u){
+  try{const r=await mcpCall('Apify','apify--web-fetch',{method:'GET',path:'/',query:{url:u,formats:['text']}});
+    const t=(typeof r==='string'?r:JSON.stringify(r)).toLowerCase();
+    const m=t.match(/httpstatuscode[\\"]*\s*:\s*(\d{3})/);const c=m?+m[1]:0;
+    if(c===404||c===410)return 'off';
+    if(CHK_OFF.some(k=>t.includes(k)))return 'off';
+    if(c>=200&&c<300)return 'on';
+  }catch(e){}
+  return '?'}
+export async function checkOnline(){
+  if(S.chk)return;if(!S.db){toast('Open the cockpit in Claude to check');return}
+  const ok=u=>/^https:\/\//.test(u||'');const key=u=>String(u).split('#')[0];
+  const T=new Map();const add=(u,o)=>{const k=key(u);if(!T.has(k))T.set(k,[]);T.get(k).push(o)};
+  for(const r of radarOpenList())if(ok(r.link)&&!inCockpit(r))add(r.link,{r});
+  for(const a of S.apps.values())if((a.phase==='merkliste'||a.phase==='anschreiben')&&ok(a.link))add(a.link,{a});
+  const urls=[...T.keys()];if(!urls.length){toast('Nothing to check');return}
+  let done=0,off=0,unk=0,err='';const offN=[];
+  const prog=()=>{S.chk='Checking '+done+'/'+urls.length;if(S.radarOpen&&S.radarView!=='review')renderRadar()};prog();
+  const chunks=[];for(let i=0;i<urls.length;i+=10)chunks.push(urls.slice(i,i+10));
+  const li=u=>/linkedin\.com\/jobs\/view/.test(u);
+  const one=async c=>{const res={};
+    const pc=c.filter(u=>!li(u));
+    if(pc.length)try{const r=await mcpCall('Parallel Search','web_fetch',{urls:pc,objective:'Is this job posting still open and accepting applications, or closed, expired or removed?'});
+      for(const x of (r&&r.results)||[])res[key(x.url)]=chkVerdict(x);
+      for(const e of (r&&r.errors)||[])res[key(e.url)]=(e.http_status_code===404||e.http_status_code===410)?'off':'?';
+    }catch(e){if(!err)err=String(e.message||e).slice(0,140)}
+    const rest=c.filter(u=>li(u)||!res[u]||res[u]==='?');
+    await Promise.all(rest.map(async u=>{res[u]=await chkApify(u)}));
+    for(const u of c){const v=res[u]||'?';if(v==='?')unk++;
+      for(const o of T.get(u)){
+        try{
+          if(o.r&&v==='off'){await S.db.doc('radar/'+o.r.id).update({status:'Offline',online:false,statusBy:'check',statusAt:today});S.radarDone.add(o.r.id);off++;offN.push(shortCo(o.r.firma))}
+          if(o.a){const a=o.a;
+            if(v==='off'&&!a.postingOffline){await S.db.doc('apps/'+a.id).update({postingOffline:today,events:[...(a.events||[]),{date:today,title:'Posting no longer online',reply:false}]});off++;offN.push(a.company)}
+            else if(v==='on'&&a.postingOffline)await S.db.doc('apps/'+a.id).update({postingOffline:''})}
+        }catch(e){}}
+      done++;prog()}};
+  const q=[...chunks];await Promise.all([0,1].map(async()=>{while(q.length)await one(q.shift())}));
+  S.chk=null;if(unk<urls.length){try{localStorage.setItem('cockpit-chk',today)}catch(e){}}
+  renderAll();renderRadarBtn();
+  if(err&&unk===urls.length){toast('Check failed. '+err);return}
+  toast(off?off+' gone: '+[...new Set(offN)].slice(0,4).join(', ')+(offN.length>4?' …':'')+(unk?' · '+unk+' not reachable':''):'All '+(urls.length-unk)+' postings still online'+(unk?' · '+unk+' not reachable':''));
+}
