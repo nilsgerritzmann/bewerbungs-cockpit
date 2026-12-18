@@ -153,3 +153,11 @@ html.signed-out body { background: var(--bg, #EEF2FC); }
   .card.pend .clamp { animation-delay: .3s; }
 }
 @keyframes pendwave { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+/* Schließen Symbol: überall dasselbe Strichkreuz statt Textzeichen, mittig im Knopf */
+button[aria-label="Close"]:not(:has(svg)){font-size:0;line-height:0}
+button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat}
+/* Das Kreuz sitzt gleich weit vom oberen und vom rechten Rand der Karte */
+@media (min-width:601px){:root .drawer>.dh .dha{margin-right:-21px}}
+/* Pfeil zum Ausklappen der Job description */
+.ib.chev svg{transition:transform .18s ease}.ib.chev.open svg{transform:rotate(180deg)}

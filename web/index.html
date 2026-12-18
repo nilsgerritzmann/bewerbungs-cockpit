@@ -15,7 +15,7 @@
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="settings.css?v=1.3.21">
+<link rel="stylesheet" href="settings.css?v=1.3.23">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -3537,7 +3537,7 @@ function drawJob(a){const box=$('dJob');if(!box)return;box.textContent='';const 
   row('Position',a.position);row('Company',a.legalName||a.company);row('Location',a.location);row('Track',[a.category,a.prio?'Priority '+a.prio:''].filter(Boolean).join(' · '));
   if(a.link&&/^https:\/\//.test(a.link)){const o=el('a','btn sm');o.href=a.link;o.target='_blank';o.rel='noopener noreferrer';o.innerHTML='Open '+IEXT;row('Posting',[host(a.link),a.createdAt?'found '+fmtD(a.createdAt):''].filter(Boolean).join(' · '),o)}
   const st=busy?'Reading the posting…':J&&!J.missing?'Saved '+fmtD(J.at||''):'Not saved yet';
-  const tg=el('button','btn sm',open?'Hide':'Show');tg.type='button';tg.setAttribute('aria-expanded',String(open));tg.onclick=()=>{S.jobOpen=open?null:a.id;drawJob(a)};row('Description',st,tg);
+  const tg=el('button','ib chev'+(open?' open':''));tg.type='button';tg.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';tg.setAttribute('aria-label',open?'Hide description':'Show description');tg.title=open?'Hide description':'Show description';tg.setAttribute('aria-expanded',String(open));tg.onclick=()=>{S.jobOpen=open?null:a.id;drawJob(a)};row('Description',st,tg);
   box.append(g);
   if(open){const b=jobBody(a,()=>{const c=S.apps.get(a.id);if(c&&S.open===a.id)drawJob(c)});box.append(b)}
   if(!J)jobAuto(a.id)}
@@ -4779,7 +4779,7 @@ if(pk){S.sgI=Number(pk.dataset.sgpick);renderSugg()}else if(sp&&!sp.disabled){S.
   .top .acts0 #newBtn{margin-left:auto}
 }
 </style>
-<script type="module" src="js/boot.js?v=1.3.21"></script>
+<script type="module" src="js/boot.js?v=1.3.23"></script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
