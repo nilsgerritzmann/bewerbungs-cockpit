@@ -124,10 +124,10 @@ async function gmail(uid: string, tool: string, i: any) {
 }
 
 // ---------- Websuche über Gemini (mit dem Key des Nutzers) ----------
-async function gemini(uid: string, prompt: string, tool: Record<string, unknown>) {
+async function gemini(uid: string, prompt: string, tool: Record<string, unknown>, tier = "fast") {
   const key = await getSecret(uid, "gemini_key");
   if (!key) throw new GoogleError("no_gemini_key", "Für die Websuche brauchst du deinen Gemini-Key (Einstellungen).", 412);
-  const r = await generate(key, { contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] }, "fast");
+  const r = await generate(key, { contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] }, tier);
   const j = await r.json().catch(() => ({}));
   if (r.status === 429) throw new GoogleError("rate_limited", "Gemini-Limit erreicht. Versuche es gleich noch einmal.", 429);
   if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Gemini-Fehler " + r.status, 400);
@@ -141,6 +141,39 @@ function sources(text: string, meta: any) {
   for (const s of meta.groundingSupports ?? []) for (const ix of s.groundingChunkIndices ?? []) if (ex[ix] && s.segment?.text) ex[ix].push(s.segment.text);
   return chunks.map((c: any, k: number) => ({ url: c.uri, title: c.title ?? "", excerpts: k === 0 ? [text, ...ex[k]] : ex[k], full_content: "" }));
 }
+// Anzeige direkt lesen, ohne Gemini: Workday über die öffentliche Daten-Schnittstelle, sonst die Seite selbst.
+function okUrl(u: string) {
+  try {
+    const x = new URL(u); const h = x.hostname;
+    if (x.protocol !== "https:" || h === "localhost" || /\.(local|internal|localhost)$/i.test(h) || /^[\d.]+$/.test(h) || h.includes(":")) return false;
+    return true;
+  } catch { return false; }
+}
+function htmlText(html: string) {
+  const ld = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join(" ");
+  const body = html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+  return (ld + " " + body).trim();
+}
+async function directRead(u: string): Promise<string> {
+  const w = u.match(/^https:\/\/([^/]+\.myworkdayjobs\.com)\/(?:[a-z]{2}-[A-Z]{2}\/)?([^/]+)\/(job\/[^?#]+)/);
+  if (w) {
+    try {
+      const r = await fetch(`https://${w[1]}/wday/cxs/${w[1].split(".")[0]}/${w[2]}/${w[3]}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+      if (r.ok) {
+        const p = (await r.json())?.jobPostingInfo ?? {};
+        const t = htmlText([p.title, p.location, p.jobDescription].filter(Boolean).join(" \n "));
+        if (t.length > 300) return t;
+      }
+    } catch { /* weiter mit der Seite selbst */ }
+  }
+  try {
+    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(12000) });
+    if (r.ok) { const t = htmlText(await r.text()); if (t.length > 600) return t; }
+  } catch { /* Gemini als Reserve */ }
+  return "";
+}
+
 async function web(uid: string, tool: string, i: any) {
   if (tool === "web_search") {
     const qs = (i.search_queries ?? []).join("; ");
@@ -148,10 +181,25 @@ async function web(uid: string, tool: string, i: any) {
     return { results: sources(text, meta) };
   }
   if (tool === "web_fetch") {
-    const urls: string[] = (i.urls ?? []).filter((u: string) => /^https:\/\//.test(u)).slice(0, 5);
+    const urls: string[] = (i.urls ?? []).filter((u: string) => typeof u === "string" && okUrl(u)).slice(0, 5);
     if (!urls.length) throw new GoogleError("tool_error", "Keine https-Adresse angegeben.");
-    const { text } = await gemini(uid, `Lies diese Seiten:\n${urls.join("\n")}\n\nAufgabe: ${i.objective ?? "Fasse den Inhalt zusammen."}\nAntworte sachlich auf Deutsch, gib bei Stellenanzeigen Aufgaben, Anforderungen und Angebot vollständig wieder.`, { url_context: {} });
-    return { results: urls.map((u) => ({ url: u, title: "", excerpts: [text], full_content: text })) };
+    const results: { url: string; title: string; excerpts: string[]; full_content: string }[] = [];
+    if (i.raw) { // Wortlaut der Seite, ohne Gemini
+      for (const u of urls) { const x = await directRead(u); if (x) results.push({ url: u, title: "", excerpts: [x.slice(0, 18000)], full_content: x.slice(0, 18000) }); }
+    }
+    const rest = urls.filter((u) => !results.some((r) => r.url === u));
+    if (rest.length) {
+      const ask = `Aufgabe: ${i.objective ?? "Fasse den Inhalt zusammen."}\nAntworte sachlich auf Deutsch, gib bei Stellenanzeigen Aufgaben, Anforderungen und Angebot vollständig wieder.`;
+      let text = "";
+      try { text = (await gemini(uid, `Lies diese Seiten:\n${rest.join("\n")}\n\n${ask}`, { url_context: {} }, "default")).text; }
+      catch (e) { // Reserve: über die Websuche
+        if (e instanceof GoogleError && e.code === "no_gemini_key") throw e;
+        try { text = (await gemini(uid, `Finde und lies diese Seite im Web:\n${rest.join("\n")}\n\n${ask}`, { google_search: {} }, "default")).text; }
+        catch { throw e; }
+      }
+      for (const u of rest) results.push({ url: u, title: "", excerpts: [text], full_content: text });
+    }
+    return { results };
   }
   if (tool === "web_research") {
     const { text, meta } = await gemini(uid, String(i.input ?? ""), { google_search: {} });
