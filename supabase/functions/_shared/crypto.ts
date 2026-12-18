@@ -65,9 +65,9 @@ const CHAINS: Record<string, string[]> = {
 };
 const preferred: Record<string, number> = { fast: 0, default: 0 };
 
+// Denkaufwand begrenzen: 3.5-flash brauchte sonst über eine Minute pro Aufruf. Beim ausführlichen Tier etwas mehr als beim schnellen.
 function withThinking(model: string, body: any, tier: string) {
-  if (tier !== "fast") return body;
-  const cfg = model.startsWith("gemini-3") ? { thinkingLevel: "low" } : { thinkingBudget: 0 };
+  const cfg = model.startsWith("gemini-3") ? { thinkingLevel: "low" } : tier === "fast" ? { thinkingBudget: 0 } : { thinkingBudget: 1024 };
   return { ...body, generationConfig: { ...(body.generationConfig ?? {}), thinkingConfig: cfg } };
 }
 
@@ -81,7 +81,7 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
   for (let k = 0; k < chain.length; k++) {
     const i = (preferred[tier] + k) % chain.length;
     let r = await send(chain[i], withThinking(chain[i], body, tier));
-    if (r.status === 400 && tier === "fast") { // Modell kennt die Denk-Einstellung nicht: ohne sie wiederholen
+    if (r.status === 400) { // Modell kennt die Denk-Einstellung nicht: ohne sie wiederholen
       const msg = await r.clone().text();
       if (/thinking/i.test(msg)) r = await send(chain[i], body);
     }
