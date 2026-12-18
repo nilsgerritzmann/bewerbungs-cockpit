@@ -52,4 +52,4 @@
 .ds-pop .stid { display: flex; flex-direction: column; gap: 2px; }
 
 /* Keep the layout (and the close button) in the same place on every tab, with or without a scrollbar */
-.ds-pop .drawer { scrollbar-gutter: stable; }
+:root[data-look] .ds-pop .drawer { overflow-y: scroll !important; scrollbar-gutter: stable !important; }
