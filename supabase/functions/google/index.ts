@@ -193,7 +193,7 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
   const w = u.match(/^https:\/\/([^/]+\.myworkdayjobs\.com)\/(?:[a-z]{2}-[A-Z]{2}\/)?([^/]+)\/(job\/[^?#]+)/);
   if (w) {
     try {
-      const r = await fetch(`https://${w[1]}/wday/cxs/${w[1].split(".")[0]}/${w[2]}/${w[3]}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+      const r = await fetch(`https://${w[1]}/wday/cxs/${w[1].split(".")[0]}/${w[2]}/${w[3]}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6000) });
       why.push(`workday ${r.status}`);
       if (r.ok) {
         const j = await r.json(); const p = j?.jobPostingInfo ?? {};
@@ -203,7 +203,7 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
     } catch (e) { why.push(`workday error ${String((e as Error)?.message ?? e).slice(0, 60)}`); }
   }
   try {
-    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(12000) });
+    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(6000) });
     why.push(`page ${r.status}`);
     if (r.ok) {
       const html = await r.text(); const ld = ldJob(html); const text = htmlText(html);
@@ -233,7 +233,7 @@ async function web(uid: string, tool: string, i: any) {
     if (rest.length && i.raw !== "only") {
       const ask = `Aufgabe: ${i.objective ?? "Fasse den Inhalt zusammen."}\nAntworte sachlich auf Deutsch, gib bei Stellenanzeigen Aufgaben, Anforderungen und Angebot vollständig wieder.`;
       let text = "";
-      try { text = (await gemini(uid, `Lies diese Seiten:\n${rest.join("\n")}\n\n${ask}`, { url_context: {} }, "default")).text; }
+      try { text = (await gemini(uid, `Lies diese Seiten:\n${rest.join("\n")}\n\n${ask}`, { url_context: {} }, "fast")).text; }
       catch (e) { // Reserve: über die Websuche
         if (e instanceof GoogleError && e.code === "no_gemini_key") throw e;
         try { text = (await gemini(uid, `Finde und lies diese Seite im Web:\n${rest.join("\n")}\n\n${ask}`, { google_search: {} }, "default")).text; }
