@@ -1,5 +1,7 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
 import { supabase, db, auth, returned } from "./db.js?v=1.3.16";
+import { S } from "./core/state.js?v=1.3.16";
+import { user } from "./core/user.js?v=1.3.16";
 import { VERSION } from "./version.js?v=1.3.16";
 import { googleGuide } from "./gguide.js?v=1.3.16";
 import { sample, saveKey } from "./gemini.js?v=1.3.16";
@@ -112,14 +114,14 @@ const STEPS = ["Profile", "AI key", "Google", "Done"];
 
 function applyProfile() {
   const p = S.profile || {};
-  UFULL = (p.name || "").trim();
-  const parts = UFULL.split(/\s+/).filter(Boolean);
-  UNAME = parts[0] || ""; ULAST = parts.length > 1 ? parts[parts.length - 1] : "";
-  UCITY = (p.city || "").trim();
-  PROFIL = (UFULL ? UFULL + ". " : "") + (p.text || "(noch kein Profil hinterlegt)");
+  user.full = (p.name || "").trim();
+  const parts = user.full.split(/\s+/).filter(Boolean);
+  user.name = parts[0] || ""; user.last = parts.length > 1 ? parts[parts.length - 1] : "";
+  user.city = (p.city || "").trim();
+  user.profil = (user.full ? user.full + ". " : "") + (p.text || "(noch kein Profil hinterlegt)");
   const sr = p.search || {};
   const want = [["Zielrollen", sr.roles], ["Branchen und Unternehmen", sr.industries], ["Orte", sr.locations], ["Arbeitsmodell", sr.mode], ["Verfügbar ab", sr.start], ["Wünsche und Ausschlüsse", sr.notes]].filter(([, v]) => v);
-  if (want.length) PROFIL += "\n\nWas gesucht wird. " + want.map(([k, v]) => k + ": " + v).join(". ") + ".";
+  if (want.length) user.profil += "\n\nWas gesucht wird. " + want.map(([k, v]) => k + ": " + v).join(". ") + ".";
 }
 
 // Return from Google

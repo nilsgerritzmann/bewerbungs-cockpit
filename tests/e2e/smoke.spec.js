@@ -34,3 +34,26 @@ test("Einrichtungsassistent erscheint, wenn das Profil noch nicht fertig ist", a
   await page.goto("/");
   await expect(page.getByRole("dialog", { name: "Setup" })).toBeVisible();
 });
+
+// Öffnet jede Hauptansicht und stellt sicher, dass dabei kein JS-Fehler auftritt.
+// Fängt vor allem Umbau-Fehler (fehlende Importe, undeklarierte Variablen im Modul-Modus).
+for (const [name, selector] of [
+  ["Job-Radar", "#radarBtn"],
+  ["Story-Katalog", "#storyBtn"],
+  ["Mental-Math-Trainer", "#mathBtn"],
+  ["Absagen-Archiv", "#archBtn"],
+  ["Einstellungen", "#setupBtn"],
+  ["Assistent", "#fab"],
+]) {
+  test(`Ansicht „${name}“ öffnet ohne JS-Fehler`, async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test Nutzer", done: true } } });
+    await page.goto("/");
+    await expect(page.locator('[data-col="beworben"] .card')).toBeVisible();
+    await page.locator(selector).click();
+    await expect(page.locator(".scrim.on, #as:not([hidden])").first()).toBeVisible();
+    await page.waitForTimeout(600);
+    expect(errors).toEqual([]);
+  });
+}
