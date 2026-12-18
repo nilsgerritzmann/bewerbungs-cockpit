@@ -127,7 +127,7 @@ async function gmail(uid: string, tool: string, i: any) {
 async function gemini(uid: string, prompt: string, tool: Record<string, unknown>) {
   const key = await getSecret(uid, "gemini_key");
   if (!key) throw new GoogleError("no_gemini_key", "Für die Websuche brauchst du deinen Gemini-Key (Einstellungen).", 412);
-  const r = await generate(key, { contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] });
+  const r = await generate(key, { contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] }, "fast");
   const j = await r.json().catch(() => ({}));
   if (r.status === 429) throw new GoogleError("rate_limited", "Gemini-Limit erreicht. Versuche es gleich noch einmal.", 429);
   if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Gemini-Fehler " + r.status, 400);

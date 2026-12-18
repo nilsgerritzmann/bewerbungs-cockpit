@@ -58,16 +58,34 @@ export async function putSecret(userId: string, kind: string, plain: string) {
 
 // Gemini-Modelle ändern sich: Google schaltet ältere für neue Nutzer ab. Wir probieren der Reihe nach
 // und merken uns pro Serverinstanz das erste, das antwortet.
-const MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
-let preferred = 0;
-export async function generate(apiKey: string, body: unknown): Promise<Response> {
+// fast: Assistent und kurze Aufgaben (schnell, wenig Denkaufwand). default: Anschreiben, Briefings (besser, langsamer).
+const CHAINS: Record<string, string[]> = {
+  fast: ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"],
+  default: ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"],
+};
+const preferred: Record<string, number> = { fast: 0, default: 0 };
+
+function withThinking(model: string, body: any, tier: string) {
+  if (tier !== "fast") return body;
+  const cfg = model.startsWith("gemini-3") ? { thinkingLevel: "low" } : { thinkingBudget: 0 };
+  return { ...body, generationConfig: { ...(body.generationConfig ?? {}), thinkingConfig: cfg } };
+}
+
+export async function generate(apiKey: string, body: unknown, tierIn = "default"): Promise<Response> {
+  const tier = tierIn === "fast" ? "fast" : "default";
+  const chain = CHAINS[tier];
+  const send = (model: string, b: unknown) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify(b),
+  });
   let last: Response | null = null;
-  for (let k = 0; k < MODELS.length; k++) {
-    const i = (preferred + k) % MODELS.length;
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELS[i]}:generateContent`, {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify(body),
-    });
-    if (r.status !== 404) { preferred = i; return r; } // 404 = Modell für diesen Key nicht verfügbar
+  for (let k = 0; k < chain.length; k++) {
+    const i = (preferred[tier] + k) % chain.length;
+    let r = await send(chain[i], withThinking(chain[i], body, tier));
+    if (r.status === 400 && tier === "fast") { // Modell kennt die Denk-Einstellung nicht: ohne sie wiederholen
+      const msg = await r.clone().text();
+      if (/thinking/i.test(msg)) r = await send(chain[i], body);
+    }
+    if (r.status !== 404) { preferred[tier] = i; return r; } // 404 = Modell für diesen Key nicht verfügbar
     last = r;
   }
   return last!;

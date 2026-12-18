@@ -3,7 +3,6 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
 import { supabase } from "./db.js";
 
-const MODEL = "gemini-2.5-flash";
 const MAX_STEPS = 12;
 
 const err = (code, message) => Object.assign(new Error(message), { code });
@@ -36,7 +35,7 @@ function toContents(input) {
   }));
 }
 
-async function call(body, signal) {
+async function call(body, signal, tier) {
   for (let attempt = 0; ; attempt++) {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
@@ -44,7 +43,7 @@ async function call(body, signal) {
     const r = await fetch(`${SUPABASE_URL}/functions/v1/gemini`, {
       method: "POST", signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
-      body: JSON.stringify({ model: MODEL, body }),
+      body: JSON.stringify({ tier, body }),
     });
     if (r.ok) return r.json();
     const j = await r.json().catch(() => ({}));
@@ -66,7 +65,7 @@ export async function sample(input, opts = {}) {
   for (let step = 0; step < MAX_STEPS; step++) {
     const body = { contents };
     if (tools.length) body.tools = [{ functionDeclarations: declarations(tools) }];
-    const resp = await call(body, opts.signal);
+    const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : "default");
     const parts = resp.candidates?.[0]?.content?.parts || [];
     const calls = parts.filter((p) => p.functionCall);
     const t = textOf(resp);
