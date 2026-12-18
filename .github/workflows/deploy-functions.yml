@@ -1,0 +1,34 @@
+name: Deploy Supabase functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ntunbjyfpvtfbyzttvog
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy functions
+        run: |
+          for d in supabase/functions/*/; do
+            n=$(basename "$d")
+            [ "$n" = "_shared" ] && continue
+            flag=""
+            [ "$n" = "google-auth-callback" ] && flag="--no-verify-jwt"
+            echo "Deploying $n $flag"
+            supabase functions deploy "$n" --project-ref "$PROJECT_REF" --use-api $flag
+          done
