@@ -13,7 +13,13 @@ Deno.serve(async (req) => {
   const apiKey = await getSecret(uid, "gemini_key");
   if (!apiKey) return json({ error: "no_gemini_key" }, 412);
 
+  const t0 = Date.now();
   const r = await generate(apiKey, body, tier);
+  const text = await r.text();
+  // Diagnose ohne Inhalte: Dauer, Status und Namen der aufgerufenen Werkzeuge
+  let calls = "", finish = "", out = 0;
+  try { const j = JSON.parse(text); const c = j.candidates?.[0]; calls = (c?.content?.parts ?? []).filter((p: any) => p.functionCall).map((p: any) => p.functionCall.name).join(","); finish = c?.finishReason ?? ""; out = j.usageMetadata?.candidatesTokenCount ?? 0; } catch { /* keine JSON-Antwort */ }
+  console.log(`gemini tier=${tier ?? "default"} status=${r.status} ms=${Date.now() - t0} msgs=${(body as any).contents?.length ?? 0} calls=${calls} finish=${finish} outTokens=${out}`);
   // Antwort und Status unverändert durchreichen, damit der Browser 429 (Limit) selbst behandeln kann.
-  return new Response(await r.text(), { status: r.status, headers: { ...cors, "Content-Type": "application/json" } });
+  return new Response(text, { status: r.status, headers: { ...cors, "Content-Type": "application/json" } });
 });
