@@ -1,8 +1,8 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth } from "./db.js?v=1.3.2";
-import { sample, saveKey } from "./gemini.js?v=1.3.2";
-import { openSettings } from "./settings.js?v=1.3.2";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.2";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.3";
+import { sample, saveKey } from "./gemini.js?v=1.3.3";
+import { openSettings } from "./settings.js?v=1.3.3";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.3";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -70,7 +70,7 @@ function showLogin(note) {
     swapTxt.textContent = up ? "Already have an account?" : "New here?"; swapB.textContent = up ? "Sign in" : "Create an account";
     setMsg(msg, null, "");
   };
-  paint(); if (note) setMsg(msg, null, note);
+  paint(); if (note) setMsg(msg, /confirmed/i.test(note) ? true : null, note);
   swapB.onclick = () => { mode = mode === "in" ? "up" : "in"; paint(); email.focus(); };
   form.onsubmit = async (e) => {
     e.preventDefault(); if (!form.reportValidity()) return;
@@ -102,7 +102,7 @@ function start() {
 }
 
 auth.onChange((s) => { if (s) start(); else if (started) location.reload(); });
-auth.session().then((s) => (s ? start() : showLogin()));
+auth.session().then((s) => (s ? start() : showLogin(returned === "confirmed" ? "Email confirmed. Please sign in" : returned === "expired" ? "This link has expired. Sign in, or create the account again" : "")));
 
 // ---------- Profile and setup ----------
 let step = 0, form = { name: "", city: "", text: "" }, st = { key: null }, ov = null;
