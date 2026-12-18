@@ -6,7 +6,13 @@ import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./goo
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-const say = (m) => (typeof toast === "function" ? toast(m) : console.log(m));
+// Eigene Meldung, weil toast() der App nicht von außen erreichbar ist
+function say(m, long) {
+  if (!m) return;
+  const d = el("div", null, m); d.setAttribute("role", "status");
+  d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,92vw);background:#1D3BD1;color:#fff;padding:12px 16px;border-radius:12px;font:500 14px/1.4 Inter,system-ui,sans-serif;z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+  document.body.append(d); setTimeout(() => d.remove(), long ? 15000 : 4000);
+}
 let started = false, overlay = null;
 
 // ---------- Anmeldung ----------
@@ -67,7 +73,7 @@ const googleReason = new URL(location.href).searchParams.get("reason");
 const googleBack = takeGoogleResult();
 
 window.initProfile = () => {
-  if (googleBack) setTimeout(() => say((GOOGLE_MSG[googleBack] || "") + (googleReason ? " (" + googleReason + ")" : "")), 600);
+  if (googleBack) setTimeout(() => say((GOOGLE_MSG[googleBack] || "") + (googleReason ? " (" + googleReason + ")" : ""), googleBack !== "connected"), 600);
   S.db.doc("meta/profile").onSnapshot((s) => {
     const d = s && s.exists ? s.data() : null;
     S.profile = d; applyProfile();
