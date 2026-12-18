@@ -4,7 +4,7 @@ import { $, esc, iso, monday, now, pad, toast, today } from '../core/util.js?v=1
 import { evE, evS, kind } from './calendar.js?v=1.3.16';
 import { renderStats, renderToday } from './dashboard.js?v=1.3.16';
 import { evId } from './assistant.js?v=1.3.16';
-import { getSample } from './coverletter.js?v=1.3.16';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.16';
 
 export function zMs(x){return x?(x.ms||0)+(x.start?Date.now()-x.start:0):0}
 export function zIsRun(id){return!!(id&&S.zeit&&S.zeit.sess&&S.zeit.sess[id]&&S.zeit.sess[id].start)}
@@ -65,4 +65,23 @@ export async function setDone(e,on,auto){
     if(!auto)toast(on?'Done':'Marked as open');
   }catch(x){S.done=prev;S.doneAuto=prevA;renderToday();renderStats();if(!auto)toast('Could not save');return false}
   return true;
+}
+
+
+/* Start: initZeit */
+export function initZeit(){
+
+/* Today: erledigt und verschieben */
+S.done=S.done||{};
+/* Zeitmessung. Start und Pause pro Termin, Done beendet die Messung und speichert geplante und echte Dauer in meta/zeit.
+   Kategorie ist der Titel vor dem Doppelpunkt, sonst ordnet Claude den Titel einmal zu (katMap).
+   est = typische echte Dauer pro Kategorie, Median der letzten 10 Messungen ab 3, auf 15 min gerundet. Weiterbildung und Kopfrechnen sind feste Zeitblöcke ohne est. */
+S.zeit={sess:{},log:[],est:{},katMap:{}};
+setInterval(()=>{if(!document.hidden&&Object.values((S.zeit||{}).sess||{}).some(x=>x.start))renderToday()},60000);
+(async()=>{
+  const db=await getDb();if(!db)return;
+
+  db.doc('meta/zeit').onSnapshot(s=>{const d=JSON.parse(JSON.stringify(s.data()||{}));S.zeit={sess:d.sess||{},log:Array.isArray(d.log)?d.log:[],est:d.est||{},katMap:d.katMap||{}};renderToday();renderStats();setTimeout(()=>zKlass(),3000)},()=>{});
+  db.doc('meta/done').onSnapshot(s=>{const d=s.data()||{};S.done=JSON.parse(JSON.stringify(d.ids||{}));S.doneAuto=JSON.parse(JSON.stringify(d.auto||{}));renderToday();renderStats()},()=>{});
+})();
 }

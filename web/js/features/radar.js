@@ -2,10 +2,12 @@
 import { S } from '../core/state.js?v=1.3.16';
 import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.16';
 import { norm } from './coverletter.js?v=1.3.16';
-import { scrimOn } from '../core/ui.js?v=1.3.16';
+import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.16';
 import { anorm } from './calendar.js?v=1.3.16';
 import { mcpCall } from './assistant.js?v=1.3.16';
 import { renderAll } from './dashboard.js?v=1.3.16';
+import { openDetail } from './detail.js?v=1.3.16';
+import { getDb } from '../core/bridge.js?v=1.3.16';
 
 
 /* Job-Radar: lives in the cockpit database (collection radar). The bot writes new jobs there every weekday. */
@@ -293,4 +295,46 @@ export async function checkOnline(){
   renderAll();renderRadarBtn();
   if(err&&unk===urls.length){toast('Check failed. '+err);return}
   toast(off?off+' gone: '+[...new Set(offN)].slice(0,4).join(', ')+(offN.length>4?' …':'')+(unk?' · '+unk+' not reachable':''):'All '+(urls.length-unk)+' postings still online'+(unk?' · '+unk+' not reachable':''));
+}
+
+
+/* Start: initRadar */
+export function initRadar(){
+Object.assign(S,{radar:[],radarErr:null,radarLoaded:false,radarAt:null,radarDone:new Set(),radarBusy:new Set(),radarF:'alle',radarOpen:false,radarWide:new Set()});
+document.addEventListener('keydown',e=>{
+  if(!S.radarOpen||S.radarView!=='review'||S.radarMode==='arch')return;
+  const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.isContentEditable))return;
+  const k={ArrowLeft:'hide',ArrowUp:'save',ArrowRight:'later'}[e.key];if(!k||e.metaKey||e.ctrlKey||e.altKey)return;
+  e.preventDefault();radarAct(k);
+});
+$('drawer').addEventListener('click',e=>{
+  if(!S.radarOpen)return;const t=e.target.closest('[data-rf],[data-rx],[data-rm],[data-rh],[data-rd],[data-ro],[data-rr],[data-rmode],[data-raf],[data-rrev],[data-rgo],[data-rback],[data-ract]');if(!t)return;
+  if(t.dataset.rrev){radarReview();return}
+  if(t.dataset.rgo){radarReview(t.dataset.rgo);return}
+  if(t.dataset.rback){S.radarView='list';S.rq=null;renderRadar();return}
+  if(t.dataset.ract){radarAct(t.dataset.ract);return}
+  if(t.id==='rX')return;
+  const get=v=>(S.radarAll||S.radar).find(r=>r.id===v);
+  if(t.dataset.rr){const it=get(t.dataset.rr);if(!it)return;S.radarBusy.add(it.id);renderRadar();radarSet(it,'Neu').then(()=>{S.radarDone.delete(it.id);toast('Back in the radar')}).catch(()=>toast('Could not save')).finally(()=>{S.radarBusy.delete(it.id);renderRadar();renderRadarBtn()});return}
+  if(t.dataset.rmode){S.radarMode=t.dataset.rmode;S.radarView='list';$('drawer').scrollTop=0;renderRadar();return}
+  if(t.dataset.raf){S.radarAF=t.dataset.raf;renderRadar();return}
+  if(t.dataset.rf){S.radarF=t.dataset.rf;renderRadar();return}
+  if(t.dataset.rx){const k=t.dataset.rx;S.radarWide.has(k)?S.radarWide.delete(k):S.radarWide.add(k);t.classList.toggle('clamp');return}
+  if(t.dataset.ro){openDetail(t.dataset.ro);return}
+  const it=get(t.dataset.rm||t.dataset.rh||t.dataset.rd);if(!it)return;
+  if(t.dataset.rm)radarKeep(it);
+  else if(t.dataset.rh)radarStatus(it,'Nicht relevant','Hidden');
+  else radarStatus(it,'In Job List','Done');
+});
+$('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rX'))closeDetail()});
+$('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rChk'))checkOnline()});$('radarBtn').onclick=openRadar;
+
+(async()=>{
+  const db=await getDb();
+  if(!db){S.radarErr='The job radar is not available in this view. Open the cockpit in Claude.';S.radarLoaded=true;renderRadarBtn();renderRadar();return}
+  db.collection('radar').onSnapshot(snap=>{
+    S.radarAll=snap.docs.map(d=>mapDoc(d.id,JSON.parse(JSON.stringify(d.data()||{}))));S.radar=S.radarAll.filter(r=>r.status==='Neu'||r.status==='Interessant');
+    S.radarErr=null;S.radarLoaded=true;S.radarAt=Date.now();renderRadarBtn();renderRadar();
+  },()=>{S.radarErr='The job radar could not be loaded.';S.radarLoaded=true;renderRadarBtn();renderRadar()});
+})();
 }

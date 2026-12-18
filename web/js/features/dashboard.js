@@ -3,8 +3,8 @@ import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3
 import { S } from '../core/state.js?v=1.3.16';
 import { mcpCall, renderVorg } from './assistant.js?v=1.3.16';
 import { evList, evTime, kind } from './calendar.js?v=1.3.16';
-import { modeInfo, renderBoard, renderTop } from './board.js?v=1.3.16';
-import { openPop } from '../core/ui.js?v=1.3.16';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.16';
+import { closePop, openPop } from '../core/ui.js?v=1.3.16';
 import { renderZeit, zFmt, zIsRun, zMs } from './zeit.js?v=1.3.16';
 import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.16';
 import { renderDetail } from './detail.js?v=1.3.16';
@@ -107,3 +107,48 @@ export function renderSugg(){
 }
 
 export function renderAll(){renderVorg();renderTop();renderBoard();renderStats();renderSugg();renderToday();renderRadarBtn();if(S.open)renderDetail();if(S.radarOpen)renderRadar()}
+
+
+/* Start: initDashboard */
+export function initDashboard(){
+
+/* Day view: today by default, the arrows page through other days. Days outside the loaded week are fetched on demand. */
+S.dayOff=0;S.dayCache=new Map();S.dayErr=new Map();S.dayLoading=new Set();
+{const btn=$('calExp'),lay=document.querySelector('.lay'),cal=document.querySelector('.today');
+  const IC=on=>'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(on?'M21 9h-6V3M3 15h6v6M15 9l7-7M2 22l7-7':'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7')+'"/></svg>';
+  const set=on=>{S.wk=on;lay.classList.toggle('cx',on);$('dPrev').title=$('dPrev').ariaLabel=on?'Previous week':'Previous day';$('dNext').title=$('dNext').ariaLabel=on?'Next week':'Next day';btn.setAttribute('aria-expanded',String(on));const t=on?'Collapse calendar':'Expand calendar';btn.title=t;btn.setAttribute('aria-label',t);btn.innerHTML=IC(on);closePop();renderToday()};
+  /* The calendar is the real element and grows to the left through a negative left margin, so its right edge and the buttons never move.
+     The six columns underneath are pushed together like a deck of cards. The final layout (class cx) is only set once the motion is over. */
+  const WIDE=matchMedia('(min-width:1301px)');
+  const toggle=()=>{const on=!lay.classList.contains('cx');
+    if(RM.matches||!WIDE.matches||MOB.matches||!cal.animate){set(on);return}
+    if(S.cxBusy)return;S.cxBusy=true;closePop();
+    const D=650,ease='cubic-bezier(.65,0,.35,1)',anims=[];
+    const A=(el,kf,o)=>{const a=el.animate(kf,{fill:'both',easing:ease,...o});anims.push(a);return a};
+    if(!on)lay.classList.remove('cx');
+    const cols=[...document.querySelectorAll('#board .colm')];
+    const lr=lay.getBoundingClientRect(),tr=cal.getBoundingClientRect(),X=tr.left-lr.left;
+    const rs=cols.map(c=>c.getBoundingClientRect());
+    btn.setAttribute('aria-expanded',String(on));const tt=on?'Collapse calendar':'Expand calendar';btn.title=tt;btn.setAttribute('aria-label',tt);btn.innerHTML=IC(on);
+    cal.style.zIndex='70';
+    const n=cols.length,mid=(n-1)/2,cxm=n?(Math.min(...rs.map(r=>r.left))+Math.max(...rs.map(r=>r.right)))/2:0;
+    cols.forEach((c,i)=>{const r=rs[i];const dx=cxm-(r.left+r.width/2)+(i-mid)*14,dy=i%2?8:-8,rot=(i-mid)*4;
+      const stack='translate('+dx+'px,'+dy+'px) rotate('+rot+'deg) scale(.9)',gone='translate('+dx+'px,'+(dy-24)+'px) rotate('+rot+'deg) scale(.78)';
+      const kf=on?[{transform:'none',opacity:1},{transform:stack,opacity:1,offset:.62},{transform:gone,opacity:0}]:[{transform:gone,opacity:0},{transform:stack,opacity:1,offset:.38},{transform:'none',opacity:1}];
+      A(c,kf,{duration:560,delay:(on?i:n-1-i)*25})});
+    A(cal,[{marginLeft:on?'0px':(-X)+'px'},{marginLeft:on?(-X)+'px':'0px'}],{duration:D});
+    const tl=cal.querySelector('.tl');
+    if(tl)A(tl,[{opacity:1},{opacity:0,offset:.3},{opacity:0,offset:.5},{opacity:1}],{duration:D,easing:'linear'});
+    setTimeout(()=>{S.wk=on;renderToday()},D*.4);
+    Promise.all(anims.map(a=>a.finished)).catch(()=>{}).then(()=>{
+      anims.forEach(a=>a.cancel());cal.style.zIndex='';
+      set(on);S.cxBusy=false})};
+  btn.onclick=toggle;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lay.classList.contains('cx')&&!$('scrim').classList.contains('on')&&!$('evPop')&&$('as').hidden)toggle()})}
+$('dPrev').onclick=()=>{S.dayOff-=S.wk?7:1;closePop();renderToday()};$('dNext').onclick=()=>{S.dayOff+=S.wk?7:1;closePop();renderToday()};$('dToday').onclick=()=>{S.dayOff=0;closePop();renderToday()};
+/* Move the red now line every minute */
+setInterval(()=>{if(document.hidden||S.drag)return;if((S.dayOff||0)===0)renderToday()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.drag&&(S.dayOff||0)===0)renderToday()});
+/* Scroll or swipe over the day panel to page through days */
+{let acc=0,lastT=0,stepT=0;document.querySelector('.today').addEventListener('wheel',e=>{if(e.ctrlKey)return;const hz=Math.abs(e.deltaX)>Math.abs(e.deltaY);const d0=hz?e.deltaX:e.deltaY;if(!d0)return;e.preventDefault();const t=performance.now();if(t-lastT>200)acc=0;lastT=t;acc+=e.deltaMode===1?d0*30:e.deltaMode===2?d0*400:d0;if(Math.abs(acc)<50||t-stepT<120)return;const d=acc>0?1:-1;acc=0;stepT=t;S.dayOff+=d*(S.wk?7:1);closePop();renderToday()},{passive:false})}
+}

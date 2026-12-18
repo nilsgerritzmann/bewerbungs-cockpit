@@ -83,3 +83,24 @@ export function openPop(e,anchor){
   const x=Math.min(window.innerWidth-W-8,Math.max(8,r.left));let y=r.bottom+6;if(y+H>window.innerHeight-8)y=Math.max(8,r.top-H-6);
   p.style.left=x+'px';p.style.top=y+'px';const fb=p.querySelector('.big');if(fb)fb.focus();
 }
+
+
+/* Start: initShell */
+export function initShell(){
+$('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeDetail()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scrim').classList.contains('on')&&!$('as').contains(e.target))closeDetail()});
+
+(async()=>{const d=await window.claude?.use?.('desktop');try{const s=await d?.install?.state();if(s==='available'){const b=$('installBtn');b.style.display='';b.onclick=()=>d.install.request()}else if(s==='installed'&&d.install.open){const b=$('installBtn');b.style.display='';b.textContent='Open Mac app';b.onclick=()=>d.install.open()}}catch(e){}})();
+}
+
+
+/* Start: initGlobalInput */
+export function initGlobalInput(){
+document.addEventListener('pointerdown',ev=>{const p=$('evPop');if(p&&!p.contains(ev.target)&&!ev.target.closest('.blk'))closePop()},true);
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closePop()});
+window.addEventListener('resize',closePop);
+/* In Textfeldern setzt Enter eine angefangene Liste fort, Enter auf einem leeren Punkt beendet sie. Das Chatfeld bleibt beim Senden mit Enter. */
+document.addEventListener('keydown',e=>{const ta=e.target;if(e.key!=='Enter'||e.shiftKey||e.altKey||e.metaKey||e.ctrlKey||e.isComposing||!ta||ta.tagName!=='TEXTAREA'||ta.id==='asI'||ta.selectionStart!==ta.selectionEnd)return;
+  const v=ta.value,p=ta.selectionStart,ls=v.lastIndexOf('\n',p-1)+1,m=v.slice(ls,p).match(/^(\s*)([-*•]|\d+[.)])(\s+)(.*)$/);if(!m)return;e.preventDefault();
+  if(!m[4].trim())ta.setRangeText('',ls,p,'end');else{const mk=/\d/.test(m[2])?(parseInt(m[2],10)+1)+m[2].slice(-1):m[2];ta.setRangeText('\n'+m[1]+mk+m[3],p,p,'end')}ta.dispatchEvent(new Event('input',{bubbles:true}))},true);
+}

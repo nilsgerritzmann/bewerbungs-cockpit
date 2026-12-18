@@ -113,3 +113,25 @@ export function openNew(){
 }
 export const DIR={};
 export const ro=new ResizeObserver(()=>renderToday());
+
+
+/* Start: initBoard */
+export function initBoard(){
+
+$('board').addEventListener('click',e=>{
+  const mt=e.target.closest('[data-mtab]');if(mt){S.mTab=mt.dataset.mtab;try{localStorage.setItem('cockpit-mtab',S.mTab)}catch(x){}renderBoard();return}
+  const pk=e.target.closest('[data-pick]');if(pk){S.active[pk.dataset.pick]=Number(pk.dataset.i);renderBoard();return}
+  const op=e.target.closest('[data-open]');if(op)openDetail(op.dataset.open)});let wAcc=0,wCol=null,wLast=0,wStep=0;
+$('board').addEventListener('wheel',e=>{const c=e.target.closest('[data-col]');if(!c||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+  const k=c.dataset.col,t=performance.now();
+  const n=[...S.apps.values()].filter(a=>a.phase===k).length;if(n<2)return;e.preventDefault();
+  if(k!==wCol||t-wLast>180)wAcc=0;wCol=k;wLast=t;
+  wAcc+=e.deltaMode===1?e.deltaY*30:e.deltaMode===2?e.deltaY*400:e.deltaY;
+  const STEP=60;if(Math.abs(wAcc)<STEP||t-wStep<90)return;
+  const d=wAcc>0?1:-1;wAcc-=d*STEP;wStep=t;
+  const cur=Math.min(Math.max(S.active[k]||0,0),n-1),nx=cur+d;if(nx<0||nx>=n){wAcc=0;return}
+  S.active[k]=nx;DIR[k]=d;renderBoard()},{passive:false});
+
+$('archBtn').onclick=openArchive;$('newBtn').onclick=openNew;
+try{MOB.addEventListener('change',()=>{renderBoard();renderToday()})}catch(e){}ro.observe($('lane'));
+}

@@ -6,8 +6,8 @@ import { prepOf, prepUpdate } from './prep.js?v=1.3.16';
 import { jobLoadApp, jobPlain } from './job.js?v=1.3.16';
 import { fitLimit, mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.16';
 import { anorm, coKeys } from './calendar.js?v=1.3.16';
-import { getSample } from './coverletter.js?v=1.3.16';
 import { renderAll } from './dashboard.js?v=1.3.16';
+import { getSample } from '../core/bridge.js?v=1.3.16';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.

@@ -2,7 +2,7 @@
 import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.16';
 import { S } from '../core/state.js?v=1.3.16';
 import { user } from '../core/user.js?v=1.3.16';
-import { getMcp, getSample, norm } from './coverletter.js?v=1.3.16';
+import { norm } from './coverletter.js?v=1.3.16';
 import { autoCheck, evList, evTime } from './calendar.js?v=1.3.16';
 import { modeInfo, renderTop } from './board.js?v=1.3.16';
 import { renderStats, renderToday } from './dashboard.js?v=1.3.16';
@@ -13,6 +13,7 @@ import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.16';
 import { setDone, zCtx } from './zeit.js?v=1.3.16';
 import { cleanPos, inCockpit, radarAppId, radarKeep, radarOpenList, radarSet, renderRadarBtn, shortCo } from './radar.js?v=1.3.16';
 import { rsLine } from './research.js?v=1.3.16';
+import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.16';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -415,3 +416,26 @@ export function renderVorg(){
   const h=$('asR');if(h)h.textContent=r.length?r.length+' rule'+(r.length>1?'s':'')+' active':'';
 }
 export function asToggle(on){S.anInitT=S.anInitT||setTimeout(()=>{S.anInit=false},50);const p=$('as');const o=on??p.hidden;if(!o&&p.hidden)return;clearTimeout(S.asHide);$('fab').setAttribute('aria-expanded',String(o));if(!o){p.classList.add('out');S.asHide=setTimeout(()=>{p.hidden=true;p.classList.remove('out')},170);return}p.classList.remove('out');p.hidden=false;{renderChat();setTimeout(()=>{$('asI').focus();const M=$('asM');M.scrollTop=M.scrollHeight},0)}}
+
+
+/* Start: initAssistant */
+export function initAssistant(){
+
+
+/* Assistent */
+Object.assign(S,{anSeen:new Set(),anInit:true,rules:[],chat:[],chatBusy:false,undo:new Map(),evCache:new Map()});
+$('fab').onclick=()=>asToggle();
+$('asX').onclick=()=>asToggle(false);
+$('vorg').addEventListener('click',e=>{if(e.target.closest('[data-asopen]'))asToggle(true)});
+$('asQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)asSend(b.dataset.q)});
+$('asF').onsubmit=e=>{e.preventDefault();if(S.chatBusy){if(CUR&&CUR.ctrl)CUR.ctrl.abort();return}const i=$('asI');const v=i.value;if(!v.trim())return;i.value='';i.style.height='';asSend(v)};
+$('asI').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!S.chatBusy)$('asF').requestSubmit()}});
+$('asI').addEventListener('input',e=>{const t=e.target;t.style.height='';t.style.height=Math.min(120,t.scrollHeight)+'px'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('as').hidden&&(!$('scrim').classList.contains('on')||$('as').contains(e.target)))asToggle(false)});
+(async()=>{
+  const db=await getDb();if(!db)return;
+
+  db.doc('meta/assistant').onSnapshot(s=>{S.rules=JSON.parse(JSON.stringify((s.data()||{}).rules||[]));renderVorg()},()=>{});
+  db.doc('meta/chat').onSnapshot(s=>{if(S.chatBusy)return;const msgs=(s.data()||{}).msgs||[];S.chat=JSON.parse(JSON.stringify(msgs));renderChat()},()=>{});
+})();
+}

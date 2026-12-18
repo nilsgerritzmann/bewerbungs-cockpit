@@ -1,12 +1,12 @@
 // Story-Katalog, Fragen und Antworten. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 import { S } from '../core/state.js?v=1.3.16';
-import { fmtD, host, https, toast } from '../core/util.js?v=1.3.16';
+import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.16';
 import { asSend, asToggle, h4 } from './assistant.js?v=1.3.16';
 import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.16';
 import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.16';
-import { getSample } from './coverletter.js?v=1.3.16';
 import { rsJSON } from './research.js?v=1.3.16';
 import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.16';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.16';
 
 
 /* Interviewvorbereitung, Schritt 6: Thema und Übersicht. Beide lesen und schreiben dieselben Daten in prep.plan.topics, gefunden über cat.
@@ -504,4 +504,16 @@ export function openOverview(appId,idx,focusCat){
   {const pb=el('button','lnk','Print');pb.type='button';pb.style.cssText='align-self:flex-start;margin-top:8px';pb.onclick=()=>{try{window.print()}catch(e){toast('Printing is not available here')}};toc.append(pb)}
   wrap.append(toc,art);dr.append(dh,wrap);
   if(focusCat)requestAnimationFrame(()=>{const s=document.getElementById('ov-'+focusCat);if(s)s.scrollIntoView({block:'start'})});else drawerFocus();
+}
+
+
+/* Start: initStories */
+export function initStories(){$('storyBtn').onclick=()=>openStories();
+S.grMig=new Set();
+S.stories=[];S.storyMeta={migrated:{}};S.storiesReady=false;S.storyView=null;
+(async()=>{
+  const db=await getDb();if(!db)return;
+
+  db.doc('meta/stories').onSnapshot(s=>{const d=s.data()||{};S.stories=JSON.parse(JSON.stringify(Array.isArray(d.items)?d.items:[]));S.storyMeta={migrated:JSON.parse(JSON.stringify(d.migrated||{}))};S.storiesReady=true;if(S.storyView)S.storyView();setTimeout(stMigrate,1200)},()=>{});
+})();
 }

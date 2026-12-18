@@ -2,11 +2,13 @@
 import { $, fmtD, iso, now, pad, toast, today } from '../core/util.js?v=1.3.16';
 import { S } from '../core/state.js?v=1.3.16';
 import { anorm, coKeys } from './calendar.js?v=1.3.16';
-import { getSample } from './coverletter.js?v=1.3.16';
 import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.16';
 import { PLAN_CATS } from './plan.js?v=1.3.16';
 import { renderSugg } from './dashboard.js?v=1.3.16';
 import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.16';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.16';
+import { addRound } from './prep.js?v=1.3.16';
+import { evAdd, ndLearn } from './detail.js?v=1.3.16';
 
 /* Mail scan on every load: reads new Gmail mails of the last 7 days. Mails that belong to an application become suggestions. Already seen mails are remembered in meta/mailSeen. */
 const MAIL_REJ=/absage|leider|bedauer|nicht beruecksichtigen|nicht weiter|nicht in die engere|andere kandidat|anderen bewerber|gegen (sie|dich) entschieden|fuer andere|unfortunately|regret|not moving forward|not be moving|other candidates/;
@@ -177,4 +179,29 @@ export function openSugg(id){
   act.onclick=()=>run('[data-sok]');no.onclick=()=>run('[data-sno]');row.append(act,no);
   dr.append(dh,meta,pS,pM,row);drawerFocus();
   sgLoad(s,sum,body,act);
+}
+
+
+/* Start: initMail */
+export function initMail(){
+S.mailCache=S.mailCache||new Map();
+S.fbBusy=new Set();
+$('sugg').addEventListener('click',async e=>{
+  const ok=e.target.closest('[data-sok]'),no=e.target.closest('[data-sno]');const id=(ok||no)?.dataset.sok||(ok||no)?.dataset.sno;if(!id||!S.db)return;
+  const s=S.sugg.find(x=>x.id===id);
+  let fb='';if(ok)ok.disabled=true;
+  try{if(ok&&s&&!s.newApp&&s.appId&&S.apps.has(s.appId)){if(!s.fb&&/feedback/i.test([s.title,s.event,s.text,s.detail].join(' ')))toast('Saving feedback…');fb=await fbFrom(s)}
+    if(ok&&s&&s.round&&s.appId&&S.apps.has(s.appId)){await addRound(s);if(fb)await S.db.doc('apps/'+s.appId).update({learnings:fbAdd(S.apps.get(s.appId),fb)})}else if(ok&&s){if(s.newApp){await S.db.doc('apps/'+s.newApp.id).set(s.newApp)}else if(s.appId&&S.apps.has(s.appId)){const a=S.apps.get(s.appId);const p={...(s.patch||{}),lastMove:today,events:evAdd(a,s.event||s.text,s.reply)};if(p.phase==='beworben'&&!a.appliedAt)p.appliedAt=today;if(fb)p.learnings=fbAdd(a,fb);await S.db.doc('apps/'+s.appId).update(p)}}
+    await S.db.doc('suggestions/'+id).delete();{const tw=id.startsWith('mail-')?id.slice(5):'mail-'+id;if(S.sugg.some(x=>x.id===tw))await S.db.doc('suggestions/'+tw).delete()}if(!(ok&&s&&s.round))toast(ok?(fb?'Feedback saved to learnings':'Applied'):'Dismissed')}catch(err){if(ok)ok.disabled=false;toast('That did not work')}});
+$('sugg').addEventListener('click',e=>{const pk=e.target.closest('[data-sgpick]'),sp=e.target.closest('[data-sgstep]');const op=e.target.closest('[data-sgid]');if(op&&!e.target.closest('button')){openSugg(op.dataset.sgid);return}
+if(pk){S.sgI=Number(pk.dataset.sgpick);renderSugg()}else if(sp&&!sp.disabled){S.sgI=(S.sgI||0)+Number(sp.dataset.sgstep);renderSugg()}});
+{let acc=0,last=0,stepT=0;$('sugg').addEventListener('wheel',e=>{const n=S.sugg.length;if(n<2||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const t=performance.now();if(t-last>180)acc=0;last=t;const cur=Math.min(Math.max(S.sgI||0,0),n-1);const dy=e.deltaMode===1?e.deltaY*30:e.deltaMode===2?e.deltaY*400:e.deltaY;const d0=dy>0?1:-1;if(cur+d0<0||cur+d0>=n)return;e.preventDefault();acc+=dy;if(Math.abs(acc)<60||t-stepT<90)return;const d=acc>0?1:-1;acc-=d*60;stepT=t;S.sgI=cur+d;renderSugg()},{passive:false})}
+(function(){let t=0;const go=()=>{if(S.db&&S.dbReady&&S.apps.size)mailScan();else if(++t<40)setTimeout(go,500)};go();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-mailLast>600000)mailScan()})})();
+(async()=>{
+  const db=await getDb();if(!db)return;
+
+  db.collection('suggestions').onSnapshot(snap=>{S.sugg=snap.docs.map(d=>({...d.data(),id:d.id}));renderSugg()},()=>{});
+  db.doc('meta/learnings').onSnapshot(s=>{const d=s.data()||{};S.learn=JSON.parse(JSON.stringify(Array.isArray(d.items)?d.items:[]));S.learnDone=JSON.parse(JSON.stringify(Array.isArray(d.done)?d.done:[]));if(!(s.metadata&&s.metadata.fromCache)){S.learnReady=true;setTimeout(learnSync,2000)}if(S.open)ndLearn(S.apps.get(S.open))},()=>{});
+})();
 }

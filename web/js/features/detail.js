@@ -8,6 +8,7 @@ import { NF, eintraege, h4 } from './assistant.js?v=1.3.16';
 import { drawJob } from './job.js?v=1.3.16';
 import { IEXT, radarSet } from './radar.js?v=1.3.16';
 import { autoStart, hintsBlock } from './coverletter.js?v=1.3.16';
+import { getDb } from '../core/bridge.js?v=1.3.16';
 
 
 export async function save(id,patch){
@@ -173,3 +174,13 @@ export function renderStart(a){
   hintsBlock(a,st,el);
 }
 export function openDetail(id){S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.open=id;scrimOn();renderDetail();setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
+
+
+/* Start: initDetail */
+export function initDetail(){
+(async()=>{
+  const db=await getDb();if(!db)return;
+
+  db.collection('starts').onSnapshot(snap=>{S.starts=new Map(snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]));if(S.open)renderStart(S.apps.get(S.open)||{})},()=>{});
+})();
+}

@@ -4,10 +4,10 @@ import { $, fmtD, host, toast } from '../core/util.js?v=1.3.16';
 import { mcpCall } from './assistant.js?v=1.3.16';
 import { deepText, rsJSON } from './research.js?v=1.3.16';
 import { renderDetail, save } from './detail.js?v=1.3.16';
-import { getSample } from './coverletter.js?v=1.3.16';
 import { renderAll } from './dashboard.js?v=1.3.16';
 import { el } from '../core/ui.js?v=1.3.16';
 import { IEXT } from './radar.js?v=1.3.16';
+import { getSample } from '../core/bridge.js?v=1.3.16';
 
 
 /* Stellenanzeige im Briefing. Wird bei der Recherche mitgeladen und lässt sich im Reiter Job description nachladen. Gespeichert in prep.briefing.job. */
@@ -103,3 +103,12 @@ export function drawJob(a){const box=$('dJob');if(!box)return;box.textContent=''
   box.append(g);
   if(open){const b=jobBody(a,()=>{const c=S.apps.get(a.id);if(c&&S.open===a.id)drawJob(c)});box.append(b)}
   if(!J)jobAuto(a.id)}
+
+
+/* Start: initJob */
+export function initJob(){
+/* Die Anzeige hängt an der Bewerbung (apps/<id>.job), das Briefing und die Recherche lesen sie von dort. */
+S.jobBusy=new Set();S.jobTried=new Set();
+/* Neue Stelle per Link: Anzeige laden, Firma, Stelle, Ort und Kategorie auslesen, Eintrag befüllen (pending aus). */
+S.fillBusy=new Set();S.fillTried=new Set();S.fillStuck=new Set();
+}

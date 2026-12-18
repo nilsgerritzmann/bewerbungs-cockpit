@@ -1,12 +1,13 @@
 // Kalender: Termine, Zuordnung, Verschieben. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 import { S } from '../core/state.js?v=1.3.16';
-import { esc, fmtD, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.16';
-import { evId, mcpCall } from './assistant.js?v=1.3.16';
+import { $, esc, fmtD, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.16';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.16';
 import { setDone, zClone, zPut } from './zeit.js?v=1.3.16';
 import { evAdd, save } from './detail.js?v=1.3.16';
-import { WEND, renderStats, renderToday } from './dashboard.js?v=1.3.16';
+import { WEND, renderStats, renderToday, selDay } from './dashboard.js?v=1.3.16';
 import { renderTop } from './board.js?v=1.3.16';
-import { getMcp } from './coverletter.js?v=1.3.16';
+import { getDb, getMcp } from '../core/bridge.js?v=1.3.16';
+import { closePop, openPop } from '../core/ui.js?v=1.3.16';
 
 
 export function kind(sum){const s=(sum||'').toLowerCase();if(/pl-?300/.test(s))return'learn';if(/kopfrechn|mental math/.test(s))return'rout';if(/interview|gespräch|assessment|onlinetest|online test|telefonat|call|case/.test(s))return'meet';if(/weiterbild|lernen|power bi|sap|\bki\b|kurs|learning|course/.test(s))return'learn';if(/nachfass|follow/.test(s))return'follow';return'app'}
@@ -110,3 +111,99 @@ export function descFrag(html){
     if(tg==='LI'){out.append('• ');walk(c,out);out.append(document.createElement('br'));continue}
     walk(c,out);if(tg==='P'||tg==='DIV')out.append(document.createElement('br'))}};
   walk(doc.body.firstChild,f);return f.childNodes.length?f:null}
+
+
+/* Start: initCalendar */
+export function initCalendar(){S.drag=null;S.justDrag=0;
+{
+  const LN=$('lane');
+  LN.addEventListener('pointerdown',ev=>{
+    const b=ev.target.closest('.blk.mv');if(!b||ev.pointerType!=='mouse'||ev.button!==0)return;
+    const e=laneEv(b.dataset.ev);if(!e)return;
+    S.drag={b,e,y0:ev.clientY,top0:parseFloat(b.style.top),moved:false,pid:ev.pointerId,dmin:0};
+  });
+  LN.addEventListener('pointermove',ev=>{
+    const d=S.drag;if(!d)return;const dy=ev.clientY-d.y0;
+    if(!d.moved&&Math.abs(dy)<5)return;
+    if(!d.moved){d.moved=true;d.b.classList.add('drag');try{d.b.setPointerCapture(d.pid)}catch(x){}closePop()}
+    const step=(S.tl?S.tl.ph:48)/4,k=Math.round(dy/step);
+    d.dmin=k*15;d.b.style.top=(d.top0+k*step)+'px';
+    const ns=new Date(evS(d.e).getTime()+d.dmin*6e4);if(d.b.lastChild)d.b.lastChild.textContent=' '+pad(ns.getHours())+':'+pad(ns.getMinutes());
+  });
+  LN.addEventListener('pointerup',()=>{
+    const d=S.drag;S.drag=null;if(!d||!d.moved)return;S.justDrag=Date.now();d.b.classList.remove('drag');
+    if(!d.dmin){renderToday();return}
+    moveEvent(d.e,new Date(evS(d.e).getTime()+d.dmin*6e4));
+  });
+  LN.addEventListener('pointercancel',()=>{if(S.drag){const m=S.drag.moved;S.drag=null;if(m)renderToday()}});
+  LN.addEventListener('click',ev=>{const b=ev.target.closest('.blk');if(!b||Date.now()-S.justDrag<400)return;const e=laneEv(b.dataset.ev);if(e)openPop(e,b)});
+  LN.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList&&ev.target.classList.contains('blk')){ev.preventDefault();const e=laneEv(ev.target.dataset.ev);if(e)openPop(e,ev.target)}});
+}
+
+
+/* Neuer Termin per Ziehen. Auf freier Fläche der Tages- oder Wochenansicht mit der Maus ziehen, loslassen, Titel eingeben.
+   Raster 15 Minuten. Die Wochenansicht bleibt beim Ziehen in der Spalte, in der gestartet wurde. */
+{
+  const LN=$('lane'),hm=d=>pad(d.getHours())+':'+pad(d.getMinutes()),mm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+  const pos=ev=>{const tl=S.tl;if(!tl)return null;const r=LN.getBoundingClientRect(),HH=S.wk?46:0,y=ev.clientY-r.top-HH;
+    let col=0,day=selDay();
+    if(S.wk){const ws=selDay();ws.setDate(ws.getDate()-((ws.getDay()+6)%7));col=Math.min(6,Math.max(0,Math.floor((ev.clientX-r.left)/(r.width/7))));day=new Date(ws);day.setDate(day.getDate()+col)}
+    const m=Math.round((tl.H0*60+y/tl.ph*60)/15)*15;
+    return{col,day,y,m:Math.min(tl.H1*60,Math.max(tl.H0*60,m))}};
+  const draw=()=>{const k=S.mk,tl=S.tl;if(!k||!tl)return;const a=Math.min(k.m0,k.m1),b=Math.max(k.m0,k.m1),HH=S.wk?46:0;
+    const par=S.wk?LN.querySelectorAll('.wcol')[k.col]:LN;if(!par)return;
+    if(!k.g){k.g=document.createElement('div');k.g.className='blk ghost';k.g.append(document.createElement('b'))}
+    if(k.g.parentNode!==par)par.append(k.g);
+    k.g.style.top=(HH+(a-tl.H0*60)/60*tl.ph)+'px';k.g.style.height=Math.max(4,(b-a)/60*tl.ph)+'px';k.g.firstChild.textContent=mm(a)+' to '+mm(b)};
+  async function save(title,st,en){
+    try{const r=await mcpCall('Google Calendar','create_event',{summary:title.slice(0,120),startTime:locT(st),endTime:locT(en),notificationLevel:'NONE'});
+      const id=evId(r&&(r.event||r));const ev={id,summary:title.slice(0,120),start:{dateTime:locT(st)},end:{dateTime:locT(en)}};
+      const ds=iso(st),d0=new Date(ds+'T00:00:00'),list=(d0>=monday&&d0<WEND)?S.events:S.dayCache.get(ds);
+      if(list&&!(id&&list.some(x=>evId(x)===id)))list.push(ev);
+      calChanged();toast('Added · '+title)}
+    catch(x){toast('Could not add the event')}}
+  function pop(k){
+    const a=Math.min(k.m0,k.m1),b=Math.max(k.m0,k.m1);const st=new Date(k.day),en=new Date(k.day);st.setHours(Math.floor(a/60),a%60,0,0);en.setHours(Math.floor(b/60),b%60,0,0);
+    const p=document.createElement('div');p.className='evp';p.id='evPop';p.setAttribute('role','dialog');p.setAttribute('aria-label','New event');
+    const w=document.createElement('div');w.className='when';w.textContent=st.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+', '+hm(st)+' to '+(b>=1440?'24:00':hm(en));
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;margin-top:10px';
+    const inp=document.createElement('input');inp.type='text';inp.placeholder='Title';inp.maxLength=120;inp.setAttribute('aria-label','Title');inp.style.cssText='flex:1;min-width:0;height:40px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px';
+    const ok=document.createElement('button');ok.type='button';ok.className='btn big pri';ok.title='Add';ok.setAttribute('aria-label','Add');ok.style.cssText='width:44px;height:40px;margin:0;flex:none;padding:0';
+    ok.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const go=()=>{const title=inp.value.trim();if(!title){inp.focus();return}closePop();save(title,st,en)};
+    ok.onclick=go;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+    row.append(inp,ok);p.append(w,row);document.body.append(p);k.pop=true;
+    const r=k.g.getBoundingClientRect(),W=p.offsetWidth,H=p.offsetHeight;
+    const x=Math.min(window.innerWidth-W-8,Math.max(8,r.left));let y=r.bottom+6;if(y+H>window.innerHeight-8)y=Math.max(8,r.top-H-6);
+    p.style.left=x+'px';p.style.top=y+'px';inp.focus()}
+  LN.addEventListener('pointerdown',ev=>{
+    if(ev.pointerType!=='mouse'||ev.button!==0||S.drag||ev.target.closest('.blk,.wh'))return;
+    const p=pos(ev);if(!p||(S.wk&&p.y<0))return;
+    ev.preventDefault();S.mk={col:p.col,day:p.day,m0:p.m,m1:p.m,y0:ev.clientY,moved:false};
+    try{LN.setPointerCapture(ev.pointerId)}catch(x){}});
+  LN.addEventListener('pointermove',ev=>{const k=S.mk;if(!k||k.pop)return;
+    if(!k.moved&&Math.abs(ev.clientY-k.y0)<6)return;
+    const p=pos(ev);if(!p)return;k.moved=true;k.m1=p.m;draw()});
+  LN.addEventListener('pointerup',()=>{const k=S.mk;if(!k||k.pop)return;
+    if(!k.moved||k.m0===k.m1){closePop();return}
+    pop(k)});
+  LN.addEventListener('pointercancel',()=>{if(S.mk&&!S.mk.pop)closePop()});
+}
+(async()=>{
+  const db=await getDb();if(!db)return;
+
+  setTimeout(()=>autoCheck(true),4000);setInterval(()=>{if(!document.hidden)autoCheck()},300000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>autoCheck(),1500)});
+})();
+
+(async()=>{
+  const mcp=await getMcp();
+  if(!mcp){S.calErr='Calendar is not available in this view.';renderToday();return}
+  const end=new Date(now);end.setDate(end.getDate()+8);
+  const st=iso(monday)+'T00:00:00',en=iso(end)+'T00:00:00';
+  mcp.watchTool('Google Calendar','list_events',{startTime:st,endTime:en,orderBy:'startTime',pageSize:250},ev=>{
+    if(ev.type==='data'){S.calErr=null;S.events=JSON.parse(JSON.stringify(evList(ev.result.payload)||[]));renderTop();renderToday();renderStats();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
+    else{const c=ev.error.code;if(['needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(c)){S.events=[]}
+      S.calErr=c==='needs_reauth'?'Reconnect Google in the settings (gear).':c==='server_not_connected'?'Google is not connected. Connect it in the settings (gear).':c==='not_in_manifest'||c==='approval_required'?'Calendar access is not enabled for the cockpit.':'Calendar is not reachable right now.';renderToday();renderStats()}},{refetchInterval:300000});
+})();
+}
