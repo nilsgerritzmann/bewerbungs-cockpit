@@ -1,7 +1,7 @@
 // Proxy für Gmail, Google Kalender und Websuche. Bildet die bisherigen Connector-Aufrufe
 // (Gmail, Google Calendar, Parallel Search) nach, damit der Cockpit-Code unverändert bleibt.
 // Body: { server, tool, input, tz }  →  { payload } oder { error, message }
-import { admin, cors, getSecret, json, userIdFrom } from "../_shared/crypto.ts";
+import { admin, cors, generate, getSecret, json, userIdFrom } from "../_shared/crypto.ts";
 import { GoogleError, gfetch, loadTokens } from "../_shared/google.ts";
 
 const CAL = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
@@ -127,10 +127,7 @@ async function gmail(uid: string, tool: string, i: any) {
 async function gemini(uid: string, prompt: string, tool: Record<string, unknown>) {
   const key = await getSecret(uid, "gemini_key");
   if (!key) throw new GoogleError("no_gemini_key", "Für die Websuche brauchst du deinen Gemini-Key (Einstellungen).", 412);
-  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
-    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] }),
-  });
+  const r = await generate(key, { contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] });
   const j = await r.json().catch(() => ({}));
   if (r.status === 429) throw new GoogleError("rate_limited", "Gemini-Limit erreicht. Versuche es gleich noch einmal.", 429);
   if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Gemini-Fehler " + r.status, 400);

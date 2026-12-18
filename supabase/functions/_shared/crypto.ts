@@ -55,3 +55,20 @@ export async function putSecret(userId: string, kind: string, plain: string) {
   });
   if (error) throw new Error(error.message);
 }
+
+// Gemini-Modelle ändern sich: Google schaltet ältere für neue Nutzer ab. Wir probieren der Reihe nach
+// und merken uns pro Serverinstanz das erste, das antwortet.
+const MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+let preferred = 0;
+export async function generate(apiKey: string, body: unknown): Promise<Response> {
+  let last: Response | null = null;
+  for (let k = 0; k < MODELS.length; k++) {
+    const i = (preferred + k) % MODELS.length;
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELS[i]}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify(body),
+    });
+    if (r.status !== 404) { preferred = i; return r; } // 404 = Modell für diesen Key nicht verfügbar
+    last = r;
+  }
+  return last!;
+}
