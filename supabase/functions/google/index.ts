@@ -181,7 +181,8 @@ Deno.serve(async (req) => {
     let payload: unknown;
     if (server === "Google" && tool === "status") {
       const t = await loadTokens(uid);
-      payload = { connected: !!t, scopes: (t?.scope ?? "").split(" ").filter(Boolean) };
+      const sc = (t?.scope ?? "").split(" ");
+      payload = { connected: !!t, calendar: sc.some((s) => s.endsWith("/calendar.events")), gmail: sc.some((s) => s.endsWith("/gmail.readonly")) && sc.some((s) => s.endsWith("/gmail.compose")) };
     } else if (server === "Google" && tool === "disconnect") payload = await disconnect(uid);
     else if (server === "Google Calendar") payload = await calendar(uid, tool, input, tz);
     else if (server === "Gmail") payload = await gmail(uid, tool, input);

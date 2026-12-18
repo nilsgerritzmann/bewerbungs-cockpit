@@ -115,19 +115,22 @@ async function renderOnb() {
     body.append(inp, b, out); next.onclick = () => openOnb(2);
   } else if (step === 2) {
     const gs = await googleStatus();
-    body.append(el("h2", null, "Gmail und Kalender"), el("div", "note", "Damit liest das Cockpit deine Bewerbungsmails, zeigt deinen Kalender und legt Termine und Mailentwürfe an. Es verschickt nie selbst Mails. Du kannst diesen Schritt überspringen und später über das Zahnrad verbinden."));
+    body.append(el("h2", null, "Google verbinden"), el("div", "note", "Verbinde, was du nutzen willst. Beides ist freiwillig und du kannst es später über das Zahnrad ändern. Das Cockpit verschickt nie selbst Mails."));
     const out = el("div", "note"); out.setAttribute("role", "status");
-    if (gs.connected) { out.textContent = "✓ Google ist verbunden."; out.style.color = "var(--grnInk)"; }
-    else if (googleBack === "denied" || googleBack === "error") { out.textContent = "✗ " + GOOGLE_MSG[googleBack]; out.style.color = "var(--red)"; }
-    const g = el("button", "btn", gs.connected ? "Neu verbinden" : "Mit Google verbinden");
-    g.onclick = async () => { g.disabled = true; out.style.color = ""; out.textContent = "Weiter zu Google …"; try { await connectGoogle(); } catch (e) { g.disabled = false; out.textContent = "✗ " + e.message; out.style.color = "var(--red)"; } };
-    const hint = el("div", "note", "Google zeigt eventuell „Nicht bestätigte App“. Wähle dann „Erweitert“ und „Weiter“. Lass alle Häkchen gesetzt.");
-    body.append(g, out, hint);
+    if (googleBack === "denied" || googleBack === "error") { out.textContent = "✗ " + GOOGLE_MSG[googleBack]; out.style.color = "var(--red)"; }
+    for (const [key, name, desc] of [["calendar", "Kalender", "Tagesplan, Termine für Interviews und Nachfassen."], ["gmail", "Gmail", "Bewerbungsmails als Vorschläge, Mailentwürfe."]]) {
+      const w = el("div"); w.style.cssText = "display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+      const l = el("div"); l.append(el("strong", null, name + (gs[key] ? " ✓ verbunden" : "")), el("div", "note", desc));
+      const g = el("button", "btn" + (gs[key] ? "" : " pri"), gs[key] ? "Neu verbinden" : "Verbinden");
+      g.onclick = async () => { g.disabled = true; out.style.color = ""; out.textContent = "Weiter zu Google …"; try { await connectGoogle([key]); } catch (e) { g.disabled = false; out.textContent = "✗ " + e.message; out.style.color = "var(--red)"; } };
+      w.append(l, g); body.append(w);
+    }
+    body.append(out, el("div", "note", "Google zeigt eventuell „Nicht bestätigte App“. Wähle dann „Erweitert“ und „Weiter“. Lass alle Häkchen gesetzt."));
     next.onclick = () => openOnb(3);
   } else {
     body.append(el("h2", null, "Alles bereit"));
-    const ks = (await keyStatus()).gemini_key, gc = (await googleStatus()).connected;
-    [["Profil", !!form.name], ["Gemini-Key", !!ks], ["Gmail und Kalender", !!gc]].forEach(([n, v]) => body.append(el("div", "sg", (v ? "✓ " : "○ ") + n)));
+    const ks = (await keyStatus()).gemini_key, gs = await googleStatus();
+    [["Profil", !!form.name], ["Gemini-Key", !!ks], ["Kalender", !!gs.calendar], ["Gmail", !!gs.gmail]].forEach(([n, v]) => body.append(el("div", "sg", (v ? "✓ " : "○ ") + n)));
     next.onclick = async () => { try { await saveProfile(true); closeOnb(); say("Einrichtung abgeschlossen"); } catch { say("Konnte nicht speichern"); } };
   }
   dr.append(nav); ov.append(dr);

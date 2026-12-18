@@ -79,25 +79,31 @@ export async function openSettings() {
 
   // --- Google
   {
-    const { row, card } = section("Google (Gmail und Kalender)", "Das Cockpit liest deine Bewerbungsmails, zeigt deinen Kalender, legt Termine an und erstellt Mailentwürfe. Es verschickt nie selbst eine Mail.");
-    const state = el("div", "st-line"); state.append(el("span", "st-lbl", "Status"));
-    const stv = el("strong", null, "Prüfe …"); state.append(stv);
+    const { row, card } = section("Google", "Verbinde nur, was du brauchst. Das Cockpit verschickt nie selbst eine Mail und fasst nichts an, was du nicht im Cockpit auslöst.");
     const st = status();
-    const go = btn("Mit Google verbinden", "pri"), off = btn("Verbindung trennen", "danger-ghost"); off.hidden = true;
+    const items = [
+      ["calendar", "Kalender", "Zeigt deinen Tag, legt Termine für Interviews und Nachfassen an und verschiebt sie."],
+      ["gmail", "Gmail", "Liest neue Bewerbungsmails für Vorschläge und legt Mailentwürfe an."],
+    ];
+    const rows = {};
+    for (const [key, name, desc] of items) {
+      const line = el("div", "st-line"); line.style.cssText = "flex-wrap:wrap;gap:8px;align-items:center";
+      const lab = el("div"); lab.style.flex = "1 1 220px"; lab.append(el("strong", null, name), el("div", "st-hint", desc));
+      const stv = el("span", "st-lbl", "…"); const go = btn("Verbinden", "pri");
+      go.onclick = async () => { go.disabled = true; st.dataset.state = ""; st.textContent = "Weiter zu Google …"; try { await connectGoogle([key]); } catch (e) { go.disabled = false; setStatus(st, false, e.message); } };
+      line.append(lab, stv, go); card.append(line); rows[key] = { stv, go };
+    }
+    const off = btn("Alles trennen", "danger-ghost"); off.hidden = true;
     const paint = (g) => {
-      stv.textContent = g.connected ? "Verbunden" : "Nicht verbunden"; stv.dataset.state = g.connected ? "ok" : "warn";
-      go.textContent = g.connected ? "Neu verbinden" : "Mit Google verbinden"; go.className = "st-btn" + (g.connected ? "" : " pri"); off.hidden = !g.connected;
-      const need = ["gmail.readonly", "gmail.compose", "calendar.events"].filter((s) => !(g.scopes || []).some((x) => x.endsWith(s)));
-      if (g.connected && need.length) setStatus(st, false, "Es fehlen Berechtigungen. Verbinde Google neu und lass alle Häkchen gesetzt.");
+      for (const [key] of items) { const on = !!g[key]; rows[key].stv.textContent = on ? "Verbunden" : "Nicht verbunden"; rows[key].stv.dataset.state = on ? "ok" : "warn"; rows[key].go.textContent = on ? "Neu verbinden" : "Verbinden"; rows[key].go.className = "st-btn" + (on ? "" : " pri"); }
+      off.hidden = !g.connected;
     };
     googleStatus().then(paint);
-    go.onclick = async () => { go.disabled = true; st.dataset.state = ""; st.textContent = "Weiter zu Google …"; try { await connectGoogle(); } catch (e) { go.disabled = false; setStatus(st, false, e.message); } };
     off.onclick = async () => {
-      if (!confirm("Google-Verbindung trennen? Mails und Kalender erscheinen dann nicht mehr im Cockpit. Deine gespeicherten Bewerbungen bleiben erhalten.")) return;
-      try { await googleDisconnect(); paint({ connected: false, scopes: [] }); setStatus(st, true, "Verbindung getrennt."); } catch (e) { setStatus(st, false, e.message); }
+      if (!confirm("Google-Verbindung trennen? Kalender und Mails erscheinen dann nicht mehr im Cockpit. Deine gespeicherten Bewerbungen bleiben erhalten.")) return;
+      try { await googleDisconnect(); paint({}); setStatus(st, true, "Verbindung getrennt."); } catch (e) { setStatus(st, false, e.message); }
     };
-    const acts = el("div", "st-acts"); acts.append(go, off);
-    card.append(state, acts, st, el("p", "st-hint", "Google zeigt eventuell „Nicht bestätigte App“. Wähle dann „Erweitert“ und „Weiter“ und lass alle Häkchen gesetzt. Solange die App nicht von Google geprüft ist, läuft die Verbindung nach 7 Tagen ab und du verbindest neu."));
+    card.append(st, off, el("p", "st-hint", "Google zeigt eventuell „Nicht bestätigte App“. Wähle dann „Erweitert“ und „Weiter“ und lass alle Häkchen gesetzt. Solange die App nicht von Google geprüft ist, läuft die Verbindung nach 7 Tagen ab und du verbindest neu."));
     page.append(row);
   }
 

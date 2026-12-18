@@ -30,13 +30,13 @@ export async function callGoogle(server, tool, input) {
   return j.payload;
 }
 
-export const googleStatus = () => callGoogle("Google", "status").catch(() => ({ connected: false, scopes: [] }));
+export const googleStatus = () => callGoogle("Google", "status").catch(() => ({ connected: false, calendar: false, gmail: false }));
 export const googleDisconnect = () => callGoogle("Google", "disconnect");
 
 /** Leitet zu Google weiter und kommt mit ?google=connected zurück. */
-export async function connectGoogle() {
+export async function connectGoogle(parts = ["calendar", "gmail"]) {
   const returnTo = location.origin + location.pathname;
-  const j = await post("google-auth-start", { returnTo });
+  const j = await post("google-auth-start", { returnTo, parts });
   location.assign(j.url);
 }
 

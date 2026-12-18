@@ -1,11 +1,14 @@
 // Google-Anbindung: signierter OAuth-State, Tokens (verschlüsselt gespeichert), Aufrufe an Google-APIs.
 import { getSecret, putSecret } from "./crypto.ts";
 
-export const SCOPES = [
-  "https://www.googleapis.com/auth/gmail.readonly",
-  "https://www.googleapis.com/auth/gmail.compose", // Entwürfe anlegen (die App sendet nie selbst)
-  "https://www.googleapis.com/auth/calendar.events",
-];
+// Getrennt anfragbar: Der Kalender ist ein "sensibler" Bereich (kostenlose Prüfung), Gmail ein "eingeschränkter" (Audit).
+export const PARTS: Record<string, string[]> = {
+  calendar: ["https://www.googleapis.com/auth/calendar.events"],
+  gmail: [
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/gmail.compose", // Entwürfe anlegen (die App sendet nie selbst)
+  ],
+};
 
 // Hierhin darf nach dem Login zurückgeleitet werden. Weitere über die Umgebungsvariable EXTRA_RETURN_URLS (kommagetrennt).
 export function allowedReturn(url: string): boolean {
@@ -81,7 +84,7 @@ export async function gfetch(uid: string, url: string, init: RequestInit = {}): 
   if (!r.ok) {
     const msg = j?.error?.message ?? ("Google-Fehler " + r.status);
     if (r.status === 401) throw new GoogleError("needs_reauth", "Bitte verbinde Google neu.", 412);
-    if (r.status === 403 && /scope|insufficient/i.test(msg + JSON.stringify(j))) throw new GoogleError("scope_missing", "Es fehlt eine Berechtigung. Verbinde Google neu und lass alle Häkchen gesetzt.", 412);
+    if (r.status === 403 && /scope|insufficient/i.test(msg + JSON.stringify(j))) throw new GoogleError("scope_missing", "Dafür fehlt eine Berechtigung. Verbinde den Dienst in den Einstellungen und lass alle Häkchen gesetzt.", 412);
     throw new GoogleError("tool_error", msg, r.status === 404 ? 404 : 400);
   }
   return j;

@@ -24,6 +24,6 @@ Deno.serve(async (req) => {
   const old = await loadTokens(st.uid).catch(() => null);
   const refresh = j.refresh_token ?? old?.refresh_token;
   if (!refresh) return back(st.returnTo, "error");
-  await saveTokens(st.uid, { refresh_token: refresh, access_token: j.access_token, expires_at: Date.now() + (j.expires_in ?? 3600) * 1000, scope: j.scope });
+  await saveTokens(st.uid, { refresh_token: refresh, access_token: j.access_token, expires_at: Date.now() + (j.expires_in ?? 3600) * 1000, scope: [...new Set([...(old?.scope ?? "").split(" "), ...(j.scope ?? "").split(" ")].filter(Boolean))].join(" ") });
   return back(st.returnTo, "connected");
 });
