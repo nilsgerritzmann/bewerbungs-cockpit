@@ -45,3 +45,12 @@ Daten und Konten liegen in Supabase. Auf dem Handy: Seite öffnen, dann "Zum Hom
 5. Deploy: `google`, `google-auth-start`, `google-auth-callback` (diese mit `--no-verify-jwt`), `manage-account`.
 
 Im Testmodus laufen die Google-Tokens nach 7 Tagen ab, dann verbindet der Nutzer neu. Für dauerhafte Tokens braucht Google eine Prüfung wegen der Gmail-Bereiche.
+
+## Entwicklung
+```bash
+npm install
+npm run dev          # Vite-Dev-Server auf http://localhost:5173 (liefert web/ aus)
+npx playwright install chromium   # einmalig
+npm run test:e2e     # Smoke-Tests, Supabase ist komplett gemockt
+```
+Die Tests berühren nie echte Daten. Das Deployment lädt weiterhin `web/` unverändert hoch.

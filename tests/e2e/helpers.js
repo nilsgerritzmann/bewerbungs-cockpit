@@ -1,0 +1,40 @@
+// Gemeinsame Helfer: Supabase wird komplett gemockt. Die Tests berühren nie echte Daten.
+const REF = "ntunbjyfpvtfbyzttvog"; // Projekt-Ref aus web/config.js, bestimmt den localStorage-Schlüssel von supabase-js
+
+export const fakeSession = () => {
+  const now = Math.floor(Date.now() / 1000);
+  const user = { id: "00000000-0000-0000-0000-000000000001", aud: "authenticated", role: "authenticated", email: "test@example.com", app_metadata: {}, user_metadata: {} };
+  return { access_token: "test.fake.token", refresh_token: "fake", token_type: "bearer", expires_in: 3600, expires_at: now + 3600, user };
+};
+
+export const APPS = {
+  "apps/a1": { company: "Acme AG", role: "Data Analyst", phase: "beworben", prio: "A", location: "Berlin", next: "Wait for answer", lastMove: new Date().toISOString().slice(0, 10), rounds: [] },
+  "apps/a2": { company: "Beta GmbH", role: "Business Analyst", phase: "merkliste", prio: "B", location: "Münster", lastMove: new Date().toISOString().slice(0, 10), rounds: [] },
+  "apps/a3": { company: "Gamma SE", role: "Trainee Finance", phase: "interviews", prio: "A", next: "Interview Wed", lastMove: new Date().toISOString().slice(0, 10), rounds: [] },
+};
+
+/** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */
+export async function mockBackend(page, { docs = {}, signedIn = true } = {}) {
+  const calls = [];
+  if (signedIn) {
+    await page.addInitScript(([ref, s]) => localStorage.setItem(`sb-${ref}-auth-token`, JSON.stringify(s)), [REF, fakeSession()]);
+  }
+  await page.route("**/*.supabase.co/**", async (route) => {
+    const url = new URL(route.request().url());
+    calls.push(route.request().method() + " " + url.pathname);
+    const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (url.pathname.startsWith("/rest/v1/documents")) {
+      const like = url.searchParams.get("path");
+      const eq = like?.startsWith("eq.") ? like.slice(3) : null;
+      const pre = like?.startsWith("like.") ? like.slice(5).replace(/%$/, "") : null;
+      const rows = Object.entries(docs).filter(([p]) => (eq ? p === eq : pre ? p.startsWith(pre) : true)).map(([path, data]) => ({ path, data }));
+      const single = (route.request().headers().accept || "").includes("vnd.pgrst.object");
+      return single ? (rows[0] ? json(rows[0]) : json({ message: "none" }, 406)) : json(rows);
+    }
+    if (url.pathname.startsWith("/rest/v1/rpc/my_connections")) return json([]);
+    if (url.pathname.startsWith("/auth/v1/")) return json({ ...fakeSession().user, session: fakeSession() });
+    return json({ error: "mocked_off" }, 503); // Edge Functions (Gemini, Google) laufen im Test nie
+  });
+  await page.route("**/esm.sh/**", (route) => route.continue()); // supabase-js kommt weiterhin vom CDN
+  return calls;
+}
