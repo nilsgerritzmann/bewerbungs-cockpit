@@ -63,10 +63,11 @@ function applyProfile() {
 
 // Rückkehr von Google
 const GOOGLE_MSG = { connected: "Google ist verbunden.", denied: "Die Google-Verbindung wurde abgebrochen.", error: "Die Google-Verbindung hat nicht geklappt. Versuche es noch einmal." };
+const googleReason = new URL(location.href).searchParams.get("reason");
 const googleBack = takeGoogleResult();
 
 window.initProfile = () => {
-  if (googleBack) setTimeout(() => say(GOOGLE_MSG[googleBack] || ""), 600);
+  if (googleBack) setTimeout(() => say((GOOGLE_MSG[googleBack] || "") + (googleReason ? " (" + googleReason + ")" : "")), 600);
   S.db.doc("meta/profile").onSnapshot((s) => {
     const d = s && s.exists ? s.data() : null;
     S.profile = d; applyProfile();

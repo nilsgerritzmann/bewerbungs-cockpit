@@ -44,6 +44,6 @@ export async function connectGoogle(parts = ["calendar", "gmail"]) {
 export function takeGoogleResult() {
   const u = new URL(location.href), r = u.searchParams.get("google");
   if (!r) return null;
-  u.searchParams.delete("google"); history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+  u.searchParams.delete("google"); u.searchParams.delete("reason"); history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
   return r;
 }
