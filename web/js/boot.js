@@ -52,7 +52,7 @@ function showLogin(note) {
   const body = el("div", "ptp stbody"); body.append(field("Email", email), field("Password", pw));
   const msg = msgNode(); if (note) setMsg(msg, null, note);
   const upB = btn("Create account"), inB = el("button", "btn pri", "Sign in"); inB.type = "submit";
-  box.append(head("Bewerbungs-Cockpit", "Your data is only visible to you"), body, footer(msg, upB, inB));
+  box.append(head("Bewerbungs-Cockpit"), body, footer(msg, upB, inB));
   const run = async (fn, ok) => {
     if (!box.reportValidity()) return;
     inB.disabled = upB.disabled = true; setMsg(msg, null, "One moment");
@@ -135,7 +135,7 @@ async function renderOnb() {
   const out = msgNode();
   const body = el("div", "ptp stbody");
   const back = btn("Back"), next = btn("Next", "pri");
-  let title = STEPS[step], sub = "Step " + (step + 1) + " of " + STEPS.length, gs = {};
+  let title = STEPS[step], sub = null, gs = {};
 
   if (step === 0) {
     title = "Welcome";

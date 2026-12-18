@@ -61,14 +61,12 @@ export async function openSettings(tab = "profile") {
   scrim.append(drawer);
 
   // ---- header
-  const facts = el("div", "note");
-  const factsText = () => {
-    const g = state.g;
-    return [state.email, state.key ? "Gemini key saved" : "No Gemini key", g.connected ? (g.calendar && g.gmail ? "Google connected" : "Google partly connected") : "Google not connected"].filter(Boolean).join(" · ");
+  const paintFacts = () => {};
+  const flash = (m) => {
+    const d = el("div", null, m); d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,92vw);background:var(--ink);color:#fff;padding:12px 16px;border-radius:16px;font-size:15px;line-height:22px;z-index:1000;box-shadow:var(--shOver)";
+    document.body.append(d); setTimeout(() => d.remove(), 4000);
   };
-  let flashT = 0;
-  const paintFacts = () => { facts.textContent = factsText(); };
-  const flash = (m) => { clearTimeout(flashT); facts.textContent = m; flashT = setTimeout(paintFacts, 4000); };
 
   const close = el("button", "ib"); close.type = "button"; close.setAttribute("aria-label", "Close"); close.append(X());
   const more = el("button", "ib"); more.type = "button"; more.setAttribute("aria-label", "More actions"); more.setAttribute("aria-expanded", "false"); more.append(MORE());
@@ -84,7 +82,7 @@ export async function openSettings(tab = "profile") {
   const paintMenu = () => { miGoo.hidden = !state.g.connected; };
 
   const dh = el("div", "dh");
-  const dht = el("div", "dht"); const nd = el("div", "nd-t"); nd.append(el("h2", null, "Settings")); dht.append(nd, facts);
+  const dht = el("div", "dht"); const nd = el("div", "nd-t"); nd.append(el("h2", null, "Settings")); dht.append(nd);
   const dha = el("div", "dha"); const pmw = el("span", "pmw"); pmw.append(more, menu); dha.append(pmw, close);
   dh.append(dht, dha);
 

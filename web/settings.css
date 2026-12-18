@@ -50,3 +50,6 @@
 .ds-pop .nd-t:has(.stlogo) { display: flex; align-items: center; gap: 12px; }
 .ds-pop .stabout { gap: 16px; padding: 16px; }
 .ds-pop .stid { display: flex; flex-direction: column; gap: 2px; }
+
+/* Keep the layout (and the close button) in the same place on every tab, with or without a scrollbar */
+.ds-pop .drawer { scrollbar-gutter: stable; }
