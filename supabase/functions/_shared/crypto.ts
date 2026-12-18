@@ -71,7 +71,7 @@ function withThinking(model: string, body: any, tier: string) {
   return { ...body, generationConfig: { ...(body.generationConfig ?? {}), thinkingConfig: cfg } };
 }
 
-export async function generate(apiKey: string, body: unknown, tierIn = "default"): Promise<Response> {
+export async function generate(apiKey: string, body: unknown, tierIn = "default", retried = false): Promise<Response> {
   const tier = tierIn === "fast" ? "fast" : "default";
   const chain = CHAINS[tier];
   const send = (model: string, b: unknown) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -85,8 +85,12 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
       const msg = await r.clone().text();
       if (/thinking/i.test(msg)) r = await send(chain[i], body);
     }
-    if (r.status !== 404) { preferred[tier] = i; return r; } // 404 = Modell für diesen Key nicht verfügbar
+    if (r.status !== 404 && r.status !== 503 && r.status !== 500) { preferred[tier] = i; return r; } // 404 = Modell nicht verfügbar, 503 = überlastet: nächstes Modell
     last = r;
+  }
+  if (last && (last.status === 503 || last.status === 500) && !retried) { // alle überlastet: kurz warten, einmal neu
+    await new Promise((res) => setTimeout(res, 1200));
+    return generate(apiKey, body, tierIn, true);
   }
   return last!;
 }

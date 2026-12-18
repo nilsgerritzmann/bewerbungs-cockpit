@@ -15,7 +15,7 @@
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="settings.css?v=1.3.19">
+<link rel="stylesheet" href="settings.css?v=1.3.20">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -3450,7 +3450,7 @@ async function jobTextAI(u){try{const r=await mcpCall('Parallel Search','web_fet
 /* Anzeige ohne KI: die Funktion zerlegt Workday und Seiten mit JobPosting Daten selbst in Abschnitte. Liefert null, wenn das nicht geht. */
 async function jobStructured(u){
   try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],raw:'only',objective:'Stellenanzeige'});const x=((r&&r.results)||[])[0],j=x&&x.job;
-    if(j&&Array.isArray(j.sections)&&j.sections.length)return j;S.readWhy=(x&&x.why)||'page read, but no sections found'}catch(e){S.readWhy=String(e&&e.message||e).slice(0,160)}
+    if(j&&Array.isArray(j.sections)&&j.sections.length)return j;S.lastText=String((x&&x.full_content)||'');S.readWhy=(x&&x.why)||'page read, but no sections found'}catch(e){S.readWhy=String(e&&e.message||e).slice(0,160)}
   return null}
 async function jobFetch(sample,a,pre){
   const u=String(a.link||'').trim().replace(/^http:\/\//i,'https://');
@@ -3480,8 +3480,10 @@ async function fillPending(id){
     const t0=Date.now();const st=okU?await jobStructured(u):null;const tRead=((Date.now()-t0)/1000).toFixed(1);
     if(st){ // schneller Weg: alles aus der Anzeige, ohne KI
       const cl2=(x,n)=>String(x||'').replace(/\s+/g,' ').trim().slice(0,n);
+      let o2={};if(!cl2(st.company,80)||!cl2(st.location,120)){try{const sm=[st.title,st.intro,...st.sections.map(s=>s.head+': '+s.items.slice(0,2).join(' '))].join('\n').slice(0,3500);const r=await sample(FILL_P+'Link '+u+'\n\nText der Seite\n'+sm,{modelTier:'quick',cache:false});o2=rsJSON(r.text)||{}}catch(e){o2={}}}
+      if(!cl2(st.company,80)&&cl2(o2.company,80))st.company=o2.company;if(!cl2(st.location,120)&&cl2(o2.location,120))st.location=o2.location;
       const title=cl2(st.title,160),company=cl2(st.company,80).replace(/\s+(SE|AG|GmbH|KGaA|Co\. KG|mbH|Inc\.?|Ltd\.?|S\.A\.)$/i,'');
-      const kontakt=(st.sections.find(s=>/kontakt|ansprech|contact/i.test(s.head))||{items:[]}).items.join(', ');
+      const kontakt=(st.sections.find(s=>/kontakt|ansprech|contact|erreichen/i.test(s.head))||{items:[]}).items.join(', ');
       const cat=/werkstudent|working student/i.test(title)?'Werkstudent':/trainee/i.test(title)?'Trainee':/inhouse.?consult|interne beratung/i.test(title)?'Inhouse Consulting':/consult|beratung/i.test(title)?'Consulting':null;
       const job={title,location:cl2(st.location,120),intro:String(st.intro||'').slice(0,1500),sections:st.sections,src:u,at:new Date().toISOString()};
       const patch={pending:false,position:title||'Position not found, open the link',job};
@@ -3492,7 +3494,7 @@ async function fillPending(id){
       S.jobTried.add(id);await save(id,patch);
       toast('Filled in: '+(company||a.company)+', '+title+' ('+tRead+' s)');return}
     if(okU)toast('Direct read not possible ('+tRead+' s), asking the AI to read it');
-    const t1=Date.now();const tx=okU?await jobTextAI(u):'';const tAI=((Date.now()-t1)/1000).toFixed(1);
+    const t1=Date.now();const tx=okU?(String(S.lastText||'').length>=500?String(S.lastText):await jobTextAI(u)):'';S.lastText='';const tAI=((Date.now()-t1)/1000).toFixed(1);
     let o={};
     S.jobTried.add(id);const jobP=tx.length>=300?jobFetch(sample,a,{tx}).then(j=>save(id,{job:j})).catch(()=>{}):Promise.resolve();
     let why=tx.length>=200?'':(tx.length?'page text too short ('+tx.length+' characters)':'page could not be read'+(S.readWhy?': '+S.readWhy:''));
@@ -4776,7 +4778,7 @@ if(pk){S.sgI=Number(pk.dataset.sgpick);renderSugg()}else if(sp&&!sp.disabled){S.
   .top .acts0 #newBtn{margin-left:auto}
 }
 </style>
-<script type="module" src="js/boot.js?v=1.3.19"></script>
+<script type="module" src="js/boot.js?v=1.3.20"></script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>

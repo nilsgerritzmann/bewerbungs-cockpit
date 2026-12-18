@@ -188,6 +188,19 @@ function ldJob(html: string): { job?: Job; text: string } {
   }
   return { text: "" };
 }
+// Schema.org Microdata (itemprop), z.B. BASF: Anzeige im HTML statt als JSON
+function microJob(html: string): Job | undefined {
+  const pick = (k: string) => { const m = html.match(new RegExp(`itemprop="${k}"[^>]*>([\\s\\S]*?)</`, "i")); return m ? decode(m[1]) : ""; };
+  const starts = [...html.matchAll(/itemprop="description"[^>]*>/gi)];
+  for (const s of starts) {
+    const from = s.index! + s[0].length; const rest = html.slice(from, from + 80000);
+    if (!/^\s*</.test(rest.slice(0, 40))) continue;
+    const end = rest.search(/<\/span>\s*<\/div>\s*<\/div>/i);
+    const j = jobFrom(pick("title"), pick("addressLocality") || pick("jobLocation"), pick("hiringOrganization") || pick("name"), end > 0 ? rest.slice(0, end) : rest);
+    if (j) return j;
+  }
+  return undefined;
+}
 async function directRead(u: string): Promise<{ text: string; job?: Job; why?: string }> {
   const why: string[] = [];
   const w = u.match(/^https:\/\/([^/]+\.myworkdayjobs\.com)\/(?:[a-z]{2}-[A-Z]{2}\/)?([^/]+)\/(job\/[^?#]+)/);
@@ -206,7 +219,7 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
     const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(6000) });
     why.push(`page ${r.status}`);
     if (r.ok) {
-      const html = await r.text(); const ld = ldJob(html); const text = htmlText(html);
+      const html = await r.text(); const ld = ldJob(html); if (!ld.job) ld.job = microJob(html); const text = htmlText(html);
       why.push(`text ${text.length}`, ld.job ? "jobposting" : "no jobposting");
       if (text.length > 600 || ld.job) return { text: (ld.text.length > 300 ? ld.text : text).slice(0, 18000), job: ld.job, why: why.join(", ") };
     }
