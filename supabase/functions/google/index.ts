@@ -188,26 +188,30 @@ function ldJob(html: string): { job?: Job; text: string } {
   }
   return { text: "" };
 }
-async function directRead(u: string): Promise<{ text: string; job?: Job }> {
+async function directRead(u: string): Promise<{ text: string; job?: Job; why?: string }> {
+  const why: string[] = [];
   const w = u.match(/^https:\/\/([^/]+\.myworkdayjobs\.com)\/(?:[a-z]{2}-[A-Z]{2}\/)?([^/]+)\/(job\/[^?#]+)/);
   if (w) {
     try {
       const r = await fetch(`https://${w[1]}/wday/cxs/${w[1].split(".")[0]}/${w[2]}/${w[3]}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+      why.push(`workday ${r.status}`);
       if (r.ok) {
         const j = await r.json(); const p = j?.jobPostingInfo ?? {};
         const text = decode([p.title, p.location, p.jobDescription].filter(Boolean).join(" \n "));
         if (text.length > 300) return { text, job: jobFrom(p.title, p.location, j?.hiringOrganization?.name, String(p.jobDescription ?? "")) };
       }
-    } catch { /* weiter mit der Seite selbst */ }
+    } catch (e) { why.push(`workday error ${String((e as Error)?.message ?? e).slice(0, 60)}`); }
   }
   try {
     const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(12000) });
+    why.push(`page ${r.status}`);
     if (r.ok) {
       const html = await r.text(); const ld = ldJob(html); const text = htmlText(html);
-      if (text.length > 600 || ld.job) return { text: (ld.text.length > 300 ? ld.text : text).slice(0, 18000), job: ld.job };
+      why.push(`text ${text.length}`, ld.job ? "jobposting" : "no jobposting");
+      if (text.length > 600 || ld.job) return { text: (ld.text.length > 300 ? ld.text : text).slice(0, 18000), job: ld.job, why: why.join(", ") };
     }
-  } catch { /* Gemini als Reserve */ }
-  return { text: "" };
+  } catch (e) { why.push(`page error ${String((e as Error)?.message ?? e).slice(0, 60)}`); }
+  return { text: "", why: why.join(", ") };
 }
 
 async function web(uid: string, tool: string, i: any) {
@@ -221,7 +225,9 @@ async function web(uid: string, tool: string, i: any) {
     if (!urls.length) throw new GoogleError("tool_error", "Keine https-Adresse angegeben.");
     const results: { url: string; title: string; excerpts: string[]; full_content: string }[] = [];
     if (i.raw) { // Wortlaut der Seite, ohne Gemini
-      for (const u of urls) { const x = await directRead(u); if (x.text) results.push({ url: u, title: "", excerpts: [x.text.slice(0, 18000)], full_content: x.text.slice(0, 18000), ...(x.job ? { job: x.job } : {}) } as any); }
+      const whys: string[] = [];
+      for (const u of urls) { const x = await directRead(u); if (!x.text && x.why) whys.push(x.why); if (x.text) results.push({ url: u, title: "", excerpts: [x.text.slice(0, 18000)], full_content: x.text.slice(0, 18000), ...(x.job ? { job: x.job } : {}), ...(x.why ? { why: x.why } : {}) } as any); }
+      if (!results.length && i.raw === "only") throw new GoogleError("tool_error", "read failed: " + whys.join("; "), 502);
     }
     const rest = urls.filter((u) => !results.some((r) => r.url === u));
     if (rest.length && i.raw !== "only") {
