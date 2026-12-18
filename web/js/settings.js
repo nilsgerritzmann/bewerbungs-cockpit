@@ -1,176 +1,254 @@
-// Einstellungen: Konto, KI-Key, Stellenprofil, Profil, Daten.
+// Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
+// Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
 import { supabase, auth } from "./db.js";
 import { saveKey, manage } from "./gemini.js";
 import { connectGoogle, googleStatus, googleDisconnect } from "./google.js";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-const say = (m) => (typeof toast === "function" ? toast(m) : console.log(m));
-let root = null;
+const NS = "http://www.w3.org/2000/svg";
+const icon = (inner, filled) => {
+  const s = document.createElementNS(NS, "svg");
+  s.setAttribute("width", "18"); s.setAttribute("height", "18"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+  if (filled) s.setAttribute("fill", "currentColor");
+  else { s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); }
+  s.innerHTML = inner; return s;
+};
+const X = () => icon('<path d="M6 6l12 12M18 6L6 18"/>');
+const MORE = () => icon('<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', true);
 
-const MODES = [["", "Egal"], ["vor Ort", "Vor Ort"], ["hybrid", "Hybrid"], ["remote", "Remote"]];
+const MODES = [["", "No preference"], ["vor Ort", "On site"], ["hybrid", "Hybrid"], ["remote", "Remote"]];
+const fmtDate = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-function section(title, desc) {
-  const row = el("section", "st-row");
-  const left = el("div", "st-left"); left.append(el("h2", null, title)); if (desc) left.append(el("p", "st-sub", desc));
-  const card = el("div", "st-card");
-  row.append(left, card); return { row, card };
+function btn(txt, cls) { const b = el("button", "btn" + (cls ? " " + cls : ""), txt); b.type = "button"; return b; }
+function input(value, ph, type = "text") { const i = el("input", "fld"); i.type = type; i.value = value || ""; i.placeholder = ph || ""; return i; }
+function area(value, ph, rows = 4) { const i = el("textarea", "fld"); i.rows = rows; i.value = value || ""; i.placeholder = ph || ""; return i; }
+function field(label, control, hint) {
+  const w = el("label", "stf"); w.append(el("span", "stfl", label), control);
+  if (hint) w.append(typeof hint === "string" ? el("span", "note", hint) : hint);
+  return w;
 }
-function field(label, input, hint) {
-  const w = el("label", "st-field"); w.append(el("span", "st-lbl", label), input); if (hint) w.append(el("span", "st-hint", hint)); return w;
+function section(title, ...kids) { const s = el("section", "psec"); const h = el("div", "psh"); h.append(el("h3", null, title)); s.append(h, ...kids); return s; }
+const card = (...kids) => { const c = el("div", "stcard"); c.append(...kids); return c; };
+function row(title, sub, ...trail) {
+  const r = el("div", "strow"); const tx = el("div", "strt"); tx.append(el("div", "stt", title)); if (sub) tx.append(el("div", "note", sub));
+  const end = el("div", "stend"); end.append(...trail); r.append(tx, end); return r;
 }
-function input(value, ph, type = "text") { const i = el("input", "st-in"); i.type = type; i.value = value || ""; i.placeholder = ph || ""; return i; }
-function area(value, ph, rows = 4) { const i = el("textarea", "st-in"); i.rows = rows; i.value = value || ""; i.placeholder = ph || ""; return i; }
-function btn(txt, kind) { const b = el("button", "st-btn" + (kind ? " " + kind : ""), txt); b.type = "button"; return b; }
-function status() { const s = el("div", "st-status"); s.setAttribute("role", "status"); return s; }
-const setStatus = (s, ok, msg) => { s.textContent = msg; s.dataset.state = ok ? "ok" : "err"; };
+const list = (...rows) => { const c = el("div", "stlist"); c.append(...rows); return c; };
+const msgNode = () => { const m = el("span", "note stmsg"); m.setAttribute("role", "status"); return m; };
+const say = (m, ok, text) => { m.textContent = text; m.dataset.state = ok === null ? "" : ok ? "ok" : "err"; };
+const foot = (msg, ...btns) => { const f = el("div", "pfoot"); f.append(msg, el("span", "sp"), ...btns); return f; };
 
 async function connections() { const { data } = await supabase.rpc("my_connections"); return Object.fromEntries((data || []).map((r) => [r.kind, r.updated_at])); }
-
 async function mergeProfile(patch) {
   const cur = (typeof S !== "undefined" && S.profile) || {};
   await S.db.doc("meta/profile").set({ ...cur, ...patch, updated: Date.now() });
 }
 
-export async function openSettings() {
-  if (root) return;
+let ui = null;
+
+export async function openSettings(tab = "profile") {
+  if (ui) return;
+  ui = {};
   const session = await auth.session();
-  const conns = await connections();
+  const [conns, g0] = await Promise.all([connections().catch(() => ({})), googleStatus().catch(() => ({}))]);
+  const state = { email: session?.user?.email || "", key: conns.gemini_key || null, g: g0 || {} };
   const p = (typeof S !== "undefined" && S.profile) || {};
   const sr = p.search || {};
 
-  root = el("div"); root.id = "settings"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Einstellungen");
-  const page = el("div", "st-page");
-  const bar = el("div", "st-bar"); const back = btn("← Zurück zum Cockpit", "ghost"); back.onclick = closeSettings; bar.append(back);
-  page.append(bar, el("h1", null, "Einstellungen"), el("p", "st-sub st-lead", "Konto, KI, dein Stellenprofil und deine Daten."));
+  const scrim = el("div", "scrim on"); scrim.id = "stScrim";
+  const drawer = el("aside", "drawer"); drawer.id = "stDrawer"; drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-modal", "true"); drawer.setAttribute("aria-label", "Settings"); drawer.tabIndex = -1;
+  scrim.append(drawer);
 
-  // --- Konto
-  {
-    const { row, card } = section("Konto", "Du bist angemeldet. Deine Daten sind nur für dich sichtbar.");
-    const mail = el("div", "st-line"); mail.append(el("span", "st-lbl", "E-Mail"), el("strong", null, session?.user?.email || "unbekannt"));
-    const out = btn("Abmelden"); out.onclick = async () => { await auth.signOut(); };
-    card.append(mail, out); page.append(row);
-  }
+  // ---- header
+  const facts = el("div", "note");
+  const factsText = () => {
+    const g = state.g;
+    return [state.email, state.key ? "Gemini key saved" : "No Gemini key", g.connected ? (g.calendar && g.gmail ? "Google connected" : "Google partly connected") : "Google not connected"].filter(Boolean).join(" · ");
+  };
+  let flashT = 0;
+  const paintFacts = () => { facts.textContent = factsText(); };
+  const flash = (m) => { clearTimeout(flashT); facts.textContent = m; flashT = setTimeout(paintFacts, 4000); };
 
-  // --- KI
+  const close = el("button", "ib"); close.type = "button"; close.setAttribute("aria-label", "Close"); close.append(X());
+  const more = el("button", "ib"); more.type = "button"; more.setAttribute("aria-label", "More actions"); more.setAttribute("aria-expanded", "false"); more.append(MORE());
+  const menu = el("div", "pmenu"); menu.hidden = true;
+  const item = (label, cls) => { const b = el("button", cls || null, label); b.type = "button"; menu.append(b); return b; };
+  const miOut = item("Sign out");
+  const miExp = item("Export my data");
+  const miGoo = item("Disconnect Google");
+  const miDelD = item("Delete my data", "danger");
+  const miDelA = item("Delete account", "danger");
+  const setMenu = (on) => { menu.hidden = !on; more.setAttribute("aria-expanded", String(on)); };
+  more.onclick = () => setMenu(menu.hidden);
+  const paintMenu = () => { miGoo.hidden = !state.g.connected; };
+
+  const dh = el("div", "dh");
+  const dht = el("div", "dht"); const nd = el("div", "nd-t"); nd.append(el("h2", null, "Settings")); dht.append(nd, facts);
+  const dha = el("div", "dha"); const pmw = el("span", "pmw"); pmw.append(more, menu); dha.append(pmw, close);
+  dh.append(dht, dha);
+
+  // ---- tabs
+  const TABS = [["profile", "Profile"], ["ai", "AI key"], ["google", "Google"]];
+  const tabs = el("div", "ptabs"); tabs.setAttribute("role", "tablist");
+  const tabBtns = {};
+  for (const [id, name] of TABS) { const b = el("button", null, name); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.t = id; tabs.append(b); tabBtns[id] = b; }
+
+  // ---- panel: profile
+  const panels = {};
   {
-    const { row, card } = section("KI (Gemini)", "Schreibt Hinweise, Anschreiben und Interviewantworten. Dein Key wird verschlüsselt auf dem Server gespeichert und nie wieder an den Browser gesendet.");
-    const state = el("div", "st-line"); state.append(el("span", "st-lbl", "Status"));
-    const stv = el("strong", null); state.append(stv);
-    const paint = (has, when) => { stv.textContent = has ? "Key gespeichert" + (when ? " · " + new Date(when).toLocaleDateString("de-DE") : "") : "Noch kein Key"; stv.dataset.state = has ? "ok" : "warn"; };
-    paint(!!conns.gemini_key, conns.gemini_key);
-    const key = input("", "AIza… (neuen Key einfügen)", "password"); key.autocomplete = "off";
-    const st = status();
-    const save = btn("Prüfen und speichern", "pri"), del = btn("Key entfernen", "danger-ghost");
-    const link = el("a", "st-link", "Kostenlosen Key bei Google AI Studio holen"); link.href = "https://aistudio.google.com/apikey"; link.target = "_blank"; link.rel = "noopener noreferrer";
+    const name = input(p.name, "First and last name"), city = input(p.city, "e.g. Berlin");
+    const text = area(p.text, "CV as text or bullet points", 9);
+    const roles = area(sr.roles, "e.g. Trainee finance and controlling, data and analytics, business analyst", 3);
+    const inds = input(sr.industries, "e.g. Consumer goods, logistics, food");
+    const locs = input(sr.locations, "e.g. Munich, Frankfurt, remote in Germany");
+    const mode = el("select", "fld stsel"); MODES.forEach(([v, t]) => { const o = el("option", null, t); o.value = v; mode.append(o); }); mode.value = sr.mode || "";
+    const start = input(sr.start, "e.g. now, from 1 Apr");
+    const notes = area(sr.notes, "Exclusions and wishes, e.g. no pure audit, international team", 3);
+    const node = el("div", "ptp stbody");
+    node.append(
+      section("About you", card(field("Name", name), field("City", city, "Shows in the date of cover letters"), field("CV and profile", text))),
+      section("Job search", card(field("Target roles", roles), field("Industries and companies", inds), field("Locations", locs), field("Work mode", mode), field("Available from", start), field("Wishes and exclusions", notes))),
+    );
+    const msg = msgNode(); const save = btn("Save", "pri");
     save.onclick = async () => {
-      if (!key.value.trim()) return setStatus(st, false, "Bitte füge zuerst einen Key ein.");
-      save.disabled = true; st.textContent = "Prüfe …"; st.dataset.state = "";
-      try { await saveKey(key.value.trim()); key.value = ""; paint(true, Date.now()); setStatus(st, true, "Key gespeichert."); } catch (e) { setStatus(st, false, e.message); }
+      if (!name.value.trim()) { say(msg, false, "Enter your name first"); name.focus(); return; }
+      save.disabled = true; say(msg, null, "Saving");
+      try {
+        await mergeProfile({ name: name.value.trim(), city: city.value.trim(), text: text.value.trim(), done: true, search: { roles: roles.value.trim(), industries: inds.value.trim(), locations: locs.value.trim(), mode: mode.value, start: start.value.trim(), notes: notes.value.trim() } });
+        say(msg, true, "Saved");
+      } catch { say(msg, false, "Could not save, try again"); }
       save.disabled = false;
     };
-    del.onclick = async () => {
-      if (!confirm("Gemini-Key wirklich entfernen? Der Assistent und die KI-Hinweise funktionieren dann nicht mehr, bis du einen neuen Key einträgst.")) return;
-      try { await manage("delete_key"); paint(false); setStatus(st, true, "Key entfernt."); } catch (e) { setStatus(st, false, e.message); }
-    };
-    const acts = el("div", "st-acts"); acts.append(save, del);
-    card.append(state, field("Gemini-Key", key, "Der Gratis-Tarif von Google hat Tageslimits. Eingaben im Gratis-Tarif kann Google zur Verbesserung seiner Modelle nutzen."), acts, st, link);
-    page.append(row);
+    panels.profile = { node, foot: foot(msg, save) };
   }
 
-  // --- Google
+  // ---- panel: AI key
   {
-    const { row, card } = section("Google", "Verbinde nur, was du brauchst. Das Cockpit verschickt nie selbst eine Mail und fasst nichts an, was du nicht im Cockpit auslöst.");
-    const st = status();
-    const items = [
-      ["calendar", "Kalender", "Zeigt deinen Tag, legt Termine für Interviews und Nachfassen an und verschiebt sie."],
-      ["gmail", "Gmail", "Liest neue Bewerbungsmails für Vorschläge und legt Mailentwürfe an."],
+    const chip = el("span", "chip"); const rm = btn("Remove", "sm");
+    const keyRow = row("Gemini key", null, chip, rm);
+    const subNote = el("div", "note"); keyRow.querySelector(".strt").append(subNote);
+    const key = input("", "AIza…", "password"); key.autocomplete = "off";
+    const link = el("a", null, "Get a free key at Google AI Studio"); link.href = "https://aistudio.google.com/apikey"; link.target = "_blank"; link.rel = "noopener noreferrer";
+    const hint = el("span", "note"); hint.append(link, document.createTextNode(". On Google's free tier, inputs may be used to improve its models."));
+    const msg = msgNode(); const save = btn("Check and save", "pri");
+    const paint = () => {
+      const has = !!state.key;
+      chip.textContent = has ? "Saved" : "Missing"; chip.className = "chip " + (has ? "ok" : "warn");
+      subNote.textContent = has ? "Saved " + fmtDate(state.key) + ", stored encrypted" : "Needed for the assistant, hints and cover letters";
+      rm.hidden = !has; paintFacts();
+    };
+    paint();
+    save.onclick = async () => {
+      if (!key.value.trim()) { say(msg, false, "Paste a key first"); key.focus(); return; }
+      save.disabled = true; say(msg, null, "Checking");
+      try { await saveKey(key.value.trim()); key.value = ""; state.key = Date.now(); paint(); say(msg, true, "Key saved"); } catch (e) { say(msg, false, e.message || "Could not save the key"); }
+      save.disabled = false;
+    };
+    rm.onclick = async () => {
+      rm.disabled = true;
+      try { await manage("delete_key"); state.key = null; paint(); say(msg, true, "Key removed"); } catch (e) { say(msg, false, e.message || "Could not remove the key"); }
+      rm.disabled = false;
+    };
+    const node = el("div", "ptp stbody");
+    node.append(section("Gemini", list(keyRow)), section("New key", card(field("Key", key, hint))));
+    panels.ai = { node, foot: foot(msg, save) };
+  }
+
+  // ---- panel: Google
+  {
+    const msg = msgNode();
+    const ITEMS = [
+      ["calendar", "Calendar", "Shows your day, creates and moves interview events"],
+      ["gmail", "Gmail", "Reads application mails for suggestions, creates drafts, never sends"],
     ];
     const rows = {};
-    for (const [key, name, desc] of items) {
-      const line = el("div", "st-line"); line.style.cssText = "flex-wrap:wrap;gap:8px;align-items:center";
-      const lab = el("div"); lab.style.flex = "1 1 220px"; lab.append(el("strong", null, name), el("div", "st-hint", desc));
-      const stv = el("span", "st-lbl", "…"); const go = btn("Verbinden", "pri");
-      go.onclick = async () => { go.disabled = true; st.dataset.state = ""; st.textContent = "Weiter zu Google …"; try { await connectGoogle([key]); } catch (e) { go.disabled = false; setStatus(st, false, e.message); } };
-      line.append(lab, stv, go); card.append(line); rows[key] = { stv, go };
-    }
-    const off = btn("Alles trennen", "danger-ghost"); off.hidden = true;
-    const paint = (g) => {
-      for (const [key] of items) { const on = !!g[key]; rows[key].stv.textContent = on ? "Verbunden" : "Nicht verbunden"; rows[key].stv.dataset.state = on ? "ok" : "warn"; rows[key].go.textContent = on ? "Neu verbinden" : "Verbinden"; rows[key].go.className = "st-btn" + (on ? "" : " pri"); }
-      off.hidden = !g.connected;
+    const rowEls = ITEMS.map(([k, name, desc]) => {
+      const chip = el("span", "chip"); const go = btn("Connect", "sm");
+      go.onclick = async () => { go.disabled = true; say(msg, null, "Opening Google"); try { await connectGoogle([k]); } catch (e) { go.disabled = false; say(msg, false, e.message || "Could not start the connection"); } };
+      rows[k] = { chip, go }; return row(name, desc, chip, go);
+    });
+    const paint = () => {
+      for (const [k] of ITEMS) { const on = !!state.g[k]; rows[k].chip.textContent = on ? "Connected" : "Not connected"; rows[k].chip.className = "chip" + (on ? " ok" : ""); rows[k].go.textContent = on ? "Reconnect" : "Connect"; }
+      paintFacts(); paintMenu();
     };
-    googleStatus().then(paint);
-    off.onclick = async () => {
-      if (!confirm("Google-Verbindung trennen? Kalender und Mails erscheinen dann nicht mehr im Cockpit. Deine gespeicherten Bewerbungen bleiben erhalten.")) return;
-      try { await googleDisconnect(); paint({}); setStatus(st, true, "Verbindung getrennt."); } catch (e) { setStatus(st, false, e.message); }
-    };
-    card.append(st, off, el("p", "st-hint", "Google zeigt eventuell „Nicht bestätigte App“. Wähle dann „Erweitert“ und „Weiter“ und lass alle Häkchen gesetzt. Solange die App nicht von Google geprüft ist, läuft die Verbindung nach 7 Tagen ab und du verbindest neu."));
-    page.append(row);
+    paint();
+    ui.googlePaint = paint;
+    const note = el("p", "note stlead", "Google may show \"Unverified app\". Choose Advanced, then Continue, and keep every box ticked. Until Google has reviewed the app, a connection expires after 7 days and you connect again.");
+    const node = el("div", "ptp stbody");
+    node.append(section("Connections", list(...rowEls)), note, msg);
+    panels.google = { node, foot: null };
   }
 
-  // --- Stellenprofil
-  {
-    const { row, card } = section("Stellenprofil", "Was du suchst. Die KI nutzt das für Bewertungen, Hinweise und Anschreiben.");
-    const roles = area(sr.roles, "z. B. Trainee Finance & Controlling, Data & Analytics, Business Analyst", 3);
-    const inds = input(sr.industries, "z. B. Konsumgüter, Logistik, Lebensmittel");
-    const locs = input(sr.locations, "z. B. München, Frankfurt, Remote in Deutschland");
-    const mode = el("select", "st-in"); MODES.forEach(([v, t]) => { const o = el("option", null, t); o.value = v; mode.append(o); }); mode.value = sr.mode || "";
-    const start = input(sr.start, "z. B. sofort, ab 01.04.");
-    const notes = area(sr.notes, "Ausschlüsse und Wünsche, z. B. keine reine Wirtschaftsprüfung, internationales Umfeld", 3);
-    const st = status(); const save = btn("Stellenprofil speichern", "pri");
-    save.onclick = async () => {
-      save.disabled = true;
-      try { await mergeProfile({ search: { roles: roles.value.trim(), industries: inds.value.trim(), locations: locs.value.trim(), mode: mode.value, start: start.value.trim(), notes: notes.value.trim() } }); setStatus(st, true, "Gespeichert."); } catch { setStatus(st, false, "Konnte nicht gespeichert werden."); }
-      save.disabled = false;
-    };
-    card.append(field("Zielrollen", roles), field("Branchen und Unternehmen", inds), field("Orte", locs), field("Arbeitsmodell", mode), field("Verfügbar ab", start), field("Wünsche und Ausschlüsse", notes), save, st);
-    page.append(row);
-  }
+  // ---- assemble and switch tabs
+  drawer.append(dh, tabs, ...TABS.map(([id]) => panels[id].node));
+  const show = (id) => {
+    if (!panels[id]) id = "profile";
+    for (const [t] of TABS) { panels[t].node.hidden = t !== id; const on = t === id; tabBtns[t].classList.toggle("on", on); tabBtns[t].setAttribute("aria-selected", String(on)); }
+    drawer.querySelectorAll(":scope > .pfoot").forEach((f) => f.remove());
+    if (panels[id].foot) drawer.append(panels[id].foot);
+  };
+  tabs.onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) show(b.dataset.t); };
+  paintFacts(); paintMenu(); show(tab);
 
-  // --- Profil
-  {
-    const { row, card } = section("Profil", "Wer du bist: Lebenslauf, Stationen, Stärken. Grundlage für Anschreiben und Interviewvorbereitung.");
-    const name = input(p.name, "Vorname Nachname"), city = input(p.city, "z. B. Berlin");
-    const text = area(p.text, "Lebenslauf als Text oder Stichpunkte", 9);
-    const st = status(); const save = btn("Profil speichern", "pri");
-    save.onclick = async () => {
-      if (!name.value.trim()) return setStatus(st, false, "Bitte gib deinen Namen ein.");
-      save.disabled = true;
-      try { await mergeProfile({ name: name.value.trim(), city: city.value.trim(), text: text.value.trim(), done: true }); setStatus(st, true, "Gespeichert."); } catch { setStatus(st, false, "Konnte nicht gespeichert werden."); }
-      save.disabled = false;
+  // ---- confirm views (delete)
+  const confirmView = (kind) => {
+    const cfg = kind === "account"
+      ? { title: "Delete account", action: "delete_account", done: "Account deleted, reloading", text: "This deletes your account and everything in it: applications, stories, notes, your Gemini key and the Google connection. You cannot sign in with it again.", btn: "Delete account" }
+      : { title: "Delete my data", action: "delete_data", done: "Data deleted, reloading", text: "This deletes your applications, stories, notes, your Gemini key and the Google connection. Your account and login stay.", btn: "Delete my data" };
+    const keep = [...drawer.childNodes];
+    const back = el("button", "rback", "Settings"); back.type = "button";
+    const x = el("button", "ib"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.append(X());
+    const bc = el("div", "phbc"); const nav = el("nav"); const cs = el("span", null, cfg.title); cs.style.color = "var(--ink)"; nav.append(back, el("span", null, "›"), cs); bc.append(nav, x);
+    const ht = el("div", "dht"); ht.append(el("h2", null, cfg.title), el("div", "note", "This cannot be undone"));
+    const head = el("div", "dh ph"); head.append(bc, ht);
+    const conf = input("", "DELETE"); conf.autocomplete = "off";
+    const body = el("div", "ptp stbody"); body.append(card(el("p", "stp", cfg.text), field("Type DELETE to confirm", conf)));
+    const msg = msgNode(); const cancel = btn("Cancel"); const go = btn(cfg.btn, "stdanger"); go.disabled = true;
+    const f = foot(msg, cancel, go); msg.textContent = "Export your data first if you want a copy";
+    const restore = () => drawer.replaceChildren(...keep);
+    back.onclick = cancel.onclick = restore; x.onclick = closeSettings;
+    conf.oninput = () => { go.disabled = conf.value.trim().toUpperCase() !== "DELETE"; };
+    go.onclick = async () => {
+      go.disabled = cancel.disabled = true; say(msg, null, "Deleting");
+      try { await manage(cfg.action); say(msg, true, cfg.done); setTimeout(async () => { if (cfg.action === "delete_account") await auth.signOut().catch(() => {}); location.reload(); }, 900); }
+      catch (e) { say(msg, false, e.message || "Could not delete"); cancel.disabled = false; go.disabled = false; }
     };
-    card.append(field("Name", name), field("Wohnort", city, "Erscheint im Datum der Anschreiben."), field("Lebenslauf und Profil", text), save, st);
-    page.append(row);
-  }
+    drawer.replaceChildren(head, body, f); drawer.scrollTop = 0; conf.focus();
+  };
 
-  // --- Daten
-  {
-    const { row, card } = section("Daten", "Exportieren oder endgültig löschen.");
-    const stE = status(); const exp = btn("Alle Daten exportieren (JSON)");
-    exp.onclick = async () => {
-      exp.disabled = true; stE.textContent = "Exportiere …"; stE.dataset.state = "";
-      try {
-        const all = []; for (let from = 0; ; from += 1000) { const { data, error } = await supabase.from("documents").select("path,data").range(from, from + 999); if (error) throw error; all.push(...data); if (data.length < 1000) break; }
-        const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: "application/json" })); a.download = "cockpit-export-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.append(a); a.click(); a.remove();
-        setStatus(stE, true, all.length + " Dokumente exportiert.");
-      } catch { setStatus(stE, false, "Export fehlgeschlagen."); }
-      exp.disabled = false;
-    };
-    const danger = el("div", "st-danger");
-    danger.append(el("h3", null, "Gefahrenbereich"), el("p", "st-sub", "Das lässt sich nicht rückgängig machen. Exportiere vorher, wenn du etwas behalten willst."));
-    const conf = input("", "Zur Bestätigung LÖSCHEN eintippen");
-    const stD = status();
-    const mk = (label, action, msg) => { const b = btn(label, "danger"); b.disabled = true; b.onclick = async () => { b.disabled = true; try { await manage(action); setStatus(stD, true, msg); setTimeout(async () => { if (action === "delete_account") await auth.signOut().catch(() => {}); location.reload(); }, 900); } catch (e) { setStatus(stD, false, e.message); b.disabled = false; } }; return b; };
-    const delData = mk("Alle meine Daten löschen", "delete_data", "Daten gelöscht. Die Seite lädt neu …");
-    const delAcc = mk("Konto und Daten löschen", "delete_account", "Konto gelöscht. Die Seite lädt neu …");
-    conf.oninput = () => { const ok = conf.value.trim().toUpperCase() === "LÖSCHEN"; delData.disabled = delAcc.disabled = !ok; };
-    const acts = el("div", "st-acts"); acts.append(delData, delAcc);
-    danger.append(conf, acts, stD);
-    card.append(exp, stE, danger); page.append(row);
-  }
+  // ---- menu actions
+  miOut.onclick = async () => { setMenu(false); await auth.signOut(); };
+  miGoo.onclick = async () => {
+    setMenu(false);
+    try { await googleDisconnect(); state.g = {}; ui.googlePaint(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect"); }
+  };
+  miExp.onclick = async () => {
+    setMenu(false); flash("Exporting");
+    try {
+      const all = []; for (let from = 0; ; from += 1000) { const { data, error } = await supabase.from("documents").select("path,data").range(from, from + 999); if (error) throw error; all.push(...data); if (data.length < 1000) break; }
+      const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: "application/json" })); a.download = "cockpit-export-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.append(a); a.click(); a.remove();
+      flash(all.length + " documents exported");
+    } catch { flash("Export failed"); }
+  };
+  miDelD.onclick = () => { setMenu(false); confirmView("data"); };
+  miDelA.onclick = () => { setMenu(false); confirmView("account"); };
 
-  root.append(page); document.body.append(root); document.body.style.overflow = "hidden";
-  root.focus?.(); page.scrollTop = 0;
+  // ---- open and close
+  close.onclick = closeSettings;
+  scrim.addEventListener("click", (e) => { if (e.target === scrim) closeSettings(); else if (!e.target.closest(".pmw")) setMenu(false); });
+  const onKey = (e) => { if (e.key === "Escape") { if (!menu.hidden) setMenu(false); else closeSettings(); } };
+  document.addEventListener("keydown", onKey);
+  ui.scrim = scrim; ui.onKey = onKey;
+  // before the assistant button, so the shared rule `.scrim.on ~ .fab` hides it like in every other pop-up
+  const fab = document.getElementById("fab");
+  if (fab && fab.parentNode === document.body) document.body.insertBefore(scrim, fab); else document.body.append(scrim);
+  setTimeout(() => drawer.focus({ preventScroll: true }), 0);
 }
 
-export function closeSettings() { if (root) { root.remove(); root = null; document.body.style.overflow = ""; } }
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && root) closeSettings(); });
+export function closeSettings() {
+  if (!ui || !ui.scrim) return;
+  const { scrim, onKey } = ui; ui = null;
+  document.removeEventListener("keydown", onKey);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { scrim.remove(); return; }
+  scrim.classList.add("bye"); setTimeout(() => scrim.remove(), 130);
+}
