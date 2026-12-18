@@ -149,29 +149,65 @@ function okUrl(u: string) {
     return true;
   } catch { return false; }
 }
+function decode(s: string) {
+  return s.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/\s+/g, " ").trim();
+}
 function htmlText(html: string) {
   const ld = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join(" ");
-  const body = html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+  const body = decode(html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " "));
   return (ld + " " + body).trim();
 }
-async function directRead(u: string): Promise<string> {
+// Anzeige-HTML in Einleitung und Abschnitte (Überschrift + Stichpunkte) zerlegen, ohne KI
+function sectionsFrom(html: string) {
+  if (/&lt;(p|ul|li|h\d|b|strong)\b/i.test(html) && !/<(p|ul|li|h\d)\b/i.test(html)) html = html.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  const h = html.replace(/<\/?(div|span|ul|ol|section|article|font|a|table|tbody|tr|td)\b[^>]*>/gi, "\n");
+  const out: { head: string; items: string[] }[] = []; const intro: string[] = []; let cur: { head: string; items: string[] } | null = null;
+  const re = /<(h[1-6]|p|li)\b[^>]*>([\s\S]*?)<\/\1>/gi; let m: RegExpExecArray | null;
+  while ((m = re.exec(h))) {
+    const tag = m[1].toLowerCase(), inner = m[2], txt = decode(inner); if (!txt) continue;
+    const bold = /^\s*<(b|strong)\b[^>]*>[\s\S]*<\/\1>\s*(<br\s*\/?>)?\s*$/i.test(inner);
+    if (tag[0] === "h" || (tag === "p" && txt.length <= 80 && (bold || /:$/.test(txt)))) { cur = { head: txt.replace(/:$/, ""), items: [] }; out.push(cur); }
+    else if (cur) cur.items.push(txt); else intro.push(txt);
+  }
+  return { intro: intro.join("\n\n").slice(0, 1500), sections: out.filter((s) => s.items.length).slice(0, 10).map((s) => ({ head: s.head.slice(0, 80), items: s.items.slice(0, 40).map((x) => x.slice(0, 600)) })) };
+}
+type Job = { title: string; location: string; company: string; intro: string; sections: { head: string; items: string[] }[] };
+function jobFrom(title: string, location: string, company: string, html: string): Job | undefined {
+  const s = sectionsFrom(html);
+  return s.sections.length ? { title: decode(title || "").slice(0, 160), location: decode(location || "").slice(0, 120), company: decode(company || "").slice(0, 80), ...s } : undefined;
+}
+function ldJob(html: string): { job?: Job; text: string } {
+  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const walk = (x: any): any => Array.isArray(x) ? x.map(walk).find(Boolean) : x && typeof x === "object" ? (String(x["@type"]).includes("JobPosting") ? x : walk(x["@graph"] ?? [])) : undefined;
+      const j = walk(JSON.parse(m[1])); if (!j?.description) continue;
+      const loc = [].concat(j.jobLocation ?? []).map((l: any) => [l?.address?.addressLocality, l?.address?.addressCountry?.name ?? l?.address?.addressCountry].filter((v: any) => typeof v === "string").join(", ")).filter(Boolean).join("; ");
+      return { job: jobFrom(j.title, loc, j.hiringOrganization?.name, String(j.description)), text: decode(String(j.description)) };
+    } catch { /* nächster Block */ }
+  }
+  return { text: "" };
+}
+async function directRead(u: string): Promise<{ text: string; job?: Job }> {
   const w = u.match(/^https:\/\/([^/]+\.myworkdayjobs\.com)\/(?:[a-z]{2}-[A-Z]{2}\/)?([^/]+)\/(job\/[^?#]+)/);
   if (w) {
     try {
       const r = await fetch(`https://${w[1]}/wday/cxs/${w[1].split(".")[0]}/${w[2]}/${w[3]}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
       if (r.ok) {
-        const p = (await r.json())?.jobPostingInfo ?? {};
-        const t = htmlText([p.title, p.location, p.jobDescription].filter(Boolean).join(" \n "));
-        if (t.length > 300) return t;
+        const j = await r.json(); const p = j?.jobPostingInfo ?? {};
+        const text = decode([p.title, p.location, p.jobDescription].filter(Boolean).join(" \n "));
+        if (text.length > 300) return { text, job: jobFrom(p.title, p.location, j?.hiringOrganization?.name, String(p.jobDescription ?? "")) };
       }
     } catch { /* weiter mit der Seite selbst */ }
   }
   try {
     const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(12000) });
-    if (r.ok) { const t = htmlText(await r.text()); if (t.length > 600) return t; }
+    if (r.ok) {
+      const html = await r.text(); const ld = ldJob(html); const text = htmlText(html);
+      if (text.length > 600 || ld.job) return { text: (ld.text.length > 300 ? ld.text : text).slice(0, 18000), job: ld.job };
+    }
   } catch { /* Gemini als Reserve */ }
-  return "";
+  return { text: "" };
 }
 
 async function web(uid: string, tool: string, i: any) {
@@ -185,10 +221,10 @@ async function web(uid: string, tool: string, i: any) {
     if (!urls.length) throw new GoogleError("tool_error", "Keine https-Adresse angegeben.");
     const results: { url: string; title: string; excerpts: string[]; full_content: string }[] = [];
     if (i.raw) { // Wortlaut der Seite, ohne Gemini
-      for (const u of urls) { const x = await directRead(u); if (x) results.push({ url: u, title: "", excerpts: [x.slice(0, 18000)], full_content: x.slice(0, 18000) }); }
+      for (const u of urls) { const x = await directRead(u); if (x.text) results.push({ url: u, title: "", excerpts: [x.text.slice(0, 18000)], full_content: x.text.slice(0, 18000), ...(x.job ? { job: x.job } : {}) } as any); }
     }
     const rest = urls.filter((u) => !results.some((r) => r.url === u));
-    if (rest.length) {
+    if (rest.length && i.raw !== "only") {
       const ask = `Aufgabe: ${i.objective ?? "Fasse den Inhalt zusammen."}\nAntworte sachlich auf Deutsch, gib bei Stellenanzeigen Aufgaben, Anforderungen und Angebot vollständig wieder.`;
       let text = "";
       try { text = (await gemini(uid, `Lies diese Seiten:\n${rest.join("\n")}\n\n${ask}`, { url_context: {} }, "default")).text; }
