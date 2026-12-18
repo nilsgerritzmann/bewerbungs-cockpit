@@ -3,6 +3,7 @@
 import { supabase, auth } from "./db.js";
 import { saveKey, manage } from "./gemini.js";
 import { connectGoogle, googleStatus, googleDisconnect } from "./google.js";
+import { VERSION, RELEASED } from "./version.js";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -88,7 +89,7 @@ export async function openSettings(tab = "profile") {
   dh.append(dht, dha);
 
   // ---- tabs
-  const TABS = [["profile", "Profile"], ["ai", "AI key"], ["google", "Google"]];
+  const TABS = [["profile", "Profile"], ["ai", "AI key"], ["google", "Google"], ["about", "About"]];
   const tabs = el("div", "ptabs"); tabs.setAttribute("role", "tablist");
   const tabBtns = {};
   for (const [id, name] of TABS) { const b = el("button", null, name); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.t = id; tabs.append(b); tabBtns[id] = b; }
@@ -177,6 +178,22 @@ export async function openSettings(tab = "profile") {
     const node = el("div", "ptp stbody");
     node.append(section("Connections", list(...rowEls)), note, msg);
     panels.google = { node, foot: null };
+  }
+
+  // ---- panel: About (version)
+  {
+    const logo = el("img", "stlogo"); logo.src = "icons/logo.svg"; logo.alt = ""; logo.width = logo.height = 48;
+    const id = el("div", "stid"); const nm = el("div", "stt", "Bewerbungs-Cockpit"); id.append(nm, el("div", "note", "Version " + VERSION));
+    const head = el("div", "strow stabout"); head.append(logo, id);
+    const reload = btn("Reload", "sm");
+    reload.onclick = async () => {
+      reload.disabled = true;
+      try { for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.unregister(); for (const k of await caches?.keys?.() || []) await caches.delete(k); } catch {}
+      location.reload();
+    };
+    const node = el("div", "ptp stbody");
+    node.append(section("App", list(head, row("Released", null, el("span", "note", fmtDate(RELEASED))), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
+    panels.about = { node, foot: null };
   }
 
   // ---- assemble and switch tabs

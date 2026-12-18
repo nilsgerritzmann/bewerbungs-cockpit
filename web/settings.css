@@ -44,3 +44,9 @@
 .ds-pop .stsl { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .ds-pop .stinline { justify-content: space-between; }
 .ds-pop .drawer.psm .stbody { gap: 16px; }
+
+/* Logo and version */
+.ds-pop .stlogo { display: block; border-radius: 22%; flex: none; }
+.ds-pop .nd-t:has(.stlogo) { display: flex; align-items: center; gap: 12px; }
+.ds-pop .stabout { gap: 16px; padding: 16px; }
+.ds-pop .stid { display: flex; flex-direction: column; gap: 2px; }

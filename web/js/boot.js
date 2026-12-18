@@ -20,7 +20,9 @@ const msgNode = () => { const m = el("span", "note stmsg"); m.setAttribute("role
 const setMsg = (m, ok, t) => { m.textContent = t; m.dataset.state = ok === null ? "" : ok ? "ok" : "err"; };
 const footer = (msg, ...btns) => { const f = el("div", "pfoot"); f.append(msg, el("span", "sp"), ...btns); return f; };
 function head(title, sub, ...actions) {
-  const dh = el("div", "dh"); const dht = el("div", "dht"); const nd = el("div", "nd-t"); nd.append(el("h2", null, title)); dht.append(nd);
+  const dh = el("div", "dh"); const dht = el("div", "dht"); const nd = el("div", "nd-t");
+  if (title === "Bewerbungs-Cockpit") { const l = el("img", "stlogo"); l.src = "icons/logo.svg"; l.alt = ""; l.width = l.height = 32; nd.append(l); }
+  nd.append(el("h2", null, title)); dht.append(nd);
   if (sub) dht.append(el("div", "note", sub));
   const dha = el("div", "dha"); dha.append(...actions); dh.append(dht, dha); return dh;
 }
