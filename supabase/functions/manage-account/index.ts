@@ -1,6 +1,7 @@
 // Konto-Verwaltung für den angemeldeten Nutzer.
 // Body: { action: "delete_key" | "delete_data" | "delete_account" }
 import { admin, cors, json, userIdFrom } from "../_shared/crypto.ts";
+import { loadTokens } from "../_shared/google.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -16,13 +17,21 @@ Deno.serve(async (req) => {
     if (error) throw new Error(error.message);
   };
 
+  // Google-Zugriff beim Löschen von Daten oder Konto widerrufen (best effort)
+  const revokeGoogle = async () => {
+    const t = await loadTokens(uid).catch(() => null);
+    if (t?.refresh_token) await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: t.refresh_token }) }).catch(() => {});
+  };
+
   try {
     if (action === "delete_key") {
       await wipe("user_secrets", (q) => q.eq("kind", "gemini_key"));
     } else if (action === "delete_data") {
+      await revokeGoogle();
       await wipe("documents");
       await wipe("user_secrets");
     } else if (action === "delete_account") {
+      await revokeGoogle();
       await wipe("documents");
       await wipe("user_secrets");
       const { error } = await sb.auth.admin.deleteUser(uid);

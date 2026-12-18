@@ -13,8 +13,8 @@ Daten und Konten liegen in Supabase. Auf dem Handy: Seite öffnen, dann "Zum Hom
 - [x] Anmeldung, Einrichtungsassistent und Einstellungen (Konto, Gemini-Key, Stellenprofil, Profil, Daten)
 - [x] Datenadapter und Gemini-Adapter für den bestehenden Cockpit-Code
 - [x] Hosting über GitHub Pages, installierbar als Handy-App
-- [ ] Gmail und Kalender über Google-Login (OAuth als Edge Functions)
-- [ ] Websuche für Briefings (Gemini mit Google-Suche)
+- [x] Gmail und Kalender über Google-Login (Code fertig, braucht die Google-Zugangsdaten, siehe unten)
+- [x] Websuche für Briefings (Gemini mit Google-Suche, nutzt den Key des Nutzers)
 - [ ] Eigener Mailversand (SMTP), bevor andere sich registrieren
 
 ## Einrichtung Supabase (einmalig, durch dich)
@@ -36,3 +36,12 @@ Daten und Konten liegen in Supabase. Auf dem Handy: Seite öffnen, dann "Zum Hom
 - Der Gemini-Key steht nie im Browser: Er geht einmal an `save-gemini-key`, wird mit AES-GCM
   verschlüsselt und nur von Edge Functions gelesen. Die Tabelle `user_secrets` hat keine Policy für Clients.
 - Der `service_role`-Key bleibt in den Functions und wird nie ins Frontend geschrieben.
+
+## Google einrichten (einmalig, Betreiber)
+1. console.cloud.google.com: Projekt anlegen, APIs „Gmail API“ und „Google Calendar API“ aktivieren.
+2. OAuth-Zustimmungsbildschirm: extern, Status „Testing“, Testnutzer eintragen (maximal 100). Bereiche: `gmail.readonly`, `gmail.compose`, `calendar.events`.
+3. Zugangsdaten: OAuth-Client-ID, Typ „Webanwendung“, autorisierte Weiterleitungs-URI `https://<projekt>.supabase.co/functions/v1/google-auth-callback`.
+4. Geheimnisse setzen: `npx supabase@latest secrets set GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… --project-ref <ref>`.
+5. Deploy: `google`, `google-auth-start`, `google-auth-callback` (diese mit `--no-verify-jwt`), `manage-account`.
+
+Im Testmodus laufen die Google-Tokens nach 7 Tagen ab, dann verbindet der Nutzer neu. Für dauerhafte Tokens braucht Google eine Prüfung wegen der Gmail-Bereiche.

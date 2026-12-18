@@ -1,0 +1,49 @@
+// Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
+import { supabase } from "./db.js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js";
+
+const err = (code, message) => Object.assign(new Error(message), { code });
+const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "Europe/Berlin"; } };
+
+async function post(fn, body) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw err("not_signed_in", "Bitte melde dich an.");
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fn}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    // Die App kennt die Codes der früheren Connectoren
+    const MAP = { not_connected: "server_not_connected", google_not_configured: "server_not_connected", no_gemini_key: "server_not_connected", scope_missing: "needs_reauth" };
+    const code = MAP[j.error] || j.error || "tool_error";
+    throw err(code, j.message || "Google-Anfrage fehlgeschlagen (" + r.status + ")");
+  }
+  return j;
+}
+
+/** Ersatz für die früheren Connector-Aufrufe: (server, tool, input) → Ergebnis. */
+export async function callGoogle(server, tool, input) {
+  const j = await post("google", { server, tool, input: input || {}, tz: tz() });
+  return j.payload;
+}
+
+export const googleStatus = () => callGoogle("Google", "status").catch(() => ({ connected: false, scopes: [] }));
+export const googleDisconnect = () => callGoogle("Google", "disconnect");
+
+/** Leitet zu Google weiter und kommt mit ?google=connected zurück. */
+export async function connectGoogle() {
+  const returnTo = location.origin + location.pathname;
+  const j = await post("google-auth-start", { returnTo });
+  location.assign(j.url);
+}
+
+/** Meldung nach der Rückkehr von Google; entfernt den Parameter aus der Adresse. */
+export function takeGoogleResult() {
+  const u = new URL(location.href), r = u.searchParams.get("google");
+  if (!r) return null;
+  u.searchParams.delete("google"); history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+  return r;
+}

@@ -1,6 +1,7 @@
 // Einstellungen: Konto, KI-Key, Stellenprofil, Profil, Daten.
 import { supabase, auth } from "./db.js";
 import { saveKey, manage } from "./gemini.js";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const say = (m) => (typeof toast === "function" ? toast(m) : console.log(m));
@@ -73,6 +74,30 @@ export async function openSettings() {
     };
     const acts = el("div", "st-acts"); acts.append(save, del);
     card.append(state, field("Gemini-Key", key, "Der Gratis-Tarif von Google hat Tageslimits. Eingaben im Gratis-Tarif kann Google zur Verbesserung seiner Modelle nutzen."), acts, st, link);
+    page.append(row);
+  }
+
+  // --- Google
+  {
+    const { row, card } = section("Google (Gmail und Kalender)", "Das Cockpit liest deine Bewerbungsmails, zeigt deinen Kalender, legt Termine an und erstellt Mailentwürfe. Es verschickt nie selbst eine Mail.");
+    const state = el("div", "st-line"); state.append(el("span", "st-lbl", "Status"));
+    const stv = el("strong", null, "Prüfe …"); state.append(stv);
+    const st = status();
+    const go = btn("Mit Google verbinden", "pri"), off = btn("Verbindung trennen", "danger-ghost"); off.hidden = true;
+    const paint = (g) => {
+      stv.textContent = g.connected ? "Verbunden" : "Nicht verbunden"; stv.dataset.state = g.connected ? "ok" : "warn";
+      go.textContent = g.connected ? "Neu verbinden" : "Mit Google verbinden"; go.className = "st-btn" + (g.connected ? "" : " pri"); off.hidden = !g.connected;
+      const need = ["gmail.readonly", "gmail.compose", "calendar.events"].filter((s) => !(g.scopes || []).some((x) => x.endsWith(s)));
+      if (g.connected && need.length) setStatus(st, false, "Es fehlen Berechtigungen. Verbinde Google neu und lass alle Häkchen gesetzt.");
+    };
+    googleStatus().then(paint);
+    go.onclick = async () => { go.disabled = true; st.dataset.state = ""; st.textContent = "Weiter zu Google …"; try { await connectGoogle(); } catch (e) { go.disabled = false; setStatus(st, false, e.message); } };
+    off.onclick = async () => {
+      if (!confirm("Google-Verbindung trennen? Mails und Kalender erscheinen dann nicht mehr im Cockpit. Deine gespeicherten Bewerbungen bleiben erhalten.")) return;
+      try { await googleDisconnect(); paint({ connected: false, scopes: [] }); setStatus(st, true, "Verbindung getrennt."); } catch (e) { setStatus(st, false, e.message); }
+    };
+    const acts = el("div", "st-acts"); acts.append(go, off);
+    card.append(state, acts, st, el("p", "st-hint", "Google zeigt eventuell „Nicht bestätigte App“. Wähle dann „Erweitert“ und „Weiter“ und lass alle Häkchen gesetzt. Solange die App nicht von Google geprüft ist, läuft die Verbindung nach 7 Tagen ab und du verbindest neu."));
     page.append(row);
   }
 

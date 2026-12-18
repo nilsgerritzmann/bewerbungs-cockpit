@@ -2,6 +2,7 @@
 import { supabase, db, auth } from "./db.js";
 import { sample, saveKey } from "./gemini.js";
 import { openSettings } from "./settings.js";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -37,6 +38,7 @@ function showLogin(note) {
 function start() {
   if (started) return; started = true; overlay?.remove(); overlay = null;
   C.sample = sample;
+  C.google = callGoogle;
   C.resolveDb({ doc: db.doc, collection: db.collection });
 }
 
@@ -59,11 +61,16 @@ function applyProfile() {
   if (want.length) PROFIL += "\n\nWas gesucht wird. " + want.map(([k, v]) => k + ": " + v).join(". ") + ".";
 }
 
+// Rückkehr von Google
+const GOOGLE_MSG = { connected: "Google ist verbunden.", denied: "Die Google-Verbindung wurde abgebrochen.", error: "Die Google-Verbindung hat nicht geklappt. Versuche es noch einmal." };
+const googleBack = takeGoogleResult();
+
 window.initProfile = () => {
+  if (googleBack) setTimeout(() => say(GOOGLE_MSG[googleBack] || ""), 600);
   S.db.doc("meta/profile").onSnapshot((s) => {
     const d = s && s.exists ? s.data() : null;
     S.profile = d; applyProfile();
-    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "" }; openOnb(0); }
+    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "" }; openOnb(googleBack && d ? 2 : 0); }
   }, () => {});
 };
 
@@ -107,12 +114,20 @@ async function renderOnb() {
     b.onclick = async () => { if (!inp.value.trim()) return; b.disabled = true; out.style.color = ""; out.textContent = "Prüfe …"; try { await saveKey(inp.value.trim()); inp.value = ""; st.key = true; out.textContent = "✓ Key ist gespeichert."; out.style.color = "var(--grnInk)"; } catch (e) { out.textContent = "✗ " + e.message; out.style.color = "var(--red)"; } b.disabled = false; };
     body.append(inp, b, out); next.onclick = () => openOnb(2);
   } else if (step === 2) {
-    body.append(el("h2", null, "Gmail und Kalender"), el("div", "note", "Die Google-Anmeldung für Gmail und Kalender kommt als nächster Baustein. Du kannst die Einrichtung jetzt abschließen und später über das Zahnrad zurückkehren."));
+    const gs = await googleStatus();
+    body.append(el("h2", null, "Gmail und Kalender"), el("div", "note", "Damit liest das Cockpit deine Bewerbungsmails, zeigt deinen Kalender und legt Termine und Mailentwürfe an. Es verschickt nie selbst Mails. Du kannst diesen Schritt überspringen und später über das Zahnrad verbinden."));
+    const out = el("div", "note"); out.setAttribute("role", "status");
+    if (gs.connected) { out.textContent = "✓ Google ist verbunden."; out.style.color = "var(--grnInk)"; }
+    else if (googleBack === "denied" || googleBack === "error") { out.textContent = "✗ " + GOOGLE_MSG[googleBack]; out.style.color = "var(--red)"; }
+    const g = el("button", "btn", gs.connected ? "Neu verbinden" : "Mit Google verbinden");
+    g.onclick = async () => { g.disabled = true; out.style.color = ""; out.textContent = "Weiter zu Google …"; try { await connectGoogle(); } catch (e) { g.disabled = false; out.textContent = "✗ " + e.message; out.style.color = "var(--red)"; } };
+    const hint = el("div", "note", "Google zeigt eventuell „Nicht bestätigte App“. Wähle dann „Erweitert“ und „Weiter“. Lass alle Häkchen gesetzt.");
+    body.append(g, out, hint);
     next.onclick = () => openOnb(3);
   } else {
     body.append(el("h2", null, "Alles bereit"));
-    const ks = (await keyStatus()).gemini_key;
-    [["Profil", !!form.name], ["Gemini-Key", !!ks], ["Gmail und Kalender (folgt)", false]].forEach(([n, v]) => body.append(el("div", "sg", (v ? "✓ " : "○ ") + n)));
+    const ks = (await keyStatus()).gemini_key, gc = (await googleStatus()).connected;
+    [["Profil", !!form.name], ["Gemini-Key", !!ks], ["Gmail und Kalender", !!gc]].forEach(([n, v]) => body.append(el("div", "sg", (v ? "✓ " : "○ ") + n)));
     next.onclick = async () => { try { await saveProfile(true); closeOnb(); say("Einrichtung abgeschlossen"); } catch { say("Konnte nicht speichern"); } };
   }
   dr.append(nav); ov.append(dr);
