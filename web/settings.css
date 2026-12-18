@@ -139,3 +139,17 @@ html.signed-out body { background: var(--bg, #EEF2FC); }
 .ds-pop .btn.hold .holdt { position: relative; }
 .ds-pop .btn.hold.holding { border-color: var(--red); }
 @media (max-width: 560px) { .ds-pop .strow:has(.hold) { flex-wrap: wrap; } .ds-pop .strow:has(.hold) .stend { width: 100%; } .ds-pop .strow:has(.hold) .hold { width: 100%; } }
+
+/* Cards that are being filled in: grey bars with a soft wave */
+.card.pend .nm, .card.pend .ps, .card.pend .clamp, .mrow.pend .c, .mrow.pend .p {
+  color: transparent !important; -webkit-text-fill-color: transparent; user-select: none; pointer-events: none;
+  border-radius: 6px; background: linear-gradient(100deg, var(--line) 30%, var(--hover) 50%, var(--line) 70%); background-size: 250% 100%;
+}
+.card.pend .nm, .card.pend .ps { display: block; width: fit-content; max-width: 100%; }
+.card.pend .ps { margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .card.pend .nm, .card.pend .ps, .card.pend .clamp, .mrow.pend .c, .mrow.pend .p { animation: pendwave 1.5s ease-in-out infinite; }
+  .card.pend .ps, .mrow.pend .p { animation-delay: .15s; }
+  .card.pend .clamp { animation-delay: .3s; }
+}
+@keyframes pendwave { from { background-position: 100% 0; } to { background-position: -150% 0; } }
