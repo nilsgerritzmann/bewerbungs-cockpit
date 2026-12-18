@@ -1,8 +1,9 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.4";
-import { sample, saveKey } from "./gemini.js?v=1.3.4";
-import { openSettings } from "./settings.js?v=1.3.4";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.4";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.5";
+import { VERSION } from "./version.js?v=1.3.5";
+import { sample, saveKey } from "./gemini.js?v=1.3.5";
+import { openSettings } from "./settings.js?v=1.3.5";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.5";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -175,15 +176,26 @@ async function renderOnb() {
   } else if (step === 1) {
     st.key = (await keyStatus()).gemini_key;
     if (my !== renderOnb.n) return;
-    const ol = el("ol", "stsl");
-    ["Open aistudio.google.com/apikey and sign in with your Google account.", "Choose Create API key and copy the key.", "Paste it below. It is checked and stored encrypted, and the browser never sees it again."].forEach((t) => ol.append(el("li", null, t)));
-    const key = input("password", st.key ? "Saved, paste a new key to replace it" : "AIza…", "off");
+    // three small tiles instead of a text list
+    const guide = el("div", "gd");
+    const tile = (n, vis, cap) => { const d = el("div", "gdt"); const v = el("div", "gdv"); v.append(vis); d.append(el("span", "gdn", String(n)), v, el("div", "gdc", cap)); return d; };
+    const open = el("a", "gdlink", "aistudio.google.com"); open.href = "https://aistudio.google.com/apikey"; open.target = "_blank"; open.rel = "noopener noreferrer";
+    const im = (src, cls) => { const i = el("img", cls); i.src = src; i.alt = ""; return i; };
+    guide.append(tile(1, open, "Open AI Studio and sign in"), tile(2, im("guide/create.png?v=" + VERSION, "gdwide"), "Create an API key"), tile(3, im("guide/copy.png?v=" + VERSION, "gdicon"), "Copy it, paste it below"));
+    const key = input("password", "AIza…", "off");
     const save = btn("Check and save");
-    body.append(card(ol, field("Key", key, "Free tier of Google Gemini. Your own key means nobody depends on someone else's limit"), save));
+    const form = el("div", "stf"); form.append(field("Key", key, "Free tier of Google Gemini. Stored encrypted, the browser never sees it again"), save);
     save.style.alignSelf = "flex-start";
-    const paint = () => { next.textContent = st.key ? "Next" : "Skip for now"; };
-    paint(); if (st.key) setMsg(out, true, "A key is saved");
-    save.onclick = async () => { if (!key.value.trim()) { setMsg(out, false, "Paste a key first"); key.focus(); return; } save.disabled = true; setMsg(out, null, "Checking"); try { await saveKey(key.value.trim()); key.value = ""; st.key = true; paint(); setMsg(out, true, "Key saved"); } catch (e) { setMsg(out, false, e.message || "Could not save the key"); } save.disabled = false; };
+    // clear success state
+    const ok = el("div", "stok"); const okIc = el("span", "stoki"); okIc.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const okT = el("div", "stokt"); okT.append(el("div", "stt", "Gemini key saved"), el("div", "note", "Checked and stored encrypted. The assistant is ready"));
+    const swap = btn("Replace key", "sm"); ok.append(okIc, okT, swap);
+    const card1 = card(guide, form, ok);
+    body.append(card1);
+    const paint = () => { const has = !!st.key; ok.hidden = !has; form.hidden = has; guide.hidden = has; next.textContent = has ? "Next" : "Skip for now"; next.classList.toggle("pri", has); };
+    swap.onclick = () => { ok.hidden = true; form.hidden = false; guide.hidden = false; key.focus(); };
+    paint();
+    save.onclick = async () => { if (!key.value.trim()) { setMsg(out, false, "Paste a key first"); key.focus(); return; } save.disabled = true; setMsg(out, null, "Checking"); try { await saveKey(key.value.trim()); key.value = ""; st.key = true; paint(); setMsg(out, null, ""); } catch (e) { setMsg(out, false, e.message || "Could not save the key"); } save.disabled = false; };
     next.onclick = () => openOnb(2);
   } else if (step === 2) {
     gs = await googleStatus().catch(() => ({}));
