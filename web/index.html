@@ -15,7 +15,7 @@
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="settings.css?v=1.3.11">
+<link rel="stylesheet" href="settings.css?v=1.3.12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -2924,7 +2924,7 @@ renderAll();
   if(!db){$('status').textContent='Data is not available. Please sign in.';S.dbReady=true;renderAll();return}
   S.db=db;setTimeout(()=>window.initProfile&&window.initProfile(),0);
   const timer=setTimeout(()=>{if(!S.dbReady)$('status').textContent='Data cannot be loaded right now. It appears once the connection is back.'},10000);
-  db.collection('apps').onSnapshot(snap=>{const before=S.appsInit?new Set(S.apps.keys()):null;S.apps=new Map(snap.docs.map(d=>[d.id,{...JSON.parse(JSON.stringify(d.data()||{})),id:d.id}]));if(!snap.metadata.fromCache){if(before)snap.docs.forEach(d=>{if(!before.has(d.id))setTimeout(()=>jobAuto(d.id),1500)});S.appsInit=true;snap.docs.forEach(d=>{if((d.data()||{}).pending)setTimeout(()=>fillPending(d.id),2500)})}if(!snap.metadata.fromCache){S.dbReady=true;clearTimeout(timer);$('status').textContent=''}else S.dbReady=true;renderAll();if(!snap.metadata.fromCache)setTimeout(async()=>{learnSync();await grMigrateAll();stMigrate()},800)},err=>{clearTimeout(timer);S.dbReady=true;$('status').textContent='Applications could not be loaded.';renderAll()});
+  db.collection('apps').onSnapshot(snap=>{const before=S.appsInit?new Set(S.apps.keys()):null;S.apps=new Map(snap.docs.map(d=>[d.id,{...JSON.parse(JSON.stringify(d.data()||{})),id:d.id}]));if(!snap.metadata.fromCache){if(before)snap.docs.forEach(d=>{if(!before.has(d.id))setTimeout(()=>jobAuto(d.id),1500)});S.appsInit=true;snap.docs.forEach(d=>{if((d.data()||{}).pending)setTimeout(()=>fillPending(d.id),800)})}if(!snap.metadata.fromCache){S.dbReady=true;clearTimeout(timer);$('status').textContent=''}else S.dbReady=true;renderAll();if(!snap.metadata.fromCache)setTimeout(async()=>{learnSync();await grMigrateAll();stMigrate()},800)},err=>{clearTimeout(timer);S.dbReady=true;$('status').textContent='Applications could not be loaded.';renderAll()});
   db.collection('starts').onSnapshot(snap=>{S.starts=new Map(snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]));if(S.open)renderStart(S.apps.get(S.open)||{})},()=>{});
   db.collection('suggestions').onSnapshot(snap=>{S.sugg=snap.docs.map(d=>({...d.data(),id:d.id}));renderSugg()},()=>{});
   db.doc('meta/stories').onSnapshot(s=>{const d=s.data()||{};S.stories=JSON.parse(JSON.stringify(Array.isArray(d.items)?d.items:[]));S.storyMeta={migrated:JSON.parse(JSON.stringify(d.migrated||{}))};S.storiesReady=true;if(S.storyView)S.storyView();setTimeout(stMigrate,1200)},()=>{});
@@ -3471,7 +3471,7 @@ async function fillPending(id){
     const tx=/^https:\/\/[^\s]+$/.test(u)?await jobText(u):'';
     let o={};
     let why=tx.length>=200?'':(tx.length?'page text too short ('+tx.length+' characters)':'page could not be read');
-    if(tx.length>=200){try{const r=await sample(FILL_P+'Link '+u+'\n\nText der Seite\n'+tx,{modelTier:'default',cache:false});o=rsJSON(r.text)}catch(e){o={};why='AI step failed: '+String(e&&e.message||e).slice(0,140)}}
+    if(tx.length>=200){try{const r=await sample(FILL_P+'Link '+u+'\n\nText der Seite\n'+tx.slice(0,5000),{modelTier:'fast',cache:false});o=rsJSON(r.text)}catch(e){o={};why='AI step failed: '+String(e&&e.message||e).slice(0,140)}}
     const cl=(x,n)=>String(x||'').replace(/\s+/g,' ').trim().slice(0,n);
     const company=cl(o.company,80),position=cl(o.position,160);
     const CATSOK=['Trainee','Inhouse Consulting','Consulting','Werkstudent','Sonstige'];
@@ -4750,7 +4750,7 @@ if(pk){S.sgI=Number(pk.dataset.sgpick);renderSugg()}else if(sp&&!sp.disabled){S.
   .top .acts0 #newBtn{margin-left:auto}
 }
 </style>
-<script type="module" src="js/boot.js?v=1.3.11"></script>
+<script type="module" src="js/boot.js?v=1.3.12"></script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
