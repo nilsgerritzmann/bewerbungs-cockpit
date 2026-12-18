@@ -8,7 +8,7 @@
 .ds-pop textarea.fld { resize: vertical; line-height: 22px; }
 .ds-pop .stf a, .ds-pop .stlead a { color: var(--blue); text-decoration: none; }
 .ds-pop .stf a:hover { text-decoration: underline; }
-.ds-pop .stcard { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.ds-pop .stcard { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 12px 16px; display: flex; flex-direction: column; gap: 16px; }
 .ds-pop .stcard .stp { margin: 0; }
 .ds-pop .stlist { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); display: flex; flex-direction: column; }
 .ds-pop .strow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
