@@ -1,8 +1,8 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth } from "./db.js?v=1.3.0";
-import { sample, saveKey } from "./gemini.js?v=1.3.0";
-import { openSettings } from "./settings.js?v=1.3.0";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.0";
+import { supabase, db, auth } from "./db.js?v=1.3.1";
+import { sample, saveKey } from "./gemini.js?v=1.3.1";
+import { openSettings } from "./settings.js?v=1.3.1";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.1";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -21,7 +21,7 @@ const setMsg = (m, ok, t) => { m.textContent = t; m.dataset.state = ok === null 
 const footer = (msg, ...btns) => { const f = el("div", "pfoot"); f.append(msg, el("span", "sp"), ...btns); return f; };
 function head(title, sub, ...actions) {
   const dh = el("div", "dh"); const dht = el("div", "dht"); const nd = el("div", "nd-t");
-  if (title === "Bewerbungs-Cockpit") { const l = el("img", "stlogo"); l.src = "icons/logo.svg"; l.alt = ""; l.width = l.height = 32; nd.append(l); }
+  if (title === "Application Tracker") { const l = el("img", "stlogo"); l.src = "icons/logo.svg"; l.alt = ""; l.width = l.height = 32; nd.append(l); }
   nd.append(el("h2", null, title)); dht.append(nd);
   if (sub) dht.append(el("div", "note", sub));
   const dha = el("div", "dha"); dha.append(...actions); dh.append(dht, dha); return dh;
@@ -52,7 +52,7 @@ function showLogin(note) {
 
   // left: form
   const form = el("form", "lgform"); form.setAttribute("aria-label", "Sign in");
-  const brand = el("div", "lgbrand"); const logo = el("img"); logo.src = "icons/logo.svg"; logo.alt = ""; logo.width = logo.height = 32; brand.append(logo, el("span", null, "Bewerbungs-Cockpit"));
+  const brand = el("div", "lgbrand"); const logo = el("img"); logo.src = "icons/logo.svg"; logo.alt = ""; logo.width = logo.height = 32; brand.append(logo, el("span", null, "Application Tracker"));
   const title = el("h1", "lgtitle"), lead = el("p", "note");
   const email = input("email", "you@example.com", "email"), pw = input("password", "", "current-password");
   email.required = pw.required = true;
@@ -64,7 +64,7 @@ function showLogin(note) {
   const paint = () => {
     const up = mode === "up";
     title.textContent = up ? "Create your account" : "Welcome back";
-    lead.textContent = up ? "Your data is only visible to you" : "Sign in to open your cockpit";
+    lead.textContent = up ? "Your data is only visible to you" : "Sign in to continue";
     pw.placeholder = up ? "At least 8 characters" : ""; pw.autocomplete = up ? "new-password" : "current-password";
     go.textContent = up ? "Create account" : "Sign in";
     swapTxt.textContent = up ? "Already have an account?" : "New here?"; swapB.textContent = up ? "Sign in" : "Create an account";

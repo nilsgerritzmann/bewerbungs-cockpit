@@ -1,6 +1,6 @@
 {
- "name": "Bewerbungs-Cockpit",
- "short_name": "Cockpit",
+ "name": "Application Tracker",
+ "short_name": "Tracker",
  "id": "./",
  "start_url": "./",
  "scope": "./",

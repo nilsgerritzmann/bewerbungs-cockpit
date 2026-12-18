@@ -1,4 +1,4 @@
-# Bewerbungs-Cockpit als Web-App
+# Application Tracker als Web-App
 
 Statisches Frontend (`web/`) mit Supabase für Konten und Daten. KI über Gemini mit dem
 eigenen kostenlosen Key jedes Nutzers. Gmail und Kalender über Google-Login.

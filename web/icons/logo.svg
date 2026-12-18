@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Bewerbungs-Cockpit">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Application Tracker">
   <defs>
     <radialGradient id="g" gradientUnits="userSpaceOnUse" cx="80" cy="0" r="125">
       <stop offset="0" stop-color="#B7A6FF"/><stop offset=".45" stop-color="#4C6BFF"/><stop offset="1" stop-color="#1530A8"/>

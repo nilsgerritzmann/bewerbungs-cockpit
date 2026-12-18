@@ -1,9 +1,9 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.0";
-import { saveKey, manage } from "./gemini.js?v=1.3.0";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.0";
-import { VERSION, RELEASED } from "./version.js?v=1.3.0";
+import { supabase, auth } from "./db.js?v=1.3.1";
+import { saveKey, manage } from "./gemini.js?v=1.3.1";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.1";
+import { VERSION, RELEASED } from "./version.js?v=1.3.1";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -181,7 +181,7 @@ export async function openSettings(tab = "profile") {
   // ---- panel: About (version)
   {
     const logo = el("img", "stlogo"); logo.src = "icons/logo.svg"; logo.alt = ""; logo.width = logo.height = 48;
-    const id = el("div", "stid"); const nm = el("div", "stt", "Bewerbungs-Cockpit"); id.append(nm, el("div", "note", "Version " + VERSION));
+    const id = el("div", "stid"); const nm = el("div", "stt", "Application Tracker"); id.append(nm, el("div", "note", "Version " + VERSION));
     const head = el("div", "strow stabout"); head.append(logo, id);
     const reload = btn("Reload", "sm");
     reload.onclick = async () => {
