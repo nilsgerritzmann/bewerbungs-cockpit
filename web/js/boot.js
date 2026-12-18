@@ -1,9 +1,10 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.5";
-import { VERSION } from "./version.js?v=1.3.5";
-import { sample, saveKey } from "./gemini.js?v=1.3.5";
-import { openSettings } from "./settings.js?v=1.3.5";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.5";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.7";
+import { VERSION } from "./version.js?v=1.3.7";
+import { googleGuide } from "./gguide.js?v=1.3.7";
+import { sample, saveKey } from "./gemini.js?v=1.3.7";
+import { openSettings } from "./settings.js?v=1.3.7";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.7";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -206,7 +207,7 @@ async function renderOnb() {
       go.onclick = async () => { go.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle([k]); } catch (e) { go.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
       return row(name, desc, chip(on ? "Connected" : "Not connected", on ? "ok" : ""), go);
     });
-    body.append(list(...rows), el("p", "note stlead", "Both are optional and you can change them later in the settings. Google may show \"Unverified app\". Choose Advanced, then Continue, and keep every box ticked."));
+    body.append(card(googleGuide()), list(...rows), el("p", "note stlead", "Both are optional and you can change them later in the settings."));
     next.textContent = gs.calendar || gs.gmail ? "Next" : "Skip for now";
     next.onclick = () => openOnb(3);
   } else {

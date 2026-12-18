@@ -1,9 +1,10 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.5";
-import { saveKey, manage } from "./gemini.js?v=1.3.5";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.5";
-import { VERSION, RELEASED } from "./version.js?v=1.3.5";
+import { supabase, auth } from "./db.js?v=1.3.7";
+import { saveKey, manage } from "./gemini.js?v=1.3.7";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.7";
+import { VERSION, RELEASED } from "./version.js?v=1.3.7";
+import { googleGuide } from "./gguide.js?v=1.3.7";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -37,6 +38,27 @@ function row(title, sub, ...trail) {
 const list = (...rows) => { const c = el("div", "stlist"); c.append(...rows); return c; };
 const msgNode = () => { const m = el("span", "note stmsg"); m.setAttribute("role", "status"); return m; };
 const say = (m, ok, text) => { m.textContent = text; m.dataset.state = ok === null ? "" : ok ? "ok" : "err"; };
+// A button that only fires after it is held down: fills while held, cancels when released early
+function holdBtn(label, onDone, ms = 1500) {
+  const b = el("button", "btn hold"); b.type = "button";
+  const t = el("span", "holdt", label); b.append(t);
+  let raf = 0, t0 = 0, on = false;
+  const stop = (reset) => { on = false; cancelAnimationFrame(raf); b.style.setProperty("--p", "0%"); t.textContent = label; b.classList.remove("holding"); if (reset) b.blur(); };
+  const tick = (now) => {
+    if (!on) return;
+    const p = Math.min(1, (now - t0) / ms); b.style.setProperty("--p", p * 100 + "%");
+    if (p >= 1) { stop(false); onDone(); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  const start = () => { if (on) return; on = true; t0 = performance.now(); b.classList.add("holding"); t.textContent = "Keep holding"; raf = requestAnimationFrame(tick); };
+  b.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; e.preventDefault(); b.setPointerCapture?.(e.pointerId); start(); });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => stop(false));
+  b.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); start(); } });
+  b.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") stop(false); });
+  b.addEventListener("blur", () => stop(false));
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+  return b;
+}
 const foot = (msg, ...btns) => { const f = el("div", "pfoot"); f.append(msg, el("span", "sp"), ...btns); return f; };
 
 async function connections() { const { data } = await supabase.rpc("my_connections"); return Object.fromEntries((data || []).map((r) => [r.kind, r.updated_at])); }
@@ -75,8 +97,6 @@ export async function openSettings(tab = "profile") {
   const miOut = item("Sign out");
   const miExp = item("Export my data");
   const miGoo = item("Disconnect Google");
-  const miDelD = item("Delete my data", "danger");
-  const miDelA = item("Delete account", "danger");
   const setMenu = (on) => { menu.hidden = !on; more.setAttribute("aria-expanded", String(on)); };
   more.onclick = () => setMenu(menu.hidden);
   const paintMenu = () => { miGoo.hidden = !state.g.connected; };
@@ -87,7 +107,7 @@ export async function openSettings(tab = "profile") {
   dh.append(dht, dha);
 
   // ---- tabs
-  const TABS = [["profile", "Profile"], ["ai", "AI key"], ["google", "Google"], ["about", "About"]];
+  const TABS = [["profile", "Profile"], ["ai", "AI key"], ["google", "Google"], ["account", "Account"], ["about", "About"]];
   const tabs = el("div", "ptabs"); tabs.setAttribute("role", "tablist");
   const tabBtns = {};
   for (const [id, name] of TABS) { const b = el("button", null, name); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.t = id; tabs.append(b); tabBtns[id] = b; }
@@ -172,10 +192,29 @@ export async function openSettings(tab = "profile") {
     };
     paint();
     ui.googlePaint = paint;
-    const note = el("p", "note stlead", "Google may show \"Unverified app\". Choose Advanced, then Continue, and keep every box ticked. Until Google has reviewed the app, a connection expires after 7 days and you connect again.");
+    const note = el("p", "note stlead", "Until Google has reviewed the app, a connection expires after 7 days and you connect again.");
+    const how = el("details", "stdet"); how.append(el("summary", null, "How the Google screens look"), googleGuide());
     const node = el("div", "ptp stbody");
-    node.append(section("Connections", list(...rowEls)), note, msg);
+    node.append(section("Connections", list(...rowEls)), note, how, msg);
     panels.google = { node, foot: null };
+  }
+
+  // ---- panel: Account
+  {
+    const since = session?.user?.created_at ? fmtDate(session.user.created_at) : "";
+    const out = btn("Sign out", "sm"); out.onclick = () => auth.signOut();
+    const exp = btn("Export", "sm"); exp.onclick = () => miExp.onclick();
+    const delD = holdBtn("Hold to delete data", () => confirmView("data"));
+    const delA = holdBtn("Hold to delete account", () => confirmView("account"));
+    const node = el("div", "ptp stbody");
+    node.append(
+      section("Your account", list(row("Email", since ? "Member since " + since : null, el("span", "stval", state.email || "Not signed in")), row("Sign out", "On this device", out), row("Export my data", "A file with everything you saved", exp))),
+      section("Delete", list(
+        row("Delete my data", "Removes applications, stories, notes, your key and the Google connection. Your login stays", delD),
+        row("Delete account", "Removes your account and everything in it. This cannot be undone", delA)),
+        el("p", "note stlead", "Press and hold the button, then confirm once more on the next screen.")),
+    );
+    panels.account = { node, foot: null };
   }
 
   // ---- panel: About (version)
@@ -190,7 +229,7 @@ export async function openSettings(tab = "profile") {
         for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.unregister();
         for (const k of await caches?.keys?.() || []) await caches.delete(k);
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
-        const files = ["./", "settings.css", "config.js", "manifest.webmanifest", ...["boot", "db", "gemini", "google", "settings", "version"].map((n) => "js/" + n + ".js")];
+        const files = ["./", "settings.css", "config.js", "manifest.webmanifest", ...["boot", "db", "gemini", "google", "gguide", "settings", "version"].map((n) => "js/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();
@@ -251,8 +290,6 @@ export async function openSettings(tab = "profile") {
       flash(all.length + " documents exported");
     } catch { flash("Export failed"); }
   };
-  miDelD.onclick = () => { setMenu(false); confirmView("data"); };
-  miDelA.onclick = () => { setMenu(false); confirmView("account"); };
 
   // ---- open and close
   close.onclick = closeSettings;
