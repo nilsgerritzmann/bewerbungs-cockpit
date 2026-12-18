@@ -1,8 +1,8 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth } from "./db.js?v=1.2.5";
-import { sample, saveKey } from "./gemini.js?v=1.2.5";
-import { openSettings } from "./settings.js?v=1.2.5";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.2.5";
+import { supabase, db, auth } from "./db.js?v=1.3.0";
+import { sample, saveKey } from "./gemini.js?v=1.3.0";
+import { openSettings } from "./settings.js?v=1.3.0";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.0";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -43,32 +43,59 @@ const mount = (n) => { const fab = document.getElementById("fab"); if (fab && fa
 let started = false, overlay = null;
 
 // ---------- Sign in ----------
+// A page of its own, the cockpit stays hidden until someone is signed in (html.signed-out, see settings.css).
 function showLogin(note) {
   overlay?.remove();
-  overlay = el("div", "scrim on ds-pop"); overlay.style.zIndex = 400;
-  const box = el("form", "drawer psm"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Sign in");
-  const email = input("email", "you@example.com", "email"), pw = input("password", "At least 8 characters", "current-password");
+  document.documentElement.classList.add("signed-out");
+  overlay = el("div", "lg ds-pop"); overlay.id = "loginPage";
+  const card = el("div", "lgcard");
+
+  // left: form
+  const form = el("form", "lgform"); form.setAttribute("aria-label", "Sign in");
+  const brand = el("div", "lgbrand"); const logo = el("img"); logo.src = "icons/logo.svg"; logo.alt = ""; logo.width = logo.height = 32; brand.append(logo, el("span", null, "Bewerbungs-Cockpit"));
+  const title = el("h1", "lgtitle"), lead = el("p", "note");
+  const email = input("email", "you@example.com", "email"), pw = input("password", "", "current-password");
   email.required = pw.required = true;
-  const body = el("div", "ptp stbody"); body.append(field("Email", email), field("Password", pw));
-  const msg = msgNode(); if (note) setMsg(msg, null, note);
-  const upB = btn("Create account"), inB = el("button", "btn pri", "Sign in"); inB.type = "submit";
-  box.append(head("Bewerbungs-Cockpit"), body, footer(msg, upB, inB));
-  const run = async (fn, ok) => {
-    if (!box.reportValidity()) return;
-    inB.disabled = upB.disabled = true; setMsg(msg, null, "One moment");
-    const { data, error } = await fn(email.value.trim(), pw.value);
-    inB.disabled = upB.disabled = false;
-    if (error) { setMsg(msg, false, /invalid login/i.test(error.message) ? "Email or password is wrong" : error.message); return; }
-    setMsg(msg, !!ok, data.session ? "" : ok);
+  const msg = msgNode(); msg.classList.add("lgmsg");
+  const go = el("button", "btn pri lgbtn"); go.type = "submit";
+  const swap = el("p", "lgswap"); const swapTxt = el("span"); const swapB = el("button", "lglink"); swapB.type = "button"; swap.append(swapTxt, document.createTextNode(" "), swapB);
+  form.append(brand, title, lead, field("Email", email), field("Password", pw), go, msg, swap);
+  let mode = "in";
+  const paint = () => {
+    const up = mode === "up";
+    title.textContent = up ? "Create your account" : "Welcome back";
+    lead.textContent = up ? "Your data is only visible to you" : "Sign in to open your cockpit";
+    pw.placeholder = up ? "At least 8 characters" : ""; pw.autocomplete = up ? "new-password" : "current-password";
+    go.textContent = up ? "Create account" : "Sign in";
+    swapTxt.textContent = up ? "Already have an account?" : "New here?"; swapB.textContent = up ? "Sign in" : "Create an account";
+    setMsg(msg, null, "");
   };
-  box.onsubmit = (e) => { e.preventDefault(); run(auth.signIn, ""); };
-  upB.onclick = () => run(auth.signUp, "We sent you an email. Confirm it, then sign in");
-  overlay.append(box); mount(overlay); email.focus();
+  paint(); if (note) setMsg(msg, null, note);
+  swapB.onclick = () => { mode = mode === "in" ? "up" : "in"; paint(); email.focus(); };
+  form.onsubmit = async (e) => {
+    e.preventDefault(); if (!form.reportValidity()) return;
+    go.disabled = true; setMsg(msg, null, "One moment");
+    const up = mode === "up";
+    const { data, error } = await (up ? auth.signUp : auth.signIn)(email.value.trim(), pw.value);
+    go.disabled = false;
+    if (error) { setMsg(msg, false, /invalid login/i.test(error.message) ? "Email or password is wrong" : error.message); return; }
+    if (!data.session) setMsg(msg, true, "We sent you an email. Confirm it, then sign in"); else setMsg(msg, null, "");
+  };
+
+  // right: a calm preview of what the cockpit does, built from the same parts
+  const side = el("aside", "lgside"); side.setAttribute("aria-hidden", "true");
+  const prev = el("div", "lgprev"); prev.append(el("div", "stt", "Pipeline"));
+  const rows = el("div", "lgrows");
+  [["Trainee finance", "Applied", "info"], ["Data analyst", "Interview Wed 11:00", "ok"], ["Business analyst", "Saved", ""]].forEach(([n, c, k]) => { const r = el("div", "lgrow"); r.append(el("span", "lgrn", n), chip(c, k)); rows.append(r); });
+  prev.append(rows);
+  side.append(prev, el("p", "lgcap", "Applications, interviews, calendar and mail in one place"));
+
+  card.append(form, side); overlay.append(card); document.body.append(overlay); email.focus();
 }
 
 // ---------- Start after sign in ----------
 function start() {
-  if (started) return; started = true; overlay?.remove(); overlay = null;
+  if (started) return; started = true; overlay?.remove(); overlay = null; document.documentElement.classList.remove("signed-out");
   C.sample = sample;
   C.google = callGoogle;
   C.resolveDb({ doc: db.doc, collection: db.collection });

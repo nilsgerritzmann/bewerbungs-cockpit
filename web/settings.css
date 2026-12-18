@@ -53,3 +53,32 @@
 
 /* Keep the layout (and the close button) in the same place on every tab, with or without a scrollbar */
 :root[data-look] .ds-pop .drawer { overflow-y: scroll !important; scrollbar-gutter: stable !important; }
+
+/* Sign-in page: the cockpit stays hidden until someone is signed in */
+html.signed-out body > *:not(#loginPage):not(script):not(style):not(link) { display: none !important; }
+html.signed-out body { background: var(--bg, #EEF2FC); }
+.lg { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 24px; overflow: auto; background: var(--bg, #EEF2FC); }
+.lgcard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: min(920px, 100%); margin: auto; background: var(--surface); border-radius: 24px; box-shadow: var(--shPanel); overflow: hidden; }
+.lgform { padding: 48px; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+.lgbrand { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+.lgbrand img { border-radius: 22%; display: block; }
+.lgtitle { margin: 0; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.01em; }
+.lgform .note { margin: -8px 0 8px; color: var(--mute); }
+.lgform .fld { width: 100%; box-sizing: border-box; }
+.lgbtn { width: 100%; justify-content: center; margin-top: 8px; }
+.lgmsg { min-height: 18px; }
+.lgswap { margin: 0; font-size: 15px; color: var(--mute); }
+.lglink { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--blue); cursor: pointer; }
+.lglink:hover { text-decoration: underline; }
+.lgside { background: var(--blueBg); padding: 48px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+.lgprev { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.lgrows { display: flex; flex-direction: column; }
+.lgrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.lgrn { font-weight: 600; min-width: 0; }
+.lgcap { margin: 0; color: var(--blueInk); font-size: 15px; font-weight: 600; }
+@media (max-width: 760px) {
+  .lg { padding: 12px; }
+  .lgcard { grid-template-columns: minmax(0, 1fr); }
+  .lgside { display: none; }
+  .lgform { padding: 32px 24px; }
+}
