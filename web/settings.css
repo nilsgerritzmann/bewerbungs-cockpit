@@ -58,7 +58,7 @@
 html.signed-out body > *:not(#loginPage):not(script):not(style):not(link) { display: none !important; }
 html.signed-out body { background: var(--bg, #EEF2FC); }
 .lg { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 24px; overflow: auto; background: var(--bg, #EEF2FC); }
-.lgcard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: min(920px, 100%); margin: auto; background: var(--surface); border-radius: 24px; box-shadow: var(--shPanel); overflow: hidden; }
+.lgcard { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); width: min(1160px, 100%); margin: auto; background: var(--surface); border-radius: 24px; box-shadow: var(--shPanel); overflow: hidden; }
 .lgform { padding: 48px; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
 .lgbrand { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; margin-bottom: 16px; }
 .lgbrand img { border-radius: 22%; display: block; }
@@ -161,3 +161,19 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 @media (min-width:601px){:root .drawer>.dh .dha{margin-right:-21px}}
 /* Pfeil zum Ausklappen der Job description */
 .ib.chev svg{transition:transform .18s ease}.ib.chev.open svg{transform:rotate(180deg)}
+
+/* Anmeldeseite, rechte Spalte: Folien */
+.lgside { gap: 16px; align-items: stretch; padding: 40px 32px; }
+.lgst { margin: 0; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.lgsx { margin: -8px 0 0; min-height: 44px; color: var(--mute); }
+.lgstage { position: relative; width: 100%; max-width: 560px; margin: 0 auto; overflow: hidden; border-radius: 24px; }
+.lgslide { width: 560px; height: 420px; transform-origin: top left; }
+@media (prefers-reduced-motion: no-preference) { .lgslide.in { animation: lgin .35s ease both; } }
+@keyframes lgin { from { opacity: 0; } to { opacity: 1; } }
+.lgctl { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.lgarrow, .lgdot { width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 10px; }
+.lgarrow { color: var(--mute); }
+.lgarrow:hover { background: rgba(22,26,43,.06); color: var(--ink); }
+.lgdot span { display: block; width: 8px; height: 8px; border-radius: 4px; background: rgba(22,26,43,.25); transition: width .2s ease, background .2s ease; }
+.lgdot.on span { width: 24px; background: var(--blue); }
+.lgarrow:focus-visible, .lgdot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
