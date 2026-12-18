@@ -186,7 +186,13 @@ export async function openSettings(tab = "profile") {
     const reload = btn("Reload", "sm");
     reload.onclick = async () => {
       reload.disabled = true;
-      try { for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.unregister(); for (const k of await caches?.keys?.() || []) await caches.delete(k); } catch {}
+      try {
+        for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.unregister();
+        for (const k of await caches?.keys?.() || []) await caches.delete(k);
+        // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
+        const files = ["./", "settings.css", "config.js", "manifest.webmanifest", ...["boot", "db", "gemini", "google", "settings", "version"].map((n) => "js/" + n + ".js")];
+        await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
+      } catch {}
       location.reload();
     };
     const node = el("div", "ptp stbody");
