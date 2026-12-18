@@ -1,0 +1,77 @@
+.dtl .nd-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.dtl .nd-id{min-width:0;display:flex;flex-direction:column;gap:6px}
+.dtl .nd-t{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dtl .nd-t h2{margin:0}
+.dtl .nd-ph{display:flex;align-items:center;gap:10px;margin-top:14px}
+.dtl .nd-pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:15px;font-weight:600}
+.dtl .nd-pill i{width:8px;height:8px;border-radius:99px;background:var(--blue)}
+.dtl #dPost:empty{display:none}
+.dtl .nd-pl{display:inline-flex;align-items:baseline;gap:8px;font-weight:600}
+.dtl .nd-pl .note{font-weight:400}
+.dtl .nd-next{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 20px 20px 24px;border-radius:24px;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 24px color-mix(in srgb,var(--blue) 14%,transparent)}
+.dtl .nd-next[hidden]{display:none}
+.dtl .nd-nl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dtl .nd-k{font-size:13px;font-weight:600;color:var(--blue)}
+.dtl .nd-nt{font-size:24px;line-height:28px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.dtl .nd-nw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:15px}
+.dtl .nd-rel{padding:3px 10px;border-radius:999px;background:var(--blueBg);color:var(--blueInk);font-size:13px;font-weight:600}
+.dtl .nd-next .btn{flex:none;height:48px;padding:0 24px}
+.dtl .nd-card{background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:24px!important;padding:20px!important}
+.dtl .nd-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:620px){.dtl .nd-g2{grid-template-columns:minmax(0,1fr)}.dtl .nd-next{flex-wrap:wrap}}
+.dtl .nd-rh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.dtl .nd-rl{display:flex;flex-direction:column}
+.dtl .nd-r{display:flex;align-items:center;gap:14px;min-height:56px;border-bottom:1px solid var(--line)}
+.dtl .nd-dot{flex:none;position:relative;width:28px;height:28px;padding:0;border-radius:99px;border:2px solid var(--line2);background:transparent;cursor:pointer}
+.dtl .nd-dot.n{border-color:var(--blue);background:var(--panel)}
+.dtl .nd-dot.d{border-color:var(--grn);background:var(--grn)}
+.dtl .nd-dot.d::after{content:"";position:absolute;left:8px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.dtl .nd-rn{flex:1;display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:600;min-width:0}
+.dtl .nd-rn .note{font-size:13px;font-weight:400}
+.nd-ln{align-items:flex-start;padding:14px 0}
+.nd-lt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:22px;overflow-wrap:anywhere}
+.nd-lt .note{font-size:13px;line-height:18px}
+.dtl .nd-rm{flex:none;width:36px;height:36px;border:0;border-radius:99px;background:transparent;color:var(--mute);opacity:.45;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.dtl .nd-r:hover .nd-rm,.dtl .nd-rm:focus-visible{opacity:1}
+.dtl .nd-add{display:flex;align-items:center;gap:10px;padding-top:12px;color:var(--blue)}
+.dtl .nd-in{flex:1;min-width:0;height:40px;border:0;background:transparent;font:inherit;font-weight:600;color:var(--ink);outline-offset:2px}
+.dtl .nd-in::placeholder{color:var(--blue);font-weight:600;opacity:1}
+.dtl .nd-foot{display:flex;padding-top:16px;border-top:1px solid var(--line)}
+.dtl .nd-del{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 8px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--red);font:inherit;font-weight:600;cursor:pointer}
+/* Type in the window: 24 for the title, 15 for everything else, 13 only for small grey notes. Weights 400 and 600 only. */
+.drawer.dtl,.drawer.dtl *{font-family:inherit;letter-spacing:0}
+.drawer.dtl{font-size:15px;font-weight:400;line-height:1.45}
+.dtl .nd-t h2{font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.dtl .panel h2,.dtl #dCt .lbl,.dtl .nd-nt,.dtl .ctn{font-size:15px;font-weight:600;line-height:1.45;color:var(--ink);margin:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctp{min-width:0}.ctr{overflow-wrap:anywhere}
+.dtl .nd-nt{white-space:normal}
+.dtl .btn,.dtl .fld,.dtl .nd-in,.dtl .nd-pill,.dtl .nd-pl,.dtl .nd-nw,.dtl .nd-rn,.dtl .ctadd,.dtl .ctm,.dtl #dSub,.dtl #dCat,.dtl .btl,.dtl #dDocs{font-size:15px!important;font-weight:400}
+.dtl .btn.pri,.dtl .nd-pill{font-weight:400}
+.dtl .btn.pri{font-weight:600}
+.dtl .note,.dtl .pr,.dtl .nd-k,.dtl .nd-rel,.dtl .ctr,.dtl .nd-rn .note,.dtl .btl .note,.dtl .nd-pl .note,.dtl .nd-nw .note{font-size:13px!important}
+.dtl .pr,.dtl .nd-k,.dtl .nd-rel{font-weight:600}
+.dtl .nd-rn .note,.dtl .nd-nw .note,.dtl .note{font-weight:400}
+.dtl .pr{padding:2px 9px}
+.dtl .nd-in::placeholder{font-weight:400}
+.dtl .btn{height:40px}.dtl .nd-next .btn{height:44px}
+.dtl .ctp .bav{width:40px;height:40px;font-size:13px;font-weight:600}
+.dtl #dCt .ctm{display:block}
+.dtl .nd-pl{text-decoration:none}.dtl .nd-pl:hover>span:first-child{text-decoration:underline}
+.dtl .nd-g2.nd-stack{grid-template-columns:minmax(0,1fr)}
+.dtl #dJob{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:16px;text-align:left}
+.dtl #dJob div:empty{display:none}
+.dtl #dJob .nd-jl{display:flex;align-items:center;justify-content:space-between;gap:12px;text-decoration:none;color:var(--blue)}
+.dtl #dJob .nd-jlt{display:flex;flex-direction:column}
+.dtl #dJob .nd-jlt b{font-size:15px;font-weight:600;color:var(--blue)}
+.dtl #dJob .nd-jl:hover b{text-decoration:underline}
+.dtl #dJob .nd-jl svg{flex:none}
+.dtl #dJob .nd-jd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dtl #dJob .nd-jdl{display:flex;flex-direction:column;min-width:0}
+.dtl #dJob .nd-jdl>:first-child{font-size:15px!important;font-weight:600;color:var(--ink);margin:0;display:block;white-space:nowrap}
+.dtl #dJob .nd-jdl>.note{font-size:13px!important;font-weight:400}
+.dtl #dJob .nd-jd>button{height:40px;padding:0 18px;flex:none;margin:0;font-size:15px}
+.dtl .nd-card .rf,.dtl .nd-g2>.nd-card{min-width:0}
+
+/* header icon buttons stay round: never squeezed by the row */
+.acts0 #newBtn{flex:none;min-width:max-content;padding:0 22px}
+@media(min-width:1301px){.top .acts0{width:auto}}

@@ -1,0 +1,279 @@
+/* ===== Design system A. One light look. Everything below wins over older per-view styles. =====
+   Type 24/15/13, weights 400/600. Corners 8 chip, 10 control, 16 card, 24 panel. Spacing 4 8 12 16 24 32. */
+:root[data-look]{color-scheme:light;--bg:#EEF2FC;--panel:#FFFFFF;--surface:#FAFBFE;--col:rgba(22,26,43,.045);--col2:rgba(22,26,43,.03);--line:rgba(22,26,43,.09);--line2:rgba(22,26,43,.14);--ink:#161A2B;--mute:#5A6180;--blue:#0A6CFF;--blueBg:#E3EDFF;--blueInk:#0B4FB3;--org:#C2620E;--orgBg:#FBEBD6;--orgInk:#8A4A00;--grn:#1F9D62;--grnBg:#DFF3E8;--grnInk:#0F5A37;--red:#B3361F;--redBg:#FBE3DF;--gry:rgba(22,26,43,.06);--gryInk:#2B3150;--hover:rgba(22,26,43,.06);--shCard:0 1px 2px rgba(22,26,43,.05);--shOver:0 12px 32px rgba(22,26,43,.16);--shPanel:0 12px 32px rgba(48,64,130,.12)}
+:root[data-look] body{background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+:root[data-look] body::before{display:none}
+/* floating layer: top bar, panels, assistant */
+:root[data-look] :is(.top,.drawer,.evp,.as){background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:var(--shPanel)}
+:root[data-look] .top{border-radius:24px}
+:root[data-look] .drawer{border-radius:24px}
+:root[data-look] .drawer .dh{background:var(--surface)}
+:root[data-look] .fab{background:var(--panel);border:0;box-shadow:var(--shPanel);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* buttons: primary, secondary, ghost icon. 40 high, corner 10 */
+:root[data-look] .btn{height:40px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);padding:0 16px;font-size:15px;font-weight:400;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-look] .btn:hover{background:#F4F6FB}
+:root[data-look] .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+:root[data-look] .btn.pri:hover{background:#0A5FE0;border-color:#0A5FE0}
+:root[data-look] .btn[disabled]{opacity:.4}
+:root[data-look] :is(.ib,.rib,.mbtn){width:40px;height:40px;min-width:40px;border-radius:10px;border:0;background:transparent;color:var(--mute);padding:0;flex:none;box-shadow:none}
+:root[data-look] :is(.ib,.rib,.mbtn):hover{background:var(--hover);color:var(--ink)}
+:root[data-look] .acts0 .btn.mbtn{flex:0 0 40px;width:40px;height:40px;color:var(--ink)}
+:root[data-look] .acts0 #newBtn{height:40px;padding:0 16px}
+:root[data-look] .ract3 .btn{height:40px;border-radius:10px;font-size:15px}
+:root[data-look] :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* cards and surfaces: corner 16, white, soft shadow, no frames */
+:root[data-look] :is(.card,.panel,.pcard,.bcard,.rj,.mrow,.sgc,.rlist,.rcard){border-radius:16px;border:0;background:var(--panel);box-shadow:var(--shCard)}
+:root[data-look] .rstage>.rk{background:var(--panel)}
+:root[data-look] .colm{border-radius:16px;background:var(--col);box-shadow:none}
+:root[data-look] .tab{border-radius:16px;border:0;background:var(--panel);box-shadow:var(--shCard);margin-top:8px;padding:0 14px;min-height:44px}
+:root[data-look] .st{border-radius:16px;background:var(--col)}
+:root[data-look] .dtl .nd-card{border-radius:16px!important;box-shadow:var(--shCard)!important;border:0!important}
+:root[data-look] .empty{border:0;background:transparent}
+/* fields: 40 high, corner 10 */
+:root[data-look] :is(.fld,.ask){border:1px solid var(--line2);border-radius:10px;background:var(--panel);box-shadow:none}
+:root[data-look] input.fld,:root[data-look] select.fld{height:40px;padding:0 12px}
+:root[data-look] textarea.fld{padding:8px 12px}
+:root[data-look] .fld:focus{border-color:var(--blue);outline:0}
+/* chips: corner 8, 13/600. Filters are tabs with an underline */
+:root[data-look] :not(.seg)>.pill{border-radius:8px;padding:2px 8px}
+:root[data-look] :is(.rchips span,.bpill){border-radius:8px}
+:root[data-look] .stfilter{gap:24px;border-bottom:1px solid var(--line);font-size:15px}
+:root[data-look] .stfilter .stchip{height:auto;padding:0 0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mute);font-size:15px;margin-bottom:-1px}
+:root[data-look] .stfilter .stchip.on{background:transparent;color:var(--ink);border-color:var(--ink);font-weight:600}
+:root[data-look] .stchip{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-size:13px}
+:root[data-look] .stchip.on{background:var(--blueBg);border-color:transparent;color:var(--blueInk);font-weight:600}
+/* segmented switches read as tabs, like everywhere else */
+:root[data-look] .seg{display:flex;gap:24px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0}
+:root[data-look] .seg .pill{display:none}
+:root[data-look] .seg button{height:auto;padding:0 0 12px;border-radius:0;background:transparent;color:var(--mute);border-bottom:2px solid transparent;margin-bottom:-1px;flex:none}
+:root[data-look] .seg button.on{background:transparent;color:var(--ink);border-color:var(--ink);font-weight:600}
+:root[data-look] .mtabs{gap:24px;border-bottom:1px solid var(--line);padding:0}
+:root[data-look] .mtabs button{min-height:0;height:auto;padding:0 0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mute);margin-bottom:-1px}
+:root[data-look] .mtabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:600;background:transparent}
+:root[data-look] .dnav{border-radius:10px;border:1px solid var(--line2);background:var(--panel)}
+:root[data-look]{--dbg:#FAFBFE}
+:root[data-look] .drawer:focus,:root[data-look] .drawer:focus-visible{outline:none}
+:root[data-look] .btn.sm{height:32px;padding:0 12px}
+:root[data-look] .st{background:transparent;padding:0}
+:root[data-look] .stats{gap:32px}
+:root[data-look] .st{border:0;border-radius:0}
+:root[data-look] .colm.merk{border:0;background:var(--col)}
+:root[data-look] :is(.rin,.nd-pl){border-radius:8px}
+:root[data-look] .ilist{background:var(--panel);border-radius:16px;box-shadow:var(--shCard);display:flex;flex-direction:column}
+:root[data-look] .irow{display:flex;flex-direction:column;gap:4px;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;width:100%;cursor:pointer;color:var(--ink)}
+:root[data-look] .irow:last-child{border-bottom:0;border-radius:0 0 16px 16px}:root[data-look] .irow:first-child{border-radius:16px 16px 0 0}:root[data-look] .irow:only-child{border-radius:16px}
+:root[data-look] .irow:hover{background:var(--hover)}
+:root[data-look] .dtl .nd-pill{border-radius:10px}
+:root[data-look] .md.rt{display:block;font-weight:400}
+:root[data-look] .dh .dht{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+:root[data-look] .dh .dha{display:flex;gap:8px;align-items:center}
+:root[data-look] .dha .stq{width:200px;height:40px}
+/* every close button shows the same icon */
+:root[data-look] :is(.phx,button[aria-label="Close"]){width:40px;height:40px;min-width:40px;border-radius:10px;border:0;background:transparent;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;padding:0}
+:root[data-look] :is(.phx,button[aria-label="Close"]):hover{background:var(--hover);color:var(--ink)}
+:root[data-look] button[aria-label="Close"]:not(:has(svg)){font-size:0}
+:root[data-look] button[aria-label="Close"]:not(:has(svg))::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/18px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/18px no-repeat}
+
+/* ===== Panel template: every pop-up is header, optional toolbar, body, optional footer ===== */
+:root[data-look] .drawer{width:min(720px,100%);height:min(900px,100%);max-height:100%;padding:0 32px 32px!important;gap:24px!important;box-sizing:border-box}
+:root[data-look] .drawer.stwide{width:min(1080px,100%)}
+:root[data-look] .drawer.psm{width:min(480px,100%);height:auto}
+:root[data-look] .drawer>.dh{position:sticky!important;top:0!important;z-index:6;margin:0 -32px!important;padding:32px 32px 8px!important;background:var(--dbg)!important;display:flex!important;flex-direction:row;flex-wrap:nowrap!important;align-items:center!important;gap:16px!important}
+:root[data-look] .drawer>.dh.ph{flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+:root[data-look] .drawer>.dh>:first-child:not(.phbc){flex:1;min-width:0}
+:root[data-look] .drawer>.dh h2{margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+:root[data-look] .drawer>.dh .note{margin-top:4px}
+:root[data-look] .drawer>.dh .dha{flex:none}
+/* header alignment: actions and close sit on the title line, at the same spot in every panel */
+:root[data-look] .drawer>.dh:not(.ph){align-items:flex-start!important}
+:root[data-look] .drawer>.dh:not(.ph)>:not(:first-child){margin-top:-5px;align-self:flex-start}
+:root[data-look] .drawer>.dh .dha{align-items:center}
+:root[data-look] .drawer>.dh .rrev{height:40px}
+:root[data-look] .drawer>.dh.ph>.phbc{min-height:40px;margin-top:-5px}
+/* tabs in the toolbar row */
+:root[data-look] .ptabs{display:flex;gap:24px;align-items:flex-end;border-bottom:1px solid var(--line);flex:none}
+:root[data-look] .ptabs>button{height:auto;padding:0 0 12px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--mute);font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+:root[data-look] .ptabs>button.on{color:var(--ink);border-color:var(--ink);font-weight:600}
+:root[data-look] .ptabs>.sp{flex:1}
+/* chips next to a title */
+:root[data-look] .chip{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:8px;background:var(--hover);color:var(--gryInk);font-size:13px;font-weight:600;white-space:nowrap}
+:root[data-look] .chip.info{background:var(--blueBg);color:var(--blueInk)}
+:root[data-look] .chip.ok{background:var(--grnBg);color:var(--grnInk)}
+/* menu behind … */
+:root[data-look] .pmw{position:relative}
+:root[data-look] .pmenu{position:absolute;right:0;top:44px;z-index:20;min-width:220px;background:var(--panel);border-radius:16px;padding:4px;box-shadow:var(--shOver);display:flex;flex-direction:column}
+:root[data-look] .pmenu[hidden]{display:none}
+:root[data-look] .pmenu>button{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer;width:100%}
+:root[data-look] .pmenu>button:hover{background:var(--hover)}
+:root[data-look] .pmenu>button.danger{color:var(--red)}
+/* section heading outside its card */
+:root[data-look] .psec{display:flex;flex-direction:column;gap:12px}
+:root[data-look] .psh{display:flex;align-items:baseline;gap:8px}:root[data-look] .psh>h3{margin:0;flex:1;font-size:15px;font-weight:600}
+/* footer: note left, buttons right */
+:root[data-look] .pfoot{position:sticky;bottom:-32px;margin:auto -32px -32px;padding:16px 32px 24px;background:var(--dbg);display:flex;align-items:center;gap:8px;z-index:5}
+:root[data-look] .drawer.psm .pfoot{position:static;margin:0 -32px -32px;padding-top:0}
+:root[data-look] .pfoot>.sp{flex:1}
+/* the one search above a list */
+:root[data-look] .fld.psearch{height:40px;font-size:15px}
+:root[data-look] select.stsel{appearance:none;-webkit-appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235A6180' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;cursor:pointer}
+/* row action and row state share one shape */
+:root[data-look] .ptp[hidden]{display:none!important}
+:root[data-look] .dtl .nd-t{gap:8px}
+:root[data-look] .dtl .nd-next{border:0;border-radius:16px;box-shadow:var(--shCard);padding:16px 24px;background:var(--panel)}
+:root[data-look] .dtl .nd-next .btn{height:40px;padding:0 16px}
+:root[data-look] .mgr{background:transparent;border:0;box-shadow:none;padding:0}
+:root[data-look] .mgr .gbar{display:none}
+:root[data-look] .mgr>details>summary,:root[data-look] .mgr .gtabs{display:none}
+:root[data-look] .mgr #g-task{height:104px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;margin:0}
+:root[data-look] .mgr #g-task .tg2{display:inline-grid;grid-template-columns:auto auto;column-gap:12px;line-height:48px;text-align:right}
+:root[data-look] .mgr #g-task .tg2 .op{color:var(--mute);font-size:inherit;font-weight:400}
+:root[data-look] .mgr #g-form{display:block}
+:root[data-look] .mgr #g-ans{width:100%;height:48px;box-sizing:border-box;border:1px solid var(--line2);border-radius:10px;background:var(--panel);font-size:24px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;padding:0 12px}
+:root[data-look] .mgr #g-ans:focus{outline:0;border-color:var(--blue)}
+:root[data-look] .mgr #g-check{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}
+:root[data-look] .mgr .meta{display:none}
+:root[data-look] #mMeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-look] .mgr>details{border:0;margin:0;padding:0}
+:root[data-look] #mMeta .badge{background:none;padding:0;color:inherit;font:inherit}
+:root[data-look] button.rstate{border:0;cursor:pointer;font-family:inherit}
+:root[data-look] .stcol{gap:12px}:root[data-look] .stcol>.stl{max-width:none;flex:none}
+:root[data-look] .sttb{display:flex;gap:8px}:root[data-look] .sttb>input{flex:1;min-width:0}:root[data-look] .sttb>.stsel{width:auto;flex:none;padding-right:28px}
+:root[data-look] .rstate{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;background:var(--grnBg);color:var(--grnInk);font-size:15px;font-weight:600;white-space:nowrap}
+@media(max-width:560px){:root[data-look] .drawer{padding:0 16px 24px!important}:root[data-look] .drawer>.dh{margin:0 -16px!important;padding:24px 16px 8px!important}:root[data-look] .pfoot{margin:auto -16px -24px;padding:12px 16px 16px}}
+/* overlays */
+:root[data-look] .toast{border-radius:16px;background:var(--ink);color:#fff;padding:12px 16px;font-size:15px;box-shadow:var(--shOver)}
+
+/* ===== Consistency pass (Dec 2026): one scale for type, controls and corners ===== */
+/* type: 24/15/13, weights 400 and 600 only */
+:root[data-look] :is(b,strong,h1,h2,h3,h4,h5,th){font-weight:600}
+:root[data-look] .ovlink{font-size:15px;font-weight:600}
+:root[data-look] .ovlink.note{font-size:13px;font-weight:400}
+/* controls: 40 high, corner 10; small row controls 32 high */
+:root[data-look] .drawer :is(.btn:not(.sm),input.fld,select.fld){height:40px!important}
+:root[data-look] .btn.sm{height:32px;padding:0 12px;border-radius:8px;font-size:13px}
+:root[data-look] .ctadd{height:40px}
+:root[data-look] #g-check{height:40px}
+:root[data-look] .rstate{height:32px;border-radius:8px}
+:root[data-look] #asQ button{height:32px!important;border-radius:8px!important;font-size:13px}
+:root[data-look] .ovtoc button{border-radius:8px}
+:root[data-look] .stchip{border-radius:8px}
+/* corners: 24 panels, 16 cards, 10 controls, 8 chips */
+:root[data-look] #as{border-radius:24px}
+:root[data-look] :is(.sti,.std,.pcol,.empty,.bl1,.bl2){border-radius:16px}
+:root[data-look] :is(.tst,.pr,.ovlink,.lnk){border-radius:8px}
+:root[data-look] :is(.ma,.mu){border-radius:16px}
+:root[data-look] .ma{border-bottom-left-radius:4px}
+:root[data-look] .mu{border-bottom-right-radius:4px}
+/* panels never squeeze their own parts (search fields, boards) */
+:root[data-look] .drawer>*{flex-shrink:0}
+/* header details */
+:root[data-look] .drawer>.dh:not(.ph)>.note{margin-top:0!important;line-height:30px;align-self:flex-start}
+:root[data-look] .drawer>.dh>.rback{height:40px;margin-top:-5px}
+:root[data-look] .phbc .rback{height:auto;padding:0;font-weight:400;color:var(--mute);border-radius:0;background:none}
+:root[data-look] .phbc .rback:hover{color:var(--ink);text-decoration:underline;background:none}
+/* rounds: the Add button only shows while typing a round */
+:root[data-look] .nd-add:not(:focus-within):has(.nd-in:placeholder-shown) :is(#rAdd,#lnAdd){display:none}
+/* overview: space between question and answer */
+:root[data-look] .qai>.note+.qav{margin-top:8px}
+/* calendar: Today only when you are on another day, buttons 40 like every icon button */
+:root[data-look] .dnav button[disabled]{display:none}
+:root[data-look] .dnav button{height:40px;min-width:40px}
+:root[data-look] .dnav .xb{padding:0}
+/* board card footer */
+:root[data-look] .ft .ftgo{flex:none;color:var(--mute)}
+/* plan board grows with its cards instead of cutting them off */
+:root[data-look] .drawer .pgrid{flex:none!important;grid-template-rows:auto!important}
+:root[data-look] .drawer .plist{overflow:visible!important;max-height:none!important}
+/* tab rows scroll sideways instead of squeezing labels on top of each other */
+:root[data-look] :is(.rtabs,.ptabs)>button{flex:none}
+/* review buttons keep their label on one line */
+:root[data-look] .ract3 .btn{white-space:nowrap;padding:0 8px}
+@media(max-width:600px){:root[data-look] .pfacts{grid-template-columns:minmax(0,1fr)!important}}
+/* room for the assistant button at the page end */
+@media(max-width:700px){:root[data-look] body{padding-bottom:96px}}
+
+/* ===== Design pass 2 (Dec 2026): approved drafts ===== */
+/* 1 one list row */
+:root[data-look] .irow{flex-direction:row!important;align-items:center;gap:12px}
+:root[data-look] .irtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+:root[data-look] .irt{font-weight:600}
+:root[data-look] .irtx>.note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-look] .irgo{flex:none;color:var(--mute)}
+:root[data-look] .stcol>.stl:not(.stcol){gap:0;background:var(--panel);border-radius:16px;box-shadow:var(--shCard);overflow:hidden}
+:root[data-look] .stl .sti{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent;padding:12px 16px;border-top:1px solid var(--line)!important;gap:4px}
+:root[data-look] .stl .sti:first-child{border-top:0!important}
+:root[data-look] .stl .sti:hover{background:var(--hover)}
+:root[data-look] .stl .sti.on{background:var(--hover)}
+:root[data-look] .sitr{display:flex;align-items:center;gap:8px;min-width:0}
+:root[data-look] .sitr>.note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* status chips: one shape everywhere */
+:root[data-look] .tst{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+:root[data-look] .tst.draft{background:var(--hover);color:var(--ink)}
+
+/* 2 one link style; standalone actions are buttons */
+:root[data-look] :is(.md,.qav,.sitd,.bfv) a{color:var(--blue);text-decoration:none}
+:root[data-look] :is(.md,.qav,.sitd,.bfv) a:hover{text-decoration:underline}
+:root[data-look] .bch{color:var(--blue);text-decoration:none}
+:root[data-look] .bch:hover{text-decoration:underline;color:var(--blue)}
+:root[data-look] a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;gap:4px}
+:root[data-look] a.btn:hover{text-decoration:none}
+:root[data-look] .rpost{align-self:flex-start;font-weight:400}
+:root[data-look] .lnk:not(.red){text-decoration:none}
+:root[data-look] .lnk:hover{text-decoration:underline}
+/* job card: one fact per row, every row 32 high */
+:root[data-look] .dtl #dJob{gap:12px}
+:root[data-look] .jfacts{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 16px}
+:root[data-look] .jfacts .jk{height:32px;line-height:32px;font-size:13px}
+:root[data-look] .jfacts .jv{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;min-width:0}
+:root[data-look] .jfacts .jvt{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+:root[data-look] .drawer.dtl .nd-g2{grid-template-columns:minmax(0,1fr)!important}
+/* documents as list rows */
+:root[data-look] #dDocs{gap:0!important}
+:root[data-look] .drow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+:root[data-look] .drow:first-child{border-top:0;padding-top:0}
+:root[data-look] .drow:last-child{padding-bottom:0}
+:root[data-look] .drtx{flex:1;min-width:0}
+:root[data-look] .drt{font-size:15px;font-weight:600}
+
+/* 3 status and colours */
+:root[data-look] .rlab{font-size:15px!important;font-weight:600;color:var(--ink)!important;letter-spacing:0!important;display:flex;align-items:center;gap:8px;margin-bottom:8px}
+:root[data-look] .rlab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--grn);flex:none}
+:root[data-look] .rlab.o::before{background:var(--org)}
+:root[data-look] .card .pr:not(.pA){display:none}
+:root[data-look] .pr.pA{background:var(--blueBg);color:var(--blueInk,#0B4FB3)}
+:root[data-look] .pch{padding:0;gap:8px}
+:root[data-look] .pch .sp{flex:1}
+:root[data-look] .pbar{height:6px;border-radius:3px}
+:root[data-look] .bgone{display:flex;flex-direction:column;align-items:flex-start;gap:6px;font-style:normal!important;color:var(--mute)}
+
+/* 4 top bar: same icon buttons, blue counts, corners parallel (outer = 10 + padding) */
+:root[data-look] .top{border-radius:22px!important;padding:12px 12px 12px 24px!important;min-height:64px}
+:root[data-look] .top .acts0{gap:4px!important;align-items:center}
+:root[data-look] .mbtn.dn{background:transparent!important;color:var(--ink)!important}
+:root[data-look] .mbtn{position:relative;overflow:visible}
+:root[data-look] .bdg,:root[data-look] .bdg.gy{background:var(--blue)!important;color:#fff;border:2px solid var(--dbg)!important;top:-4px;right:-4px}
+:root[data-look] .bdg.ok{background:var(--grn)!important;min-width:18px;width:18px;height:18px;padding:0}
+:root[data-look] #newBtn .nbi{display:none}
+:root[data-look] #newBtn{margin-left:8px!important}
+@media(max-width:700px){
+  :root[data-look] .top{flex-wrap:nowrap!important;border-radius:18px!important;padding:8px 8px 8px 20px!important;min-height:56px;gap:4px!important}
+  :root[data-look] .top>div:first-child{flex:1;min-width:0;flex-wrap:nowrap!important}
+  :root[data-look] .top h1{font-size:24px!important}
+  :root[data-look] .top #sum,:root[data-look] .top #mode,:root[data-look] .top #vorg{display:none!important}
+  :root[data-look] .top .acts0{width:auto!important;margin:0!important;padding:0!important;overflow:visible!important;flex:none}
+  :root[data-look] #newBtn{width:40px!important;min-width:40px!important;padding:0!important;justify-content:center}
+  :root[data-look] #newBtn .nbi{display:block}
+  :root[data-look] #newBtn .nbt{display:none}
+}
+/* assistant button: rounded square like every button */
+:root[data-look] .fab{border-radius:16px!important}
+:root[data-look] .fab:hover{transform:scale(1.04)}
+:root[data-look] .fab[aria-expanded=true],:root[data-look] .fab[aria-expanded=true]:hover{transform:none}
+/* surfaces: no tinted blocks, no card in a card, no stray dividers */
+:root[data-look] .pfacts{background:var(--panel)!important}
+:root[data-look] .std{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+:root[data-look] .stdv>div:first-child h2{font-size:24px!important;line-height:30px;margin-top:2px!important}
+:root[data-look] .sg:first-child{border-top:0}
+:root[data-look] .bgone>.note{font-size:15px}
+
+:root[data-look] .rhd h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
