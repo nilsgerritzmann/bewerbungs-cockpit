@@ -1,19 +1,19 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.26';
-import { S } from '../core/state.js?v=1.3.26';
-import { user } from '../core/user.js?v=1.3.26';
-import { norm } from './coverletter.js?v=1.3.26';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.26';
-import { modeInfo, renderTop } from './board.js?v=1.3.26';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.26';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.26';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.26';
-import { evAdd } from './detail.js?v=1.3.26';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.26';
-import { setDone, zCtx } from './zeit.js?v=1.3.26';
-import { cleanPos, inCockpit, radarAppId, radarKeep, radarOpenList, radarSet, renderRadarBtn, shortCo } from './radar.js?v=1.3.26';
-import { rsLine } from './research.js?v=1.3.26';
-import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.26';
+import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.27';
+import { S } from '../core/state.js?v=1.3.27';
+import { user } from '../core/user.js?v=1.3.27';
+import { norm } from './coverletter.js?v=1.3.27';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.27';
+import { modeInfo, renderTop } from './board.js?v=1.3.27';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.27';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.27';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.27';
+import { evAdd } from './detail.js?v=1.3.27';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.27';
+import { setDone, zCtx } from './zeit.js?v=1.3.27';
+import { cleanPos, inCockpit, radarAppId, radarKeep, radarOpenList, radarSet, renderRadarBtn, shortCo } from './radar.js?v=1.3.27';
+import { rsLine } from './research.js?v=1.3.27';
+import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.27';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
