@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.34';
-import { user } from '../core/user.js?v=1.3.34';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.34';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.34';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.34';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.34';
-import { anorm, coKeys } from './calendar.js?v=1.3.34';
-import { renderAll } from './dashboard.js?v=1.3.34';
-import { getSample } from '../core/bridge.js?v=1.3.34';
+import { S } from '../core/state.js?v=1.3.35';
+import { user } from '../core/user.js?v=1.3.35';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.35';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.35';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.35';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.35';
+import { anorm, coKeys } from './calendar.js?v=1.3.35';
+import { renderAll } from './dashboard.js?v=1.3.35';
+import { getSample } from '../core/bridge.js?v=1.3.35';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.
@@ -111,7 +111,7 @@ async function rsPart(part,a,r,log,extra){
    und wählt die Adressen je Teil aus. Ein Aufruf für alle Teile, dazu Wikipedia ohne KI. Läuft je Recherche einmal. */
 const ddg=(q,extra)=>'https://html.duckduckgo.com/html/?q='+encodeURIComponent(q)+(extra||'');
 export function rsQueries(a,r){
-  const co=String(a.company||'').replace(/&/g,' and ').replace(/\s+/g,' ').trim(),pos=String(a.position||'').trim(),iv=(prepOf(r).interviewers||[])[0];
+  const co=String(a.company||'').replace(/\s+/g,' ').trim(),pos=String(a.position||'').trim(),iv=(prepOf(r).interviewers||[])[0];
   const q={company:[co+' annual report net sales operating income',co+' investor relations segments'],news:[co+' news'],
     interview:[co+' '+pos+' interview questions',co+' interview questions glassdoor',co+' Vorstellungsgespräch Fragen Erfahrungen',co+' interview reddit'],
     process:[co+' recruiting process assessment interview',co+' Bewerbungsprozess Ablauf',co+' interview process recruiter youtube']};
