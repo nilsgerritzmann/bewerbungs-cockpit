@@ -14,8 +14,9 @@ export const APPS = {
 };
 
 /** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */
-export async function mockBackend(page, { docs = {}, signedIn = true, google = null } = {}) {
+export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null } = {}) {
   const calls = [];
+  const sets = []; // Schreibzugriffe über upsert auf documents: { path, data }
   const patches = []; // Schreibzugriffe über doc_update: { path, patch }
   if (signedIn) {
     await page.addInitScript(([ref, s]) => localStorage.setItem(`sb-${ref}-auth-token`, JSON.stringify(s)), [REF, fakeSession()]);
@@ -24,6 +25,11 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
     const url = new URL(route.request().url());
     calls.push(route.request().method() + " " + url.pathname);
     const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (url.pathname.startsWith("/rest/v1/documents") && route.request().method() === "POST") {
+      const b = route.request().postDataJSON();
+      for (const r of [].concat(b)) sets.push({ path: r.path, data: r.data });
+      return json([]);
+    }
     if (url.pathname.startsWith("/rest/v1/documents")) {
       const like = url.searchParams.get("path");
       const eq = like?.startsWith("eq.") ? like.slice(3) : null;
@@ -43,9 +49,15 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
       const payload = await google(b);
       return payload === undefined ? json({ error: "tool_error", message: "mocked_off" }, 503) : json({ payload });
     }
+    if (url.pathname === "/functions/v1/gemini" && gemini) {
+      const text = await gemini(route.request().postDataJSON());
+      return text === undefined ? json({ error: "mocked_off" }, 503) : json({ candidates: [{ content: { parts: [{ text }] } }] });
+    }
     if (url.pathname.startsWith("/auth/v1/")) return json({ ...fakeSession().user, session: fakeSession() });
     return json({ error: "mocked_off" }, 503); // Edge Functions (Gemini, Google) laufen im Test nie
   });
-  await page.route("**/esm.sh/**", (route) => route.continue()); // supabase-js kommt weiterhin vom CDN
-  return { calls, patches };
+  // supabase-js kommt vom CDN. Ohne Zugang zu esm.sh zeigt SUPABASE_JS_FILE auf ein lokales Bündel.
+  const sbFile = process.env.SUPABASE_JS_FILE;
+  await page.route("**/esm.sh/**", (route) => (sbFile ? route.fulfill({ path: sbFile, contentType: "application/javascript" }) : route.continue()));
+  return { calls, patches, sets };
 }

@@ -1,13 +1,13 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.27';
-import { $, fmtD, host, toast } from '../core/util.js?v=1.3.27';
-import { mcpCall } from './assistant.js?v=1.3.27';
-import { deepText, rsJSON } from './research.js?v=1.3.27';
-import { renderDetail, save } from './detail.js?v=1.3.27';
-import { renderAll } from './dashboard.js?v=1.3.27';
-import { el } from '../core/ui.js?v=1.3.27';
-import { IEXT } from './radar.js?v=1.3.27';
-import { getSample } from '../core/bridge.js?v=1.3.27';
+import { S } from '../core/state.js?v=1.3.28';
+import { $, fmtD, host, toast } from '../core/util.js?v=1.3.28';
+import { mcpCall } from './assistant.js?v=1.3.28';
+import { deepText, rsJSON } from './research.js?v=1.3.28';
+import { renderDetail, save } from './detail.js?v=1.3.28';
+import { renderAll } from './dashboard.js?v=1.3.28';
+import { el } from '../core/ui.js?v=1.3.28';
+import { IEXT } from './radar.js?v=1.3.28';
+import { getSample } from '../core/bridge.js?v=1.3.28';
 
 
 /* Stellenanzeige im Briefing. Wird bei der Recherche mitgeladen und lässt sich im Reiter Job description nachladen. Gespeichert in prep.briefing.job. */
