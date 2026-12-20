@@ -277,3 +277,24 @@
 :root[data-look] .bgone>.note{font-size:15px}
 
 :root[data-look] .rhd h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Intro tour (js/tour.js): soft dim with a spotlight, a small card with dots, Back and Next */
+.tour{position:fixed;inset:0;z-index:900}
+.tour .trh{position:fixed;border-radius:20px;box-shadow:0 0 0 2px var(--blue),0 0 0 200vmax rgba(22,26,43,.42);transition:left .32s cubic-bezier(.2,.8,.2,1),top .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1),height .32s cubic-bezier(.2,.8,.2,1),opacity .2s;pointer-events:none}
+.tour .trh::after{content:"";position:absolute;inset:-2px;border-radius:inherit;box-shadow:0 0 0 0 rgba(10,108,255,.45);opacity:0}
+.tour .trh.pulse::after{animation:trPulse 1.1s .3s ease-out 1}
+@keyframes trPulse{0%{opacity:1;box-shadow:0 0 0 0 rgba(10,108,255,.45)}100%{opacity:0;box-shadow:0 0 0 14px rgba(10,108,255,0)}}
+.tour .trc{position:fixed;width:min(340px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);border-radius:20px;padding:20px;box-shadow:var(--shOver);display:flex;flex-direction:column;gap:6px;transition:left .32s cubic-bezier(.2,.8,.2,1),top .32s cubic-bezier(.2,.8,.2,1)}
+.tour .trc.in>:not(.trx){animation:trIn .28s ease-out}
+@keyframes trIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.tour .trx{position:absolute;top:12px;right:12px;width:32px;height:32px;min-width:32px}
+.tour .trn{font-size:13px;color:var(--mute);padding-right:40px}
+.tour .trt{margin:0;font-size:15px;font-weight:600;color:var(--ink);padding-right:40px}
+.tour .trb{margin:0;font-size:15px;line-height:1.45;color:var(--gryInk)}
+.tour .trf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.tour .trd{display:flex;gap:6px;align-items:center}
+.tour .trd i{width:6px;height:6px;border-radius:3px;background:var(--line2);transition:width .25s,background-color .25s}
+.tour .trd i.on{width:18px;background:var(--blue)}
+.tour .trbs{display:flex;gap:8px}
+.tour .trbs .btn[hidden]{display:none}
+@media(max-width:600px){.tour .trc{width:calc(100vw - 32px)}}
+@media(prefers-reduced-motion:reduce){.tour .trh,.tour .trc,.tour .trd i{transition:none}.tour .trh.pulse::after,.tour .trc.in>*{animation:none}}

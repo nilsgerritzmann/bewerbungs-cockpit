@@ -8,6 +8,7 @@ import { slideShow } from "./slides.js?v=1.3.58";
 import { sample, saveKey } from "./gemini.js?v=1.3.58";
 import { openSettings } from "./settings.js?v=1.3.58";
 import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.58";
+import { startIntroTour } from "./tour.js?v=1.3.58";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -163,7 +164,7 @@ async function renderOnb() {
   const out = msgNode();
   const body = el("div", "ptp stbody");
   const back = btn("Back"), next = btn("Next", "pri");
-  let title = STEPS[step], sub = null, gs = {};
+  let title = STEPS[step], sub = null, gs = {}, extra = null;
 
   if (step === 0) {
     title = "Welcome";
@@ -216,14 +217,19 @@ async function renderOnb() {
     const r = ([n, v, skip]) => row(n, null, v ? chip("Done", "ok") : chip(skip || "Skipped"));
     body.append(list(...[["Profile", !!form.name || !!S.profile?.name], ["AI key", !!ks], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail]].map(r)));
     if (!ks) body.append(el("p", "note stlead", "Without an AI key the assistant and hints stay off. Add it any time in the settings."));
-    next.textContent = "Open the cockpit";
-    next.onclick = async () => { next.disabled = true; try { await saveProfile(true); closeOnb(); say("Setup finished"); } catch { setMsg(out, false, "Could not save"); next.disabled = false; } };
+    // the tour is offered, not forced: people who start it themselves finish it far more often
+    body.append(el("p", "note stlead", "Want a quick look around? Five short steps show you where everything is."));
+    next.textContent = "Show me around";
+    const later = btn("Not now");
+    const finish = async (tour) => { next.disabled = later.disabled = true; try { await saveProfile(true); closeOnb(); if (tour) setTimeout(startIntroTour, 350); else say("Setup finished. The tour is in Settings, About"); } catch { setMsg(out, false, "Could not save"); next.disabled = later.disabled = false; } };
+    next.onclick = () => finish(true); later.onclick = () => finish(false);
+    extra = later;
   }
 
   back.onclick = () => openOnb(step - 1);
   const signOut = btn("Sign out", "sm"); signOut.onclick = () => auth.signOut();
   const dr = el("div", "drawer"); dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true"); dr.setAttribute("aria-label", "Setup");
-  dr.append(head(title, sub, signOut), stepsBar(), body, footer(out, ...(step ? [back] : []), next));
+  dr.append(head(title, sub, signOut), stepsBar(), body, footer(out, ...(step ? [back] : []), ...(extra ? [extra] : []), next));
   if (ov.firstChild) dr.style.animation = "none"; // no re-animation between steps
   ov.replaceChildren(dr);
 }

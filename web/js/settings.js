@@ -6,6 +6,7 @@ import { saveKey, manage } from "./gemini.js?v=1.3.58";
 import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.58";
 import { VERSION, RELEASED } from "./version.js?v=1.3.58";
 import { googleGuide } from "./gguide.js?v=1.3.58";
+import { startIntroTour } from "./tour.js?v=1.3.58";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -232,15 +233,17 @@ export async function openSettings(tab = "profile") {
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
           ...["base", "nd", "ds", "overrides"].map((n) => "css/" + n + ".css"),
-          ...["app", "boot", "db", "gemini", "google", "gguide", "slides", "settings", "version"].map((n) => "js/" + n + ".js"),
+          ...["app", "boot", "db", "gemini", "google", "gguide", "slides", "settings", "tour", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
           ...["assistant", "board", "calendar", "coverletter", "dashboard", "detail", "job", "mail", "math", "plan", "prep", "radar", "research", "stories", "zeit"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();
     };
+    const tour = btn("Start", "sm");
+    tour.onclick = () => { closeSettings(); setTimeout(startIntroTour, 300); };
     const node = el("div", "ptp stbody");
-    node.append(section("App", list(head, row("Released", null, el("span", "note", fmtDate(RELEASED))), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
+    node.append(section("App", list(head, row("Released", null, el("span", "note", fmtDate(RELEASED))), row("Intro tour", "Five short steps through the cockpit", tour), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
     panels.about = { node, foot: null };
   }
 
