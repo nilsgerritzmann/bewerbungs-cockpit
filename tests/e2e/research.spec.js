@@ -103,3 +103,15 @@ test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen A
   expect(JSON.stringify(res.briefing)).not.toContain("erfunden-E999"); // gleicher Host, aber nie gelesen: fliegt raus
   expect(errors).toEqual([]);
 });
+
+// Glassdoor leitet von .com auf .de um und behält den englischen Pfad: "Seite nicht gefunden". Links werden auf den deutschen Pfad umgeschrieben.
+test("Briefing: Glassdoor-Links zeigen auf die deutsche Seite", async ({ page }) => {
+  await mockBackend(page, { docs: DOCS });
+  await page.goto("/");
+  const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
+  const out = await page.evaluate(async (v) => { const m = await import("/js/features/prep.js?v=" + v); return [
+    m.gdDe("https://www.glassdoor.com/Interview/Procter-and-Gamble-Finance-Manager-Interview-Questions-EI_IE544.0,18_KO19,34.htm"),
+    m.gdDe("https://www.glassdoor.com/Reviews/Procter-and-Gamble-Reviews-E544.htm"),
+    m.gdDe("https://www.kununu.com/de/x")]; }, v);
+  expect(out).toEqual(["https://www.glassdoor.de/Vorstellungsgespräch/Procter-and-Gamble-Finance-Manager-Fragen-im-Vorstellungsgespräch-EI_IE544.0,18_KO19,34.htm", "https://www.glassdoor.de/Bewertungen/Procter-and-Gamble-Bewertungen-E544.htm", "https://www.kununu.com/de/x"]);
+});

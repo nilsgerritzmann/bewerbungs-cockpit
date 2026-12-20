@@ -1,11 +1,11 @@
 // Gemeinsame UI: Elemente, Drawer, Popover. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from './state.js?v=1.3.55';
-import { $, iso, pad, toast } from './util.js?v=1.3.55';
-import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.55';
-import { renderToday } from '../features/dashboard.js?v=1.3.55';
-import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.55';
-import { setDone, zFmt, zMs, zPause, zStart } from '../features/zeit.js?v=1.3.55';
-import { openMath } from '../features/math.js?v=1.3.55';
+import { S } from './state.js?v=1.3.56';
+import { $, iso, pad, toast } from './util.js?v=1.3.56';
+import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.56';
+import { renderToday } from '../features/dashboard.js?v=1.3.56';
+import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.56';
+import { setDone, zFmt, zMs, zPause, zStart } from '../features/zeit.js?v=1.3.56';
+import { openMath } from '../features/math.js?v=1.3.56';
 
 /* Gemeinsame Bausteine für die Fenster (Mail, Prepare, Briefing, Skill-Plan). Alle Texte per textContent, Links nur mit https. */
 export const el=(t,c,tx)=>{const e=document.createElement(t);if(c)e.className=c;if(tx!=null){if(c&&/(^|\s)qav(\s|$)/.test(c))rtFill(e,tx);else e.textContent=tx}return e};

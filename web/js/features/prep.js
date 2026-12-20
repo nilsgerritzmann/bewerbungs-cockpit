@@ -1,15 +1,15 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.55';
-import { $, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.55';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.55';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.55';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.55';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.55';
-import { evAdd, renderDetail } from './detail.js?v=1.3.55';
-import { invExtract, mailOf } from './mail.js?v=1.3.55';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.55';
-import { RS_PARTS, startResearch } from './research.js?v=1.3.55';
-import { jobBody } from './job.js?v=1.3.55';
+import { S } from '../core/state.js?v=1.3.56';
+import { $, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.56';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.56';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.56';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.56';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.56';
+import { evAdd, renderDetail } from './detail.js?v=1.3.56';
+import { invExtract, mailOf } from './mail.js?v=1.3.56';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.56';
+import { RS_PARTS, startResearch } from './research.js?v=1.3.56';
+import { jobBody } from './job.js?v=1.3.56';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};
@@ -158,6 +158,11 @@ function prepNav(appId,idx,cur,extra){
     [['briefing','Briefing',()=>openBriefing(appId,idx)],['plan','Plan',()=>openPlan(appId,idx)],['overview','Overview',()=>openOverview(appId,idx)]].forEach(([k,lb,fn])=>{const b=el('button',k===cur?'on':'',lb);b.type='button';if(k===cur)b.setAttribute('aria-current','true');b.onclick=()=>{if(k===cur)return;const o=sg.querySelector('button.on'),ks=['briefing','plan','overview'];S.segFrom=o?{l:o.offsetLeft,w:o.offsetWidth}:null;const d=$('drawer');d.style.setProperty('--sw',(ks.indexOf(k)>ks.indexOf(cur)?'14px':'-14px'));d.classList.add('sw');clearTimeout(S.swT);S.swT=setTimeout(()=>d.classList.remove('sw'),400);fn()};sg.append(b)});nav.append(sg);segPill(sg)}
   (extra||[]).forEach(e=>nav.append(e));
   const x=el('button','ib','✕');x.setAttribute('aria-label','Close');x.onclick=closeDetail;nav.append(x);return nav}
+/* Glassdoor leitet Besucher aus Deutschland von .com auf .de um, behält aber den englischen Pfad. Das endet in "Seite nicht gefunden" (P&G, Nordson 20.12.).
+   Deshalb Interview- und Bewertungsseiten gleich auf den deutschen Pfad umschreiben. */
+export function gdDe(u){const m=String(u||'').match(/^https:\/\/(?:www\.)?glassdoor\.[a-z.]+\/(Interview|Reviews)\/([^?#]+)$/);if(!m)return u;
+  const p=m[1]==='Interview'?'Vorstellungsgespräch/'+m[2].replace('-Interview-Questions-','-Fragen-im-Vorstellungsgespräch-'):'Bewertungen/'+m[2].replace('-Reviews-','-Bewertungen-');
+  return 'https://www.glassdoor.de/'+p}
 export function openPrep(appId,idx,from){
   const a=S.apps.get(appId);if(!a||!a.rounds||!a.rounds[idx])return;
   const dr=drawerOpen(true);
@@ -234,7 +239,7 @@ export function openBriefing(appId,idx,tab0){
   const cut=(s,n)=>{s=String(s||'').trim();if(s.length<=n)return s;const k=s.lastIndexOf(' ',n);return s.slice(0,k>n*.6?k:n).replace(/[\s,;:]+$/,'')+'…'};
   const clean=s=>String(s==null?'':s).replace(/[\s,;:]+$/,'');
   const srcName=s=>{s=String(s||'').trim();if(!/^https?:\/\//i.test(s))return s||'Source';const h=host(s).split('.');let n=h.length>1?h[h.length-2]:h[0];if(['co','com','org','net'].includes(n)&&h.length>2)n=h[h.length-3];return n?n.charAt(0).toUpperCase()+n.slice(1):'Source'};
-  const link=(u,tx,cls)=>{tx=clean(tx);if(!https(u))return el('span',cls||'note',tx||'');const l=el('a',cls||'',tx||host(u));l.href=u;l.target='_blank';l.rel='noopener noreferrer';return l};
+  const link=(u,tx,cls)=>{tx=clean(tx);if(!https(u))return el('span',cls||'note',tx||'');const l=el('a',cls||'',tx||host(u));l.href=gdDe(u);l.target='_blank';l.rel='noopener noreferrer';return l};
   const chip=(u,tx,extra)=>{const c=link(u,tx,'bch');if(extra)c.title=extra;return c};
   const srcLine=arr=>{const d=el('div','bsl');arr.forEach((s,i)=>{if(i)d.append(document.createTextNode(' · '));d.append(s)});return d};
   const gone=v=>{const d=el('div','bgone');d.append(el('span','tst draft','Not found'));if(v&&v.reason)d.append(el('div','note',v.reason));return d};
