@@ -88,7 +88,7 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
     }
     // 429 = Kontingent dieses Modells leer (Free-Tier zählt je Modell, Google-Suche gibt es dort nicht für jedes Modell): nächstes Modell
     if (r.status !== 404 && r.status !== 503 && r.status !== 500 && r.status !== 429) { if (!limited) preferred[tier] = i; return r; } // 404 = Modell nicht verfügbar, 503 = überlastet: nächstes Modell
-    if (r.status === 429) limited = true;
+    if (r.status === 429) { limited = true; console.log("429", chain[i], (await r.clone().text()).slice(0, 500)); }
     last = r;
   }
   if (last && (last.status === 503 || last.status === 500) && !retried) { // alle überlastet: kurz warten, einmal neu
