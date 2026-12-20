@@ -56,26 +56,30 @@ test("Recherche: vier Teile mit je einem Aufruf, nicht belegte Quellen fallen ra
   expect(errors).toEqual([]);
 });
 
-test("Recherche ohne Google-Suche: Quellen einmal über Trefferseiten, dann je Teil Seiten lesen", async ({ page }) => {
+test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen Aufrufen lesen, dann je Teil auswerten", async ({ page }) => {
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  const reads = []; let finds = 0, grounded = 0;
+  const reads = []; let finds = 0; const parts = [];
   await mockBackend(page, {
     docs: DOCS,
     google: async ({ server, tool, input }) => {
       if (server === "Parallel Search" && tool === "web_sources") return { wiki: ["https://en.wikipedia.org/wiki/Gamma"], news: [], search: [] };
-      if (server === "Parallel Search" && tool === "web_research" && !input.urls) { grounded++; return { __error: { status: 429, error: "rate_limited" } }; }
+      if (server === "Parallel Search" && tool === "web_research" && !input.urls) return { __error: { status: 429, error: "rate_limited" } };
       if (server === "Parallel Search" && tool === "web_research" && input.input.includes("Suchergebnisseiten")) {
         finds++; expect(input.urls.every((u) => u.startsWith("https://html.duckduckgo.com/html/?q="))).toBe(true);
         return { answer: JSON.stringify({ hits: [{ page: 4, url: G, title: "Glassdoor" }, { page: 8, url: R, title: "Reddit" }, { page: 1, url: "https://gamma.com/ir", title: "IR" }, { page: 3, url: "https://html.duckduckgo.com/y.js?ad" }] }), results: [] };
       }
-      if (server === "Parallel Search" && tool === "web_research") {
-        const p = partOf(input.input); reads.push([p, input.urls]);
-        const o = JSON.parse(JSON.stringify(ANS[p] || {}));
-        if (p === "interview") o.questions.push({ text: "Erfundene Quelle", category: "behavioral", level: 1, srcs: [{ label: "G", url: "https://www.glassdoor.de/Interview/gamma-erfunden-E999.htm", date: "" }] });
-        return { answer: JSON.stringify(o), results: input.urls.map((u) => ({ url: u, status: "URL_RETRIEVAL_STATUS_SUCCESS" })) };
+      if (server === "Parallel Search" && tool === "web_research" && input.input.includes("Lies jede Seite oben")) {
+        reads.push(input.urls);
+        return { answer: input.urls.map((u) => u + "\n- Fakt").join("\n"), results: input.urls.map((u) => ({ url: u, status: "URL_RETRIEVAL_STATUS_SUCCESS" })), meta: input.urls.length };
       }
       if (tool === "list_events") return { items: [] };
       return undefined;
+    },
+    gemini: async (b) => {
+      const p = partOf(JSON.stringify(b.body.contents)); parts.push(p);
+      const o = JSON.parse(JSON.stringify(ANS[p] || {}));
+      if (p === "interview") o.questions.push({ text: "Erfundene Quelle", category: "behavioral", level: 1, srcs: [{ label: "G", url: "https://www.glassdoor.de/Interview/gamma-erfunden-E999.htm", date: "" }] });
+      return JSON.stringify(o);
     },
   });
   await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now())));
@@ -84,13 +88,13 @@ test("Recherche ohne Google-Suche: Quellen einmal über Trefferseiten, dann je T
   const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
   const res = await page.evaluate(async (v) => { const m = await import("/js/features/research.js?v=" + v); return m.researchDry("g1", 0); }, v);
   expect(res.mode).toBe("read");
-  expect(finds).toBe(1); // Quellen nur einmal für alle Teile
-  const company = reads.find((x) => x[0] === "company")[1];
-  expect(company).toContain("https://en.wikipedia.org/wiki/Gamma");
-  expect(reads.find((x) => x[0] === "interview")[1]).toContain(G);
-  expect(reads.flatMap((x) => x[1]).some((u) => u.includes("y.js"))).toBe(false); // Werbetreffer fliegen raus
-  expect(reads.find((x) => x[0] === "interviewer")[1].some((u) => u.includes("duckduckgo"))).toBe(true); // ohne eigene Treffer liest der Teil die Trefferseiten selbst
+  expect(finds).toBe(1); // Trefferseiten nur einmal für alle Teile
+  expect(reads).toHaveLength(2); // zwei kurze Leseaufrufe
+  expect(reads.flat()).toContain("https://en.wikipedia.org/wiki/Gamma");
+  expect(reads.flat()).toContain(G);
+  expect(reads.flat().some((u) => u.includes("y.js"))).toBe(false); // Werbetreffer fliegen raus
+  expect(parts.filter((p) => p !== "check").sort()).toEqual(["company", "interview", "interviewer", "process"]);
   expect(res.briefing.interview.questions.filter((q) => q.srcs && q.srcs.length)).toHaveLength(9); // gelesene Glassdoor-Seite bleibt Quelle
-  expect(JSON.stringify(res.briefing)).not.toContain("erfunden-E999"); // gleicher Host, aber nie gelesene Seite: fliegt raus
+  expect(JSON.stringify(res.briefing)).not.toContain("erfunden-E999"); // gleicher Host, aber nie gelesen: fliegt raus
   expect(errors).toEqual([]);
 });
