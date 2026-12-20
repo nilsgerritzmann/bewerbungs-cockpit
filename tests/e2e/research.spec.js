@@ -70,7 +70,9 @@ test("Recherche ohne Google-Suche: Quellen einmal über Trefferseiten, dann je T
       }
       if (server === "Parallel Search" && tool === "web_research") {
         const p = partOf(input.input); reads.push([p, input.urls]);
-        return { answer: JSON.stringify(ANS[p] || {}), results: input.urls.map((u) => ({ url: u, status: "URL_RETRIEVAL_STATUS_SUCCESS" })) };
+        const o = JSON.parse(JSON.stringify(ANS[p] || {}));
+        if (p === "interview") o.questions.push({ text: "Erfundene Quelle", category: "behavioral", level: 1, srcs: [{ label: "G", url: "https://www.glassdoor.de/Interview/gamma-erfunden-E999.htm", date: "" }] });
+        return { answer: JSON.stringify(o), results: input.urls.map((u) => ({ url: u, status: "URL_RETRIEVAL_STATUS_SUCCESS" })) };
       }
       if (tool === "list_events") return { items: [] };
       return undefined;
@@ -88,6 +90,7 @@ test("Recherche ohne Google-Suche: Quellen einmal über Trefferseiten, dann je T
   expect(reads.find((x) => x[0] === "interview")[1]).toContain(G);
   expect(reads.flatMap((x) => x[1]).some((u) => u.includes("y.js"))).toBe(false); // Werbetreffer fliegen raus
   expect(reads.find((x) => x[0] === "interviewer")[1].some((u) => u.includes("duckduckgo"))).toBe(true); // ohne eigene Treffer liest der Teil die Trefferseiten selbst
-  expect(res.briefing.interview.questions).toHaveLength(9); // Glassdoor stand in den Treffern, Quelle bleibt
+  expect(res.briefing.interview.questions.filter((q) => q.srcs && q.srcs.length)).toHaveLength(9); // gelesene Glassdoor-Seite bleibt Quelle
+  expect(JSON.stringify(res.briefing)).not.toContain("erfunden-E999"); // gleicher Host, aber nie gelesene Seite: fliegt raus
   expect(errors).toEqual([]);
 });
