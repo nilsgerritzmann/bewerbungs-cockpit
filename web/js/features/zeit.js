@@ -1,10 +1,10 @@
 // Zeit-Tracking. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.42';
-import { $, esc, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.42';
-import { evE, evS, kind } from './calendar.js?v=1.3.42';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.42';
-import { evId } from './assistant.js?v=1.3.42';
-import { getDb, getSample } from '../core/bridge.js?v=1.3.42';
+import { S } from '../core/state.js?v=1.3.43';
+import { $, esc, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.43';
+import { evE, evS, kind } from './calendar.js?v=1.3.43';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.43';
+import { evId } from './assistant.js?v=1.3.43';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.43';
 
 export function zMs(x){return x?(x.ms||0)+(x.start?Date.now()-x.start:0):0}
 export function zIsRun(id){return!!(id&&S.zeit&&S.zeit.sess&&S.zeit.sess[id]&&S.zeit.sess[id].start)}
@@ -12,7 +12,10 @@ export function zFmt(ms){const m=Math.max(0,Math.round(ms/6e4));return Math.floo
 export const zClone=()=>JSON.parse(JSON.stringify({sess:S.zeit.sess||{},log:S.zeit.log||[],est:S.zeit.est||{},katMap:S.zeit.katMap||{}}));
 const zFix=k=>/^(weiterbildung|kopfrechnen)$/i.test(k||'');
 function zKat(titel,map){const t=String(titel||'').trim();const m=t.match(/^([^:]{2,30}):/);if(m)return m[1].trim();
-  if(map&&map[t])return map[t];const k=kind(t);return k==='rout'?'Kopfrechnen':k==='learn'?'Weiterbildung':''}
+  if(map&&map[t])return map[t];const k=kind(t);if(k==='rout')return'Kopfrechnen';if(k==='learn')return'Weiterbildung';
+  for(const [re,kat] of KAT_RE)if(re.test(t))return kat;return''}
+/* Stichworte statt KI: deckt die üblichen Titel ab, Gemini fragt nur noch bei ungewöhnlichen. */
+const KAT_RE=[[/kopfrechn|mental math/i,'Kopfrechnen'],[/nachfass|follow.?up/i,'Nachfassen'],[/vorbereit|interview|prep\b|übung|practice/i,'Vorbereitung'],[/bewerb|anschreiben|cover letter|application|lebenslauf|\bcv\b/i,'Bewerbung'],[/lern|kurs|modul|weiterbild|zertifi|pl-?300|course|training|teil \d/i,'Weiterbildung'],[/recherch|research|netzwerk|network|linkedin/i,'Recherche']];
 function zEst(z){const by={};z.log.forEach(x=>{if(x.kat&&!zFix(x.kat))(by[x.kat]=by[x.kat]||[]).push(x)});
   const med=a=>{a=[...a].sort((p,q)=>p-q);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2};z.est={};
   for(const[k,l]of Object.entries(by)){const r=l.slice(-10);if(r.length<3)continue;z.est[k]={min:Math.max(15,Math.round(med(r.map(x=>x.ist))/15)*15),plan:Math.round(med(r.map(x=>x.plan||0))),n:r.length}}
@@ -30,7 +33,9 @@ function zOnDone(id,on){const z=zClone();
     if(ist>=1){z.log=z.log.filter(y=>y.id!==id);z.log.push({id,titel:x.titel,kat:zKat(x.titel,z.katMap),plan:x.plan||0,ist,tag:today});z.log=z.log.slice(-400)}
     zEst(z);zPut(z,true).then(()=>zKlass());return}
   const y=z.log.find(v=>v.id===id);if(!y)return;z.log=z.log.filter(v=>v.id!==id);z.sess[id]={titel:y.titel,plan:y.plan,ms:y.ist*6e4,start:null,tag:y.tag};zEst(z);zPut(z,true)}
-export async function zKlass(){const z0=S.zeit;const open=[...new Set((z0.log||[]).filter(x=>!x.kat).map(x=>x.titel))].filter(t=>t&&!(z0.katMap||{})[t]).slice(0,20);
+export async function zKlass(){const z0=S.zeit;
+  // Alte Einträge ohne Kategorie, die die Stichworte jetzt erkennen, ohne KI nachtragen
+  if((z0.log||[]).some(x=>!x.kat&&zKat(x.titel,z0.katMap))){const z=zClone();z.log.forEach(x=>{if(!x.kat)x.kat=zKat(x.titel,z.katMap)});zEst(z);await zPut(z,true)}const open=[...new Set((S.zeit.log||[]).filter(x=>!x.kat).map(x=>x.titel))].filter(t=>t&&!(z0.katMap||{})[t]&&!zKat(t)).slice(0,20);
   if(!open.length||S.zKBusy)return;S.zKBusy=1;
   try{const sample=await getSample();if(!sample)return;
     const known=[...new Set([...(z0.log||[]).map(x=>x.kat).filter(Boolean),'Bewerbung','Vorbereitung','Nachfassen','Weiterbildung','Kopfrechnen'])];
@@ -74,7 +79,7 @@ export function initZeit(){
 /* Today: erledigt und verschieben */
 S.done=S.done||{};
 /* Zeitmessung. Start und Pause pro Termin, Done beendet die Messung und speichert geplante und echte Dauer in meta/zeit.
-   Kategorie ist der Titel vor dem Doppelpunkt, sonst ordnet Claude den Titel einmal zu (katMap).
+   Kategorie ist der Titel vor dem Doppelpunkt, sonst Stichworte im Code, erst danach ordnet Gemini den Titel einmal zu (katMap).
    est = typische echte Dauer pro Kategorie, Median der letzten 10 Messungen ab 3, auf 15 min gerundet. Weiterbildung und Kopfrechnen sind feste Zeitblöcke ohne est. */
 S.zeit={sess:{},log:[],est:{},katMap:{}};
 setInterval(()=>{if(!document.hidden&&Object.values((S.zeit||{}).sess||{}).some(x=>x.start))renderToday()},60000);

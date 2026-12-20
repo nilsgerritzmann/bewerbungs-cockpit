@@ -1,16 +1,16 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.42';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.42';
-import { norm } from './coverletter.js?v=1.3.42';
-import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.42';
-import { anorm } from './calendar.js?v=1.3.42';
-import { mcpCall } from './assistant.js?v=1.3.42';
-import { renderAll } from './dashboard.js?v=1.3.42';
-import { openDetail } from './detail.js?v=1.3.42';
-import { getDb } from '../core/bridge.js?v=1.3.42';
+import { S } from '../core/state.js?v=1.3.43';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.43';
+import { norm } from './coverletter.js?v=1.3.43';
+import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.43';
+import { anorm } from './calendar.js?v=1.3.43';
+import { mcpCall } from './assistant.js?v=1.3.43';
+import { renderAll } from './dashboard.js?v=1.3.43';
+import { openDetail } from './detail.js?v=1.3.43';
+import { getDb } from '../core/bridge.js?v=1.3.43';
 
 
-/* Job-Radar: lives in the cockpit database (collection radar). The bot writes new jobs there every weekday. */
+/* Job-Radar: lives in the cockpit database (collection radar). New jobs come back with the planned radar rebuild, until then the list only shows existing entries. */
 export const mapDoc=(id,d)=>({id,stelle:d.stelle||'',firma:d.firma||'',ort:d.ort||'',score:Number(d.score)||0,kat:d.kategorie||'Sonstiges',status:d.status||'Neu',link:d.link||'',ein:d.einschaetzung||'',found:d.gefundenAm||'',quelle:d.quelle||'',vertrag:d.vertrag||'',details:d.details||'',notionUrl:d.notionUrl||'',statusBy:d.statusBy||''});
 export const radarAppId=it=>'radar-'+String(it.id).replace(/[^a-z0-9]/gi,'').slice(-10);
 const RKAT={'Traineeprogramm':'Trainee','Inhouse Consulting':'Inhouse Consulting','Finance Consulting':'Consulting','Controlling / FP&A':'Sonstige','Sonstiges':'Sonstige'};
@@ -82,7 +82,7 @@ export function renderRadar(){
   if(S.radarErr)h+='<div class="note">'+esc(S.radarErr)+'</div>';
   h+='<div class="rtabs">'+RF.map(([k,n])=>{const c=k==='alle'?all.length:all.filter(r=>r.kat===k).length;return(k==='alle'||c)?'<button type="button" data-rf="'+esc(k)+'" class="'+(S.radarF===k?'on':'')+'">'+esc(n)+' <span>'+c+'</span></button>':''}).join('')+'<span style="flex:1"></span><button type="button" data-rmode="arch">Archive</button></div>';
   if(!S.radarLoaded)h+='<div class="note">Loading…</div>';
-  else if(!list.length)h+='<div class="empty" style="min-height:120px">'+(S.radarErr?'No data right now.':'All reviewed. The bot refills the radar every day.')+'</div>';
+  else if(!list.length)h+='<div class="empty" style="min-height:120px">'+(S.radarErr?'No data right now.':'All reviewed. New jobs are paused until the radar is rebuilt.')+'</div>';
   else h+='<div class="rlist">'+list.map(r=>{const ex=inCockpit(r);const[bg,ink]=radarTone(r.score);
     const meta=[shortCo(r.firma),r.ort,r.quelle].filter(Boolean).join(' · ');
     const acts=ex?'<button type="button" class="rstate" data-ro="'+esc(ex.id)+'" title="'+esc(PHN[ex.phase]||ex.phase)+' · open">✓ Saved</button>'
@@ -124,7 +124,7 @@ function renderReview(dr){
   const acts=S.rActs||0,left=S.rq.length,total=acts+left||1,later=(S.rLater||new Set()).size;
   let h='<div class="dh rhd"><button type="button" class="rback" data-rback="1">'+RICO.back+'All jobs</button><span style="flex:1"></span><span class="note" style="font-variant-numeric:tabular-nums">'+(it?left+' left'+(later?' · '+later+' later':''):'Done')+'</span><button type="button" class="rib" id="rX" aria-label="Close">'+RICO.x+'</button></div>'
     +'<div class="rbar"><i style="width:'+Math.round(acts/total*100)+'%"></i></div>';
-  if(!it){h+='<div class="rcard rdone"><div class="rok">✓</div><b>All jobs reviewed</b><div class="note">The bot brings new ones every weekday.</div><button type="button" class="btn pri" data-rback="1" style="margin-top:8px">Back to all jobs</button></div>';dr.innerHTML=h;return}
+  if(!it){h+='<div class="rcard rdone"><div class="rok">✓</div><b>All jobs reviewed</b><div class="note">New jobs are paused until the radar is rebuilt.</div><button type="button" class="btn pri" data-rback="1" style="margin-top:8px">Back to all jobs</button></div>';dr.innerHTML=h;return}
   const[bg,ink]=radarTone(it.score);const[pro,con]=radarSplit(it.ein);
   const chips=[it.ort,(RF.find(x=>x[0]===it.kat)||[])[1],it.quelle,it.vertrag,it.found?'found '+fmtD(it.found):''].filter(Boolean);
   h+='<div class="rstage" id="rStage"><span class="rhint l">← Hide</span><span class="rhint r">Later →</span>'+S.rq.slice(0,3).map((q,k)=>radarCardHTML(S.radar.find(r=>r.id===q),k)).reverse().join('')+'</div><div class="ract3"><button type="button" class="btn" data-ract="hide">← Hide</button><button type="button" class="btn pri" data-ract="save">↑ Save to list</button><button type="button" class="btn" data-ract="later">Later →</button></div>'
@@ -263,7 +263,7 @@ export function chkVerdict(x){
   if(t.length<300)return '?';
   return 'on'}
 export async function checkOnline(){
-  if(S.chk)return;if(!S.db){toast('Open the cockpit in Claude to check');return}
+  if(S.chk)return;if(!S.db){toast('Sign in to check');return}
   const ok=u=>/^https:\/\//.test(u||'');const key=u=>String(u).split('#')[0];
   const T=new Map();const add=(u,o)=>{const k=key(u);if(!T.has(k))T.set(k,[]);T.get(k).push(o)};
   for(const r of radarOpenList())if(ok(r.link)&&!inCockpit(r))add(r.link,{r});
@@ -327,7 +327,7 @@ $('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rChk
 
 (async()=>{
   const db=await getDb();
-  if(!db){S.radarErr='The job radar is not available in this view. Open the cockpit in Claude.';S.radarLoaded=true;renderRadarBtn();renderRadar();return}
+  if(!db){S.radarErr='The job radar is not available right now. Sign in again.';S.radarLoaded=true;renderRadarBtn();renderRadar();return}
   db.collection('radar').onSnapshot(snap=>{
     S.radarAll=snap.docs.map(d=>mapDoc(d.id,JSON.parse(JSON.stringify(d.data()||{}))));S.radar=S.radarAll.filter(r=>r.status==='Neu'||r.status==='Interessant');
     S.radarErr=null;S.radarLoaded=true;S.radarAt=Date.now();renderRadarBtn();renderRadar();

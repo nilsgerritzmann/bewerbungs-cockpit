@@ -1,13 +1,13 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.42';
-import { S } from '../core/state.js?v=1.3.42';
-import { mcpCall, renderVorg } from './assistant.js?v=1.3.42';
-import { evList, evTime, kind } from './calendar.js?v=1.3.42';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.42';
-import { closePop, openPop } from '../core/ui.js?v=1.3.42';
-import { renderZeit, zFmt, zIsRun, zMs } from './zeit.js?v=1.3.42';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.42';
-import { renderDetail } from './detail.js?v=1.3.42';
+import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.43';
+import { S } from '../core/state.js?v=1.3.43';
+import { mcpCall, renderVorg } from './assistant.js?v=1.3.43';
+import { evList, evTime, kind } from './calendar.js?v=1.3.43';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.43';
+import { closePop, openPop } from '../core/ui.js?v=1.3.43';
+import { renderZeit, zFmt, zIsRun, zMs } from './zeit.js?v=1.3.43';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.43';
+import { renderDetail } from './detail.js?v=1.3.43';
 
 export const WEND=(()=>{const e=new Date(now);e.setDate(e.getDate()+8);e.setHours(0,0,0,0);return e})();
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
@@ -38,7 +38,7 @@ export function renderToday(){
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t0.getDay()],dl=wd+' '+t0.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][t0.getMonth()];
   $('todayH').textContent=(off===0?'Today, ':'')+dl;
   $('dToday').disabled=off===0;
-  $('todayNote').textContent=S.calErr||S.dayErr.get(iso(t0))||(src===null?'Loading this day…':isT?(evs.length?modeInfo()[1]:'Nothing planned yet. The morning briefing fills the day at 9:40.'):evs.length?evs.length+' event'+(evs.length>1?'s':''):'Nothing planned.');
+  $('todayNote').textContent=S.calErr||S.dayErr.get(iso(t0))||(src===null?'Loading this day…':isT?(evs.length?modeInfo()[1]:'Nothing planned yet. Ask the assistant to plan your day.'):evs.length?evs.length+' event'+(evs.length>1?'s':''):'Nothing planned.');
   if(off===1||off===-1)$('todayNote').textContent=(off===1?'Tomorrow · ':'Yesterday · ')+$('todayNote').textContent;
 }
 
@@ -94,7 +94,7 @@ function renderWeek(){
 }
 export function renderSugg(){
   const el=$('sugg');
-  if(!S.sugg.length){el.innerHTML='<div class="note" style="padding:6px 0">Nothing new. The briefing checks Gmail every morning.</div>';return}
+  if(!S.sugg.length){el.innerHTML='<div class="note" style="padding:6px 0">Nothing new. Gmail is checked when you open the cockpit, at most every 2 hours.</div>';return}
   const sgInfo=s=>{const p=s.patch||{};const co=s.company||(s.newApp&&s.newApp.company)||'';
     const ti=s.title||(s.newApp?'New job':p.phase?'Phase: '+(PHN[p.phase]||p.phase):p.rounds?'Interview round':p.next?'Next step':'Update');
     const ac=s.action||(s.newApp?'Add job':p.rounds?'Add round':p.phase?'Move to '+(PHN[p.phase]||p.phase):'Apply');

@@ -1,18 +1,18 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.42';
-import { S } from '../core/state.js?v=1.3.42';
-import { user } from '../core/user.js?v=1.3.42';
-import { norm } from './coverletter.js?v=1.3.42';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.42';
-import { modeInfo, renderTop } from './board.js?v=1.3.42';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.42';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.42';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.42';
-import { evAdd } from './detail.js?v=1.3.42';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.42';
-import { setDone, zCtx } from './zeit.js?v=1.3.42';
-import { rsLine } from './research.js?v=1.3.42';
-import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.42';
+import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.43';
+import { S } from '../core/state.js?v=1.3.43';
+import { user } from '../core/user.js?v=1.3.43';
+import { norm } from './coverletter.js?v=1.3.43';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.43';
+import { modeInfo, renderTop } from './board.js?v=1.3.43';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.43';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.43';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.43';
+import { evAdd } from './detail.js?v=1.3.43';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.43';
+import { setDone, zCtx } from './zeit.js?v=1.3.43';
+import { rsLine } from './research.js?v=1.3.43';
+import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.43';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -386,7 +386,7 @@ function mdFrag(text,live){const f=document.createDocumentFragment();let list=nu
 /* Mehrzeiliger Text mit echten Aufzählungen. Zeilen mit - * • oder 1. werden Listen, eine Zeile wie Context: wird eine Zwischenüberschrift, -> wird ein Pfeil. */
 export function rtFill(e,text){const s=String(text==null?'':text).replace(/\r/g,'').split('\n').map(l=>{const m=l.match(/^\s*([A-Za-zÄÖÜäöüß][^:*•]{0,28}):\s*$/);if(/^\s*(context|situation|task|actions?|results?|learnings?|numbers)\s*$/i.test(l))return '#### '+l.trim();return m&&!/^\s*[-*•\d]/.test(l)?'#### '+m[1]:l}).join('\n').replace(/\s*->\s*/g,' → ');
   e.classList.add('md','rt');e.textContent='';e.append(mdFrag(s))}
-function stTxt(st){const m=st._m;const secs=Math.round((Date.now()-(m.since||Date.now()))/1000);st.textContent=m.status+'…'+(secs>=3?' '+secs+' s':'')+(secs>=12&&m.status!=='Thinking'?' If nothing happens, look for a permission prompt from Claude and allow it.':'')}
+function stTxt(st){const m=st._m;const secs=Math.round((Date.now()-(m.since||Date.now()))/1000);st.textContent=m.status+'…'+(secs>=3?' '+secs+' s':'')+(secs>=12&&m.status!=='Thinking'?' If nothing happens, press Stop and try again.':'')}
 export function renderChat(){
   const M=$('asM');if(!M)return;const atEnd=M.scrollHeight-M.scrollTop-M.clientHeight<60,top0=M.scrollTop;
   M.textContent='';

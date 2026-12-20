@@ -1,13 +1,13 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.42';
-import { $, fmtD, host, toast } from '../core/util.js?v=1.3.42';
-import { mcpCall } from './assistant.js?v=1.3.42';
-import { rsJSON } from './research.js?v=1.3.42';
-import { renderDetail, save } from './detail.js?v=1.3.42';
-import { renderAll } from './dashboard.js?v=1.3.42';
-import { el } from '../core/ui.js?v=1.3.42';
-import { IEXT } from './radar.js?v=1.3.42';
-import { getSample } from '../core/bridge.js?v=1.3.42';
+import { S } from '../core/state.js?v=1.3.43';
+import { $, fmtD, host, toast } from '../core/util.js?v=1.3.43';
+import { mcpCall } from './assistant.js?v=1.3.43';
+import { rsJSON } from './research.js?v=1.3.43';
+import { renderDetail, save } from './detail.js?v=1.3.43';
+import { renderAll } from './dashboard.js?v=1.3.43';
+import { el } from '../core/ui.js?v=1.3.43';
+import { IEXT } from './radar.js?v=1.3.43';
+import { getSample } from '../core/bridge.js?v=1.3.43';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */
@@ -47,7 +47,7 @@ async function jobFetch(sample,a){
   const secs=secsOf(o);if(!secs.length)return{missing:true,reason:'Die Anzeige ließ sich nicht lesen',src:u};
   return{title:cl(o.title,160),location:cl(o.location,120),intro:String(o.intro||'').trim().slice(0,1500),sections:secs,src:u,at:new Date().toISOString()}}
 export async function jobLoadApp(id){const a=S.apps.get(id);if(!a||S.jobBusy.has(id))return;S.jobBusy.add(id);S.jobTried.add(id);if(S.open===id)renderDetail();
-  try{const sample=await getSample();if(!sample)throw new Error('Claude is not available in this view');
+  try{const sample=await getSample();if(!sample)throw new Error('Add your Gemini key in the settings');
     const job=await jobFetch(sample,a);const cur=S.apps.get(id);if(cur)cur.job=job;await save(id,{job});return job}
   finally{S.jobBusy.delete(id);if(S.open===id&&S.apps.get(id))renderDetail()}}
 export async function fillPending(id){

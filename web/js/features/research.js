@@ -1,19 +1,18 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.42';
-import { user } from '../core/user.js?v=1.3.42';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.42';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.42';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.42';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.42';
-import { anorm, coKeys } from './calendar.js?v=1.3.42';
-import { renderAll } from './dashboard.js?v=1.3.42';
-import { getSample } from '../core/bridge.js?v=1.3.42';
+import { S } from '../core/state.js?v=1.3.43';
+import { user } from '../core/user.js?v=1.3.43';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.43';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.43';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.43';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.43';
+import { anorm, coKeys } from './calendar.js?v=1.3.43';
+import { renderAll } from './dashboard.js?v=1.3.43';
+import { getSample } from '../core/bridge.js?v=1.3.43';
 
 
-/* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.
-   Ein Lauf des Assistenten hat höchstens 7 Werkzeugrunden (Technik-Test 10.12.2026). Deshalb vier Teilläufe:
-   Interviewer, Interview und Firma parallel, danach ein Nachlauf nur für die Lücken, die das Prüfskript findet.
-   Die Werkzeuge bündeln mehrere Suchen oder Seiten, das Cockpit führt sie parallel aus. Ergebnis: rounds[i].prep.briefing. */
+/* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
+   Je Teil (Interviewer, Interview, Ablauf, Firma) ein Gemini-Aufruf, danach höchstens ein Nachlauf für die Lücken, die das Prüfskript findet.
+   Mit Google-Suche, wenn der Key sie hat. Sonst liest Gemini einmal DuckDuckGo-Trefferseiten und danach je Teil die gefundenen Seiten (url_context). */
 const CATS=[['intro','Selbstvorstellung und Lebenslauf'],['motivation','Motivation für Firma, Programm, Bereich'],['behavioral','Verhaltensfragen nach Kompetenzen'],['technical','Fachfragen zum Bereich'],['case','Case oder Rechenaufgaben'],['cv','Kritische Stellen im Lebenslauf'],['situational','Situative Fragen, hypothetisch wie What would you do if'],['brainteaser','Denk- und Schätzaufgaben, Brain Teaser'],['strengths','Stärken und Schwächen'],['company','Firmenwissen'],['formal','Formales (Start, Standort, Gehalt, andere Bewerbungen)'],['language','Sprachwechsel'],['ownq','Eigene Fragen an den Interviewer'],['logistics','Logistik und Technik-Check']];
 const CATK=CATS.map(c=>c[0]);
 export const RS_PARTS=[['interviewer','Interviewer'],['interview','Interview'],['process','Process'],['company','Company'],['check','Check']];
@@ -80,8 +79,6 @@ function rsPrompt(part,a,r,extra,mode='search'){
   return 'Du recherchierst für Nils die Vorbereitung auf ein Vorstellungsgespräch. Das Cockpit setzt das Briefing aus mehreren Teilen zusammen, du machst genau einen Teil.\n\n'
    +rsRules(mode)+'\n\n'+(part==='check'?extra:RS_TASK[part](a,r))+'\n\n'+rsCtx(a,r)+'\n\nHeute ist '+today+'.';
 }
-/* Werkzeuge für die Teilläufe. Alle Abrufe landen im Recherche-Protokoll. */
-export function deepText(o,max){let out='';const walk=v=>{if(out.length>max)return;if(typeof v==='string'){out+=v+'\n';return}if(Array.isArray(v)){v.forEach(walk);return}if(v&&typeof v==='object')for(const [k,x] of Object.entries(v)){if(['id','url','type','annotations'].includes(k)&&typeof x!=='object')continue;walk(x)}};walk(o);return out.slice(0,max)}
 export function rsJSON(t){t=String(t||'').trim().replace(/^```(json)?/,'').replace(/```$/,'').trim();const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw new Error('kein JSON');return JSON.parse(t.slice(i,j+1))}
 /* Kaputtes JSON aus Gemini erst im Code reparieren, sonst ein kurzer Aufruf ohne Suche, der nur das JSON richtet. Vorher ging dann der ganze Teil verloren. */
 export function rsJSONLoose(t){try{return rsJSON(t)}catch(e){}
@@ -224,7 +221,7 @@ function rsFinish(b,a,log,gaps){
     if(!/%/.test(k.unit||''))k.growth=k.values.map((v,n)=>n&&k.values[n-1].v?Math.round(((v.v/k.values[n-1].v)-1)*1000)/10:null)});
   (Array.isArray(co.news)?co.news:[]).forEach(x=>{if(x&&x.date&&x.date<L.slice(0,x.date.length))x.old=true});
   log.parts.check='done';const txt=JSON.stringify(b);
-  b.log={sources:[...new Set([...log.seen,...log.fetched])].slice(0,200).map(u=>({url:u,used:txt.includes(u)})),queries:log.queries.slice(0,120),gaps,apify:log.apify,parts:log.parts,at:new Date().toISOString()};
+  b.log={sources:[...new Set([...log.seen,...log.fetched])].slice(0,200).map(u=>({url:u,used:txt.includes(u)})),queries:log.queries.slice(0,120),gaps,parts:log.parts,at:new Date().toISOString()};
   return b;
 }
 function rsPathSection(g){const m=/^(interviewer|interview|company|process)/.exec(g);return m?m[1]:''}
@@ -277,7 +274,7 @@ async function rsRun(a,r,log,upd){
   rsFinish(b,a,log,gaps);
   return{b,gaps};
 }
-const rsLog=()=>({queries:[],seen:new Set(),fetched:new Set(),apify:0,calls:0,parts:{},ctrl:new AbortController(),t0:Date.now()});
+const rsLog=()=>({queries:[],seen:new Set(),fetched:new Set(),calls:0,parts:{},ctrl:new AbortController(),t0:Date.now()});
 /* Probelauf zum Vergleich: recherchiert wie startResearch, speichert aber nichts. Aufruf in der Konsole. given ist optional eine Bewerbung als Objekt, etwa aus einem anderen Konto. */
 export async function researchDry(appId,idx,given){
   const a=given||S.apps.get(appId);const r=a&&a.rounds&&a.rounds[idx];if(!r)throw new Error('round not found');
