@@ -129,7 +129,7 @@ async function gemini(uid: string, prompt: string, tool: Record<string, unknown>
   if (!key) throw new GoogleError("no_gemini_key", "Für die Websuche brauchst du deinen Gemini-Key (Einstellungen).", 412);
   const r = await generate(key, { contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] }, tier);
   const j = await r.json().catch(() => ({}));
-  if (r.status === 429) throw new GoogleError("rate_limited", "Gemini-Limit erreicht. Versuche es gleich noch einmal.", 429);
+  if (r.status === 429) { console.log("gemini 429", JSON.stringify(j?.error ?? {}).slice(0, 600)); throw new GoogleError("rate_limited", "Gemini-Limit erreicht. Versuche es gleich noch einmal.", 429); }
   if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Gemini-Fehler " + r.status, 400);
   const c = j.candidates?.[0];
   return { text: (c?.content?.parts ?? []).map((p: any) => p.text ?? "").join(""), meta: c?.groundingMetadata ?? {} };

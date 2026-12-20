@@ -78,6 +78,7 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
     method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify(b),
   });
   let last: Response | null = null;
+  let limited = false; // nach 429 das Ausweichmodell nicht für alle merken: Kontingente gelten je Nutzer
   for (let k = 0; k < chain.length; k++) {
     const i = (preferred[tier] + k) % chain.length;
     let r = await send(chain[i], withThinking(chain[i], body, tier));
@@ -85,7 +86,9 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
       const msg = await r.clone().text();
       if (/thinking/i.test(msg)) r = await send(chain[i], body);
     }
-    if (r.status !== 404 && r.status !== 503 && r.status !== 500) { preferred[tier] = i; return r; } // 404 = Modell nicht verfügbar, 503 = überlastet: nächstes Modell
+    // 429 = Kontingent dieses Modells leer (Free-Tier zählt je Modell, Google-Suche gibt es dort nicht für jedes Modell): nächstes Modell
+    if (r.status !== 404 && r.status !== 503 && r.status !== 500 && r.status !== 429) { if (!limited) preferred[tier] = i; return r; } // 404 = Modell nicht verfügbar, 503 = überlastet: nächstes Modell
+    if (r.status === 429) limited = true;
     last = r;
   }
   if (last && (last.status === 503 || last.status === 500) && !retried) { // alle überlastet: kurz warten, einmal neu
