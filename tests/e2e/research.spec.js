@@ -55,3 +55,38 @@ test("Recherche: vier Teile mit je einem Aufruf, nicht belegte Quellen fallen ra
   expect(b.log.queries).toContain("gamma company");
   expect(errors).toEqual([]);
 });
+
+test("Recherche ohne Google-Suche: Quellen einmal über Trefferseiten, dann je Teil Seiten lesen", async ({ page }) => {
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const reads = []; let finds = 0, grounded = 0;
+  await mockBackend(page, {
+    docs: DOCS,
+    google: async ({ server, tool, input }) => {
+      if (server === "Parallel Search" && tool === "web_sources") return { wiki: ["https://en.wikipedia.org/wiki/Gamma"], news: [], search: [] };
+      if (server === "Parallel Search" && tool === "web_research" && !input.urls) { grounded++; return { __error: { status: 429, error: "rate_limited" } }; }
+      if (server === "Parallel Search" && tool === "web_research" && input.input.includes("Suchergebnisseiten")) {
+        finds++; expect(input.urls.every((u) => u.startsWith("https://html.duckduckgo.com/html/?q="))).toBe(true);
+        return { answer: JSON.stringify({ hits: [{ page: 4, url: G, title: "Glassdoor" }, { page: 8, url: R, title: "Reddit" }, { page: 1, url: "https://gamma.com/ir", title: "IR" }, { page: 3, url: "https://html.duckduckgo.com/y.js?ad" }] }), results: [] };
+      }
+      if (server === "Parallel Search" && tool === "web_research") {
+        const p = partOf(input.input); reads.push([p, input.urls]);
+        return { answer: JSON.stringify(ANS[p] || {}), results: input.urls.map((u) => ({ url: u, status: "URL_RETRIEVAL_STATUS_SUCCESS" })) };
+      }
+      if (tool === "list_events") return { items: [] };
+      return undefined;
+    },
+  });
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now())));
+  await page.goto("/");
+  await expect(page.locator("body")).toContainText("Gamma");
+  const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
+  const res = await page.evaluate(async (v) => { const m = await import("/js/features/research.js?v=" + v); return m.researchDry("g1", 0); }, v);
+  expect(res.mode).toBe("read");
+  expect(finds).toBe(1); // Quellen nur einmal für alle Teile
+  const company = reads.find((x) => x[0] === "company")[1];
+  expect(company).toContain("https://en.wikipedia.org/wiki/Gamma");
+  expect(reads.find((x) => x[0] === "interview")[1]).toContain(G);
+  expect(reads.flatMap((x) => x[1]).some((u) => u.includes("duckduckgo"))).toBe(false);
+  expect(res.briefing.interview.questions).toHaveLength(9); // Glassdoor stand in den Treffern, Quelle bleibt
+  expect(errors).toEqual([]);
+});

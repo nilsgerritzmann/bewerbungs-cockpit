@@ -1,13 +1,13 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.33';
-import { $, fmtD, host, toast } from '../core/util.js?v=1.3.33';
-import { mcpCall } from './assistant.js?v=1.3.33';
-import { rsJSON } from './research.js?v=1.3.33';
-import { renderDetail, save } from './detail.js?v=1.3.33';
-import { renderAll } from './dashboard.js?v=1.3.33';
-import { el } from '../core/ui.js?v=1.3.33';
-import { IEXT } from './radar.js?v=1.3.33';
-import { getSample } from '../core/bridge.js?v=1.3.33';
+import { S } from '../core/state.js?v=1.3.34';
+import { $, fmtD, host, toast } from '../core/util.js?v=1.3.34';
+import { mcpCall } from './assistant.js?v=1.3.34';
+import { rsJSON } from './research.js?v=1.3.34';
+import { renderDetail, save } from './detail.js?v=1.3.34';
+import { renderAll } from './dashboard.js?v=1.3.34';
+import { el } from '../core/ui.js?v=1.3.34';
+import { IEXT } from './radar.js?v=1.3.34';
+import { getSample } from '../core/bridge.js?v=1.3.34';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */

@@ -47,6 +47,7 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
     if (url.pathname === "/functions/v1/google" && google) {
       const b = route.request().postDataJSON();
       const payload = await google(b);
+      if (payload && payload.__error) return json({ error: payload.__error.error, message: payload.__error.error }, payload.__error.status);
       return payload === undefined ? json({ error: "tool_error", message: "mocked_off" }, 503) : json({ payload });
     }
     if (url.pathname === "/functions/v1/gemini" && gemini) {
