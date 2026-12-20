@@ -86,7 +86,8 @@ test("Recherche ohne Google-Suche: Quellen einmal über Trefferseiten, dann je T
   const company = reads.find((x) => x[0] === "company")[1];
   expect(company).toContain("https://en.wikipedia.org/wiki/Gamma");
   expect(reads.find((x) => x[0] === "interview")[1]).toContain(G);
-  expect(reads.flatMap((x) => x[1]).some((u) => u.includes("duckduckgo"))).toBe(false);
+  expect(reads.flatMap((x) => x[1]).some((u) => u.includes("y.js"))).toBe(false); // Werbetreffer fliegen raus
+  expect(reads.find((x) => x[0] === "interviewer")[1].some((u) => u.includes("duckduckgo"))).toBe(true); // ohne eigene Treffer liest der Teil die Trefferseiten selbst
   expect(res.briefing.interview.questions).toHaveLength(9); // Glassdoor stand in den Treffern, Quelle bleibt
   expect(errors).toEqual([]);
 });

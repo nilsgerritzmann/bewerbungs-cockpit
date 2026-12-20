@@ -1,11 +1,11 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.39";
-import { S } from "./core/state.js?v=1.3.39";
-import { saveKey, manage } from "./gemini.js?v=1.3.39";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.39";
-import { VERSION, RELEASED } from "./version.js?v=1.3.39";
-import { googleGuide } from "./gguide.js?v=1.3.39";
+import { supabase, auth } from "./db.js?v=1.3.40";
+import { S } from "./core/state.js?v=1.3.40";
+import { saveKey, manage } from "./gemini.js?v=1.3.40";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.40";
+import { VERSION, RELEASED } from "./version.js?v=1.3.40";
+import { googleGuide } from "./gguide.js?v=1.3.40";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";

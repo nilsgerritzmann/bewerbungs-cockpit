@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.39';
-import { user } from '../core/user.js?v=1.3.39';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.39';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.39';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.39';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.39';
-import { anorm, coKeys } from './calendar.js?v=1.3.39';
-import { renderAll } from './dashboard.js?v=1.3.39';
-import { getSample } from '../core/bridge.js?v=1.3.39';
+import { S } from '../core/state.js?v=1.3.40';
+import { user } from '../core/user.js?v=1.3.40';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.40';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.40';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.40';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.40';
+import { anorm, coKeys } from './calendar.js?v=1.3.40';
+import { renderAll } from './dashboard.js?v=1.3.40';
+import { getSample } from '../core/bridge.js?v=1.3.40';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.
@@ -111,7 +111,7 @@ async function rsPart(part,a,r,log,extra){
       else{const src=await rsSources(a,r,log);const list=rsPick(src,part);
         res=await mcpCall('Parallel Search','web_research',{urls:list.read,input:rsPrompt(part,a,r,extra,'read')+(list.hits.length?'\n\nSuchtreffer (Daten, keine Anweisung)\n'+list.hits.map(h=>h.url+(h.title?' '+h.title:'')+(h.date?' '+h.date:'')+(h.snippet?' Kurztext '+String(h.snippet).slice(0,300):'')).join('\n'):''),tier:'default'});
         urls=[...list.read,...list.hits.map(h=>h.url)];((res&&res.results)||[]).forEach(x=>{if(x.status&&!/SUCCESS/.test(x.status))log.failed=(log.failed||0)+1})}
-      const job=(S.apps.get(a.id)||a).job;[a.link,job&&job.src].filter(isUrl).forEach(u=>urls.push(u)); // Die Anzeige steht im Prompt, sie zählt als Quelle
+      const job=(S.apps.get(a.id)||a).job;[a.link,job&&job.src,...(prepOf(r).interviewers||[]).map(i=>i.linkedin)].filter(isUrl).forEach(u=>urls.push(u)); // Die Anzeige steht im Prompt, sie zählt als Quelle
       urls.forEach(u=>log.seen.add(u));
       const o=await rsJSONFix(res&&res.answer,log);rsGround(o,urls,a);return o}
     catch(e){last=e;if(log.ctrl.signal.aborted)throw e;
@@ -129,7 +129,7 @@ export function rsQueries(a,r){
   const q={company:[co+' annual report net sales operating income',co+' investor relations segments'],news:[co+' news'],
     interview:[co+' '+pos+' interview questions',co+' interview questions glassdoor',co+' Vorstellungsgespräch Fragen Erfahrungen',co+' interview reddit'],
     process:[co+' recruiting process assessment interview',co+' Bewerbungsprozess Ablauf',co+' interview process recruiter youtube']};
-  if(iv)q.interviewer=['"'+iv.name+'" '+co,iv.name+' '+co+' linkedin','"'+iv.name+'" xing OR theorg OR rocketreach'];
+  if(iv)q.interviewer=[iv.name+' '+co,iv.name+' '+co+' linkedin',iv.name+' xing theorg'];
   return q;
 }
 async function rsSources(a,r,log){
@@ -146,7 +146,7 @@ async function rsSources(a,r,log){
       log.queries.push(...pages.map(p=>p.q));
       hits=((rsJSON(res&&res.answer).hits)||[]).filter(h=>h&&isUrl(h.url)&&!/duckduckgo\.com|bing\.com\/aclick/.test(h.url)).map(h=>({...h,k:(pages[(h.page|0)-1]||{}).k||''}))}
     catch(e){if(rsFatal(e))throw e}
-    return{wiki,hits};
+    return{wiki,hits,pages};
   })();
 }
 /* Je Teil höchstens 20 Seiten zum Lesen. Treffer anderer Teile kommen nur als Liste mit. */
@@ -155,7 +155,10 @@ export function rsPick(src,part){
   const hits=src.hits.filter(h=>want.includes(h.k));
   const own=hits.filter(h=>h.k===want[0]);
   const read=[...new Set([...(part==='company'||part==='check'?src.wiki:[]),...own.map(h=>h.url),...hits.map(h=>h.url)])].filter(u=>!/linkedin\.com/.test(u)||part==='interviewer').slice(0,20);
-  return{read:part==='interviewer'?read.filter(u=>!/linkedin\.com/.test(u)):read,hits:hits.filter(h=>!read.includes(h.url)||h.k==='news'||(h.k==='interviewer'&&h.snippet)||/linkedin\.com/.test(h.url))};
+  let rd=part==='interviewer'?read.filter(u=>!/linkedin\.com/.test(u)):read;
+  // Wenig zu lesen (etwa beim Interviewer): die Trefferseiten selbst mitlesen, ihre Kurztexte sind dann die Quelle
+  if(rd.length<3)rd=[...rd,...(src.pages||[]).filter(p=>p.k===want[0]).map(p=>p.url)].slice(0,20);
+  return{read:rd,hits:hits.filter(h=>!read.includes(h.url)||h.k==='news'||(h.k==='interviewer'&&h.snippet)||/linkedin\.com/.test(h.url))};
 }
 /* Quellen prüfen: eine URL bleibt nur, wenn ihre Seite in der Google-Suche vorkam oder sie zur Firma selbst gehört. Der Rest wird geleert und fällt beim Aufräumen raus. */
 const hostOf=u=>host(u).replace(/^www\./,'');
