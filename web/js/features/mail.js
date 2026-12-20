@@ -1,14 +1,14 @@
 // Mail-Scan und Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, fmtD, iso, now, pad, toast, today } from '../core/util.js?v=1.3.47';
-import { S } from '../core/state.js?v=1.3.47';
-import { anorm, coKeys } from './calendar.js?v=1.3.47';
-import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.47';
-import { PLAN_CATS } from './plan.js?v=1.3.47';
-import { renderSugg } from './dashboard.js?v=1.3.47';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.47';
-import { getDb, getSample } from '../core/bridge.js?v=1.3.47';
-import { addRound } from './prep.js?v=1.3.47';
-import { evAdd, ndLearn } from './detail.js?v=1.3.47';
+import { $, fmtD, iso, now, pad, toast, today } from '../core/util.js?v=1.3.48';
+import { S } from '../core/state.js?v=1.3.48';
+import { anorm, coKeys } from './calendar.js?v=1.3.48';
+import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.48';
+import { PLAN_CATS } from './plan.js?v=1.3.48';
+import { renderSugg } from './dashboard.js?v=1.3.48';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.48';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.48';
+import { addRound } from './prep.js?v=1.3.48';
+import { evAdd, ndLearn } from './detail.js?v=1.3.48';
 
 /* Mail scan, at most every two hours: reads new Gmail mails of the last 7 days. Mails that belong to an application become suggestions. Already seen mails are remembered in meta/mailSeen. */
 const MAIL_REJ=/absage|leider|bedauer|nicht beruecksichtigen|nicht weiter|nicht in die engere|andere kandidat|anderen bewerber|gegen (sie|dich) entschieden|fuer andere|unfortunately|regret|not moving forward|not be moving|other candidates/;
@@ -237,8 +237,14 @@ $('sugg').addEventListener('click',async e=>{
   try{if(ok&&s&&!s.newApp&&s.appId&&S.apps.has(s.appId)){if(!s.fb&&/feedback/i.test([s.title,s.event,s.text,s.detail].join(' ')))toast('Saving feedback…');fb=await fbFrom(s)}
     if(ok&&s&&s.round&&s.appId&&S.apps.has(s.appId)){await addRound(s);if(fb)await S.db.doc('apps/'+s.appId).update({learnings:fbAdd(S.apps.get(s.appId),fb)})}else if(ok&&s){if(s.newApp){await S.db.doc('apps/'+s.newApp.id).set(s.newApp)}else if(s.appId&&S.apps.has(s.appId)){const a=S.apps.get(s.appId);const p={...(s.patch||{}),lastMove:today,events:evAdd(a,s.event||s.text,s.reply)};if(p.phase==='beworben'&&!a.appliedAt)p.appliedAt=today;if(fb)p.learnings=fbAdd(a,fb);await S.db.doc('apps/'+s.appId).update(p)}}
     await S.db.doc('suggestions/'+id).delete();{const tw=id.startsWith('mail-')?id.slice(5):'mail-'+id;if(S.sugg.some(x=>x.id===tw))await S.db.doc('suggestions/'+tw).delete()}if(!(ok&&s&&s.round))toast(ok?(fb?'Feedback saved to learnings':'Applied'):'Dismissed')}catch(err){if(ok)ok.disabled=false;toast('That did not work')}});
-$('sugg').addEventListener('click',e=>{const pk=e.target.closest('[data-sgpick]'),sp=e.target.closest('[data-sgstep]');const op=e.target.closest('[data-sgid]');if(op&&!e.target.closest('button')){openSugg(op.dataset.sgid);return}
-if(pk){S.sgI=Number(pk.dataset.sgpick);renderSugg()}else if(sp&&!sp.disabled){S.sgI=(S.sgI||0)+Number(sp.dataset.sgstep);renderSugg()}});
+$('sugg').addEventListener('click',e=>{if(S.sgSwiped){S.sgSwiped=false;e.preventDefault();e.stopPropagation();return}const pk=e.target.closest('[data-sgpick]'),sp=e.target.closest('[data-sgstep]');const op=e.target.closest('[data-sgid]');if(op&&!e.target.closest('button')){openSugg(op.dataset.sgid);return}
+if(pk){S.sgI=Number(pk.dataset.sgpick);renderSugg();const f=$('sugg').querySelector('.sgdot.on');if(f&&document.activeElement===document.body)f.focus()}else if(sp&&!sp.disabled){S.sgI=(S.sgI||0)+Number(sp.dataset.sgstep);renderSugg()}});
+/* Swipe left or right on the suggestion to page, arrow keys on the dots */
+{const sg=$('sugg');let x0=null,y0=0;const step=d=>{const n=S.sugg.length,c=Math.min(Math.max(S.sgI||0,0),n-1);if(c+d<0||c+d>=n)return false;S.sgI=c+d;renderSugg();return true};
+  sg.addEventListener('pointerdown',e=>{if(e.button)return;x0=e.clientX;y0=e.clientY});
+  sg.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.5&&S.sugg.length>1){if(step(dx<0?1:-1))S.sgSwiped=true;setTimeout(()=>{S.sgSwiped=false},0)}});
+  sg.addEventListener('pointercancel',()=>{x0=null});
+  sg.addEventListener('keydown',e=>{if(!e.target.closest('.sgdot')||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;e.preventDefault();if(step(e.key==='ArrowRight'?1:-1)){const f=sg.querySelector('.sgdot.on');if(f)f.focus()}})}
 {let acc=0,last=0,stepT=0;$('sugg').addEventListener('wheel',e=>{const n=S.sugg.length;if(n<2||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const t=performance.now();if(t-last>180)acc=0;last=t;const cur=Math.min(Math.max(S.sgI||0,0),n-1);const dy=e.deltaMode===1?e.deltaY*30:e.deltaMode===2?e.deltaY*400:e.deltaY;const d0=dy>0?1:-1;if(cur+d0<0||cur+d0>=n)return;e.preventDefault();acc+=dy;if(Math.abs(acc)<60||t-stepT<90)return;const d=acc>0?1:-1;acc-=d*60;stepT=t;S.sgI=cur+d;renderSugg()},{passive:false})}
 (function(){let t=0;const go=()=>{if(S.db&&S.dbReady&&S.apps.size)mailScan();else if(++t<40)setTimeout(go,500)};go();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)mailScan()})})();

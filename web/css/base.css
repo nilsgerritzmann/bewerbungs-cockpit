@@ -46,12 +46,9 @@
 .sgb{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0 28px}
 .sgb button{height:40px;border-radius:10px;padding:0 14px;font-weight:600;border:1px solid var(--line2);background:var(--panel);color:var(--ink)}
 .sgb button.sgy{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.sgf{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.sgf .dnav button{height:28px}
 .pSugg{display:flex;flex-direction:column;position:relative}
 #sugg{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;height:200px}
 .sgc{flex:none;padding:8px 12px;gap:4px}.sgd{font-size:13px}.sgb{margin-top:4px}.sgb button{height:32px}
-.sgt{flex:1;min-height:0;overflow:hidden}
-.sgf{position:absolute;top:12px;right:14px;margin:0;gap:8px}
 @media(min-width:1301px){.pSugg{contain:size}#sugg{height:auto}}
 /* Looks: Liquid Glass (default), Nachtglas, Schlicht */
 *{box-sizing:border-box;min-width:0}
@@ -539,15 +536,18 @@ body:has(.scrim.on){background:var(--bg)!important}
   .today{height:auto;min-height:0;overflow:hidden}
   .tl{min-height:0}
   #status:empty{display:none}
-  .sgt{display:none}
 }
-/* Gmail suggestion, compact: title and detail one line each with ellipsis, the full mail opens on click. The pager sits in the header row next to the title. */
-.pSugg h2{height:40px;display:flex;align-items:center;margin:-8px 0 4px;padding-right:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sgf{top:8px;z-index:61}
+/* Gmail suggestion, compact: title and detail one line each with ellipsis, the full mail opens on click. Dots under the card page through the suggestions, by click, swipe, wheel or arrow keys. */
 .sgh b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sgd{-webkit-line-clamp:1;margin-left:28px}
 .sgb{margin:6px 0 0 28px;flex-wrap:nowrap}
 .sgb .sgy{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 12px}
 .sgb .sgx{flex:none;width:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--gryInk)}
-/* With both arrows showing, the arrows alone carry the paging and the counter steps aside, so the heading keeps its full width */
-:root[data-look] .sgf:has(.dnav button:not([disabled])+button:not([disabled])) .note{display:none}
+#sugg{touch-action:pan-y}
+.sgdots{flex:none;display:flex;justify-content:center;align-items:center;margin-top:4px}
+.sgdot{width:20px;height:20px;padding:0;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}
+.sgdot::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--line2);transition:background-color .15s,width .2s}
+.sgdot:hover::before{background:var(--mute)}
+.sgdot.on::before{width:18px;border-radius:4px;background:var(--blue)}
+.sgdot.sm::before{width:4px;height:4px}
+.sgdot.on{width:26px}
