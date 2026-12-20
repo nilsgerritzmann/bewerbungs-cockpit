@@ -1,11 +1,11 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.24";
-import { VERSION } from "./version.js?v=1.3.24";
-import { googleGuide } from "./gguide.js?v=1.3.24";
-import { slideShow } from "./slides.js?v=1.3.24";
-import { sample, saveKey } from "./gemini.js?v=1.3.24";
-import { openSettings } from "./settings.js?v=1.3.24";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.24";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.25";
+import { VERSION } from "./version.js?v=1.3.25";
+import { googleGuide } from "./gguide.js?v=1.3.25";
+import { slideShow } from "./slides.js?v=1.3.25";
+import { sample, saveKey } from "./gemini.js?v=1.3.25";
+import { openSettings } from "./settings.js?v=1.3.25";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.25";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
