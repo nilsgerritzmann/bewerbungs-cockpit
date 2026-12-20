@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.35';
-import { user } from '../core/user.js?v=1.3.35';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.35';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.35';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.35';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.35';
-import { anorm, coKeys } from './calendar.js?v=1.3.35';
-import { renderAll } from './dashboard.js?v=1.3.35';
-import { getSample } from '../core/bridge.js?v=1.3.35';
+import { S } from '../core/state.js?v=1.3.36';
+import { user } from '../core/user.js?v=1.3.36';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.36';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.36';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.36';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.36';
+import { anorm, coKeys } from './calendar.js?v=1.3.36';
+import { renderAll } from './dashboard.js?v=1.3.36';
+import { getSample } from '../core/bridge.js?v=1.3.36';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.
@@ -103,7 +103,9 @@ async function rsPart(part,a,r,log,extra){
       urls.forEach(u=>log.seen.add(u));
       const o=rsJSON(res&&res.answer);rsGround(o,urls,a);return o}
     catch(e){last=e;if(log.ctrl.signal.aborted)throw e;
-      if(e&&e.code==='rate_limited'){if(!read){log.noSearch=true;n--;continue}await wait(20000)}else if(rsFatal(e))throw e}
+      if(rsFatal(e))throw e;
+      if(!read){log.noSearch=true;n--;continue} // Suche geht mit diesem Key nicht: Seiten lesen
+      if(e&&e.code==='rate_limited')await wait(20000)}
   }
   throw last;
 }

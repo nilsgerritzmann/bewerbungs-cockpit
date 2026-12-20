@@ -1,14 +1,14 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.35';
-import { $, PHN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.35';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.35';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.35';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.35';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.35';
-import { drawJob } from './job.js?v=1.3.35';
-import { IEXT, radarSet } from './radar.js?v=1.3.35';
-import { autoStart, hintsBlock } from './coverletter.js?v=1.3.35';
-import { getDb } from '../core/bridge.js?v=1.3.35';
+import { S } from '../core/state.js?v=1.3.36';
+import { $, PHN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.36';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.36';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.36';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.36';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.36';
+import { drawJob } from './job.js?v=1.3.36';
+import { IEXT, radarSet } from './radar.js?v=1.3.36';
+import { autoStart, hintsBlock } from './coverletter.js?v=1.3.36';
+import { getDb } from '../core/bridge.js?v=1.3.36';
 
 
 export async function save(id,patch){

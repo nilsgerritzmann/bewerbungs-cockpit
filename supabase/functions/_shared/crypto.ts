@@ -86,10 +86,12 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
       const msg = await r.clone().text();
       if (/thinking/i.test(msg)) r = await send(chain[i], body);
     }
+    // Für neue Nutzer abgeschaltetes Modell (kommt als 400/403, nicht 404): wie nicht verfügbar behandeln, ein früheres 429 bleibt die Antwort
+    if ((r.status === 400 || r.status === 403) && /no longer available|not found|is not supported/i.test(await r.clone().text())) { if (!last || last.status !== 429) last = r; continue; }
     // 429 = Kontingent dieses Modells leer (Free-Tier zählt je Modell, Google-Suche gibt es dort nicht für jedes Modell): nächstes Modell
     if (r.status !== 404 && r.status !== 503 && r.status !== 500 && r.status !== 429) { if (!limited) preferred[tier] = i; return r; } // 404 = Modell nicht verfügbar, 503 = überlastet: nächstes Modell
-    if (r.status === 429) { limited = true; const e = await r.clone().json().catch(() => ({})); console.log("429", chain[i], JSON.stringify((e?.error?.details ?? []).filter((d: any) => !String(d["@type"]).endsWith("Help"))).slice(0, 800)); }
-    last = r;
+    if (r.status === 429) limited = true;
+    if (!last || last.status !== 429) last = r;
   }
   if (last && (last.status === 503 || last.status === 500) && !retried) { // alle überlastet: kurz warten, einmal neu
     await new Promise((res) => setTimeout(res, 1200));

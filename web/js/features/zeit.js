@@ -1,10 +1,10 @@
 // Zeit-Tracking. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.35';
-import { $, esc, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.35';
-import { evE, evS, kind } from './calendar.js?v=1.3.35';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.35';
-import { evId } from './assistant.js?v=1.3.35';
-import { getDb, getSample } from '../core/bridge.js?v=1.3.35';
+import { S } from '../core/state.js?v=1.3.36';
+import { $, esc, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.36';
+import { evE, evS, kind } from './calendar.js?v=1.3.36';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.36';
+import { evId } from './assistant.js?v=1.3.36';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.36';
 
 export function zMs(x){return x?(x.ms||0)+(x.start?Date.now()-x.start:0):0}
 export function zIsRun(id){return!!(id&&S.zeit&&S.zeit.sess&&S.zeit.sess[id]&&S.zeit.sess[id].start)}
