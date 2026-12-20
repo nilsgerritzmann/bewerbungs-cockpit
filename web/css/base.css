@@ -539,4 +539,7 @@ body:has(.scrim.on){background:var(--bg)!important}
   .today{height:auto;min-height:0;overflow:hidden}
   .tl{min-height:0}
   #status:empty{display:none}
+  /* The week row takes the height of its taller card, so the Gmail suggestion with its buttons always fits */
+  .pSugg{contain:none}
 }
+.sgf{z-index:61}
