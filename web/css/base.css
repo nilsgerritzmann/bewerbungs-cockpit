@@ -546,4 +546,8 @@ body:has(.scrim.on){background:var(--bg)!important}
 .sgf{top:8px;z-index:61}
 .sgh b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sgd{-webkit-line-clamp:1;margin-left:28px}
-.sgb{margin:6px 0 0 28px}
+.sgb{margin:6px 0 0 28px;flex-wrap:nowrap}
+.sgb .sgy{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 12px}
+.sgb .sgx{flex:none;width:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--gryInk)}
+/* With both arrows showing, the arrows alone carry the paging and the counter steps aside, so the heading keeps its full width */
+:root[data-look] .sgf:has(.dnav button:not([disabled])+button:not([disabled])) .note{display:none}

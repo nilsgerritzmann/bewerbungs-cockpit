@@ -1,13 +1,13 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.46';
-import { S } from '../core/state.js?v=1.3.46';
-import { mcpCall, renderVorg } from './assistant.js?v=1.3.46';
-import { evList, evTime, kind } from './calendar.js?v=1.3.46';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.46';
-import { closePop, openPop } from '../core/ui.js?v=1.3.46';
-import { renderZeit, zFmt, zIsRun, zMs } from './zeit.js?v=1.3.46';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.46';
-import { renderDetail } from './detail.js?v=1.3.46';
+import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.47';
+import { S } from '../core/state.js?v=1.3.47';
+import { mcpCall, renderVorg } from './assistant.js?v=1.3.47';
+import { evList, evTime, kind } from './calendar.js?v=1.3.47';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.47';
+import { closePop, openPop } from '../core/ui.js?v=1.3.47';
+import { renderZeit, zFmt, zIsRun, zMs } from './zeit.js?v=1.3.47';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.47';
+import { renderDetail } from './detail.js?v=1.3.47';
 
 export const WEND=(()=>{const e=new Date(now);e.setDate(e.getDate()+8);e.setHours(0,0,0,0);return e})();
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
@@ -100,7 +100,7 @@ export function renderSugg(){
     const ac=s.action||(s.newApp?'Add job':p.rounds?'Add round':p.phase?'Move to '+(PHN[p.phase]||p.phase):'Apply');
     return{title:co?ti+' · '+co:ti,detail:s.detail||s.text||s.event||'',act:ac}};
   const n=S.sugg.length,i=Math.min(Math.max(S.sgI||0,0),n-1);S.sgI=i;const t=S.sugg[i],q=sgInfo(t);
-  let h='<div class="sgc" data-sgid="'+esc(t.id)+'" style="cursor:pointer" title="Click to read the mail"><div class="sgh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b>'+esc(q.title)+'</b></div><div class="sgd">'+esc(q.detail)+'</div><div class="sgb"><button type="button" class="sgy" data-sok="'+esc(t.id)+'">'+esc(q.act)+'</button><button type="button" data-sno="'+esc(t.id)+'">Dismiss</button></div></div>';
+  let h='<div class="sgc" data-sgid="'+esc(t.id)+'" style="cursor:pointer" title="Click to read the mail"><div class="sgh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b>'+esc(q.title)+'</b></div><div class="sgd">'+esc(q.detail)+'</div><div class="sgb"><button type="button" class="sgy" data-sok="'+esc(t.id)+'">'+esc(q.act)+'</button><button type="button" class="sgx" data-sno="'+esc(t.id)+'" aria-label="Dismiss" title="Dismiss"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div></div>';
   h+='<div class="sgt">';S.sugg.slice(i+1,i+4).forEach((s,j)=>{h+='<button type="button" class="tab" style="z-index:'+(50-j)+'" data-sgpick="'+(i+j+1)+'"><span class="dot" style="background:var(--blue)"></span><span class="t">'+esc(sgInfo(s).title)+'</span></button>'});
   h+='</div><div class="sgf"><span class="note">'+(i+1)+' of '+n+''+'</span>'+(n>1?'<span class="dnav"><button type="button" data-sgstep="-1" aria-label="Previous"'+(i?'':' disabled')+'>‹</button><button type="button" data-sgstep="1" aria-label="Next"'+(i<n-1?'':' disabled')+'>›</button></span>':'')+'</div>';
   el.innerHTML=h;
