@@ -1,10 +1,10 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.25";
-import { saveKey, manage } from "./gemini.js?v=1.3.25";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.25";
-import { VERSION, RELEASED } from "./version.js?v=1.3.25";
-import { googleGuide } from "./gguide.js?v=1.3.25";
+import { supabase, auth } from "./db.js?v=1.3.26";
+import { saveKey, manage } from "./gemini.js?v=1.3.26";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.26";
+import { VERSION, RELEASED } from "./version.js?v=1.3.26";
+import { googleGuide } from "./gguide.js?v=1.3.26";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -261,19 +261,17 @@ export async function openSettings(tab = "profile") {
     const bc = el("div", "phbc"); const nav = el("nav"); const cs = el("span", null, cfg.title); cs.style.color = "var(--ink)"; nav.append(back, el("span", null, "›"), cs); bc.append(nav, x);
     const ht = el("div", "dht"); ht.append(el("h2", null, cfg.title), el("div", "note", "This cannot be undone"));
     const head = el("div", "dh ph"); head.append(bc, ht);
-    const conf = input("", "DELETE"); conf.autocomplete = "off";
-    const body = el("div", "ptp stbody"); body.append(card(el("p", "stp", cfg.text), field("Type DELETE to confirm", conf)));
-    const msg = msgNode(); const cancel = btn("Cancel"); const go = btn(cfg.btn, "stdanger"); go.disabled = true;
+    const body = el("div", "ptp stbody"); body.append(card(el("p", "stp", cfg.text), el("p", "note", "You held the button. Confirm once more to delete.")));
+    const msg = msgNode(); const cancel = btn("Cancel"); const go = btn(cfg.btn, "stdanger");
     const f = foot(msg, cancel, go); msg.textContent = "Export your data first if you want a copy";
     const restore = () => drawer.replaceChildren(...keep);
     back.onclick = cancel.onclick = restore; x.onclick = closeSettings;
-    conf.oninput = () => { go.disabled = conf.value.trim().toUpperCase() !== "DELETE"; };
     go.onclick = async () => {
       go.disabled = cancel.disabled = true; say(msg, null, "Deleting");
       try { await manage(cfg.action); say(msg, true, cfg.done); setTimeout(async () => { if (cfg.action === "delete_account") await auth.signOut().catch(() => {}); location.reload(); }, 900); }
       catch (e) { say(msg, false, e.message || "Could not delete"); cancel.disabled = false; go.disabled = false; }
     };
-    drawer.replaceChildren(head, body, f); drawer.scrollTop = 0; conf.focus();
+    drawer.replaceChildren(head, body, f); drawer.scrollTop = 0; cancel.focus();
   };
 
   // ---- menu actions
