@@ -1,7 +1,7 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.41";
-import { supabase } from "./db.js?v=1.3.41";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.42";
+import { supabase } from "./db.js?v=1.3.42";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -84,8 +84,8 @@ export async function sample(input, opts = {}) {
       results.push({ functionResponse: { name: p.functionCall.name, response: { result: typeof out === "string" ? out : JSON.stringify(out) } } });
     }
     contents.push({ role: "user", parts: results });
-    // Nur schreibende Aufrufe, alle ohne Fehler, und die Antwort steht schon da: kein weiterer Aufruf nur für den Schlusssatz
-    if (t && calls.every((p) => byName.get(p.functionCall.name) && !byName.get(p.functionCall.name).read) && results.every((x) => !String(x.functionResponse.response.result).startsWith("Fehler"))) return { text };
+    // Nur schreibende Aufrufe, alle ohne Fehler: kein weiterer Aufruf nur für den Schlusssatz. Was ausgeführt wurde, zeigt die Liste unter der Antwort.
+    if (calls.every((p) => byName.get(p.functionCall.name) && !byName.get(p.functionCall.name).read) && results.every((x) => !String(x.functionResponse.response.result).startsWith("Fehler"))) return { text: text || "Done." };
   }
   return { text: text || "Das hat zu viele Schritte gebraucht, ich habe abgebrochen." };
 }

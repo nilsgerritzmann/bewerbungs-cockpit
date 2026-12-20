@@ -51,3 +51,11 @@ test("Assistent: nach einem lesenden Aufruf kommt ein zweiter Schritt", async ({
   expect(JSON.stringify(bodies[0].contents)).not.toContain("Schon gelesen"); // keine Firma genannt, nichts vorab gelesen
   expect(errors).toEqual([]);
 });
+
+test("Assistent: nur schreibende Aufrufe ohne Text enden auch nach einem Aufruf", async ({ page }) => {
+  const call = { functionCall: { name: "termin", args: { aktion: "anlegen", titel: "Kopfrechnen", start: "2026-12-21T10:00:00", ende: "2026-12-21T10:20:00" } } };
+  const { errors, bodies, v } = await setup(page, [{ parts: [call] }]);
+  await page.evaluate(async (v) => { const m = await import("/js/features/assistant.js?v=" + v); await m.asSend("Morgen 10 Uhr Kopfrechnen"); }, v);
+  expect(bodies).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
