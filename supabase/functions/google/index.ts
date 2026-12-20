@@ -253,6 +253,22 @@ async function wikiFind(q: string, lang: string) {
     return t ? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, "_"))}` : "";
   } catch { return ""; }
 }
+function rssItems(xml: string) {
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => {
+    const x = m[1]; const g = (k: string) => decode((x.match(new RegExp(`<${k}[^>]*>([\\s\\S]*?)</${k}>`)) ?? [])[1] ?? "").replace(/^<!\[CDATA\[|\]\]>$/g, "");
+    const d = new Date(g("pubDate"));
+    return { title: g("title"), url: g("link"), snippet: g("description").slice(0, 300), source: g("source") || g("News:Source"), date: isNaN(+d) ? "" : d.toISOString().slice(0, 10) };
+  }).filter((n) => n.title && okUrl(n.url));
+}
+const bingLink = (u: string) => { const k = u.match(/[?&]url=([^&]+)/); return k ? decodeURIComponent(k[1]) : u; };
+async function bingNews(q: string, lang: string) {
+  try { const r = await getText(`https://www.bing.com/news/search?format=rss&setlang=${lang}&cc=${lang === "de" ? "de" : "us"}&q=${encodeURIComponent(q)}`); return { status: r.status, items: rssItems(r.text).slice(0, 15).map((n) => ({ ...n, url: bingLink(n.url) })) }; }
+  catch (e) { return { status: 0, items: [], error: String((e as Error)?.message ?? e).slice(0, 80) }; }
+}
+async function bingFind(q: string) {
+  try { const r = await getText(`https://www.bing.com/search?format=rss&q=${encodeURIComponent(q)}`); return { status: r.status, results: rssItems(r.text).slice(0, 10).map(({ url, title, snippet }) => ({ url, title, snippet })) }; }
+  catch (e) { return { status: 0, results: [], error: String((e as Error)?.message ?? e).slice(0, 80) }; }
+}
 async function newsFind(q: string, lang: string) {
   try {
     const gl = lang === "de" ? "DE" : "US";
@@ -312,8 +328,11 @@ async function web(uid: string, tool: string, i: any) {
   if (tool === "web_sources") {
     const co = String(i.company ?? "").slice(0, 80);
     const qs: string[] = (i.queries ?? []).filter((q: unknown) => typeof q === "string").slice(0, 8);
-    const [wen, wde, nde, nen, ...found] = await Promise.all([wikiFind(co, "en"), wikiFind(co, "de"), newsFind(co, "de"), newsFind(co, "en"), ...qs.map(searchFind)]);
-    return { wiki: [wen, wde].filter(Boolean), news: [...nde, ...nen], search: qs.map((q, k) => ({ q, ...found[k] })) };
+    const [wen, wde, gde, gen, bde, ben, ...found] = await Promise.all([wikiFind(co, "en"), wikiFind(co, "de"), newsFind(co, "de"), newsFind(co, "en"), bingNews(co, "de"), bingNews(co, "en"), ...qs.map(bingFind)]);
+    // Bing liefert nichts: einfache Websuche als Reserve
+    const search = await Promise.all(qs.map(async (q, k) => found[k].results.length ? { q, ...found[k] } : { q, ...(await searchFind(q)), bing: found[k].status }));
+    const news = [...gde, ...gen, ...bde.items, ...ben.items];
+    return { wiki: [wen, wde].filter(Boolean), news, search, why: { google_news: gde.length + gen.length, bing_news: [bde.status, ben.status, bde.error ?? ""] } };
   }
   if (tool === "web_research" && Array.isArray(i.urls)) { // Seiten lesen statt suchen: Gemini öffnet die Adressen selbst (url_context geht auch mit Free-Keys)
     const urls: string[] = i.urls.filter((u: unknown) => typeof u === "string" && okUrl(u as string)).slice(0, 20);
