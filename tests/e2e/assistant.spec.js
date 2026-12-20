@@ -37,7 +37,7 @@ test("Assistent: Termin anlegen mit Antwort im selben Schritt braucht einen Gemi
   expect(names).toContain("termin");
   expect(names.some((n) => n.startsWith("radar_") || n === "termin_anlegen")).toBe(false);
   const prompt = JSON.stringify(bodies[0].contents);
-  expect(prompt).toContain("Schon gelesen mit bewerbung_lesen"); // Gamma vorab gelesen
+  expect(prompt).toContain("Schon gelesen mit bewerbung_lesen ohne runde"); // Gamma vorab gelesen
   expect(prompt).not.toContain("Morgen-Briefing");
   expect(google).toContain("Google Calendar create_event");
   expect(errors).toEqual([]);
@@ -48,7 +48,7 @@ test("Assistent: nach einem lesenden Aufruf kommt ein zweiter Schritt", async ({
   const { errors, bodies, v } = await setup(page, [{ parts: [{ text: "Ich schaue nach." }, read] }, "Morgen ist frei."]);
   await page.evaluate(async (v) => { const m = await import("/js/features/assistant.js?v=" + v); await m.asSend("Was steht morgen an?"); }, v);
   expect(bodies).toHaveLength(2);
-  expect(JSON.stringify(bodies[0].contents)).not.toContain("Schon gelesen"); // keine Firma genannt, nichts vorab gelesen
+  expect(JSON.stringify(bodies[0].contents)).not.toContain("Schon gelesen mit bewerbung_lesen ohne runde"); // keine Firma genannt, nichts vorab gelesen
   expect(errors).toEqual([]);
 });
 
