@@ -530,3 +530,13 @@ body:has(.scrim.on){background:var(--bg)!important}
   :root .btabs button{flex:none;white-space:nowrap}
 }
 
+/* Wide screens: the page fills the window exactly. Pipeline and calendar take the height that is left after the top bar and the week row, and shrink or grow with the window. Below 640px window height the page scrolls as before. */
+@media(min-width:1301px) and (min-height:640px){
+  .wrap{height:100vh;height:100dvh}
+  .lay{flex:1;min-height:0;grid-template-rows:minmax(300px,1fr) auto}
+  .board{min-height:0}
+  .colm{height:auto;min-height:0;overflow:hidden}
+  .today{height:auto;min-height:0;overflow:hidden}
+  .tl{min-height:0}
+  #status:empty{display:none}
+}
