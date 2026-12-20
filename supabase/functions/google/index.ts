@@ -227,7 +227,22 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
   return { text: "", why: why.join(", ") };
 }
 
+// Online-Check ohne Gemini: Status, Weiterleitung, Ablaufdatum aus JobPosting und Seitentext. Die App entscheidet daraus selbst.
+async function checkRead(u: string) {
+  try {
+    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(8000) });
+    const html = r.ok ? await r.text() : "";
+    const vt = html.match(/"validThrough"\s*:\s*"([^"]+)"/i)?.[1] ?? "";
+    const title = decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").slice(0, 200);
+    return { url: u, status: r.status, final_url: r.url, redirected: r.redirected, valid_through: vt, title, text: r.ok ? htmlText(html).slice(0, 12000) : "" };
+  } catch (e) { return { url: u, status: 0, error: String((e as Error)?.message ?? e).slice(0, 80) }; }
+}
+
 async function web(uid: string, tool: string, i: any) {
+  if (tool === "web_fetch" && i.raw === "check") {
+    const urls: string[] = (i.urls ?? []).filter((u: string) => typeof u === "string" && okUrl(u)).slice(0, 10);
+    return { checks: await Promise.all(urls.map(checkRead)) };
+  }
   if (tool === "web_search") {
     const qs = (i.search_queries ?? []).join("; ");
     const { text, meta } = await gemini(uid, `Ziel: ${i.objective}\nSuchbegriffe: ${qs}\n\nRecherchiere im Web. Antworte knapp und sachlich auf Deutsch mit konkreten Angaben wie Namen, Adressen, E-Mail-Adressen, Zahlen. Nenne nur, was du gefunden hast.`, { google_search: {} });

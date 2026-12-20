@@ -1,13 +1,13 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.29';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.29';
-import { norm } from './coverletter.js?v=1.3.29';
-import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.29';
-import { anorm } from './calendar.js?v=1.3.29';
-import { mcpCall } from './assistant.js?v=1.3.29';
-import { renderAll } from './dashboard.js?v=1.3.29';
-import { openDetail } from './detail.js?v=1.3.29';
-import { getDb } from '../core/bridge.js?v=1.3.29';
+import { S } from '../core/state.js?v=1.3.30';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.30';
+import { norm } from './coverletter.js?v=1.3.30';
+import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.30';
+import { anorm } from './calendar.js?v=1.3.30';
+import { mcpCall } from './assistant.js?v=1.3.30';
+import { renderAll } from './dashboard.js?v=1.3.30';
+import { openDetail } from './detail.js?v=1.3.30';
+import { getDb } from '../core/bridge.js?v=1.3.30';
 
 
 /* Job-Radar: lives in the cockpit database (collection radar). The bot writes new jobs there every weekday. */
@@ -249,19 +249,19 @@ export async function radarStatus(it,status,msg){
 /* Check online: fetches every open posting (radar and list) and archives the ones that are gone */
 const CHK_OFF=['no longer accepting applications','not accepting applications','no longer available','job is no longer','position has been filled','job has expired','job posting has expired','this job has been removed','nimmt keine bewerbungen mehr','keine bewerbungen mehr angenommen','nicht mehr verfügbar','nicht mehr online','nicht mehr aktiv','bereits besetzt','stelle ist besetzt','anzeige ist abgelaufen','stellenanzeige ist abgelaufen','stellenangebot ist abgelaufen','bewerbungsportal geschlossen','bewerbungsphase ist beendet','bewerbungsphase beendet','bewerbungsfrist ist abgelaufen','seite nicht gefunden','page not found'];
 function chkLast(){let d='';try{d=localStorage.getItem('cockpit-chk')||''}catch(e){}return d?(d===today?'today':fmtD(d)):''}
-function chkVerdict(x){const t=(String(x.title||'')+'\n'+(x.excerpts||[]).join('\n')+'\n'+String(x.full_content||'')).toLowerCase();
+/* Entscheidung ohne KI aus dem Prüfmodus der Funktion google: Status, Ablaufdatum der Anzeige, Hinweistexte, Weiterleitung weg von der Anzeige. */
+const jobKey=u=>{try{const x=new URL(u);const ids=[...x.pathname.split('/'),...x.searchParams.values()].filter(v=>/\d{3,}/.test(v));return ids.length?ids[ids.length-1]:''}catch(e){return''}};
+export function chkVerdict(x){
+  if(!x)return '?';
+  if(x.status===404||x.status===410)return 'off';
+  if(!x.status||x.status>=400)return '?';
+  if(x.valid_through){const d=new Date(x.valid_through);if(!isNaN(d)&&d<new Date(today))return 'off'}
+  const t=(String(x.title||'')+'\n'+String(x.text||'')).toLowerCase();
   if(CHK_OFF.some(k=>t.includes(k)))return 'off';
+  if(x.redirected&&x.final_url){const id=jobKey(x.url);if(id&&!String(x.final_url).includes(id))return 'off'}
   if(/linkedin\.com\/jobs\/view/.test(x.url)&&!/linkedin jobs|\d+ applicants|bewerbungen|bewerber/.test(t))return '?';
+  if(t.length<300)return '?';
   return 'on'}
-async function chkApify(u){
-  try{const r=await mcpCall('Apify','apify--web-fetch',{method:'GET',path:'/',query:{url:u,formats:['text']}});
-    const t=(typeof r==='string'?r:JSON.stringify(r)).toLowerCase();
-    const m=t.match(/httpstatuscode[\\"]*\s*:\s*(\d{3})/);const c=m?+m[1]:0;
-    if(c===404||c===410)return 'off';
-    if(CHK_OFF.some(k=>t.includes(k)))return 'off';
-    if(c>=200&&c<300)return 'on';
-  }catch(e){}
-  return '?'}
 export async function checkOnline(){
   if(S.chk)return;if(!S.db){toast('Open the cockpit in Claude to check');return}
   const ok=u=>/^https:\/\//.test(u||'');const key=u=>String(u).split('#')[0];
@@ -272,15 +272,11 @@ export async function checkOnline(){
   let done=0,off=0,unk=0,err='';const offN=[];
   const prog=()=>{S.chk='Checking '+done+'/'+urls.length;if(S.radarOpen&&S.radarView!=='review')renderRadar()};prog();
   const chunks=[];for(let i=0;i<urls.length;i+=10)chunks.push(urls.slice(i,i+10));
-  const li=u=>/linkedin\.com\/jobs\/view/.test(u);
+  /* Prüfmodus der Funktion google: liest jede Seite direkt, ohne Gemini */
   const one=async c=>{const res={};
-    const pc=c.filter(u=>!li(u));
-    if(pc.length)try{const r=await mcpCall('Parallel Search','web_fetch',{urls:pc,objective:'Is this job posting still open and accepting applications, or closed, expired or removed?'});
-      for(const x of (r&&r.results)||[])res[key(x.url)]=chkVerdict(x);
-      for(const e of (r&&r.errors)||[])res[key(e.url)]=(e.http_status_code===404||e.http_status_code===410)?'off':'?';
+    try{const r=await mcpCall('Parallel Search','web_fetch',{urls:c,raw:'check'});
+      for(const x of (r&&r.checks)||[])res[key(x.url)]=chkVerdict(x);
     }catch(e){if(!err)err=String(e.message||e).slice(0,140)}
-    const rest=c.filter(u=>li(u)||!res[u]||res[u]==='?');
-    await Promise.all(rest.map(async u=>{res[u]=await chkApify(u)}));
     for(const u of c){const v=res[u]||'?';if(v==='?')unk++;
       for(const o of T.get(u)){
         try{
