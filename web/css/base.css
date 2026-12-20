@@ -539,7 +539,11 @@ body:has(.scrim.on){background:var(--bg)!important}
   .today{height:auto;min-height:0;overflow:hidden}
   .tl{min-height:0}
   #status:empty{display:none}
-  /* The week row takes the height of its taller card, so the Gmail suggestion with its buttons always fits */
-  .pSugg{contain:none}
+  .sgt{display:none}
 }
-.sgf{z-index:61}
+/* Gmail suggestion, compact: title and detail one line each with ellipsis, the full mail opens on click. The pager sits in the header row next to the title. */
+.pSugg h2{height:40px;display:flex;align-items:center;margin:-8px 0 4px;padding-right:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgf{top:8px;z-index:61}
+.sgh b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgd{-webkit-line-clamp:1;margin-left:28px}
+.sgb{margin:6px 0 0 28px}
