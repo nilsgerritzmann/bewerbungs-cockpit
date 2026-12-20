@@ -325,6 +325,20 @@ async function web(uid: string, tool: string, i: any) {
     }
     return { results };
   }
+  if (tool === "parallel_search") { // App-weiter Parallel-Key (Secret PARALLEL_API_KEY). Eigener Web-Index inklusive öffentlicher LinkedIn-Profile, wie in der alten App.
+    const key = Deno.env.get("PARALLEL_API_KEY");
+    if (!key) throw new GoogleError("no_parallel_key", "Parallel Search ist nicht eingerichtet.", 412);
+    const queries = (Array.isArray(i.queries) ? i.queries : []).map((q: unknown) => String(q).slice(0, 200)).filter(Boolean).slice(0, 5);
+    if (!queries.length) throw new GoogleError("tool_error", "Keine Suchanfrage angegeben.");
+    const body: Record<string, unknown> = { search_queries: queries, objective: String(i.objective || "").slice(0, 2000) || null, mode: "basic", max_chars_total: Math.min(Number(i.maxChars) || 12000, 30000), advanced_settings: { max_results: Math.min(Number(i.maxResults) || 8, 20) } };
+    if (Array.isArray(i.domains) && i.domains.length) (body.advanced_settings as any).source_policy = { include_domains: i.domains.slice(0, 10).map(String) };
+    const r = await fetch("https://api.parallel.ai/v1/search", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key }, body: JSON.stringify(body), signal: AbortSignal.timeout(40000) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 429) throw new GoogleError("rate_limited", "Parallel-Limit erreicht.", 429);
+    if (r.status === 402) throw new GoogleError("parallel_credits", "Parallel-Guthaben aufgebraucht.", 402);
+    if (!r.ok) { console.log("parallel", r.status, JSON.stringify(j).slice(0, 300)); throw new GoogleError("tool_error", "Parallel-Fehler " + r.status, 502); }
+    return { results: (j.results || []).filter((x: any) => x && /^https:\/\//.test(x.url)).map((x: any) => ({ url: x.url, title: x.title || "", date: x.publish_date || "", excerpts: (x.excerpts || []).map((e: unknown) => String(e).slice(0, 3000)) })) };
+  }
   if (tool === "web_sources") {
     const co = String(i.company ?? "").slice(0, 80);
     const qs: string[] = (i.queries ?? []).filter((q: unknown) => typeof q === "string").slice(0, 8);

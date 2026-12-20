@@ -76,6 +76,7 @@ test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen A
         reads.push(input.urls);
         return { answer: input.urls.map((u) => u + "\n- Fakt").join("\n"), results: input.urls.map((u) => ({ url: u, status: "URL_RETRIEVAL_STATUS_SUCCESS" })), meta: input.urls.length };
       }
+      if (server === "Parallel Search" && tool === "parallel_search") return input.objective.startsWith("Current job title") ? { results: [{ url: "https://de.linkedin.com/in/test-person", title: "Test Person LinkedIn", excerpts: ["Head of Controlling bei Gamma SE seit 2024"] }] } : { results: [{ url: "https://www.glassdoor.de/Interview/gamma-2.htm", title: "Gamma Interview", excerpts: ["Asked to present a business case"] }] };
       if (tool === "list_events") return { items: [] };
       return undefined;
     },
@@ -97,6 +98,9 @@ test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen A
   expect(reads.flat()).toContain("https://en.wikipedia.org/wiki/Gamma");
   expect(reads.flat()).not.toContain(G); // Glassdoor sperrt den Seitenleser, der Kurztext aus der Trefferliste zählt
   expect(prompts.interview).toContain("walk through a P&L case");
+  expect(prompts.interview).toContain("Asked to present a business case"); // Parallel Search liefert Erfahrungsberichte
+  if (prompts.interviewer) expect(prompts.interviewer).toContain("Head of Controlling bei Gamma SE");
+  expect(res.parallel).toBeGreaterThan(0);
   expect(reads.flat().some((u) => u.includes("y.js"))).toBe(false); // Werbetreffer fliegen raus
   expect(parts.filter((p) => p !== "check").sort()).toEqual(["company", "interview", "interviewer", "process"]);
   expect(res.briefing.interview.questions.filter((q) => q.srcs && q.srcs.length)).toHaveLength(9); // Glassdoor-Treffer mit Kurztext bleibt Quelle
