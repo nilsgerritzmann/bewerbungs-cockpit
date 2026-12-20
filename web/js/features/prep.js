@@ -1,15 +1,15 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.54';
-import { $, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.54';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.54';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.54';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.54';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.54';
-import { evAdd, renderDetail } from './detail.js?v=1.3.54';
-import { invExtract, mailOf } from './mail.js?v=1.3.54';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.54';
-import { RS_PARTS, startResearch } from './research.js?v=1.3.54';
-import { jobBody } from './job.js?v=1.3.54';
+import { S } from '../core/state.js?v=1.3.55';
+import { $, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.55';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.55';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.55';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.55';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.55';
+import { evAdd, renderDetail } from './detail.js?v=1.3.55';
+import { invExtract, mailOf } from './mail.js?v=1.3.55';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.55';
+import { RS_PARTS, startResearch } from './research.js?v=1.3.55';
+import { jobBody } from './job.js?v=1.3.55';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};
@@ -183,13 +183,14 @@ export function openPrep(appId,idx,from){
     pr.facts.format=fF.value.trim();pr.facts.language=fL.value;save2()};
   [fD,fS,fE,fF,fL].forEach(i=>i.addEventListener('change',upd));fF.addEventListener('input',upd);
   const ip=el('section','panel');ip.append(el('h2','','Interviewer'));const list=el('div');list.style.cssText='display:flex;flex-direction:column;gap:10px';ip.append(list);
-  const drawIv=()=>{list.textContent='';pr.interviewers.forEach((iv,k)=>{const row=el('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:center';
+  const drawIv=()=>{list.textContent='';pr.interviewers.forEach((iv,k)=>{const row=el('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center';
     const n=inp('text',iv.name);n.placeholder='Name';n.setAttribute('aria-label','Interviewer name');const li=inp('url',iv.linkedin);li.placeholder='LinkedIn link, optional';li.setAttribute('aria-label','LinkedIn link');
+    const ro=inp('text',iv.role||'');ro.placeholder='Role, optional';ro.setAttribute('aria-label','Interviewer role');ro.oninput=()=>{iv.role=ro.value.trim();save2()};
     n.oninput=()=>{iv.name=n.value.trim();save2()};li.oninput=()=>{const v=li.value.trim();li.style.borderColor=v&&!/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\//i.test(v)?'var(--red)':'';iv.linkedin=/^https:\/\//.test(v)?v:'';save2()};
     const rm=el('button','ib');rm.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';rm.setAttribute('aria-label','Remove interviewer');rm.onclick=()=>{pr.interviewers.splice(k,1);if(!pr.interviewers.length)pr.interviewers.push({name:'',role:'',linkedin:''});drawIv();save2()};
-    row.append(n,li,rm);list.append(row)})};
+    row.append(n,ro,li,rm);list.append(row)})};
   drawIv();const more=el('button','btn','+ Another interviewer');more.style.cssText='margin-top:8px;align-self:flex-start';more.onclick=()=>{pr.interviewers.push({name:'',role:'',linkedin:''});drawIv()};ip.append(more);
-  ip.append(el('div','note','Without a link the research looks the person up by name and company.'));ip.lastChild.style.marginTop='8px';
+  ip.append(el('div','note','Without a link the research looks the person up by name and company. A role you enter counts as correct.'));ip.lastChild.style.marginTop='8px';
   const np=el('section','panel');const nl=el('label','lbl','Anything else you know, optional');nl.htmlFor='prNotes';const nt=el('textarea','fld');nt.id='prNotes';nt.style.minHeight='64px';nt.value=pr.notes||'';nt.placeholder='e.g. the recruiter said there will be a short case';nt.oninput=()=>{pr.notes=nt.value;save2()};np.append(nl,nt);
   const foot=el('div');foot.style.cssText='display:flex;justify-content:flex-end;gap:10px;align-items:center;flex-wrap:wrap';
   const running=!!(S.rs&&S.rs[appId+'#'+idx]);const ps=prepOf(r);const bf=ps.briefing;

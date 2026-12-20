@@ -1,18 +1,18 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.54';
-import { S } from '../core/state.js?v=1.3.54';
-import { user } from '../core/user.js?v=1.3.54';
-import { norm } from './coverletter.js?v=1.3.54';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.54';
-import { modeInfo, renderTop } from './board.js?v=1.3.54';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.54';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.54';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.54';
-import { evAdd } from './detail.js?v=1.3.54';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.54';
-import { setDone, zCtx } from './zeit.js?v=1.3.54';
-import { rsLine } from './research.js?v=1.3.54';
-import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.54';
+import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.55';
+import { S } from '../core/state.js?v=1.3.55';
+import { user } from '../core/user.js?v=1.3.55';
+import { norm } from './coverletter.js?v=1.3.55';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.55';
+import { modeInfo, renderTop } from './board.js?v=1.3.55';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.55';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.55';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.55';
+import { evAdd } from './detail.js?v=1.3.55';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.55';
+import { setDone, zCtx } from './zeit.js?v=1.3.55';
+import { rsLine } from './research.js?v=1.3.55';
+import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.55';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);

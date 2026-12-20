@@ -58,7 +58,7 @@ test("Recherche: vier Teile mit je einem Aufruf, nicht belegte Quellen fallen ra
 
 test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen Aufrufen lesen, dann je Teil auswerten", async ({ page }) => {
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  const reads = []; let finds = 0; const parts = [];
+  const reads = []; let finds = 0; const parts = []; const prompts = {};
   await mockBackend(page, {
     docs: DOCS,
     google: async ({ server, tool, input }) => {
@@ -68,7 +68,7 @@ test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen A
         finds++; expect(input.urls.every((u) => u.startsWith("https://html.duckduckgo.com/html/?q="))).toBe(true);
         const qs = input.urls.map((u) => decodeURIComponent(u.split("?q=")[1]));
         const pick = (re, url, title) => qs.findIndex((q) => re.test(q)) + 1 > 0 ? [{ page: qs.findIndex((q) => re.test(q)) + 1, url, title }] : [];
-        const hits = [...pick(/glassdoor/, G, "Glassdoor"), ...pick(/reddit/, R, "Reddit"), ...pick(/annual report/, "https://gamma.com/ir", "IR"), { page: 1, url: "https://html.duckduckgo.com/y.js?ad" }];
+        const hits = [...pick(/questions glassdoor/, G, "Glassdoor").map((h) => ({ ...h, snippet: "Candidates were asked why Gamma and to walk through a P&L case in round two" })), ...pick(/reddit/, R, "Reddit"), ...pick(/annual report/, "https://gamma.com/ir", "IR"), { page: 1, url: "https://html.duckduckgo.com/y.js?ad" }];
         const txt = JSON.stringify({ hits });
         return { answer: finds === 2 ? txt.slice(0, -5) : txt, results: [] }; // zweite Hälfte bricht ab, Treffer werden trotzdem gerettet
       }
@@ -80,7 +80,7 @@ test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen A
       return undefined;
     },
     gemini: async (b) => {
-      const p = partOf(JSON.stringify(b.body.contents)); parts.push(p);
+      const p = partOf(JSON.stringify(b.body.contents)); parts.push(p); prompts[p] = JSON.stringify(b.body.contents);
       const o = JSON.parse(JSON.stringify(ANS[p] || {}));
       if (p === "interview") o.questions.push({ text: "Erfundene Quelle", category: "behavioral", level: 1, srcs: [{ label: "G", url: "https://www.glassdoor.de/Interview/gamma-erfunden-E999.htm", date: "" }] });
       return JSON.stringify(o);
@@ -92,13 +92,14 @@ test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen A
   const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
   const res = await page.evaluate(async (v) => { const m = await import("/js/features/research.js?v=" + v); return m.researchDry("g1", 0); }, v);
   expect(res.mode).toBe("read");
-  expect(finds).toBe(2); // Trefferseiten einmal für alle Teile, in zwei Hälften
+  expect(finds).toBe(3); // Trefferseiten einmal für alle Teile, in drei Gruppen
   expect(reads).toHaveLength(2); // zwei kurze Leseaufrufe
   expect(reads.flat()).toContain("https://en.wikipedia.org/wiki/Gamma");
-  expect(reads.flat()).toContain(G);
+  expect(reads.flat()).not.toContain(G); // Glassdoor sperrt den Seitenleser, der Kurztext aus der Trefferliste zählt
+  expect(prompts.interview).toContain("walk through a P&L case");
   expect(reads.flat().some((u) => u.includes("y.js"))).toBe(false); // Werbetreffer fliegen raus
   expect(parts.filter((p) => p !== "check").sort()).toEqual(["company", "interview", "interviewer", "process"]);
-  expect(res.briefing.interview.questions.filter((q) => q.srcs && q.srcs.length)).toHaveLength(9); // gelesene Glassdoor-Seite bleibt Quelle
+  expect(res.briefing.interview.questions.filter((q) => q.srcs && q.srcs.length)).toHaveLength(9); // Glassdoor-Treffer mit Kurztext bleibt Quelle
   expect(JSON.stringify(res.briefing)).not.toContain("erfunden-E999"); // gleicher Host, aber nie gelesen: fliegt raus
   expect(errors).toEqual([]);
 });
