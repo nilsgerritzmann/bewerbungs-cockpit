@@ -1,20 +1,20 @@
 // Einstiegspunkt: ruft die Start-Funktionen der Features auf.
-import { getDb, initBridge } from './core/bridge.js?v=1.3.40';
-import { $ } from './core/util.js?v=1.3.40';
-import { S } from './core/state.js?v=1.3.40';
-import { initDashboard, renderAll } from './features/dashboard.js?v=1.3.40';
-import { fillPending, initJob, jobAuto } from './features/job.js?v=1.3.40';
-import { initMail, learnSync } from './features/mail.js?v=1.3.40';
-import { grMigrateAll, initStories, stMigrate } from './features/stories.js?v=1.3.40';
-import { initRadar } from './features/radar.js?v=1.3.40';
-import { initBoard } from './features/board.js?v=1.3.40';
-import { initGlobalInput, initShell } from './core/ui.js?v=1.3.40';
-import { initZeit } from './features/zeit.js?v=1.3.40';
-import { initCalendar } from './features/calendar.js?v=1.3.40';
-import { initMath } from './features/math.js?v=1.3.40';
-import { initAssistant } from './features/assistant.js?v=1.3.40';
-import { initDetail } from './features/detail.js?v=1.3.40';
-import { initCoverletter } from './features/coverletter.js?v=1.3.40';
+import { getDb, initBridge } from './core/bridge.js?v=1.3.41';
+import { $ } from './core/util.js?v=1.3.41';
+import { S } from './core/state.js?v=1.3.41';
+import { initDashboard, renderAll } from './features/dashboard.js?v=1.3.41';
+import { fillPending, initJob, jobAuto } from './features/job.js?v=1.3.41';
+import { initMail, learnSync } from './features/mail.js?v=1.3.41';
+import { grMigrateAll, initStories, stMigrate } from './features/stories.js?v=1.3.41';
+import { initRadar } from './features/radar.js?v=1.3.41';
+import { initBoard } from './features/board.js?v=1.3.41';
+import { initGlobalInput, initShell } from './core/ui.js?v=1.3.41';
+import { initZeit } from './features/zeit.js?v=1.3.41';
+import { initCalendar } from './features/calendar.js?v=1.3.41';
+import { initMath } from './features/math.js?v=1.3.41';
+import { initAssistant } from './features/assistant.js?v=1.3.41';
+import { initDetail } from './features/detail.js?v=1.3.41';
+import { initCoverletter } from './features/coverletter.js?v=1.3.41';
 window.addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t){t.textContent='Error: '+String(e.message||e.error||'').slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
 window.addEventListener('unhandledrejection',e=>{try{const t=document.getElementById('toast');const r=e.reason||{};if(t){t.textContent='Error: '+String((r.code?r.code+' ':'')+(r.message||r)).slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
 

@@ -1,0 +1,53 @@
+import { test, expect } from "@playwright/test";
+import { mockBackend } from "./helpers.js";
+
+// Assistent sparsam: keine toten Werkzeuge, Bewerbung vorab gelesen, Schluss ohne Extra-Aufruf, wenn nur geschrieben wurde.
+const TODAY = new Date().toISOString().slice(0, 10);
+const DOCS = {
+  "meta/profile": { name: "Test Nutzer", done: true },
+  "apps/g1": { company: "Gamma SE", tab: "Gamma", position: "Trainee Finance", phase: "interviews", prio: "A", lastMove: TODAY, events: [] },
+};
+
+async function setup(page, replies) {
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const bodies = []; const google = [];
+  await mockBackend(page, {
+    docs: DOCS,
+    google: async ({ server, tool, input }) => {
+      google.push(server + " " + tool);
+      if (tool === "create_event") return { id: "ev1" };
+      if (tool === "list_events") return { items: [] };
+      return undefined;
+    },
+    gemini: async (b) => { bodies.push(b.body); return replies[bodies.length - 1] ?? "Fertig."; },
+  });
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now())));
+  await page.goto("/");
+  await expect(page.locator("body")).toContainText("Gamma");
+  const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
+  return { errors, bodies, google, v };
+}
+
+test("Assistent: Termin anlegen mit Antwort im selben Schritt braucht einen Gemini-Aufruf", async ({ page }) => {
+  const call = { functionCall: { name: "termin", args: { aktion: "anlegen", titel: "Nachfassen: Gamma", start: "2026-12-21T10:00:00", ende: "2026-12-21T10:30:00" } } };
+  const { errors, bodies, google, v } = await setup(page, [{ parts: [{ text: "Der Termin steht morgen um 10 Uhr." }, call] }]);
+  await page.evaluate(async (v) => { const m = await import("/js/features/assistant.js?v=" + v); await m.asSend("Bei Gamma morgen 10 Uhr Nachfassen eintragen"); }, v);
+  expect(bodies).toHaveLength(1); // vorher zwei: Werkzeug, dann Schlusssatz
+  const names = bodies[0].tools[0].functionDeclarations.map((d) => d.name);
+  expect(names).toContain("termin");
+  expect(names.some((n) => n.startsWith("radar_") || n === "termin_anlegen")).toBe(false);
+  const prompt = JSON.stringify(bodies[0].contents);
+  expect(prompt).toContain("Schon gelesen mit bewerbung_lesen"); // Gamma vorab gelesen
+  expect(prompt).not.toContain("Morgen-Briefing");
+  expect(google).toContain("Google Calendar create_event");
+  expect(errors).toEqual([]);
+});
+
+test("Assistent: nach einem lesenden Aufruf kommt ein zweiter Schritt", async ({ page }) => {
+  const read = { functionCall: { name: "kalender_lesen", args: { von: "2026-12-21T00:00:00", bis: "2026-12-22T00:00:00" } } };
+  const { errors, bodies, v } = await setup(page, [{ parts: [{ text: "Ich schaue nach." }, read] }, "Morgen ist frei."]);
+  await page.evaluate(async (v) => { const m = await import("/js/features/assistant.js?v=" + v); await m.asSend("Was steht morgen an?"); }, v);
+  expect(bodies).toHaveLength(2);
+  expect(JSON.stringify(bodies[0].contents)).not.toContain("Schon gelesen"); // keine Firma genannt, nichts vorab gelesen
+  expect(errors).toEqual([]);
+});

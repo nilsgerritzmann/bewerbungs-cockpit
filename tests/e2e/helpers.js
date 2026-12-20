@@ -52,6 +52,7 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
     }
     if (url.pathname === "/functions/v1/gemini" && gemini) {
       const text = await gemini(route.request().postDataJSON());
+      if (text && typeof text === "object" && text.parts) return json({ candidates: [{ content: { role: "model", parts: text.parts } }] });
       return text === undefined ? json({ error: "mocked_off" }, 503) : json({ candidates: [{ content: { parts: [{ text }] } }] });
     }
     if (url.pathname.startsWith("/auth/v1/")) return json({ ...fakeSession().user, session: fakeSession() });
