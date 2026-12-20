@@ -132,7 +132,7 @@ async function gemini(uid: string, prompt: string, tool: Record<string, unknown>
   if (r.status === 429) { console.log("gemini 429", JSON.stringify(j?.error ?? {}).slice(0, 600)); throw new GoogleError("rate_limited", "Gemini-Limit erreicht. Versuche es gleich noch einmal.", 429); }
   if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Gemini-Fehler " + r.status, 400);
   const c = j.candidates?.[0];
-  return { text: (c?.content?.parts ?? []).map((p: any) => p.text ?? "").join(""), meta: c?.groundingMetadata ?? {} };
+  return { text: (c?.content?.parts ?? []).map((p: any) => p.text ?? "").join(""), meta: c?.groundingMetadata ?? {}, urlMeta: c?.urlContextMetadata?.urlMetadata ?? c?.url_context_metadata?.url_metadata ?? [] };
 }
 function sources(text: string, meta: any) {
   const chunks = (meta.groundingChunks ?? []).map((c: any) => c.web).filter(Boolean);
@@ -242,6 +242,40 @@ async function resolveUri(u: string) {
   try { const r = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(4000) }); return r.headers.get("location") || u; } catch { return u; }
 }
 
+
+// Quellen ohne Google-Suche (Free-Keys haben keine): Wikipedia, Google News RSS und eine einfache Websuche, alles ohne Gemini.
+const UA = { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "de,en;q=0.8" };
+async function getText(u: string, ms = 6000) { const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(ms) }); return { status: r.status, text: r.ok ? await r.text() : "" }; }
+async function wikiFind(q: string, lang: string) {
+  try {
+    const r = await getText(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&srsearch=${encodeURIComponent(q)}`);
+    const t = JSON.parse(r.text || "{}")?.query?.search?.[0]?.title;
+    return t ? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, "_"))}` : "";
+  } catch { return ""; }
+}
+async function newsFind(q: string, lang: string) {
+  try {
+    const gl = lang === "de" ? "DE" : "US";
+    const r = await getText(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=${lang}&gl=${gl}&ceid=${gl}:${lang}`);
+    return [...r.text.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 15).map((m) => {
+      const x = m[1]; const g = (k: string) => decode((x.match(new RegExp(`<${k}[^>]*>([\\s\\S]*?)</${k}>`)) ?? [])[1] ?? "");
+      const d = new Date(g("pubDate"));
+      return { title: g("title"), url: g("link"), source: g("source"), site: (x.match(/<source url="([^"]+)"/) ?? [])[1] ?? "", date: isNaN(+d) ? "" : d.toISOString().slice(0, 10) };
+    }).filter((n) => n.title && n.url);
+  } catch { return []; }
+}
+async function searchFind(q: string) {
+  try {
+    const r = await getText(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`);
+    const out: { url: string; title: string; snippet: string }[] = [];
+    for (const m of r.text.matchAll(/<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g)) {
+      let u = m[1].replace(/&amp;/g, "&"); const k = u.match(/[?&]uddg=([^&]+)/); if (k) u = decodeURIComponent(k[1]); if (u.startsWith("//")) u = "https:" + u;
+      if (okUrl(u) && !/duckduckgo\.com\/y\.js/.test(u)) out.push({ url: u, title: decode(m[2]), snippet: decode(m[3]).slice(0, 300) });
+    }
+    return { status: r.status, results: out.slice(0, 8) };
+  } catch (e) { return { status: 0, results: [], error: String((e as Error)?.message ?? e).slice(0, 80) }; }
+}
+
 async function web(uid: string, tool: string, i: any) {
   if (tool === "web_fetch" && i.raw === "check") {
     const urls: string[] = (i.urls ?? []).filter((u: string) => typeof u === "string" && okUrl(u)).slice(0, 10);
@@ -274,6 +308,18 @@ async function web(uid: string, tool: string, i: any) {
       for (const u of rest) results.push({ url: u, title: "", excerpts: [text], full_content: text });
     }
     return { results };
+  }
+  if (tool === "web_sources") {
+    const co = String(i.company ?? "").slice(0, 80);
+    const qs: string[] = (i.queries ?? []).filter((q: unknown) => typeof q === "string").slice(0, 8);
+    const [wen, wde, nde, nen, ...found] = await Promise.all([wikiFind(co, "en"), wikiFind(co, "de"), newsFind(co, "de"), newsFind(co, "en"), ...qs.map(searchFind)]);
+    return { wiki: [wen, wde].filter(Boolean), news: [...nde, ...nen], search: qs.map((q, k) => ({ q, ...found[k] })) };
+  }
+  if (tool === "web_research" && Array.isArray(i.urls)) { // Seiten lesen statt suchen: Gemini öffnet die Adressen selbst (url_context geht auch mit Free-Keys)
+    const urls: string[] = i.urls.filter((u: unknown) => typeof u === "string" && okUrl(u as string)).slice(0, 20);
+    const { text, urlMeta } = await gemini(uid, `Lies diese Seiten\n${urls.join("\n")}\n\n${String(i.input ?? "")}`, { url_context: {} }, i.tier === "default" ? "default" : "fast");
+    const st = new Map((urlMeta as any[]).map((m) => [m.retrievedUrl ?? m.retrieved_url, m.urlRetrievalStatus ?? m.url_retrieval_status]));
+    return { answer: text, results: urls.map((u) => ({ url: u, status: st.get(u) ?? "" })), queries: [] };
   }
   if (tool === "web_research") {
     const { text, meta } = await gemini(uid, String(i.input ?? ""), { google_search: {} }, i.tier === "default" ? "default" : "fast");
