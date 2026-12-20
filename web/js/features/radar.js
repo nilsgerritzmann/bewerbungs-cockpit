@@ -1,13 +1,13 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.30';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.30';
-import { norm } from './coverletter.js?v=1.3.30';
-import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.30';
-import { anorm } from './calendar.js?v=1.3.30';
-import { mcpCall } from './assistant.js?v=1.3.30';
-import { renderAll } from './dashboard.js?v=1.3.30';
-import { openDetail } from './detail.js?v=1.3.30';
-import { getDb } from '../core/bridge.js?v=1.3.30';
+import { S } from '../core/state.js?v=1.3.31';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.31';
+import { norm } from './coverletter.js?v=1.3.31';
+import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.31';
+import { anorm } from './calendar.js?v=1.3.31';
+import { mcpCall } from './assistant.js?v=1.3.31';
+import { renderAll } from './dashboard.js?v=1.3.31';
+import { openDetail } from './detail.js?v=1.3.31';
+import { getDb } from '../core/bridge.js?v=1.3.31';
 
 
 /* Job-Radar: lives in the cockpit database (collection radar). The bot writes new jobs there every weekday. */

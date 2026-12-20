@@ -238,6 +238,10 @@ async function checkRead(u: string) {
   } catch (e) { return { url: u, status: 0, error: String((e as Error)?.message ?? e).slice(0, 80) }; }
 }
 
+async function resolveUri(u: string) {
+  try { const r = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(4000) }); return r.headers.get("location") || u; } catch { return u; }
+}
+
 async function web(uid: string, tool: string, i: any) {
   if (tool === "web_fetch" && i.raw === "check") {
     const urls: string[] = (i.urls ?? []).filter((u: string) => typeof u === "string" && okUrl(u)).slice(0, 10);
@@ -272,8 +276,11 @@ async function web(uid: string, tool: string, i: any) {
     return { results };
   }
   if (tool === "web_research") {
-    const { text, meta } = await gemini(uid, String(i.input ?? ""), { google_search: {} });
-    return { answer: text, results: sources(text, meta) };
+    const { text, meta } = await gemini(uid, String(i.input ?? ""), { google_search: {} }, i.tier === "default" ? "default" : "fast");
+    let results = sources(text, meta);
+    // Google liefert Umleitungsadressen. resolve holt die echten Adressen, ohne Gemini, damit die App Quellen prüfen kann.
+    if (i.resolve) results = await Promise.all(results.map(async (r: any) => ({ ...r, url: r.url ? await resolveUri(r.url) : "" })));
+    return { answer: text, results, queries: meta.webSearchQueries ?? [] };
   }
   throw new GoogleError("tool_error", "Unbekanntes Such-Werkzeug: " + tool);
 }

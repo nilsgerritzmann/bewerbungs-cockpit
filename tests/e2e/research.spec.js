@@ -1,0 +1,57 @@
+import { test, expect } from "@playwright/test";
+import { mockBackend } from "./helpers.js";
+
+// Recherche: je Teil genau ein Aufruf mit Google-Suche, keine Werkzeugschleife. Quellen, die nicht aus der Suche stammen, fallen raus.
+const TODAY = new Date().toISOString().slice(0, 10);
+const DOCS = {
+  "meta/profile": { name: "Test Nutzer", done: true },
+  "apps/g1": { company: "Gamma SE", tab: "Gamma", position: "Trainee Finance", phase: "interviews", prio: "A", lastMove: TODAY, events: [], rounds: [{ name: "Interview 1", prep: { interviewers: [{ name: "Anna Weber", role: "Head of Finance" }] } }] },
+};
+const G = "https://www.glassdoor.de/Interview/gamma-1.htm", R = "https://www.reddit.com/r/finance/gamma";
+const ANS = {
+  interviewer: { name: "Anna Weber", title: "Head of Finance", explain: "Leitet Finance.", seniority: 4, focus: ["Controlling"], path: ["Gamma, 2020 bis heute"], url: "https://gamma.com/team/weber", match: "sicher", matchWhy: "Firmenseite", srcs: [{ label: "Team", url: "https://gamma.com/team/weber", date: "" }] },
+  interview: { format: { length: "45 min", type: "Video", case: "nein", language: "Deutsch" }, lookFor: [{ text: "Analytik", src: G }], roleNeeds: [{ text: "Excel", src: "https://erfunden.example/x" }],
+    questions: Array.from({ length: 9 }, (_, n) => ({ text: "Frage " + n, category: "behavioral", level: 1, srcs: [{ label: "G", url: G, date: "2026-05" }] })),
+    candidates: { summary: ["a", "b", "c"], reports: [{ src: "Glassdoor", role: "Trainee", country: "DE", date: "2026-05", excerpt: "freundlich", url: G }] } },
+  process: { overview: "Zwei Runden.", stages: [1, 2, 3].map((n) => ({ label: "Schritt " + n, minutes: 10, text: "Text", types: [{ name: "behavioral", example: "Tell me", tip: "STAR", src: R }], src: R, check: { status: "confirmed", note: "ok", url: G } })),
+    criteria: [{ name: "Werte", text: "Werte", src: "https://gamma.com/werte", check: { status: "unverified", note: "", url: "" } }], method: [{ name: "STAR", text: "STAR", src: R }], challenge: "Dünne Quellen.",
+    facts: Array.from({ length: 6 }, (_, n) => ({ text: "Fakt " + n, src: R, kind: "reports" })) },
+  company: { about: "Gamma macht Dinge.", hq: "Essen", site: "Essen", employees: { value: 1000, year: "2025", src: "https://gamma.com/ir" },
+    kpis: ["Umsatz", "EBIT", "Wachstum"].map((l) => ({ label: l, unit: l === "Wachstum" ? "%" : "Mrd. EUR", values: [2021, 2022, 2023, 2024, 2025].map((y) => ({ fy: String(y), v: 1 + y - 2021 })), src: "https://gamma.com/ir" })),
+    mix: [{ name: "A", share: 60 }, { name: "B", share: 40 }], mixSrc: "https://gamma.com/ir",
+    news: Array.from({ length: 5 }, (_, n) => ({ title: "News " + n, date: "2026-11-0" + (n + 1), src: "Handelsblatt", why: "relevant", url: "https://www.handelsblatt.com/gamma-" + n })) },
+};
+const partOf = (p) => (p.includes("Nachlauf.") ? "check" : p.includes("Teil Interviewer") ? "interviewer" : p.includes("Teil Interview.") ? "interview" : p.includes("Teil Ablauf") ? "process" : p.includes("Teil Firma") ? "company" : "check");
+
+test("Recherche: vier Teile mit je einem Aufruf, nicht belegte Quellen fallen raus", async ({ page }) => {
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const parts = []; let ai = 0;
+  await mockBackend(page, {
+    docs: DOCS,
+    google: async ({ server, tool, input }) => {
+      if (server === "Parallel Search" && tool === "web_research") {
+        expect(input.resolve).toBe(true);
+        const p = partOf(input.input); parts.push(p);
+        return { answer: JSON.stringify(ANS[p] || {}), queries: ["gamma " + p], results: [{ url: G }, { url: R }, { url: "https://www.handelsblatt.com/gamma-0" }] };
+      }
+      if (tool === "list_events") return { items: [] };
+      return undefined;
+    },
+    gemini: async () => { ai++; return "{}"; },
+  });
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now())));
+  await page.goto("/");
+  await expect(page.locator("body")).toContainText("Gamma");
+  const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
+  const res = await page.evaluate(async (v) => { const m = await import("/js/features/research.js?v=" + v); return m.researchDry("g1", 0); }, v);
+  expect(parts.sort()).toEqual(["check", "company", "interview", "interviewer", "process"]); // ein Nachlauf für die Lücke roleNeeds
+  expect(res.calls).toBe(5); // vorher 20 bis 60 Aufrufe
+  expect(ai).toBe(0); // keine Werkzeugschleife über die Funktion gemini
+  const b = res.briefing;
+  expect(b.interview.questions).toHaveLength(9);
+  expect(b.interview.roleNeeds.missing).toBe(true); // erfundene Quelle entfernt, Liste als nicht gefunden markiert
+  expect(b.company.kpis[0].src).toBe("https://gamma.com/ir"); // Quelle der Firma selbst bleibt
+  expect(b.company.news.length).toBeGreaterThanOrEqual(1);
+  expect(b.log.queries).toContain("gamma company");
+  expect(errors).toEqual([]);
+});

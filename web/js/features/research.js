@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.30';
-import { user } from '../core/user.js?v=1.3.30';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.30';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.30';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.30';
-import { fitLimit, mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.30';
-import { anorm, coKeys } from './calendar.js?v=1.3.30';
-import { renderAll } from './dashboard.js?v=1.3.30';
-import { getSample } from '../core/bridge.js?v=1.3.30';
+import { S } from '../core/state.js?v=1.3.31';
+import { user } from '../core/user.js?v=1.3.31';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.31';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.31';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.31';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.31';
+import { anorm, coKeys } from './calendar.js?v=1.3.31';
+import { renderAll } from './dashboard.js?v=1.3.31';
+import { getSample } from '../core/bridge.js?v=1.3.31';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.
@@ -18,9 +18,9 @@ const CATS=[['intro','Selbstvorstellung und Lebenslauf'],['motivation','Motivati
 const CATK=CATS.map(c=>c[0]);
 export const RS_PARTS=[['interviewer','Interviewer'],['interview','Interview'],['process','Process'],['company','Company'],['check','Check']];
 const RS_RULES='Regeln für jeden Teil der Recherche\n'
- +'1. Belegt statt vermutet. Jede Angabe braucht eine Quelle mit vollständiger https-URL, die du über die Werkzeuge gesehen hast. Erfinde nichts, auch keine URLs, Zahlen, Namen oder Daten.\n'
+ +'1. Belegt statt vermutet. Jede Angabe braucht eine Quelle mit vollständiger https-URL einer Seite, die du über die Google-Suche gefunden hast. Erfinde nichts, auch keine URLs, Zahlen, Namen oder Daten. Quellen, die nicht aus deiner Suche stammen, entfernt das Cockpit.\n'
  +'2. Findest du etwas nicht, schreib an diese Stelle {"missing":true,"reason":"kurzer Grund und was du gesucht hast"}. Lass kein Feld leer und schreib keine Platzhalter.\n'
- +'3. Bündle. Du hast höchstens 6 Werkzeugrunden, danach musst du antworten. Nutze mindestens 4 davon, bevor du antwortest. Gib suche bis zu 4 Suchen auf einmal und seiten bis zu 5 URLs auf einmal. Lies die wichtigsten Quellen mit seiten, statt dich nur auf Suchauszüge zu verlassen. frage nur für eine schwierige Einzelfrage.\n'
+ +'3. Du hast genau diesen einen Durchgang mit der Google-Suche. Suche gründlich mit vielen gezielten Suchen, bevor du antwortest, und stütze dich auf die gefundenen Seiten.\n'
  +'4. Suche auf Deutsch und Englisch. Bevorzuge offizielle Quellen (Karriereseite, Geschäftsbericht, Investor Relations), dann Erfahrungsberichte (Glassdoor, Kununu, Indeed, Reddit, Foren, Blogs).\n'
  +'5. Datum zu jeder Quelle im Format YYYY-MM oder YYYY-MM-DD, wenn erkennbar, sonst "".\n'
  +'6. Aus Erfahrungsberichten nur kurze Auszüge in eigenen Worten oder höchstens 15 Wörter wörtlich.\n'
@@ -45,10 +45,10 @@ interviewer:(a,r)=>{const iv=(prepOf(r).interviewers||[])[0];
   +'\nSeniorität auf der Skala 1 HR, 2 Einstieg, 3 Teamleitung, 4 Abteilungsleitung, 5 Director und höher, immer im Kontext der Firma. explain erklärt in ein bis zwei Sätzen, was die Position in dieser Firma bedeutet.'
   +'\nFormat {"name":"","title":"","explain":"","seniority":1,"focus":["Fokusthema"],"path":["Station, Zeitraum"],"url":"","match":"sicher|wahrscheinlich|unklar","matchWhy":"","srcs":[{"label":"","url":"","date":""}]}'},
 process:(a,r)=>'Teil Ablauf. Recherchiere den Auswahlprozess dieser Firma für diese Runde als feste Struktur und prüfe ihn gegen Erfahrungsberichte.'
-  +'\nA. Gesamtprozess. Wie viele Runden gibt es, was kommt vor dieser Runde (Tests, Assessments), wer führt die Gespräche, live oder aufgezeichnet, welche Varianten je Funktion oder Land. Suche zuerst auf der Karriereseite der Firma (Bewerbungsprozess, Interview-Tipps, Blog) und lies sie mit seiten.'
+  +'\nA. Gesamtprozess. Wie viele Runden gibt es, was kommt vor dieser Runde (Tests, Assessments), wer führt die Gespräche, live oder aufgezeichnet, welche Varianten je Funktion oder Land. Suche zuerst auf der Karriereseite der Firma (Bewerbungsprozess, Interview-Tipps, Blog).'
   +'\nB. Ablauf eines einzelnen Gesprächs dieser Runde in der echten Reihenfolge, so wie Firma, Recruiter-Videos und Vorbereitungsseiten ihn beschreiben, typischerweise Vorstellung, dann Fragen, dann Fragen des Kandidaten. Je Schritt Minuten (0 wenn unbekannt). Erfinde keine eigenen Schritte. Einen Schritt, den nur ein einzelner Bericht nennt, nimmst du nicht in den Ablauf auf, sondern erwähnst ihn in challenge.'
   +'\nFür den Frageteil gib in types die Fragearten an, die dort vorkommen, mindestens die Unterscheidung behavioral (vergangenes Verhalten, etwa Tell me about a time when) und situational (hypothetisch, etwa What would you do if), sofern Quellen sie nennen. Je Art name, eine Beispielfrage aus den Quellen, ein Satz, worauf es bei der Antwort ankommt, und src. Nenne auch, wie viele Fragen insgesamt üblich sind und ob nachgehakt wird.'
-  +'\nSuche für B ausdrücklich nach Videos von Recruitern oder Mitarbeitern der Firma zum Interviewablauf (YouTube) und nach Seiten, die diese Videos verlinken oder zusammenfassen. Rufe das Video mit seiten auf, Titel, Beschreibung oder Transkript helfen. Kannst du den Inhalt nicht lesen, nutze nur, was Seiten über das Video schreiben.'
+  +'\nSuche für B ausdrücklich nach Videos von Recruitern oder Mitarbeitern der Firma zum Interviewablauf (YouTube) und nach Seiten, die diese Videos verlinken oder zusammenfassen. Titel, Beschreibung oder Transkript eines Videos helfen. Kannst du den Inhalt nicht lesen, nutze nur, was Seiten über das Video schreiben.'
   +'\nC. Bewertungskriterien, nach denen die Firma die Antworten beurteilt (etwa Leitbild, Leistungsfaktoren, Werte) und die Antwortmethode, die die Firma empfiehlt (etwa STAR oder CAR).'
   +'\nD. Gegenprobe. Lies danach mindestens drei einzelne Erfahrungsberichte (Glassdoor, Reddit, Kununu, Blogs) und prüfe jeden Schritt aus B und jedes Kriterium aus C. check.status ist confirmed, wenn mindestens ein Bericht es bestätigt, differs, wenn Berichte etwas anderes schildern, sonst unverified. note sagt in einem Satz, was die Berichte zeigen, url ist der Bericht. Fehlt eine Prüfung, setz status unverified.'
   +'\nF. facts sind 6 bis 10 Kernfakten, die ein Kandidat vor dem Gespräch kennen muss, je ein klarer Satz mit konkreten Zahlen. Pflicht sind, soweit auffindbar, Zahl der Interviewrunden und wer interviewt (Manager, Director, Panel), ob mehrere Interviewer gemeinsam entscheiden, live oder aufgezeichnet, Länge je Gespräch, ungefähre Zahl der Fragen und Art der Nachfragen, Mischung aus Verhaltens- und Situationsfragen, Zusätze je Funktion oder Land (Case, Assessment Center, Fachinterview), die Namen der Bewertungsfaktoren und wie viele Beispiele man vorbereiten sollte. Suche dafür neben der Karriereseite gezielt Vorbereitungsseiten und Videos (etwa graduatesfirst, YouTube Videos von Recruitern der Firma, Interview-Guides) und Reddit. kind ist official bei Quelle der Firma, reports bei Erfahrungsberichten, guide bei Vorbereitungsseiten. Lass einen Fakt nicht weg, nur weil die Firma ihn nicht selbst nennt, kennzeichne ihn dann mit kind. Nenne Faktoren mit ihrem gebräuchlichen Namen, etwa PEAK Performance Factors, und schreib dazu, wenn der Name nur auf Vorbereitungsseiten steht.'
@@ -77,37 +77,31 @@ function rsPrompt(part,a,r,extra){
 }
 /* Werkzeuge für die Teilläufe. Alle Abrufe landen im Recherche-Protokoll. */
 export function deepText(o,max){let out='';const walk=v=>{if(out.length>max)return;if(typeof v==='string'){out+=v+'\n';return}if(Array.isArray(v)){v.forEach(walk);return}if(v&&typeof v==='object')for(const [k,x] of Object.entries(v)){if(['id','url','type','annotations'].includes(k)&&typeof x!=='object')continue;walk(x)}};walk(o);return out.slice(0,max)}
-function rsTools(log,poke){
-  const T=(name,description,properties,required,run)=>({name,description,inputSchema:{type:'object',properties,required},execute:async i=>{poke&&poke(name);try{return fitLimit(await run(i))}finally{poke&&poke('')}}});
-  const one=async q=>{const qs=(q.anfragen||q.queries||[]).map(String).filter(Boolean).slice(0,3);if(!qs.length)return{fehler:'keine Anfragen'};log.queries.push(...qs);
-    try{const r=await mcpCall('Parallel Search','web_search',{objective:String(q.ziel||qs[0]).slice(0,300),search_queries:qs});
-      return{ziel:q.ziel,treffer:((r&&r.results)||[]).slice(0,6).map(x=>{log.seen.add(x.url);return{url:x.url,titel:x.title,datum:x.publish_date||'',auszug:String((x.excerpts||[]).join(' ')).replace(/\s+/g,' ').slice(0,1400)}})}}
-    catch(e){return{ziel:q.ziel,fehler:String(e.message||e.code||e).slice(0,120)}}};
-  return[
-    T('suche','Websuche. Nimmt bis zu 4 Suchen auf einmal, jede mit Ziel und 1 bis 3 kurzen Suchanfragen. Liefert je Suche bis zu 6 Treffer mit URL, Titel, Datum und Auszug.',
-      {suchen:{type:'array',items:{type:'object',properties:{ziel:{type:'string'},anfragen:{type:'array',items:{type:'string'}}},required:['ziel','anfragen']}}},['suchen'],
-      async i=>Promise.all((i.suchen||[]).slice(0,4).map(one))),
-    T('seiten','Ruft bis zu 5 Seiten auf einmal ab und liefert die Auszüge, die zum Ziel passen. Für Geschäftsberichte, Karriereseiten, Artikel und Profile.',
-      {urls:{type:'array',items:{type:'string'}},ziel:{type:'string'}},['urls'],
-      async i=>{const urls=(i.urls||[]).map(String).filter(u=>/^https:\/\//.test(u)).slice(0,5);if(!urls.length)return{fehler:'keine gültigen https-URLs'};urls.forEach(u=>log.fetched.add(u));
-        let got={};try{const r=await mcpCall('Parallel Search','web_fetch',{urls,objective:String(i.ziel||'').slice(0,200)});for(const x of (r&&r.results)||[])got[x.url]={url:x.url,titel:x.title||'',datum:x.publish_date||'',text:String((x.excerpts||[]).join('\n')||x.full_content||'').slice(0,3500)}}catch(e){}
-        const out=[];for(const u of urls){let g=got[u]||Object.values(got).find(x=>x.url&&x.url.replace(/\/$/,'')===u.replace(/\/$/,''));
-          if(!g||!g.text){try{log.apify++;const r=await mcpCall('Apify','apify--web-fetch',{method:'GET',path:'/',query:{url:u,formats:['markdown']}});let b=r&&r.body;if(typeof b==='string'){try{b=JSON.parse(b)}catch(e){}}const md=b&&(b.markdown||b.text)||deepText(b||r,4000);g={url:u,titel:(b&&b.title)||'',datum:'',text:String(md||'').slice(0,3500)}}catch(e){g={url:u,fehler:'nicht abrufbar'}}}
-          out.push(g)}
-        return out}),
-    T('frage','Gründliche Recherche zu genau einer schwierigen Frage, dauert etwa 15 Sekunden. Liefert eine Antwort mit Quellen.',
-      {frage:{type:'string'}},['frage'],
-      async i=>{log.queries.push('Recherche '+String(i.frage).slice(0,120));try{const r=await mcpCall('Parallel Search','web_research',{input:String(i.frage).slice(0,2000),reasoning_effort:'low'});return deepText(r,5000)}catch(e){return{fehler:String(e.message||e.code||e).slice(0,120)}}})
-  ];
-}
 export function rsJSON(t){t=String(t||'').trim().replace(/^```(json)?/,'').replace(/```$/,'').trim();const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw new Error('kein JSON');return JSON.parse(t.slice(i,j+1))}
-async function rsPart(sample,part,a,r,log,poke,extra){
+/* Ein Teil der Recherche ist genau ein Gemini-Aufruf mit Google-Suche, ohne Werkzeugschleife. Vorher brauchte ein Teil bis zu 12 Schritte mit je eigener Suche. */
+async function rsPart(part,a,r,log,extra){
   let last=null;
   for(let n=0;n<2;n++){
-    try{const res=await sample(rsPrompt(part,a,r,extra),{tools:rsTools(log,poke),modelTier:'default',cache:false,signal:log.ctrl.signal});return rsJSON(res.text)}
-    catch(e){last=e;if(log.ctrl.signal.aborted)throw e;if(e&&e.code==='rate_limited')await new Promise(ok=>setTimeout(ok,20000));else if(e&&e.code==='not_granted')throw e}
+    if(log.ctrl.signal.aborted)throw Object.assign(new Error('stopped'),{code:'stopped'});
+    try{log.calls++;const res=await mcpCall('Parallel Search','web_research',{input:rsPrompt(part,a,r,extra),tier:'default',resolve:true});
+      (res&&res.queries||[]).forEach(q=>log.queries.push(String(q)));
+      const urls=((res&&res.results)||[]).map(x=>x&&x.url).filter(isUrl);urls.forEach(u=>log.seen.add(u));
+      const o=rsJSON(res&&res.answer);rsGround(o,urls,a);return o}
+    catch(e){last=e;if(log.ctrl.signal.aborted)throw e;if(e&&e.code==='rate_limited')await new Promise(ok=>setTimeout(ok,20000));else if(e&&(e.code==='no_gemini_key'||e.code==='not_signed_in'))throw e}
   }
   throw last;
+}
+/* Quellen prüfen: eine URL bleibt nur, wenn ihre Seite in der Google-Suche vorkam oder sie zur Firma selbst gehört. Der Rest wird geleert und fällt beim Aufräumen raus. */
+const hostOf=u=>host(u).replace(/^www\./,'');
+function rsOfficial(a){const tok=[...new Set([...coKeys(a.company),...coKeys(a.tab||''),anorm(a.company).replace(/[^a-z0-9]/g,''),anorm(a.tab||'').replace(/[^a-z0-9]/g,'')])].filter(t=>t.length>=2);return u=>hostOf(u).split('.').some(l=>tok.some(t=>l.startsWith(t)))}
+export function rsGround(o,urls,a){
+  const hs=new Set(urls.map(hostOf)),off=rsOfficial(a);const ok=u=>isUrl(u)&&(hs.has(hostOf(u))||off(u));
+  const fix=v=>{if(Array.isArray(v)){v.forEach(fix);return}if(!v||typeof v!=='object')return;
+    for(const k of Object.keys(v)){const x=v[k];
+      if((k==='src'||k==='url'||k==='mixSrc')&&typeof x==='string'){if(x&&!ok(x.trim()))v[k]=''}
+      else if(k==='srcs'&&Array.isArray(x))v[k]=x.filter(s=>typeof s==='string'?ok(s):s&&ok(s.url));
+      else fix(x)}};
+  fix(o);return o;
 }
 /* Prüfskript. Läuft im Code, liefert die Lücken als Liste. Ein Wert {missing:true,reason} zählt als erledigt. */
 const isMiss=v=>v&&typeof v==='object'&&!Array.isArray(v)&&v.missing===true&&String(v.reason||'').trim().length>3;
@@ -191,38 +185,51 @@ function rsMarkMissing(b,gaps){
 /* Statuszeile im Chat. Eine Nachricht je Lauf, Fortschritt nach Bereichen. Klick zeigt die volle Anweisung. */
 function rsMsgUpd(id,p){const m=S.chat.find(x=>x.id===id);if(m)Object.assign(m,p);renderChat();saveChat()}
 const RS=S.rs=S.rs||{};
+/* Kern der Recherche: vier Teile parallel, je ein Aufruf, dann Prüfskript und höchstens ein Nachlauf. Speichert nichts. */
+async function rsRun(a,r,log,upd){
+  const b={};
+  const parts=['interview','process','company'];const iv=(prepOf(r).interviewers||[])[0];
+  if(iv)parts.unshift('interviewer');else{b.interviewer={missing:true,reason:'Kein Interviewer bekannt',match:'unklar'};upd('interviewer','done')}
+  await Promise.all(parts.map(async(p,n)=>{
+    await new Promise(ok=>setTimeout(ok,n*1500));upd(p,'running');
+    try{b[p]=await rsPart(p,a,r,log);upd(p,'done')}
+    catch(e){if(log.ctrl.signal.aborted)throw e;b[p]=p==='interviewer'?{missing:true,reason:'Teillauf fehlgeschlagen '+String(e.code||e.message||'').slice(0,60)}:{};upd(p,'failed')}
+  }));
+  upd('check','running');
+  let gaps=rsCheck(b);
+  if(gaps.length){
+    const secs=[...new Set(gaps.map(rsPathSection).filter(Boolean))];
+    const extra='Nachlauf. Das Prüfskript hat im bisherigen Ergebnis diese Lücken gefunden\n- '+gaps.slice(0,40).join('\n- ')
+      +'\n\nSuche gezielt genau diese Lücken nach. Bestätige außerdem die Kennzahlen, falls Teil Firma betroffen ist, ein zweites Mal direkt an der Quelle. Gib die betroffenen Teile vollständig und korrigiert zurück, alles Gefundene bleibt erhalten.'
+      +'\nFormat {'+secs.map(s=>'"'+s+'":{…}').join(',')+'} mit demselben Aufbau wie bisher.\n\nBisheriges Ergebnis\n'+JSON.stringify(Object.fromEntries(secs.map(s=>[s,b[s]]))).slice(0,30000);
+    try{const fix=await rsPart('check',a,r,log,extra);for(const s of secs)if(fix&&fix[s]&&typeof fix[s]==='object')b[s]=fix[s]}catch(e){if(log.ctrl.signal.aborted)throw e}
+    gaps=rsCheck(b);if(gaps.length){rsPrune(b);rsMarkMissing(b,rsCheck(b));gaps=rsCheck(b)}
+  }
+  rsFinish(b,a,log,gaps);
+  return{b,gaps};
+}
+const rsLog=()=>({queries:[],seen:new Set(),fetched:new Set(),apify:0,calls:0,parts:{},ctrl:new AbortController(),t0:Date.now()});
+/* Probelauf zum Vergleich: recherchiert wie startResearch, speichert aber nichts. Aufruf in der Konsole. */
+export async function researchDry(appId,idx){
+  const a=S.apps.get(appId);const r=a&&a.rounds&&a.rounds[idx];if(!r)throw new Error('round not found');
+  const log=rsLog();const t0=Date.now();const{b,gaps}=await rsRun(a,r,log,()=>{});
+  return{briefing:b,gaps,calls:log.calls,sec:Math.round((Date.now()-t0)/1000)};
+}
 export async function startResearch(appId,idx){
   const a=S.apps.get(appId);const r=a&&a.rounds&&a.rounds[idx];if(!r)return;
   const key=appId+'#'+idx;if(RS[key])return toast('Research is already running');
   const sample=await Promise.race([getSample(),new Promise(ok=>setTimeout(()=>ok(null),15000))]);
-  if(!sample)return toast('Claude is not available in this view');
-  const log={queries:[],seen:new Set(),fetched:new Set(),apify:0,parts:{},ctrl:new AbortController(),t0:Date.now()};RS[key]=log;
+  if(!sample)return toast('Add your Gemini key in the settings to start the research');
+  const log=rsLog();RS[key]=log;
   const setRound=patch=>prepUpdate(appId,idx,p=>({...p,...patch}));
   const mid=uid();const t0=Date.now();
   const parts={interviewer:'waiting',interview:'waiting',process:'waiting',company:'waiting',check:'waiting'};
   S.chat.push({id:mid,role:'assistant',kind:'research',appId,idx,text:'Research for '+a.company+' · '+r.name,parts:{...parts},at:Date.now(),acts:[]});renderChat();saveChat();
   const upd=(k,v,extra)=>{parts[k]=v;log.parts[k]=v;rsMsgUpd(mid,{parts:{...parts},...(extra||{})})};
-  let tk=0;const tick=()=>{const n=Date.now();if(n-tk>2500){tk=n;renderChat()}};
   try{
     await setRound({status:'researching',researchStart:new Date().toISOString()});
-    const b={};
     if(!(S.apps.get(appId)||a).job){try{await jobLoadApp(appId)}catch(e){}}
-    await Promise.all(['interviewer','interview','process','company'].map(async(p,n)=>{
-      await new Promise(ok=>setTimeout(ok,n*1500));upd(p,'running');
-      try{b[p]=await rsPart(sample,p,a,r,log,tick);upd(p,'done')}
-      catch(e){if(log.ctrl.signal.aborted)throw e;b[p]=p==='interviewer'?{missing:true,reason:'Teillauf fehlgeschlagen '+String(e.code||e.message||'').slice(0,60)}:{};upd(p,'failed')}
-    }));
-    upd('check','running');
-    let gaps=rsCheck(b);
-    if(gaps.length){
-      const secs=[...new Set(gaps.map(rsPathSection).filter(Boolean))];
-      const extra='Nachlauf. Das Prüfskript hat im bisherigen Ergebnis diese Lücken gefunden\n- '+gaps.slice(0,40).join('\n- ')
-        +'\n\nSuche gezielt genau diese Lücken nach. Bestätige außerdem die Kennzahlen, falls Teil Firma betroffen ist, ein zweites Mal direkt an der Quelle. Gib die betroffenen Teile vollständig und korrigiert zurück, alles Gefundene bleibt erhalten.'
-        +'\nFormat {'+secs.map(s=>'"'+s+'":{…}').join(',')+'} mit demselben Aufbau wie bisher.\n\nBisheriges Ergebnis\n'+JSON.stringify(Object.fromEntries(secs.map(s=>[s,b[s]]))).slice(0,30000);
-      try{const fix=await rsPart(sample,'check',a,r,log,tick,extra);for(const s of secs)if(fix&&fix[s]&&typeof fix[s]==='object')b[s]=fix[s]}catch(e){if(log.ctrl.signal.aborted)throw e}
-      gaps=rsCheck(b);if(gaps.length){rsPrune(b);rsMarkMissing(b,rsCheck(b));gaps=rsCheck(b)}
-    }
-    rsFinish(b,a,log,gaps);
+    const{b,gaps}=await rsRun(S.apps.get(appId)||a,r,log,upd);
     await setRound({status:'briefing',researchError:'',briefing:b,researchedAt:new Date().toISOString(),researchSec:Math.round((Date.now()-t0)/1000)});
     const nq=(b.interview&&Array.isArray(b.interview.questions))?b.interview.questions.length:0;
     upd('check','done',{text:'Research for '+a.company+' · '+r.name+' is ready. '+nq+' questions, '+b.log.sources.filter(s=>s.used).length+' sources used'+(gaps.length?', '+gaps.length+' gaps marked':'')+'. '+Math.round((Date.now()-t0)/60000*10)/10+' min.'});
