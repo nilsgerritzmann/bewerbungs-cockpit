@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.31';
-import { user } from '../core/user.js?v=1.3.31';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.31';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.31';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.31';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.31';
-import { anorm, coKeys } from './calendar.js?v=1.3.31';
-import { renderAll } from './dashboard.js?v=1.3.31';
-import { getSample } from '../core/bridge.js?v=1.3.31';
+import { S } from '../core/state.js?v=1.3.32';
+import { user } from '../core/user.js?v=1.3.32';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.32';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.32';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.32';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.32';
+import { anorm, coKeys } from './calendar.js?v=1.3.32';
+import { renderAll } from './dashboard.js?v=1.3.32';
+import { getSample } from '../core/bridge.js?v=1.3.32';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.
@@ -78,6 +78,8 @@ function rsPrompt(part,a,r,extra){
 /* Werkzeuge für die Teilläufe. Alle Abrufe landen im Recherche-Protokoll. */
 export function deepText(o,max){let out='';const walk=v=>{if(out.length>max)return;if(typeof v==='string'){out+=v+'\n';return}if(Array.isArray(v)){v.forEach(walk);return}if(v&&typeof v==='object')for(const [k,x] of Object.entries(v)){if(['id','url','type','annotations'].includes(k)&&typeof x!=='object')continue;walk(x)}};walk(o);return out.slice(0,max)}
 export function rsJSON(t){t=String(t||'').trim().replace(/^```(json)?/,'').replace(/```$/,'').trim();const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw new Error('kein JSON');return JSON.parse(t.slice(i,j+1))}
+/* Ohne Gemini-Key oder Anmeldung bricht die ganze Recherche ab, statt jeden Teil zu versuchen. */
+const rsFatal=e=>!!e&&['no_gemini_key','not_signed_in','server_not_connected'].includes(e.code);
 /* Ein Teil der Recherche ist genau ein Gemini-Aufruf mit Google-Suche, ohne Werkzeugschleife. Vorher brauchte ein Teil bis zu 12 Schritte mit je eigener Suche. */
 async function rsPart(part,a,r,log,extra){
   let last=null;
@@ -87,7 +89,7 @@ async function rsPart(part,a,r,log,extra){
       (res&&res.queries||[]).forEach(q=>log.queries.push(String(q)));
       const urls=((res&&res.results)||[]).map(x=>x&&x.url).filter(isUrl);urls.forEach(u=>log.seen.add(u));
       const o=rsJSON(res&&res.answer);rsGround(o,urls,a);return o}
-    catch(e){last=e;if(log.ctrl.signal.aborted)throw e;if(e&&e.code==='rate_limited')await new Promise(ok=>setTimeout(ok,20000));else if(e&&(e.code==='no_gemini_key'||e.code==='not_signed_in'))throw e}
+    catch(e){last=e;if(log.ctrl.signal.aborted)throw e;if(e&&e.code==='rate_limited')await new Promise(ok=>setTimeout(ok,20000));else if(rsFatal(e))throw e}
   }
   throw last;
 }
@@ -193,7 +195,7 @@ async function rsRun(a,r,log,upd){
   await Promise.all(parts.map(async(p,n)=>{
     await new Promise(ok=>setTimeout(ok,n*1500));upd(p,'running');
     try{b[p]=await rsPart(p,a,r,log);upd(p,'done')}
-    catch(e){if(log.ctrl.signal.aborted)throw e;b[p]=p==='interviewer'?{missing:true,reason:'Teillauf fehlgeschlagen '+String(e.code||e.message||'').slice(0,60)}:{};upd(p,'failed')}
+    catch(e){if(log.ctrl.signal.aborted||rsFatal(e))throw e;b[p]=p==='interviewer'?{missing:true,reason:'Teillauf fehlgeschlagen '+String(e.code||e.message||'').slice(0,60)}:{};upd(p,'failed')}
   }));
   upd('check','running');
   let gaps=rsCheck(b);

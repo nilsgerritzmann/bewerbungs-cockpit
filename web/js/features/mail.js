@@ -1,14 +1,14 @@
 // Mail-Scan und Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, fmtD, iso, now, pad, toast, today } from '../core/util.js?v=1.3.31';
-import { S } from '../core/state.js?v=1.3.31';
-import { anorm, coKeys } from './calendar.js?v=1.3.31';
-import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.31';
-import { PLAN_CATS } from './plan.js?v=1.3.31';
-import { renderSugg } from './dashboard.js?v=1.3.31';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.31';
-import { getDb, getSample } from '../core/bridge.js?v=1.3.31';
-import { addRound } from './prep.js?v=1.3.31';
-import { evAdd, ndLearn } from './detail.js?v=1.3.31';
+import { $, fmtD, iso, now, pad, toast, today } from '../core/util.js?v=1.3.32';
+import { S } from '../core/state.js?v=1.3.32';
+import { anorm, coKeys } from './calendar.js?v=1.3.32';
+import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.32';
+import { PLAN_CATS } from './plan.js?v=1.3.32';
+import { renderSugg } from './dashboard.js?v=1.3.32';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.32';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.32';
+import { addRound } from './prep.js?v=1.3.32';
+import { evAdd, ndLearn } from './detail.js?v=1.3.32';
 
 /* Mail scan, at most every two hours: reads new Gmail mails of the last 7 days. Mails that belong to an application become suggestions. Already seen mails are remembered in meta/mailSeen. */
 const MAIL_REJ=/absage|leider|bedauer|nicht beruecksichtigen|nicht weiter|nicht in die engere|andere kandidat|anderen bewerber|gegen (sie|dich) entschieden|fuer andere|unfortunately|regret|not moving forward|not be moving|other candidates/;
