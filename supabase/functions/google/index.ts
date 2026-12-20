@@ -337,8 +337,11 @@ async function web(uid: string, tool: string, i: any) {
   if (tool === "web_research" && Array.isArray(i.urls)) { // Seiten lesen statt suchen: Gemini öffnet die Adressen selbst (url_context geht auch mit Free-Keys)
     const urls: string[] = i.urls.filter((u: unknown) => typeof u === "string" && okUrl(u as string)).slice(0, 20);
     const { text, urlMeta } = await gemini(uid, `Lies diese Seiten\n${urls.join("\n")}\n\n${String(i.input ?? "")}`, { url_context: {} }, i.tier === "default" ? "default" : "fast");
-    const st = new Map((urlMeta as any[]).map((m) => [m.retrievedUrl ?? m.retrieved_url, m.urlRetrievalStatus ?? m.url_retrieval_status]));
-    return { answer: text, results: urls.map((u) => ({ url: u, status: st.get(u) ?? "" })), queries: [] };
+    // Gemini meldet die Adressen leicht verändert zurück (www, Schrägstrich, Kodierung): über einen Schlüssel aus Host und Pfad zuordnen
+    const key = (u: string) => { try { const x = new URL(decodeURI(String(u))); return x.hostname.replace(/^www\./, "").toLowerCase() + decodeURIComponent(x.pathname).replace(/\/+$/, "").toLowerCase(); } catch { return String(u); } };
+    const meta = (urlMeta as any[]).map((m) => ({ k: key(m.retrievedUrl ?? m.retrieved_url ?? ""), s: m.urlRetrievalStatus ?? m.url_retrieval_status ?? "" }));
+    const st = new Map(meta.map((m) => [m.k, m.s]));
+    return { answer: text, results: urls.map((u) => ({ url: u, status: st.get(key(u)) ?? "" })), queries: [], meta: meta.length };
   }
   if (tool === "web_research") {
     const { text, meta } = await gemini(uid, String(i.input ?? ""), { google_search: {} }, i.tier === "default" ? "default" : "fast");
