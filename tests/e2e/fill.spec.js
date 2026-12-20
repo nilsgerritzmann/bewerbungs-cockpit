@@ -42,3 +42,45 @@ test("Befüllen: nicht lesbare Seite endet kontrolliert mit Hinweis statt Abstur
   await expect(page.locator("#toast")).toContainText("Could not fill in: page could not be read");
   expect(errors).toEqual([]);
 });
+
+// Seite ohne strukturierte Daten: ein einziger Gemini-Aufruf liefert Felder und gegliederte Anzeige (vorher zwei Aufrufe).
+const PAGE = "Nordson sucht für das Finance Leadership Development Program (Trainee) in Erkrath engagierte Absolventen. ".repeat(6);
+const ALL = JSON.stringify({ company: "Nordson", position: "Finance Leadership Development Program Trainee", location: "Erkrath", category: "Sonstige", contact: "",
+  intro: "Starte bei Nordson.", sections: [{ head: "Aufgaben", items: ["Rotationen in Controlling"] }, { head: "Kontakt", items: ["Anna Weber, HR"] }] });
+
+test("Befüllen: Seite ohne Struktur braucht genau einen Gemini-Aufruf für Felder und Anzeige", async ({ page }) => {
+  const prompts = [];
+  const { patches } = await mockBackend(page, {
+    docs: PENDING,
+    google: async ({ server, tool, input }) => (server === "Parallel Search" && tool === "web_fetch" && input.raw === "only" ? { results: [{ url: input.urls[0], full_content: PAGE, excerpts: [PAGE] }] } : undefined),
+    gemini: async (b) => { prompts.push(b.body.contents[0].parts[0].text); return ALL; },
+  });
+  await page.goto("/");
+  await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
+  const { patch } = patches.find((p) => p.patch.pending === false);
+  expect(patch).toMatchObject({ company: "Nordson", position: "Finance Leadership Development Program Trainee", location: "Erkrath", category: "Trainee", contact: "Anna Weber, HR" });
+  expect(patch.job.sections).toHaveLength(2);
+  await page.waitForTimeout(3000); // kein zweiter Aufruf durch das automatische Nachladen der Anzeige
+  expect(prompts).toHaveLength(1);
+  expect(prompts[0]).toContain(PAGE.slice(0, 60));
+});
+
+test("Befüllen: nicht direkt lesbare Seite liest Gemini selbst und antwortet gleich im JSON-Format", async ({ page }) => {
+  const objectives = []; let ai = 0;
+  const { patches } = await mockBackend(page, {
+    docs: PENDING,
+    google: async ({ server, tool, input }) => {
+      if (server === "Parallel Search" && tool === "web_fetch" && input.raw === "only") return undefined; // direkt lesen scheitert
+      if (server === "Parallel Search" && tool === "web_fetch") { objectives.push(input.objective); return { results: [{ url: input.urls[0], full_content: "```json\n" + ALL + "\n```" }] }; }
+      return undefined;
+    },
+    gemini: async () => { ai++; return "{}"; },
+  });
+  await page.goto("/");
+  await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
+  expect(patches.find((p) => p.patch.pending === false).patch).toMatchObject({ company: "Nordson", category: "Trainee", job: { sections: [{ head: "Aufgaben" }, { head: "Kontakt" }] } });
+  expect(objectives).toHaveLength(1);
+  expect(objectives[0]).toContain('"sections"');
+  await page.waitForTimeout(2000);
+  expect(ai).toBe(0); // der einzige KI-Schritt lief in der Funktion google
+});
