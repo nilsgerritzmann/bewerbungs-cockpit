@@ -38,7 +38,7 @@ test("Befüllen: nicht lesbare Seite endet kontrolliert mit Hinweis statt Abstur
   const { patches } = await mockBackend(page, { docs: PENDING, google: async () => ({ results: [] }) });
   await page.goto("/");
   await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
-  expect(patches.find((p) => p.patch.pending === false).patch.position).toBe("Position not found, open the link");
+  expect(patches.find((p) => p.patch.pending === false).patch.position).toMatch(/^Not found: page could not be read/); // nennt jetzt den Grund (main ab 1.3.19)
   await expect(page.locator("#toast")).toContainText("Could not fill in: page could not be read");
   expect(errors).toEqual([]);
 });

@@ -1,13 +1,13 @@
 // Kalender: Termine, Zuordnung, Verschieben. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.16';
-import { $, esc, fmtD, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.16';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.16';
-import { setDone, zClone, zPut } from './zeit.js?v=1.3.16';
-import { evAdd, save } from './detail.js?v=1.3.16';
-import { WEND, renderStats, renderToday, selDay } from './dashboard.js?v=1.3.16';
-import { renderTop } from './board.js?v=1.3.16';
-import { getDb, getMcp } from '../core/bridge.js?v=1.3.16';
-import { closePop, openPop } from '../core/ui.js?v=1.3.16';
+import { S } from '../core/state.js?v=1.3.24';
+import { $, esc, fmtD, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.24';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.24';
+import { setDone, zClone, zPut } from './zeit.js?v=1.3.24';
+import { evAdd, save } from './detail.js?v=1.3.24';
+import { WEND, renderStats, renderToday, selDay } from './dashboard.js?v=1.3.24';
+import { renderTop } from './board.js?v=1.3.24';
+import { getDb, getMcp } from '../core/bridge.js?v=1.3.24';
+import { closePop, openPop } from '../core/ui.js?v=1.3.24';
 
 
 export function kind(sum){const s=(sum||'').toLowerCase();if(/pl-?300/.test(s))return'learn';if(/kopfrechn|mental math/.test(s))return'rout';if(/interview|gespräch|assessment|onlinetest|online test|telefonat|call|case/.test(s))return'meet';if(/weiterbild|lernen|power bi|sap|\bki\b|kurs|learning|course/.test(s))return'learn';if(/nachfass|follow/.test(s))return'follow';return'app'}

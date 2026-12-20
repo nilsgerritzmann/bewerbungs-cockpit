@@ -1,14 +1,14 @@
 // Mail-Scan und Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, fmtD, iso, now, pad, toast, today } from '../core/util.js?v=1.3.16';
-import { S } from '../core/state.js?v=1.3.16';
-import { anorm, coKeys } from './calendar.js?v=1.3.16';
-import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.16';
-import { PLAN_CATS } from './plan.js?v=1.3.16';
-import { renderSugg } from './dashboard.js?v=1.3.16';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.16';
-import { getDb, getSample } from '../core/bridge.js?v=1.3.16';
-import { addRound } from './prep.js?v=1.3.16';
-import { evAdd, ndLearn } from './detail.js?v=1.3.16';
+import { $, fmtD, iso, now, pad, toast, today } from '../core/util.js?v=1.3.24';
+import { S } from '../core/state.js?v=1.3.24';
+import { anorm, coKeys } from './calendar.js?v=1.3.24';
+import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.24';
+import { PLAN_CATS } from './plan.js?v=1.3.24';
+import { renderSugg } from './dashboard.js?v=1.3.24';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.24';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.24';
+import { addRound } from './prep.js?v=1.3.24';
+import { evAdd, ndLearn } from './detail.js?v=1.3.24';
 
 /* Mail scan on every load: reads new Gmail mails of the last 7 days. Mails that belong to an application become suggestions. Already seen mails are remembered in meta/mailSeen. */
 const MAIL_REJ=/absage|leider|bedauer|nicht beruecksichtigen|nicht weiter|nicht in die engere|andere kandidat|anderen bewerber|gegen (sie|dich) entschieden|fuer andere|unfortunately|regret|not moving forward|not be moving|other candidates/;
@@ -97,7 +97,7 @@ export async function mailScan(){
         detail:sj+(m.snip?' · '+m.snip.replace(/\s+/g,' ').slice(0,140):'')+(m.from?' (from '+m.from.replace(/<.*>/,'').trim().slice(0,40)+')':''),
         text:(k==='rej'?'Looks like a rejection · ':k==='inv'?'Invitation or next step · ':'New mail · ')+sj,
         event:(k==='rej'?'Rejection by mail · ':k==='inv'?'Invitation by mail · ':'Mail · ')+sj,
-        patch:k==='rej'?{phase:'absage',next:''}:k==='inv'?{next:'Reply to invitation'}:{}};
+        patch:k==='rej'?{phase:'absage',next:''}:k==='inv'?{next:'Reply to invitation',...(best.phase==='beworben'?{phase:'interviews'}:{})}:{}};
       if(k==='inv'&&m.tid){try{const c=await mailOf({threadId:m.tid,msgId:m.id});const f=invSugg(c?await invExtract(c):null);if(f)Object.assign(sg,f)}catch(e){}}
       if(fb){sg.fb=fb;if(!sg.round&&(k!=='rej'||best.phase==='absage'))Object.assign(sg,{title:'Feedback',action:'Save feedback',detail:fb,text:'Feedback · '+sj,event:'Feedback by mail · '+sj,patch:{}})}
       await S.db.doc('suggestions/mail-'+m.id).set(sg);n++;

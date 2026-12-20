@@ -1,14 +1,14 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.16';
-import { $, PHN, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.16';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.16';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.16';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.16';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.16';
-import { drawJob } from './job.js?v=1.3.16';
-import { IEXT, radarSet } from './radar.js?v=1.3.16';
-import { autoStart, hintsBlock } from './coverletter.js?v=1.3.16';
-import { getDb } from '../core/bridge.js?v=1.3.16';
+import { S } from '../core/state.js?v=1.3.24';
+import { $, PHN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.24';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.24';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.24';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.24';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.24';
+import { drawJob } from './job.js?v=1.3.24';
+import { IEXT, radarSet } from './radar.js?v=1.3.24';
+import { autoStart, hintsBlock } from './coverletter.js?v=1.3.24';
+import { getDb } from '../core/bridge.js?v=1.3.24';
 
 
 export async function save(id,patch){
@@ -153,25 +153,26 @@ async function removeApp(a){
   }catch(e){toast('Could not remove')}
 }
 export function renderStart(a){
-  const el=$('stP');if(!el)return;const st=S.starts.get(a.id);
-  if(!st&&!['merkliste','anschreiben'].includes(a.phase)){el.hidden=true;return}
+  const el=$('stP');if(!el)return;
+  const pre=['merkliste','anschreiben'].includes(a.phase),wait=a.phase==='beworben';
+  if(!pre&&!wait){el.hidden=true;return}
   el.hidden=false;el.textContent='';
-  const h=document.createElement('h2');h.textContent='Prepare application';el.append(h);
+  const h=document.createElement('h2');h.textContent=pre?'Application':'Waiting for a reply';el.append(h);
   const p=document.createElement('div');p.className='note';p.style.margin='4px 0 10px';el.append(p);
-  if(!st){p.textContent=S.desk?'Finds the address, creates the folder and copies your latest cover letter of the same category. Only address, date, subject and greeting are changed.':'Creates the folder and copies your latest cover letter of the same category. Only address, date and subject are changed.';
-    const b=document.createElement('button');b.className='btn pri';b.textContent='Start application';
-    if(S.desk){b.onclick=()=>{b.disabled=true;autoStart(a,el)};el.append(b);return}
-    b.onclick=async()=>{if(!S.db)return toast('Saving is not possible right now');b.disabled=true;
-      try{await S.db.doc('starts/'+a.id).set({appId:a.id,company:a.company,position:a.position||'',category:a.category||'',location:a.location||'',link:a.link||'',status:'offen',requestedAt:today});
-        const patch={lastMove:today,next:'Cover letter in preparation'};if(a.phase==='merkliste'){patch.phase='anschreiben';patch.events=evAdd(a,'Application started')}
-        await save(a.id,patch);toast('Requested')}catch(e){b.disabled=false;toast('That did not work')}};
-    el.append(b);return}
-  if(st.status==='offen'){p.textContent=S.desk?'Requested. You can create the draft right here.':'Requested. Tell Claude "Bewerbungen vorbereiten" in the chat to create folder and draft.';if(S.desk){const b=document.createElement('button');b.className='btn pri';b.textContent='Create draft';b.onclick=()=>{b.disabled=true;autoStart(a,el)};el.append(b)}hintsBlock(a,st,el);return}
-  p.textContent='Ready in folder '+(st.folder||'')+(st.file?' · '+st.file:'');
-  if(S.desk&&st.path){const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;margin:8px 0';const o=document.createElement('button');o.className='btn pri';o.textContent='Open in Word';o.onclick=()=>S.desk.shell.openPath(st.path).catch(()=>toast('Could not open the file'));const f=document.createElement('button');f.className='btn';f.textContent='Show in Finder';f.onclick=()=>S.desk.shell.showItemInFolder(st.path).catch(()=>toast('Could not open the folder'));bar.append(o,f);el.append(bar)}
-  if(st.briefing){const d=document.createElement('div');d.style.cssText='font-size:13px;white-space:pre-wrap;margin-top:6px';d.textContent=st.briefing;el.append(d)}
-  if(st.todo&&st.todo.length){const t=document.createElement('div');t.className='note';t.style.marginTop='8px';t.textContent='Still to adjust';el.append(t);st.todo.forEach(x=>{const r=document.createElement('div');r.style.fontSize='13px';r.style.padding='2px 0';r.textContent='• '+x;el.append(r)})}
-  hintsBlock(a,st,el);
+  const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+  const mv=(lab,patch,ev,pri,msg)=>{const b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.type='button';b.textContent=lab;
+    b.onclick=async()=>{b.disabled=true;try{await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev)});toast(msg)}catch(x){b.disabled=false;toast('That did not work')}};bar.append(b)};
+  if(pre){
+    p.textContent='Sent your application? Mark it as applied and the job moves on.';
+    mv('Applied',{phase:'beworben',appliedAt:today,next:'Waiting for a reply'},'Applied',true,'Moved to Applied');
+  }else{
+    const d=a.appliedAt?days(a.appliedAt):null,ago=d==null?'':d<=0?'Applied today. ':'Applied '+d+(d===1?' day':' days')+' ago. ';
+    p.textContent=ago+'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.';
+    mv('Move to Test',{phase:'test',next:'Prepare the test'},'Phase: Test',false,'Moved to Test');
+    mv('Move to Interviews',{phase:'interviews',next:'Prepare the interview'},'Phase: Interviews',true,'Moved to Interviews');
+    mv('Rejected',{phase:'absage',next:''},'Rejection',false,'Moved to Rejected');
+  }
+  el.append(bar);
 }
 export function openDetail(id){S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.open=id;scrimOn();renderDetail();setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
 

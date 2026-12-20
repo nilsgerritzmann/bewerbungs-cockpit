@@ -1,13 +1,13 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.16';
-import { $, fmtD, host, toast } from '../core/util.js?v=1.3.16';
-import { mcpCall } from './assistant.js?v=1.3.16';
-import { deepText, rsJSON } from './research.js?v=1.3.16';
-import { renderDetail, save } from './detail.js?v=1.3.16';
-import { renderAll } from './dashboard.js?v=1.3.16';
-import { el } from '../core/ui.js?v=1.3.16';
-import { IEXT } from './radar.js?v=1.3.16';
-import { getSample } from '../core/bridge.js?v=1.3.16';
+import { S } from '../core/state.js?v=1.3.24';
+import { $, fmtD, host, toast } from '../core/util.js?v=1.3.24';
+import { mcpCall } from './assistant.js?v=1.3.24';
+import { deepText, rsJSON } from './research.js?v=1.3.24';
+import { renderDetail, save } from './detail.js?v=1.3.24';
+import { renderAll } from './dashboard.js?v=1.3.24';
+import { el } from '../core/ui.js?v=1.3.24';
+import { IEXT } from './radar.js?v=1.3.24';
+import { getSample } from '../core/bridge.js?v=1.3.24';
 
 
 /* Stellenanzeige im Briefing. Wird bei der Recherche mitgeladen und lässt sich im Reiter Job description nachladen. Gespeichert in prep.briefing.job. */
@@ -16,17 +16,18 @@ async function jobText(u){let t='';
   try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],raw:true,objective:'Vollständige Stellenbeschreibung mit Aufgaben, Anforderungen und Angebot'});const x=((r&&r.results)||[])[0];if(x){const ex=String((x.excerpts||[]).join('\n')),fc=String(x.full_content||'');t=fc.length>ex.length?fc:ex}}catch(e){}
   if(t.length<500){try{const r=await mcpCall('Apify','apify--web-fetch',{method:'GET',path:'/',query:{url:u,formats:['markdown']}});let b=r&&r.body;if(typeof b==='string'){try{b=JSON.parse(b)}catch(e){}}const md=String((b&&(b.markdown||b.text))||deepText(b||r,12000)||'');if(md.length>t.length)t=md}catch(e){}}
   return t.slice(0,18000)}
+async function jobTextAI(u){try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],objective:'Vollständige Stellenbeschreibung mit Titel, Ort, Aufgaben, Anforderungen, Angebot, Gehalt und Ansprechpartner'});const x=((r&&r.results)||[])[0];return x?String(x.full_content||(x.excerpts||[]).join('\n')):''}catch(e){S.readWhy=String(e&&e.message||e).slice(0,140);return ''}}
 /* Anzeige ohne KI: die Funktion zerlegt Workday und Seiten mit JobPosting Daten selbst in Abschnitte. Liefert null, wenn das nicht geht. */
 async function jobStructured(u){
   try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],raw:'only',objective:'Stellenanzeige'});const x=((r&&r.results)||[])[0],j=x&&x.job;
-    if(j&&Array.isArray(j.sections)&&j.sections.length)return j}catch(e){}
+    if(j&&Array.isArray(j.sections)&&j.sections.length)return j;S.lastText=String((x&&x.full_content)||'');S.readWhy=(x&&x.why)||'page read, but no sections found'}catch(e){S.readWhy=String(e&&e.message||e).slice(0,160)}
   return null}
-async function jobFetch(sample,a){
+async function jobFetch(sample,a,pre){
   const u=String(a.link||'').trim().replace(/^http:\/\//i,'https://');
   if(!/^https:\/\/[^\s]+$/.test(u))return{missing:true,reason:'Kein Link zur Anzeige gespeichert'};
-  const st=await jobStructured(u);if(st)return{title:String(st.title||'').slice(0,160),location:String(st.location||'').slice(0,120),intro:String(st.intro||'').slice(0,1500),sections:st.sections,src:u,at:new Date().toISOString()};
-  const tx=await jobText(u);if(tx.length<300)return{missing:true,reason:'Die Anzeige ließ sich nicht lesen',src:u};
-  const r=await sample(JOB_P+'Stelle '+(a.position||'')+' bei '+a.company+'\n\nText der Seite\n'+tx,{modelTier:'default',cache:false});
+  const st=pre?null:await jobStructured(u);if(st)return{title:String(st.title||'').slice(0,160),location:String(st.location||'').slice(0,120),intro:String(st.intro||'').slice(0,1500),sections:st.sections,src:u,at:new Date().toISOString()};
+  const tx=pre?pre.tx:await jobText(u);if(tx.length<300)return{missing:true,reason:'Die Anzeige ließ sich nicht lesen',src:u};
+  const r=await sample(JOB_P+'Stelle '+(a.position||'')+' bei '+a.company+'\n\nText der Seite\n'+tx,{modelTier:pre?'quick':'default',cache:false});
   const o=rsJSON(r.text);if(o.missing)return{missing:true,reason:'Auf der Seite steht keine Stellenbeschreibung',src:u};
   const secs=(Array.isArray(o.sections)?o.sections:[]).map(s=>({head:String(s&&s.head||'').trim().slice(0,80),items:(Array.isArray(s&&s.items)?s.items:[]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,40)})).filter(s=>s.items.length).slice(0,10);
   if(!secs.length)return{missing:true,reason:'Die Anzeige ließ sich nicht in Abschnitte gliedern',src:u};
@@ -45,8 +46,10 @@ export async function fillPending(id){
     const t0=Date.now();const st=okU?await jobStructured(u):null;const tRead=((Date.now()-t0)/1000).toFixed(1);
     if(st){ // schneller Weg: alles aus der Anzeige, ohne KI
       const cl2=(x,n)=>String(x||'').replace(/\s+/g,' ').trim().slice(0,n);
+      let o2={};if(!cl2(st.company,80)||!cl2(st.location,120)){try{const sm=[st.title,st.intro,...st.sections.map(s=>s.head+': '+s.items.slice(0,2).join(' '))].join('\n').slice(0,3500);const r=await sample(FILL_P+'Link '+u+'\n\nText der Seite\n'+sm,{modelTier:'quick',cache:false});o2=rsJSON(r.text)||{}}catch(e){o2={}}}
+      if(!cl2(st.company,80)&&cl2(o2.company,80))st.company=o2.company;if(!cl2(st.location,120)&&cl2(o2.location,120))st.location=o2.location;
       const title=cl2(st.title,160),company=cl2(st.company,80).replace(/\s+(SE|AG|GmbH|KGaA|Co\. KG|mbH|Inc\.?|Ltd\.?|S\.A\.)$/i,'');
-      const kontakt=(st.sections.find(s=>/kontakt|ansprech|contact/i.test(s.head))||{items:[]}).items.join(', ');
+      const kontakt=(st.sections.find(s=>/kontakt|ansprech|contact|erreichen/i.test(s.head))||{items:[]}).items.join(', ');
       const cat=/werkstudent|working student/i.test(title)?'Werkstudent':/trainee/i.test(title)?'Trainee':/inhouse.?consult|interne beratung/i.test(title)?'Inhouse Consulting':/consult|beratung/i.test(title)?'Consulting':null;
       const job={title,location:cl2(st.location,120),intro:String(st.intro||'').slice(0,1500),sections:st.sections,src:u,at:new Date().toISOString()};
       const patch={pending:false,position:title||'Position not found, open the link',job};
@@ -56,23 +59,23 @@ export async function fillPending(id){
       if(kontakt&&!a.contact)patch.contact=kontakt.slice(0,200);
       S.jobTried.add(id);await save(id,patch);
       toast('Filled in: '+(company||a.company)+', '+title+' ('+tRead+' s)');return}
-    if(okU)toast('Quick read not possible ('+tRead+' s), using the AI route');
-    const tx=okU?await jobText(u):'';
+    if(okU)toast('Direct read not possible ('+tRead+' s), asking the AI to read it');
+    const t1=Date.now();const tx=okU?(String(S.lastText||'').length>=500?String(S.lastText):await jobTextAI(u)):'';S.lastText='';const tAI=((Date.now()-t1)/1000).toFixed(1);
     let o={};
-    const jobP=jobLoadApp(id).catch(()=>{});
-    let why=tx.length>=200?'':(tx.length?'page text too short ('+tx.length+' characters)':'page could not be read');
+    S.jobTried.add(id);const jobP=tx.length>=300?jobFetch(sample,a,{tx}).then(j=>save(id,{job:j})).catch(()=>{}):Promise.resolve();
+    let why=tx.length>=200?'':(tx.length?'page text too short ('+tx.length+' characters)':'page could not be read'+(S.readWhy?': '+S.readWhy:''));
     if(tx.length>=200){try{const r=await sample(FILL_P+'Link '+u+'\n\nText der Seite\n'+tx.slice(0,12000),{modelTier:'quick',cache:false});o=rsJSON(r.text)}catch(e){o={};why='AI step failed: '+String(e&&e.message||e).slice(0,140)}}
     const cl=(x,n)=>String(x||'').replace(/\s+/g,' ').trim().slice(0,n);
     const company=cl(o.company,80),position=cl(o.position,160);
     const CATSOK=['Trainee','Inhouse Consulting','Consulting','Werkstudent','Sonstige'];
     const patch={pending:false};
     if(company){patch.company=company;patch.tab=company}
-    patch.position=position||'Position not found, open the link';
+    patch.position=position||('Not found: '+(why||'no position in the answer').slice(0,120));
     if(cl(o.location,120))patch.location=cl(o.location,120);
     if(CATSOK.includes(o.category))patch.category=o.category;
     if(cl(o.contact,200)&&!a.contact)patch.contact=cl(o.contact,200);
     await save(id,patch);await jobP;
-    toast(position?'Filled in: '+(company||a.company)+', '+position:'Could not fill in: '+(why||'no position found in the answer'));
+    toast(position?'Filled in: '+(company||a.company)+', '+position+' ('+tAI+' s read)':'Could not fill in: '+(why||'no position found in the answer'));
   }catch(e){try{await save(id,{pending:false,position:'Position not found, open the link'})}catch(x){}toast('Could not fill in the job: '+String(e&&e.message||e).slice(0,140))}
   finally{S.fillBusy.delete(id)}
 }
@@ -99,7 +102,7 @@ export function drawJob(a){const box=$('dJob');if(!box)return;box.textContent=''
   row('Position',a.position);row('Company',a.legalName||a.company);row('Location',a.location);row('Track',[a.category,a.prio?'Priority '+a.prio:''].filter(Boolean).join(' · '));
   if(a.link&&/^https:\/\//.test(a.link)){const o=el('a','btn sm');o.href=a.link;o.target='_blank';o.rel='noopener noreferrer';o.innerHTML='Open '+IEXT;row('Posting',[host(a.link),a.createdAt?'found '+fmtD(a.createdAt):''].filter(Boolean).join(' · '),o)}
   const st=busy?'Reading the posting…':J&&!J.missing?'Saved '+fmtD(J.at||''):'Not saved yet';
-  const tg=el('button','btn sm',open?'Hide':'Show');tg.type='button';tg.setAttribute('aria-expanded',String(open));tg.onclick=()=>{S.jobOpen=open?null:a.id;drawJob(a)};row('Description',st,tg);
+  const tg=el('button','ib chev'+(open?' open':''));tg.type='button';tg.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';tg.setAttribute('aria-label',open?'Hide description':'Show description');tg.title=open?'Hide description':'Show description';tg.setAttribute('aria-expanded',String(open));tg.onclick=()=>{S.jobOpen=open?null:a.id;drawJob(a)};row('Description',st,tg);
   box.append(g);
   if(open){const b=jobBody(a,()=>{const c=S.apps.get(a.id);if(c&&S.open===a.id)drawJob(c)});box.append(b)}
   if(!J)jobAuto(a.id)}

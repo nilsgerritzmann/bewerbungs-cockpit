@@ -1,12 +1,12 @@
 // Story-Katalog, Fragen und Antworten. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.16';
-import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.16';
-import { asSend, asToggle, h4 } from './assistant.js?v=1.3.16';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.16';
-import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.16';
-import { rsJSON } from './research.js?v=1.3.16';
-import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.16';
-import { getDb, getSample } from '../core/bridge.js?v=1.3.16';
+import { S } from '../core/state.js?v=1.3.24';
+import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.24';
+import { asSend, asToggle, h4 } from './assistant.js?v=1.3.24';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.24';
+import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.24';
+import { rsJSON } from './research.js?v=1.3.24';
+import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.24';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.24';
 
 
 /* Interviewvorbereitung, Schritt 6: Thema und Übersicht. Beide lesen und schreiben dieselben Daten in prep.plan.topics, gefunden über cat.
