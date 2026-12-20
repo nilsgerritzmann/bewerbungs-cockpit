@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.37';
-import { user } from '../core/user.js?v=1.3.37';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.37';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.37';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.37';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.37';
-import { anorm, coKeys } from './calendar.js?v=1.3.37';
-import { renderAll } from './dashboard.js?v=1.3.37';
-import { getSample } from '../core/bridge.js?v=1.3.37';
+import { S } from '../core/state.js?v=1.3.38';
+import { user } from '../core/user.js?v=1.3.38';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.38';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.38';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.38';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.38';
+import { anorm, coKeys } from './calendar.js?v=1.3.38';
+import { renderAll } from './dashboard.js?v=1.3.38';
+import { getSample } from '../core/bridge.js?v=1.3.38';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.
@@ -83,6 +83,17 @@ function rsPrompt(part,a,r,extra,mode='search'){
 /* Werkzeuge für die Teilläufe. Alle Abrufe landen im Recherche-Protokoll. */
 export function deepText(o,max){let out='';const walk=v=>{if(out.length>max)return;if(typeof v==='string'){out+=v+'\n';return}if(Array.isArray(v)){v.forEach(walk);return}if(v&&typeof v==='object')for(const [k,x] of Object.entries(v)){if(['id','url','type','annotations'].includes(k)&&typeof x!=='object')continue;walk(x)}};walk(o);return out.slice(0,max)}
 export function rsJSON(t){t=String(t||'').trim().replace(/^```(json)?/,'').replace(/```$/,'').trim();const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i<0||j<i)throw new Error('kein JSON');return JSON.parse(t.slice(i,j+1))}
+/* Kaputtes JSON aus Gemini erst im Code reparieren, sonst ein kurzer Aufruf ohne Suche, der nur das JSON richtet. Vorher ging dann der ganze Teil verloren. */
+export function rsJSONLoose(t){try{return rsJSON(t)}catch(e){}
+  let x=String(t||'').replace(/^```(json)?/m,'').replace(/```\s*$/m,'');const i=x.indexOf('{'),j=x.lastIndexOf('}');if(i<0||j<i)throw new Error('kein JSON');x=x.slice(i,j+1);
+  let out='',str=false,esc=false;for(const c of x){if(str){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')str=false;else if(c==='\n'){out+='\\n';continue}else if(c==='\t'){out+=' ';continue}}else if(c==='"')str=true;out+=c}
+  return JSON.parse(out.replace(/,\s*([}\]])/g,'$1'))}
+async function rsJSONFix(t,log){
+  try{return rsJSONLoose(t)}catch(e){
+    const sample=await getSample();if(!sample)throw e;log.calls++;
+    const fixed=await sample('Repariere dieses JSON, sodass es gültig ist. Ändere keine Inhalte. Antworte nur mit dem JSON.\n\n'+String(t||'').slice(0,40000),{modelTier:'quick',cache:false});
+    return rsJSONLoose(typeof fixed==='string'?fixed:fixed&&fixed.text)}
+}
 /* Ohne Gemini-Key oder Anmeldung bricht die ganze Recherche ab, statt jeden Teil zu versuchen. */
 const rsFatal=e=>!!e&&['no_gemini_key','not_signed_in','server_not_connected'].includes(e.code);
 /* Ein Teil der Recherche ist genau ein Gemini-Aufruf, ohne Werkzeugschleife. Vorher brauchte ein Teil bis zu 12 Schritte mit je eigener Suche.
@@ -102,7 +113,7 @@ async function rsPart(part,a,r,log,extra){
         urls=[...list.read,...list.hits.map(h=>h.url)];((res&&res.results)||[]).forEach(x=>{if(x.status&&!/SUCCESS/.test(x.status))log.failed=(log.failed||0)+1})}
       const job=(S.apps.get(a.id)||a).job;[a.link,job&&job.src].filter(isUrl).forEach(u=>urls.push(u)); // Die Anzeige steht im Prompt, sie zählt als Quelle
       urls.forEach(u=>log.seen.add(u));
-      const o=rsJSON(res&&res.answer);rsGround(o,urls,a);return o}
+      const o=await rsJSONFix(res&&res.answer,log);rsGround(o,urls,a);return o}
     catch(e){last=e;if(log.ctrl.signal.aborted)throw e;
       if(rsFatal(e))throw e;
       if(!read){log.noSearch=true;n--;continue} // Suche geht mit diesem Key nicht: Seiten lesen
