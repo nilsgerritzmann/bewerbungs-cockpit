@@ -1,14 +1,14 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.53';
-import { $, PHN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.53';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.53';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.53';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.53';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.53';
-import { drawJob } from './job.js?v=1.3.53';
-import { IEXT, radarSet } from './radar.js?v=1.3.53';
-import { autoStart, hintsBlock } from './coverletter.js?v=1.3.53';
-import { getDb } from '../core/bridge.js?v=1.3.53';
+import { S } from '../core/state.js?v=1.3.54';
+import { $, PHN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.54';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.54';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.54';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.54';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.54';
+import { drawJob } from './job.js?v=1.3.54';
+import { IEXT, radarSet } from './radar.js?v=1.3.54';
+import { autoStart, hintsBlock } from './coverletter.js?v=1.3.54';
+import { getDb } from '../core/bridge.js?v=1.3.54';
 
 
 export async function save(id,patch){
@@ -60,6 +60,12 @@ function ndNext(a){
   box.append(left);
   if(r&&isIv(r)){const hb=!!(r.prep&&r.prep.briefing),hp=!!(r.prep&&r.prep.plan&&r.prep.plan.topics);
     const b=el('button','btn pri',hb?'Open prep':'Prepare');b.type='button';b.onclick=()=>hp?openPlan(a.id,i):hb?openBriefing(a.id,i):openPrep(a.id,i);box.append(b)}
+  // In Interviews ohne Runde gab es keinen Knopf, obwohl "Prepare the interview" dastand (Nils, 20.12.). Prepare legt dann Interview 1 an und öffnet das Formular.
+  else if(!r&&a.phase==='interviews'&&!(a.rounds||[]).some(x=>x&&isIv(x))){
+    const b=el('button','btn pri','Prepare');b.type='button';
+    b.onclick=async()=>{b.disabled=true;const rs=[...(a.rounds||[]),{name:'Interview '+((a.rounds||[]).length+1),state:'next'}];await save(a.id,{rounds:rs});
+      const cur=S.apps.get(a.id);if(cur&&!(cur.rounds||[])[rs.length-1])S.apps.set(a.id,{...cur,rounds:rs}); // sofort lokal, die Rückmeldung vom Server kommt später
+      openPrep(a.id,rs.length-1)};box.append(b)}
 }
 /* Job card like the approved draft: title Job, posting link, then Description with the saved date and the Show button */
 function ndJobFix(a){

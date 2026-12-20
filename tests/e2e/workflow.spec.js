@@ -21,3 +21,17 @@ test("Detail: bei einer beworbenen Stelle erscheinen die Folgeschritte", async (
   await expect(p.getByRole("button", { name: "Move to Interviews" })).toBeVisible();
   await expect(p.getByRole("button", { name: "Rejected" })).toBeVisible();
 });
+
+// Nils 20.12.: in Interviews ohne Runde stand "Prepare the interview", aber es gab keinen Knopf.
+test("Detail: Interviews ohne Runde zeigt Prepare, legt Interview 1 an und öffnet das Formular", async ({ page }) => {
+  const docs = { ...APPS, "meta/profile": { name: "Test Nutzer", done: true } };
+  docs["apps/a3"] = { ...docs["apps/a3"], next: "Prepare the interview" };
+  const { patches } = await mockBackend(page, { docs });
+  await page.goto("/");
+  await page.locator('[data-col="interviews"] .card').first().click();
+  const btn = page.locator("#dNx").getByRole("button", { name: "Prepare" });
+  await expect(btn).toBeVisible();
+  await btn.click();
+  await expect.poll(() => patches.find((p) => p.path === "apps/a3")?.patch).toMatchObject({ rounds: [{ name: "Interview 1", state: "next" }] });
+  await expect(page.getByRole("heading", { name: /Prepare interview 1/i })).toBeVisible();
+});
