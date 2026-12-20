@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.51';
-import { user } from '../core/user.js?v=1.3.51';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.51';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.51';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.51';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.51';
-import { anorm, coKeys } from './calendar.js?v=1.3.51';
-import { renderAll } from './dashboard.js?v=1.3.51';
-import { getSample } from '../core/bridge.js?v=1.3.51';
+import { S } from '../core/state.js?v=1.3.52';
+import { user } from '../core/user.js?v=1.3.52';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.52';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.52';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.52';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.52';
+import { anorm, coKeys } from './calendar.js?v=1.3.52';
+import { renderAll } from './dashboard.js?v=1.3.52';
+import { getSample } from '../core/bridge.js?v=1.3.52';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
@@ -85,6 +85,10 @@ export function rsJSONLoose(t){try{return rsJSON(t)}catch(e){}
   let x=String(t||'').replace(/^```(json)?/m,'').replace(/```\s*$/m,'');const i=x.indexOf('{'),j=x.lastIndexOf('}');if(i<0||j<i)throw new Error('kein JSON');x=x.slice(i,j+1);
   let out='',str=false,esc=false;for(const c of x){if(str){if(esc)esc=false;else if(c==='\\')esc=true;else if(c==='"')str=false;else if(c==='\n'){out+='\\n';continue}else if(c==='\t'){out+=' ';continue}}else if(c==='"')str=true;out+=c}
   return JSON.parse(out.replace(/,\s*([}\]])/g,'$1'))}
+/* Treffer auch aus abgebrochenem JSON retten: jedes vollständige Objekt mit url zählt. */
+export function rsHits(t){try{const h=rsJSONLoose(t).hits;if(Array.isArray(h))return h}catch(e){}
+  const out=[];for(const m of String(t||'').matchAll(/\{[^{}]*"url"\s*:\s*"[^"]+"[^{}]*\}/g)){try{out.push(rsJSONLoose(m[0]))}catch(e){}}
+  return out}
 async function rsJSONFix(t,log){
   try{return rsJSONLoose(t)}catch(e){
     const sample=await getSample();if(!sample)throw e;log.calls++;
@@ -148,14 +152,17 @@ async function rsSources(a,r,log){
     for(const [k,list] of Object.entries(q))for(const x of list)pages.push({k,q:x,url:ddg(x,k==='news'?'&df=m':'')});
     let wiki=[];try{const nm=String(a.tab||a.company||'').trim();const ks=coKeys(nm).concat(coKeys(a.company)).filter(k=>k.length>=3);
       wiki=((await mcpCall('Parallel Search','web_sources',{company:nm,queries:[]})).wiki||[]).filter(u=>{const t=anorm(decodeURIComponent(u.split('/wiki/')[1]||''));return !ks.length||ks.some(k=>t.includes(k))})}catch(e){} // falscher Artikel (etwa United Airlines bei Nordson) fliegt raus
-    const ask='Das sind Suchergebnisseiten. Liste für jede Seite die besten Treffer mit vollständiger Ziel-URL, Titel und Datum, wenn erkennbar. Nimm keine Werbung und keine Suchmaschinen-Adressen. Nimm nur URLs, die wirklich auf der Seite stehen.'
-      +'\nJe Seite höchstens 6 Treffer. Bei news nur Artikel der letzten sechs Monate. Bei interviewer-Seiten gib zu jedem Treffer in snippet den Kurztext unter dem Treffer wieder (Titel, Firma, Ort, höchstens 300 Zeichen), dort steht bei LinkedIn oft die Funktion.\nSeiten\n'+pages.map((p,n)=>(n+1)+' '+p.k+' '+p.q).join('\n')
+    const ask=g=>'Das sind Suchergebnisseiten. Liste für jede Seite die besten Treffer mit vollständiger Ziel-URL, Titel und Datum, wenn erkennbar. Nimm keine Werbung und keine Suchmaschinen-Adressen. Nimm nur URLs, die wirklich auf der Seite stehen.'
+      +'\nJe Seite höchstens 5 Treffer. Bei news nur Artikel der letzten sechs Monate. Bei interviewer-Seiten gib zu jedem Treffer in snippet den Kurztext unter dem Treffer wieder (Titel, Firma, Ort, höchstens 300 Zeichen), dort steht bei LinkedIn oft die Funktion.\nSeiten\n'+g.map((p,n)=>(n+1)+' '+p.k+' '+p.q).join('\n')
       +'\nAntworte nur mit JSON {"hits":[{"page":1,"url":"","title":"","date":"","snippet":""}]}';
-    log.calls++;let hits=[];
-    try{const res=await mcpCall('Parallel Search','web_research',{urls:pages.map(p=>p.url),input:ask,tier:'fast'});
-      log.queries.push(...pages.map(p=>p.q));
-      hits=((rsJSONLoose(res&&res.answer).hits)||[]).filter(h=>h&&isUrl(h.url)&&!/duckduckgo\.com|bing\.com\/aclick/.test(h.url)).map(h=>({...h,k:(pages[(h.page|0)-1]||{}).k||''}))}
-    catch(e){if(rsFatal(e))throw e;log.srcErr=String(e&&(e.code||e.message)||e).slice(0,120)}
+    // In zwei Hälften: mit 13 Seiten in einem Aufruf brach die Antwort ab (kein JSON, Nordson 1.3.51)
+    const half=Math.ceil(pages.length/2),groups=[pages.slice(0,half),pages.slice(half)].filter(g=>g.length);
+    const one=async g=>{log.calls++;
+      try{const res=await mcpCall('Parallel Search','web_research',{urls:g.map(p=>p.url),input:ask(g),tier:'fast'});
+        log.queries.push(...g.map(p=>p.q));
+        return(rsHits(res&&res.answer)).filter(h=>h&&isUrl(h.url)&&!/duckduckgo\.com|bing\.com\/aclick/.test(h.url)).map(h=>({...h,k:(g[(h.page|0)-1]||{}).k||''}))}
+      catch(e){if(rsFatal(e))throw e;log.srcErr=String(e&&(e.code||e.message)||e).slice(0,120);return[]}};
+    const hits=(await Promise.all(groups.map(one))).flat();
     return{wiki,hits,pages};
   })();
 }
@@ -195,7 +202,7 @@ const urlKey=u=>{try{const x=new URL(String(u).trim());return x.hostname.replace
 export function rsGround(o,urls,a,exact){
   // exact: nur genau diese Seiten (Lesemodus). Sonst wie bisher derselbe Host oder die Firma selbst (Google-Suche liefert echte Adressen).
   const hs=new Set(urls.map(hostOf)),ks=new Set(urls.map(urlKey)),off=rsOfficial(a);
-  const ok=u=>isUrl(u)&&(exact?ks.has(urlKey(u)):(hs.has(hostOf(u))||off(u)));
+  const ok=u=>isUrl(u)&&!/duckduckgo\.com|bing\.com\/(search|aclick)|google\.[a-z.]+\/search/.test(u)&&(exact?ks.has(urlKey(u)):(hs.has(hostOf(u))||off(u)));
   const fix=v=>{if(Array.isArray(v)){v.forEach(fix);return}if(!v||typeof v!=='object')return;
     for(const k of Object.keys(v)){const x=v[k];
       if((k==='src'||k==='url'||k==='mixSrc')&&typeof x==='string'){if(x&&!ok(x.trim()))v[k]=''}
@@ -255,7 +262,7 @@ function rsFinish(b,a,log,gaps){
     if(!/%/.test(k.unit||''))k.growth=k.values.map((v,n)=>n&&k.values[n-1].v?Math.round(((v.v/k.values[n-1].v)-1)*1000)/10:null)});
   (Array.isArray(co.news)?co.news:[]).forEach(x=>{if(x&&x.date&&x.date<L.slice(0,x.date.length))x.old=true});
   log.parts.check='done';const txt=JSON.stringify(b);
-  b.log={sources:[...new Set([...log.seen,...log.fetched])].slice(0,200).map(u=>({url:u,used:txt.includes(u)})),queries:log.queries.slice(0,120),gaps,parts:log.parts,at:new Date().toISOString()};
+  b.log={sources:[...new Set([...log.seen,...log.fetched])].filter(u=>!/duckduckgo\.com/.test(u)).slice(0,200).map(u=>({url:u,used:txt.includes(u)})),queries:log.queries.slice(0,120),gaps,parts:log.parts,at:new Date().toISOString()};
   return b;
 }
 function rsPathSection(g){const m=/^(interviewer|interview|company|process)/.exec(g);return m?m[1]:''}

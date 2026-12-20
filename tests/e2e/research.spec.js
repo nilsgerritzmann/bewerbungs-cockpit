@@ -66,7 +66,11 @@ test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen A
       if (server === "Parallel Search" && tool === "web_research" && !input.urls) return { __error: { status: 429, error: "rate_limited" } };
       if (server === "Parallel Search" && tool === "web_research" && input.input.includes("Suchergebnisseiten")) {
         finds++; expect(input.urls.every((u) => u.startsWith("https://html.duckduckgo.com/html/?q="))).toBe(true);
-        return { answer: JSON.stringify({ hits: [{ page: 4, url: G, title: "Glassdoor" }, { page: 8, url: R, title: "Reddit" }, { page: 1, url: "https://gamma.com/ir", title: "IR" }, { page: 3, url: "https://html.duckduckgo.com/y.js?ad" }] }), results: [] };
+        const qs = input.urls.map((u) => decodeURIComponent(u.split("?q=")[1]));
+        const pick = (re, url, title) => qs.findIndex((q) => re.test(q)) + 1 > 0 ? [{ page: qs.findIndex((q) => re.test(q)) + 1, url, title }] : [];
+        const hits = [...pick(/glassdoor/, G, "Glassdoor"), ...pick(/reddit/, R, "Reddit"), ...pick(/annual report/, "https://gamma.com/ir", "IR"), { page: 1, url: "https://html.duckduckgo.com/y.js?ad" }];
+        const txt = JSON.stringify({ hits });
+        return { answer: finds === 2 ? txt.slice(0, -5) : txt, results: [] }; // zweite Hälfte bricht ab, Treffer werden trotzdem gerettet
       }
       if (server === "Parallel Search" && tool === "web_research" && input.input.includes("Lies jede Seite oben")) {
         reads.push(input.urls);
@@ -88,7 +92,7 @@ test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen A
   const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
   const res = await page.evaluate(async (v) => { const m = await import("/js/features/research.js?v=" + v); return m.researchDry("g1", 0); }, v);
   expect(res.mode).toBe("read");
-  expect(finds).toBe(1); // Trefferseiten nur einmal für alle Teile
+  expect(finds).toBe(2); // Trefferseiten einmal für alle Teile, in zwei Hälften
   expect(reads).toHaveLength(2); // zwei kurze Leseaufrufe
   expect(reads.flat()).toContain("https://en.wikipedia.org/wiki/Gamma");
   expect(reads.flat()).toContain(G);
