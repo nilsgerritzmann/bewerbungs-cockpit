@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.32';
-import { user } from '../core/user.js?v=1.3.32';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.32';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.32';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.32';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.32';
-import { anorm, coKeys } from './calendar.js?v=1.3.32';
-import { renderAll } from './dashboard.js?v=1.3.32';
-import { getSample } from '../core/bridge.js?v=1.3.32';
+import { S } from '../core/state.js?v=1.3.33';
+import { user } from '../core/user.js?v=1.3.33';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.33';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.33';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.33';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.33';
+import { anorm, coKeys } from './calendar.js?v=1.3.33';
+import { renderAll } from './dashboard.js?v=1.3.33';
+import { getSample } from '../core/bridge.js?v=1.3.33';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.
@@ -211,9 +211,9 @@ async function rsRun(a,r,log,upd){
   return{b,gaps};
 }
 const rsLog=()=>({queries:[],seen:new Set(),fetched:new Set(),apify:0,calls:0,parts:{},ctrl:new AbortController(),t0:Date.now()});
-/* Probelauf zum Vergleich: recherchiert wie startResearch, speichert aber nichts. Aufruf in der Konsole. */
-export async function researchDry(appId,idx){
-  const a=S.apps.get(appId);const r=a&&a.rounds&&a.rounds[idx];if(!r)throw new Error('round not found');
+/* Probelauf zum Vergleich: recherchiert wie startResearch, speichert aber nichts. Aufruf in der Konsole. given ist optional eine Bewerbung als Objekt, etwa aus einem anderen Konto. */
+export async function researchDry(appId,idx,given){
+  const a=given||S.apps.get(appId);const r=a&&a.rounds&&a.rounds[idx];if(!r)throw new Error('round not found');
   const log=rsLog();const t0=Date.now();const{b,gaps}=await rsRun(a,r,log,()=>{});
   return{briefing:b,gaps,calls:log.calls,sec:Math.round((Date.now()-t0)/1000)};
 }
