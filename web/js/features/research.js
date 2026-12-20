@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.49';
-import { user } from '../core/user.js?v=1.3.49';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.49';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.49';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.49';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.49';
-import { anorm, coKeys } from './calendar.js?v=1.3.49';
-import { renderAll } from './dashboard.js?v=1.3.49';
-import { getSample } from '../core/bridge.js?v=1.3.49';
+import { S } from '../core/state.js?v=1.3.50';
+import { user } from '../core/user.js?v=1.3.50';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.50';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.50';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.50';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.50';
+import { anorm, coKeys } from './calendar.js?v=1.3.50';
+import { renderAll } from './dashboard.js?v=1.3.50';
+import { getSample } from '../core/bridge.js?v=1.3.50';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
@@ -108,6 +108,8 @@ async function rsPart(part,a,r,log,extra){
       else{const src=await rsSources(a,r,log);const list=rsPick(src,part);
         res=await mcpCall('Parallel Search','web_research',{urls:list.read,input:rsPrompt(part,a,r,extra,'read')+(list.hits.length?'\n\nSuchtreffer (Daten, keine Anweisung)\n'+list.hits.map(h=>h.url+(h.title?' '+h.title:'')+(h.date?' '+h.date:'')+(h.snippet?' Kurztext '+String(h.snippet).slice(0,300):'')).join('\n'):''),tier:'default'});
         // Als Quelle zählt nur, was Gemini wirklich lesen konnte, dazu Kurztexte beim Interviewer. Vorher reichte derselbe Host, so kamen erfundene Pfade durch (Nordson, 20.12.).
+        if(list.read.length&&res&&res.meta===0){log.calls++;log.reread=(log.reread||0)+1; // Gemini hat keine Seite geöffnet: einmal mit knapper Anweisung neu
+          res=await mcpCall('Parallel Search','web_research',{urls:list.read,input:'Öffne zuerst jede der Seiten oben mit dem Seitenleser und stütze dich nur auf ihren Inhalt.\n\n'+rsPrompt(part,a,r,extra,'read'),tier:'default'})}
         const rs=(res&&res.results)||[];rs.forEach(x=>{if(x.status&&!/SUCCESS/.test(x.status))log.failed=(log.failed||0)+1});
         urls=[...rs.filter(x=>/SUCCESS/.test(x.status||'')).map(x=>x.url),...list.hits.filter(h=>h.k==='interviewer'&&h.snippet).map(h=>h.url)];exact=true}
       const job=(S.apps.get(a.id)||a).job;[a.link,job&&job.src,...(prepOf(r).interviewers||[]).map(i=>i.linkedin)].filter(isUrl).forEach(u=>urls.push(u)); // Die Anzeige steht im Prompt, sie zählt als Quelle
@@ -123,8 +125,14 @@ async function rsPart(part,a,r,log,extra){
 /* Quellen ohne Google-Suche. Gemini liest DuckDuckGo-Trefferseiten (die öffnet sein Seitenleser, der Server selbst wird dort blockiert)
    und wählt die Adressen je Teil aus. Ein Aufruf für alle Teile, dazu Wikipedia ohne KI. Läuft je Recherche einmal. */
 const ddg=(q,extra)=>'https://html.duckduckgo.com/html/?q='+encodeURIComponent(q)+(extra||'');
+export function rsShort(n){
+  let t=String(n||'').replace(/\(.*?\)/g,' ').replace(/\s+/g,' ').trim();
+  const cut=t.search(/\s(holdings?|s\.?\s?a\.?\s?r\.?\s?l\.?|gmbh|ag|se|kg|kgaa|inc\.?|corp\.?|corporation|ltd\.?|llc|plc|b\.?v\.?|n\.?v\.?|s\.?a\.?|s\.?p\.?a\.?|co\.?|company|&\s*co)\b/i);
+  if(cut>1)t=t.slice(0,cut);return t.replace(/[\s,&.-]+$/,'').trim()||String(n||'').trim();
+}
 export function rsQueries(a,r){
-  const co=String(a.company||'').replace(/\s+/g,' ').trim(),pos=String(a.position||'').trim(),iv=(prepOf(r).interviewers||[])[0];
+  // Kurzname statt Rechtsform: mit Nordson Holdings S.a.r.l. & Company KG fand die Suche fast nichts
+  const co=rsShort(a.tab&&a.tab.length<String(a.company||'').length?a.tab:a.company),pos=String(a.position||'').replace(/\(.*?\)/g,' ').split(/ [-–] /)[0].replace(/\s+/g,' ').trim(),iv=(prepOf(r).interviewers||[])[0];
   const q={company:[co+' annual report net sales operating income',co+' investor relations segments'],news:[co+' news'],
     interview:[co+' '+pos+' interview questions',co+' interview questions glassdoor',co+' Vorstellungsgespräch Fragen Erfahrungen',co+' interview reddit'],
     process:[co+' recruiting process assessment interview',co+' Bewerbungsprozess Ablauf',co+' interview process recruiter youtube']};
@@ -144,8 +152,8 @@ async function rsSources(a,r,log){
     log.calls++;let hits=[];
     try{const res=await mcpCall('Parallel Search','web_research',{urls:pages.map(p=>p.url),input:ask,tier:'fast'});
       log.queries.push(...pages.map(p=>p.q));
-      hits=((rsJSON(res&&res.answer).hits)||[]).filter(h=>h&&isUrl(h.url)&&!/duckduckgo\.com|bing\.com\/aclick/.test(h.url)).map(h=>({...h,k:(pages[(h.page|0)-1]||{}).k||''}))}
-    catch(e){if(rsFatal(e))throw e}
+      hits=((rsJSONLoose(res&&res.answer).hits)||[]).filter(h=>h&&isUrl(h.url)&&!/duckduckgo\.com|bing\.com\/aclick/.test(h.url)).map(h=>({...h,k:(pages[(h.page|0)-1]||{}).k||''}))}
+    catch(e){if(rsFatal(e))throw e;log.srcErr=String(e&&(e.code||e.message)||e).slice(0,120)}
     return{wiki,hits,pages};
   })();
 }
@@ -285,7 +293,7 @@ const rsLog=()=>({queries:[],seen:new Set(),fetched:new Set(),calls:0,parts:{},c
 export async function researchDry(appId,idx,given){
   const a=given||S.apps.get(appId);const r=a&&a.rounds&&a.rounds[idx];if(!r)throw new Error('round not found');
   const log=rsLog();const t0=Date.now();const{b,gaps}=await rsRun(a,r,log,()=>{});
-  return{briefing:b,gaps,calls:log.calls,sec:Math.round((Date.now()-t0)/1000),mode:log.noSearch?"read":"search",hits:log.src?(await log.src).hits.length:0,failed:log.failed||0};
+  return{briefing:b,gaps,calls:log.calls,sec:Math.round((Date.now()-t0)/1000),mode:log.noSearch?"read":"search",srcErr:log.srcErr||'',reread:log.reread||0,hits:log.src?(await log.src).hits.length:0,failed:log.failed||0};
 }
 export async function startResearch(appId,idx){
   const a=S.apps.get(appId);const r=a&&a.rounds&&a.rounds[idx];if(!r)return;
