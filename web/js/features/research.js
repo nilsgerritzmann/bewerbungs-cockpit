@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.52';
-import { user } from '../core/user.js?v=1.3.52';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.52';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.52';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.52';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.52';
-import { anorm, coKeys } from './calendar.js?v=1.3.52';
-import { renderAll } from './dashboard.js?v=1.3.52';
-import { getSample } from '../core/bridge.js?v=1.3.52';
+import { S } from '../core/state.js?v=1.3.53';
+import { user } from '../core/user.js?v=1.3.53';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.53';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.53';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.53';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.53';
+import { anorm, coKeys } from './calendar.js?v=1.3.53';
+import { renderAll } from './dashboard.js?v=1.3.53';
+import { getSample } from '../core/bridge.js?v=1.3.53';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
@@ -104,9 +104,12 @@ async function rsPart(part,a,r,log,extra){
   let last=null;
   for(let n=0;n<2;n++){
     if(log.ctrl.signal.aborted)throw Object.assign(new Error('stopped'),{code:'stopped'});
+    // Nur ein Teil probiert die Google-Suche, die anderen warten auf das Ergebnis. Sonst liefen vier Fehlversuche über alle Modelle gleichzeitig ins Minutenlimit (Nordson 1.3.52).
+    if(!log.noSearch&&log.probing&&!log.searchOk){await log.probing.catch(()=>{});n--;continue}
     const read=log.noSearch;
     try{log.calls++;let res,urls,exact=false;
-      if(!read){res=await mcpCall('Parallel Search','web_research',{input:rsPrompt(part,a,r,extra),tier:'default',resolve:true});
+      if(!read){const p=mcpCall('Parallel Search','web_research',{input:rsPrompt(part,a,r,extra),tier:'default',resolve:true});if(!log.probing)log.probing=p;
+        res=await p;log.searchOk=true;
         (res&&res.queries||[]).forEach(q=>log.queries.push(String(q)));
         urls=((res&&res.results)||[]).map(x=>x&&x.url).filter(isUrl)}
       else{const src=await rsSources(a,r,log);const nt=await rsNotes(a,r,log,src);const list=rsPick(src,part);
@@ -157,11 +160,12 @@ async function rsSources(a,r,log){
       +'\nAntworte nur mit JSON {"hits":[{"page":1,"url":"","title":"","date":"","snippet":""}]}';
     // In zwei Hälften: mit 13 Seiten in einem Aufruf brach die Antwort ab (kein JSON, Nordson 1.3.51)
     const half=Math.ceil(pages.length/2),groups=[pages.slice(0,half),pages.slice(half)].filter(g=>g.length);
-    const one=async g=>{log.calls++;
+    const one=async(g,again)=>{log.calls++;
       try{const res=await mcpCall('Parallel Search','web_research',{urls:g.map(p=>p.url),input:ask(g),tier:'fast'});
         log.queries.push(...g.map(p=>p.q));
         return(rsHits(res&&res.answer)).filter(h=>h&&isUrl(h.url)&&!/duckduckgo\.com|bing\.com\/aclick/.test(h.url)).map(h=>({...h,k:(g[(h.page|0)-1]||{}).k||''}))}
-      catch(e){if(rsFatal(e))throw e;log.srcErr=String(e&&(e.code||e.message)||e).slice(0,120);return[]}};
+      catch(e){if(rsFatal(e))throw e;if(e&&e.code==='rate_limited'&&!again){await wait(20000);return one(g,true)}
+        log.srcErr=String(e&&(e.code||e.message)||e).slice(0,120);return[]}};
     const hits=(await Promise.all(groups.map(one))).flat();
     return{wiki,hits,pages};
   })();
@@ -175,11 +179,11 @@ async function rsNotes(a,r,log,src){
     const ask=k=>'Lies jede Seite oben mit dem Seitenleser. Schreib dann für jede Seite, die du lesen konntest, eine Zeile mit der vollständigen URL und darunter die wichtigsten Fakten in Stichpunkten, höchstens 150 Wörter je Seite. '
       +(k==='a'?'Wichtig sind Umsatz, Ergebnis, Wachstum je Geschäftsjahr, Segmente mit Anteil, Mitarbeiter, Hauptsitz und Nachrichten mit Datum.':'Wichtig sind gestellte Interviewfragen im Wortlaut, Ablauf und Runden, Dauer, Bewertungskriterien, Erfahrungsberichte mit Datum, Anforderungen der Stelle und Angaben zu Personen.')
       +' Seiten, die du nicht lesen konntest, lässt du weg. Erfinde nichts. Firma '+rsShort(a.company);
-    const one=async(list,k)=>{if(!list.length)return{t:'',ok:[]};log.calls++;
+    const one=async(list,k,again)=>{if(!list.length)return{t:'',ok:[]};log.calls++;
       try{const res=await mcpCall('Parallel Search','web_research',{urls:list,input:ask(k),tier:'fast'});const rs=(res&&res.results)||[];
         rs.forEach(x=>{if(!/SUCCESS/.test(x.status||''))log.failed=(log.failed||0)+1});
         return{t:String(res&&res.answer||'').slice(0,24000),ok:rs.filter(x=>/SUCCESS/.test(x.status||'')).map(x=>x.url)}}
-      catch(e){if(rsFatal(e))throw e;return{t:'',ok:[]}}};
+      catch(e){if(rsFatal(e))throw e;if(e&&e.code==='rate_limited'&&!again){await wait(20000);return one(list,k,true)}return{t:'',ok:[]}}};
     const [x,y]=await Promise.all([one(A,'a'),one(B,'b')]);
     return{a:x.t,b:y.t,ok:[...x.ok,...y.ok]};
   })();
