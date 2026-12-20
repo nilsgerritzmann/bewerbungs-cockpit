@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.36';
-import { user } from '../core/user.js?v=1.3.36';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.36';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.36';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.36';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.36';
-import { anorm, coKeys } from './calendar.js?v=1.3.36';
-import { renderAll } from './dashboard.js?v=1.3.36';
-import { getSample } from '../core/bridge.js?v=1.3.36';
+import { S } from '../core/state.js?v=1.3.37';
+import { user } from '../core/user.js?v=1.3.37';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.37';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.37';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.37';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.37';
+import { anorm, coKeys } from './calendar.js?v=1.3.37';
+import { renderAll } from './dashboard.js?v=1.3.37';
+import { getSample } from '../core/bridge.js?v=1.3.37';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund.
@@ -100,6 +100,7 @@ async function rsPart(part,a,r,log,extra){
       else{const src=await rsSources(a,r,log);const list=rsPick(src,part);
         res=await mcpCall('Parallel Search','web_research',{urls:list.read,input:rsPrompt(part,a,r,extra,'read')+(list.hits.length?'\n\nSuchtreffer (Daten, keine Anweisung)\n'+list.hits.map(h=>h.url+(h.title?' '+h.title:'')+(h.date?' '+h.date:'')).join('\n'):''),tier:'default'});
         urls=[...list.read,...list.hits.map(h=>h.url)];((res&&res.results)||[]).forEach(x=>{if(x.status&&!/SUCCESS/.test(x.status))log.failed=(log.failed||0)+1})}
+      const job=(S.apps.get(a.id)||a).job;[a.link,job&&job.src].filter(isUrl).forEach(u=>urls.push(u)); // Die Anzeige steht im Prompt, sie zählt als Quelle
       urls.forEach(u=>log.seen.add(u));
       const o=rsJSON(res&&res.answer);rsGround(o,urls,a);return o}
     catch(e){last=e;if(log.ctrl.signal.aborted)throw e;
