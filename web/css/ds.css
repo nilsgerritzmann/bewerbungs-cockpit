@@ -298,3 +298,25 @@
 .tour .trbs .btn[hidden]{display:none}
 @media(max-width:600px){.tour .trc{width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){.tour .trh,.tour .trc,.tour .trd i{transition:none}.tour .trh.pulse::after,.tour .trc.in>*{animation:none}}
+/* Tour, second look "ink": no heavy dim, a dark card with a pointer, the target glows */
+.tour .tra{display:none}
+.tour.ink .trh{border-radius:16px;box-shadow:0 0 0 2px var(--blue),0 0 0 8px rgba(10,108,255,.16),0 0 0 200vmax rgba(22,26,43,.10)}
+.tour.ink .trc{background:var(--ink);color:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 16px 40px rgba(22,26,43,.28)}
+.tour.ink .trn{color:rgba(255,255,255,.6)}
+.tour.ink .trt{color:#fff}
+.tour.ink .trb{color:rgba(255,255,255,.82)}
+.tour.ink .trx{color:rgba(255,255,255,.7)}
+.tour.ink .trx:hover{background:rgba(255,255,255,.1);color:#fff}
+.tour.ink .trd i{background:rgba(255,255,255,.28)}
+.tour.ink .trd i.on{background:#fff}
+.tour.ink .trbs .btn:not(.pri){background:transparent;border-color:transparent;color:rgba(255,255,255,.82)}
+.tour.ink .trbs .btn:not(.pri):hover{background:rgba(255,255,255,.1);color:#fff}
+.tour.ink .trbs .btn.pri{background:#fff;border-color:#fff;color:var(--ink)}
+.tour.ink .trbs .btn.pri:hover{background:#E9ECF5;border-color:#E9ECF5}
+.tour.ink .trbs .btn:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:none}
+.tour.ink .trc:is([data-side=bottom],[data-side=top],[data-side=left],[data-side=right]) .tra{display:block;position:absolute;width:14px;height:14px;background:var(--ink);border-radius:3px;transform:translate(-50%,-50%) rotate(45deg);animation:none}
+.tour.ink .trc[data-side=bottom] .tra{top:0}
+.tour.ink .trc[data-side=top] .tra{top:100%}
+.tour.ink .trc[data-side=left] .tra{left:100%}
+.tour.ink .trc[data-side=right] .tra{left:0}
+.tour.ink .trc:is([data-side=bottom],[data-side=top]){transition:left .32s cubic-bezier(.2,.8,.2,1),top .32s cubic-bezier(.2,.8,.2,1)}

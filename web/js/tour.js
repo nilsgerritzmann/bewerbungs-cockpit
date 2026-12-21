@@ -28,14 +28,15 @@ function targetRect(step) {
   return { left: l - PAD, top: t - PAD, width: r - l + 2 * PAD, height: b - t + 2 * PAD, nodes };
 }
 
-export function startTour({ onAction } = {}) {
+export function startTour({ onAction, look = "light" } = {}) {
   if (root) return;
   const before = document.activeElement;
   let i = 0, raf = 0;
   const steps = STEPS.filter((s) => targetRect(s));
   if (!steps.length) return;
 
-  root = el("div", "tour");
+  root = el("div", "tour" + (look === "ink" ? " ink" : ""));
+  const arrow = el("i", "tra"); arrow.setAttribute("aria-hidden", "true");
   const hole = el("div", "trh");
   const card = el("div", "trc"); card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", "trT"); card.setAttribute("aria-describedby", "trB");
@@ -48,7 +49,7 @@ export function startTour({ onAction } = {}) {
   const back = el("button", "btn", "Back"); back.type = "button";
   const next = el("button", "btn pri"); next.type = "button";
   const foot = el("div", "trf"); const btns = el("div", "trbs"); btns.append(back, next); foot.append(dots, btns);
-  card.append(x, count, title, body, foot);
+  card.append(arrow, x, count, title, body, foot);
   root.append(hole, card);
   document.body.append(root);
 
@@ -61,7 +62,7 @@ export function startTour({ onAction } = {}) {
     // keep the spotlight inside the window when the target is larger than it
     const hl = Math.max(4, r.left), ht = Math.max(4, r.top), hr = Math.min(vw - 4, r.left + r.width), hb = Math.min(vh - 4, r.top + r.height);
     Object.assign(hole.style, { left: hl + "px", top: ht + "px", width: Math.max(0, hr - hl) + "px", height: Math.max(0, hb - ht) + "px" });
-    let left, top;
+    let left, top, side = "none";
     if (vw <= 600) {
       // phones: the card sits at the bottom, the target above it
       left = EDGE; top = vh - ch - EDGE;
@@ -69,7 +70,7 @@ export function startTour({ onAction } = {}) {
     } else {
       const fits = { bottom: vh - hb - GAP >= ch + EDGE, top: ht - GAP >= ch + EDGE, left: hl - GAP >= cw + EDGE, right: vw - hr - GAP >= cw + EDGE };
       const order = [st.side, "bottom", "top", "left", "right"];
-      const side = order.find((s) => fits[s]) || "over";
+      side = order.find((s) => fits[s]) || "over";
       const cx = (hl + hr) / 2 - cw / 2, cy = (ht + hb) / 2 - ch / 2;
       if (side === "bottom") { left = cx; top = hb + GAP; }
       else if (side === "top") { left = cx; top = ht - GAP - ch; }
@@ -80,6 +81,10 @@ export function startTour({ onAction } = {}) {
       top = Math.min(Math.max(EDGE, top), vh - ch - EDGE);
     }
     card.style.left = Math.round(left) + "px"; card.style.top = Math.round(top) + "px";
+    // the small pointer on the card edge that faces the target
+    card.dataset.side = side;
+    if (side === "bottom" || side === "top") arrow.style.cssText = `left:${Math.round(Math.min(Math.max(24, (hl + hr) / 2 - left), cw - 24))}px`;
+    else if (side === "left" || side === "right") arrow.style.cssText = `top:${Math.round(Math.min(Math.max(24, (ht + hb) / 2 - top), ch - 24))}px`;
   };
   const loop = () => { place(); raf = requestAnimationFrame(loop); };
 
@@ -122,4 +127,4 @@ export function startTour({ onAction } = {}) {
 }
 
 // Opens the "New job" dialog, the action at the end of the tour
-export const startIntroTour = () => startTour({ onAction: () => document.getElementById("newBtn")?.click() });
+export const startIntroTour = (look) => startTour({ look, onAction: () => document.getElementById("newBtn")?.click() });
