@@ -1,13 +1,13 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.59';
-import { S } from '../core/state.js?v=1.3.59';
-import { mcpCall, renderVorg } from './assistant.js?v=1.3.59';
-import { evList, evTime, kind } from './calendar.js?v=1.3.59';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.59';
-import { closePop, openPop } from '../core/ui.js?v=1.3.59';
-import { renderZeit, zFmt, zIsRun, zMs } from './zeit.js?v=1.3.59';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.59';
-import { renderDetail } from './detail.js?v=1.3.59';
+import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.60';
+import { S } from '../core/state.js?v=1.3.60';
+import { mcpCall, renderVorg } from './assistant.js?v=1.3.60';
+import { evList, evTime, kind } from './calendar.js?v=1.3.60';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.60';
+import { closePop, openPop } from '../core/ui.js?v=1.3.60';
+import { renderZeit, zFmt, zIsRun, zMs } from './zeit.js?v=1.3.60';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.60';
+import { renderDetail } from './detail.js?v=1.3.60';
 
 export const WEND=(()=>{const e=new Date(now);e.setDate(e.getDate()+8);e.setHours(0,0,0,0);return e})();
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
