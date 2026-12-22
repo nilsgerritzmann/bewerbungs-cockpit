@@ -201,6 +201,27 @@ function microJob(html: string): Job | undefined {
   }
   return undefined;
 }
+// Oracle Recruiting Cloud: Die Seite ist nur eine leere Hülle, die Anzeige kommt aus der öffentlichen Daten-Schnittstelle.
+// Erkannt an der Hülle statt am Host, damit auch Karriereseiten mit eigener Domain gehen.
+async function oracleJob(u: string, html: string): Promise<{ text: string; job?: Job; why: string } | undefined> {
+  const attr = (k: string) => html.match(new RegExp(`\\b${k}="([^"]*)"`, "i"))?.[1] ?? "";
+  const site = attr("data-sitenumber"), id = u.match(/\/(?:job|preview)\/(\d+)/)?.[1];
+  if (!/^\w+$/.test(site) || !id) return undefined;
+  try {
+    const base = new URL(attr("data-apibaseurl"));
+    if (!okUrl(base.href) || !base.hostname.endsWith(".oraclecloud.com")) return undefined;
+    const r = await fetch(`${base.origin}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id=%22${id}%22,siteNumber=${site}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return { text: "", why: `oracle ${r.status}` };
+    const p = (await r.json())?.items?.[0];
+    if (!p) return { text: "", why: "oracle: job not found, maybe offline" };
+    const part = (head: string, v: unknown) => v ? `<h3>${head}</h3>${v}` : "";
+    const extra = part("Responsibilities", p.ExternalResponsibilitiesStr) + part("Qualifications", p.ExternalQualificationsStr);
+    const desc = String(p.ExternalDescriptionStr ?? "");
+    const body = (extra && !sectionsFrom(desc).sections.length ? part("Job description", desc) : desc) + extra + part("About the company", p.CorporateDescriptionStr);
+    const company = decode(html.match(/property="og:site_name"\s+content="([^"]*)"/i)?.[1] ?? "").replace(/\s+(careers?|jobs|karriere)$/i, "");
+    return { text: decode([company, p.Title, p.PrimaryLocation, body].filter(Boolean).join(" \n ")), job: jobFrom(p.Title, p.PrimaryLocation, company, body), why: "oracle 200" };
+  } catch (e) { return { text: "", why: `oracle error ${String((e as Error)?.message ?? e).slice(0, 60)}` }; }
+}
 async function directRead(u: string): Promise<{ text: string; job?: Job; why?: string }> {
   const why: string[] = [];
   const w = u.match(/^https:\/\/([^/]+\.myworkdayjobs\.com)\/(?:[a-z]{2}-[A-Z]{2}\/)?([^/]+)\/(job\/[^?#]+)/);
@@ -219,7 +240,10 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
     const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(6000) });
     why.push(`page ${r.status}`);
     if (r.ok) {
-      const html = await r.text(); const ld = ldJob(html); if (!ld.job) ld.job = microJob(html); const text = htmlText(html);
+      const html = await r.text();
+      const ora = await oracleJob(u, html);
+      if (ora) { why.push(ora.why); if (ora.job || ora.text.length > 300) return { text: ora.text.slice(0, 18000), job: ora.job, why: why.join(", ") }; }
+      const ld = ldJob(html); if (!ld.job) ld.job = microJob(html); const text = htmlText(html);
       why.push(`text ${text.length}`, ld.job ? "jobposting" : "no jobposting");
       if (text.length > 600 || ld.job) return { text: (ld.text.length > 300 ? ld.text : text).slice(0, 18000), job: ld.job, why: why.join(", ") };
     }
