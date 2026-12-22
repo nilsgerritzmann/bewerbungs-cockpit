@@ -350,7 +350,7 @@ async function web(uid: string, tool: string, i: any) {
     }
     const rest = urls.filter((u) => !results.some((r) => r.url === u));
     if (rest.length && i.raw !== "only" && i.raw !== "render") {
-      const ask = `Aufgabe: ${i.objective ?? "Fasse den Inhalt zusammen."}\nAntworte sachlich auf Deutsch, gib bei Stellenanzeigen Aufgaben, Anforderungen und Angebot vollständig wieder.`;
+      const ask = `Aufgabe: ${i.objective ?? "Fasse den Inhalt zusammen."}\nAntworte sachlich ${i.lang === "en" ? "auf Englisch" : "auf Deutsch"}, gib bei Stellenanzeigen Aufgaben, Anforderungen und Angebot vollständig wieder.`;
       let text = "";
       try { text = (await gemini(uid, `Lies diese Seiten:\n${rest.join("\n")}\n\n${ask}`, { url_context: {} }, "fast")).text; }
       catch (e) { // Reserve: über die Websuche

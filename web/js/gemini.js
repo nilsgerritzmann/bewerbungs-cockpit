@@ -1,7 +1,7 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.63";
-import { supabase } from "./db.js?v=1.3.63";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.67";
+import { supabase } from "./db.js?v=1.3.67";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -65,6 +65,7 @@ export async function sample(input, opts = {}) {
   for (let step = 0; step < MAX_STEPS; step++) {
     const body = { contents };
     if (tools.length) body.tools = [{ functionDeclarations: declarations(tools) }];
+    if (opts.json) body.generationConfig = { responseMimeType: "application/json" }; // Gemini liefert dann gültiges JSON
     const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : "default");
     const parts = resp.candidates?.[0]?.content?.parts || [];
     const calls = parts.filter((p) => p.functionCall);

@@ -298,3 +298,11 @@
 .tour .trbs .btn[hidden]{display:none}
 @media(max-width:600px){.tour .trc{width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){.tour .trh,.tour .trc,.tour .trd i{transition:none}.tour .trh.pulse::after,.tour .trc.in>*{animation:none}}
+/* Stelle von Hand eintragen */
+.mform{display:flex;flex-direction:column;gap:16px}
+.mpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mform .fld[aria-invalid=true]{border-color:var(--red)}
+.mform #mE:empty{display:none}
+@media(max-width:560px){:root[data-look] .drawer.psm .pfoot{margin:0 -16px -24px;padding:0 16px 16px}}
+:root[data-look] .drawer.psm #mE{color:var(--red)}
+@media(max-width:430px){:root[data-look] .drawer.psm #nC{display:none}} /* kein Platz für drei Knöpfe, das Kreuz schließt */

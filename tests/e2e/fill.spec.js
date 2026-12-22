@@ -8,14 +8,14 @@ const PENDING = {
   "meta/profile": { name: "Test Nutzer", done: true },
 };
 
-test("Befüllen: schneller Weg ohne KI trägt Firma, Stelle, Ort, Kategorie und Anzeige ein", async ({ page }) => {
+test("Befüllen: englische Anzeige trägt ohne KI Firma, Stelle, Ort, Kategorie und Anzeige ein", async ({ page }) => {
   const { patches, calls } = await mockBackend(page, {
     docs: PENDING,
     google: async ({ server, tool, input }) => {
       if (server === "Parallel Search" && tool === "web_fetch" && input.raw === "only") {
         return { results: [{ job: {
-          title: "Werkstudent Data Analyst (m/w/d)", company: "Acme AG", location: "Berlin", intro: "Wir suchen Verstärkung.",
-          sections: [{ head: "Aufgaben", items: ["Daten auswerten"] }, { head: "Kontakt", items: ["Max Mustermann"] }],
+          title: "Werkstudent Data Analyst (m/w/d)", company: "Acme AG", location: "Berlin", intro: "We are looking for support.",
+          sections: [{ head: "Your tasks", items: ["Analyse data for the team"] }, { head: "Contact", items: ["Max Mustermann"] }],
         } }] };
       }
       return undefined;
@@ -46,7 +46,7 @@ test("Befüllen: nicht lesbare Seite endet kontrolliert mit Hinweis statt Abstur
 // Seite ohne strukturierte Daten: ein einziger Gemini-Aufruf liefert Felder und gegliederte Anzeige (vorher zwei Aufrufe).
 const PAGE = "Nordson sucht für das Finance Leadership Development Program (Trainee) in Erkrath engagierte Absolventen. ".repeat(6);
 const ALL = JSON.stringify({ company: "Nordson", position: "Finance Leadership Development Program Trainee", location: "Erkrath", category: "Sonstige", contact: "",
-  intro: "Starte bei Nordson.", sections: [{ head: "Aufgaben", items: ["Rotationen in Controlling"] }, { head: "Kontakt", items: ["Anna Weber, HR"] }] });
+  intro: "Start your career at Nordson.", sections: [{ head: "Responsibilities", items: ["Rotations in controlling"] }, { head: "Contact", items: ["Anna Weber, HR"] }] });
 
 test("Befüllen: Seite ohne Struktur braucht genau einen Gemini-Aufruf für Felder und Anzeige", async ({ page }) => {
   const prompts = [];
@@ -60,6 +60,7 @@ test("Befüllen: Seite ohne Struktur braucht genau einen Gemini-Aufruf für Feld
   const { patch } = patches.find((p) => p.patch.pending === false);
   expect(patch).toMatchObject({ company: "Nordson", position: "Finance Leadership Development Program Trainee", location: "Erkrath", category: "Trainee", contact: "Anna Weber, HR" });
   expect(patch.job.sections).toHaveLength(2);
+  expect(patch.job).toMatchObject({ en: true }); // Original war Deutsch, die KI liefert Englisch
   await page.waitForTimeout(3000); // kein zweiter Aufruf durch das automatische Nachladen der Anzeige
   expect(prompts).toHaveLength(1);
   expect(prompts[0]).toContain(PAGE.slice(0, 60));
@@ -78,7 +79,7 @@ test("Befüllen: nicht direkt lesbare Seite liest Gemini selbst und antwortet gl
   });
   await page.goto("/");
   await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
-  expect(patches.find((p) => p.patch.pending === false).patch).toMatchObject({ company: "Nordson", category: "Trainee", job: { sections: [{ head: "Aufgaben" }, { head: "Kontakt" }] } });
+  expect(patches.find((p) => p.patch.pending === false).patch).toMatchObject({ company: "Nordson", category: "Trainee", job: { sections: [{ head: "Responsibilities" }, { head: "Contact" }] } });
   expect(objectives).toHaveLength(1);
   expect(objectives[0]).toContain('"sections"');
   await page.waitForTimeout(2000);
@@ -100,7 +101,7 @@ test("Befüllen: ergibt der direkte Text keine Anzeige, wird die Seite einmal im
   });
   await page.goto("/");
   await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
-  expect(patches.find((p) => p.patch.pending === false).patch).toMatchObject({ company: "Nordson", job: { sections: [{ head: "Aufgaben" }, { head: "Kontakt" }] } });
+  expect(patches.find((p) => p.patch.pending === false).patch).toMatchObject({ company: "Nordson", job: { sections: [{ head: "Responsibilities" }, { head: "Contact" }] } });
   expect(raws).toEqual(["only", "render"]);
   expect(prompts).toHaveLength(2);
 });
