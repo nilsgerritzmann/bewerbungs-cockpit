@@ -29,6 +29,9 @@ export function renderTop(){
   {const an=all.filter(a=>a.phase==='absage').length,ab=$('archN');ab.textContent=an;ab.hidden=!an;const t='Rejections'+(an?', '+an:'');$('archBtn').title=t;$('archBtn').setAttribute('aria-label',t)}
 }
 
+/* Karten einer Phase in der Reihenfolge des Stapels */
+export const cardsOf=k=>[...S.apps.values()].filter(a=>a.phase===k).sort((x,y)=>(x.prio||'B').localeCompare(y.prio||'B')||(days(y.lastMove)??0)-(days(x.lastMove)??0));
+
 export const MOB=matchMedia('(max-width: 700px)');
 const MORD=['interviews','test','anschreiben','beworben','merkliste','angebot'];
 function renderBoardMobile(){
@@ -38,7 +41,7 @@ function renderBoardMobile(){
   if(!S.mTab){try{S.mTab=localStorage.getItem('cockpit-mtab')||''}catch(e){}}
   if(!S.mTab||!PHN[S.mTab]||(!cnt(S.mTab)&&S.mTab!=='merkliste'))S.mTab=MORD.find(k=>cnt(k))||'merkliste';
   const k=S.mTab;
-  const cards=all.filter(a=>a.phase===k).sort((x,y)=>(x.prio||'B').localeCompare(y.prio||'B')||(days(y.lastMove)??0)-(days(x.lastMove)??0));
+  const cards=cardsOf(k);
   let h='<div class="mtabs" role="tablist" aria-label="Phases">'+PH.map(([key,n])=>'<button type="button" role="tab" data-mtab="'+key+'" aria-selected="'+(key===k)+'">'+esc(n)+' <span class="cnt">'+cnt(key)+'</span></button>').join('')+'</div><div class="mlist">';
   if(!cards.length)h+='<div class="empty" style="min-height:100px">Nothing here yet</div>';
   cards.forEach(a=>{const d=days(a.lastMove);const warn=k!=='merkliste'&&d!=null&&d>=14;
@@ -49,16 +52,16 @@ function renderBoardMobile(){
   const sel=b.querySelector('[aria-selected=true]'),tb=b.querySelector('.mtabs');if(sel&&tb)tb.scrollLeft=Math.max(0,sel.offsetLeft-tb.offsetLeft-tb.clientWidth/2+sel.offsetWidth/2);
 }
 export function renderBoard(){
+  if(S.bDrag){S.bDrag.late=true;return} // während eine Karte gezogen wird, danach neu zeichnen
   if(MOB.matches){renderBoardMobile();return}
   const b=$('board');
   if(!S.dbReady){b.innerHTML=PH.map(([k,n])=>'<div class="colm'+(k==='merkliste'?' merk':'')+'"><div class="ch"><b>'+n+'</b></div><div class="empty">Loading…</div></div>').join('');return}
-  const all=[...S.apps.values()];
   const olds={};for(const k in DIR){const oc=b.querySelector('[data-col="'+k+'"] .card');if(oc)olds[k]={el:oc,x:oc.offsetLeft,y:oc.offsetTop,w:oc.offsetWidth,h:oc.offsetHeight}}
   b.innerHTML=PH.map(([k,name])=>{
-    const cards=all.filter(a=>a.phase===k).sort((x,y)=>(x.prio||'B').localeCompare(y.prio||'B')||(days(y.lastMove)??0)-(days(x.lastMove)??0));
+    const cards=cardsOf(k);
     const n=cards.length;
     const cls='colm'+(k==='merkliste'?' merk':'');
-    if(!n)return '<div class="'+cls+'"><div class="ch"><b>'+name+' <span class="cnt">0</span></b></div><div class="empty">Nothing here yet</div></div>';
+    if(!n)return '<div class="'+cls+'" data-col="'+k+'"><div class="ch"><b>'+name+' <span class="cnt">0</span></b></div><div class="empty">Nothing here yet</div></div>';
     const i=Math.min(Math.max(S.active[k]||0,0),n-1);S.active[k]=i;
     const ord=cards.slice(i);const t=ord[0];
     const d=days(t.lastMove);const warn=k!=='merkliste'&&d!=null&&d>=14;
@@ -142,7 +145,7 @@ $('board').addEventListener('touchstart',e=>{
   const c=e.target.closest('[data-col]');if(!c)return;
   const k=c.dataset.col,el=e.target,x0=e.touches[0].clientX;let y=e.touches[0].clientY,own=false;
   const move=ev=>{
-    if(ev.touches.length!==1){end();return}
+    if(ev.touches.length!==1||S.bDrag){end();return} // gedrückt gehalten: jetzt wird gezogen (drag.js)
     const t=ev.touches[0],dy=y-t.clientY;
     if(!own){
       if(!dy&&t.clientX===x0)return;

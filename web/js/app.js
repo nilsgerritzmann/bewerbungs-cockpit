@@ -8,6 +8,7 @@ import { initMail, learnSync } from './features/mail.js?v=1.3.61';
 import { grMigrateAll, initStories, stMigrate } from './features/stories.js?v=1.3.61';
 import { initRadar } from './features/radar.js?v=1.3.61';
 import { initBoard } from './features/board.js?v=1.3.61';
+import { initDrag } from './features/drag.js?v=1.3.61';
 import { initGlobalInput, initShell } from './core/ui.js?v=1.3.61';
 import { initZeit } from './features/zeit.js?v=1.3.61';
 import { initCalendar } from './features/calendar.js?v=1.3.61';
@@ -34,6 +35,7 @@ function main(){
   initBridge();
   initRadar();
   initBoard();
+  initDrag();
   initShell();
   initDashboard();
   initZeit();
