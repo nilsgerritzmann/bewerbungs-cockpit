@@ -94,7 +94,7 @@ function renderWeek(){
 }
 export function renderSugg(){
   const el=$('sugg');
-  if(!S.sugg.length){el.innerHTML='<div class="note" style="padding:6px 0">Nothing new. Gmail is checked when you open the cockpit, at most every 2 hours.</div>';return}
+  if(!S.sugg.length){el.innerHTML='<div class="note" style="padding:6px 0">Nothing new. Gmail is checked when you open the app.</div>';return}
   const sgInfo=s=>{const p=s.patch||{};const co=s.company||(s.newApp&&s.newApp.company)||'';
     const ti=s.title||(s.newApp?'New job':p.phase?'Phase: '+(PHN[p.phase]||p.phase):p.rounds?'Interview round':p.next?'Next step':'Update');
     const ac=s.action||(s.newApp?'Add job':p.rounds?'Add round':p.phase?'Move to '+(PHN[p.phase]||p.phase):'Apply');

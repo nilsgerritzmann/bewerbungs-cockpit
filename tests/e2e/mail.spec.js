@@ -10,6 +10,8 @@ const MAILS = {
   m3: { from: "Newsletter <news@example.com>", subject: "Neuigkeiten", text: "Nichts mit Bewerbungen." },
 };
 const gmail = (counter) => async ({ server, tool, input }) => {
+  // Zweite Suche nur nach Eingangsbestätigungen, hier ohne Treffer. Sie läuft öfter, kostet aber keine KI.
+  if (server === "Gmail" && tool === "search_threads" && /for applying/.test(input.query)) { counter.conf = (counter.conf || 0) + 1; return { threads: [] }; }
   if (server === "Gmail" && tool === "search_threads") { counter.search++; return { threads: Object.entries(MAILS).map(([id, m]) => ({ id: "t" + id, messages: [{ id, sender: m.from, subject: m.subject, snippet: m.text.slice(0, 40), date: NOW, labelIds: ["INBOX"] }] })) }; }
   if (server === "Gmail" && tool === "get_thread") { const id = input.threadId.slice(1); const m = MAILS[id]; return { messages: [{ id, sender: m.from, subject: m.subject, date: NOW, plaintextBody: m.text }] }; }
   if (tool === "list_events") return { items: [] };
@@ -37,7 +39,7 @@ test("Mail-Prüfung: ein Gemini-Aufruf für alle neuen Mails, Vorschläge mit Fe
   expect(errors).toEqual([]);
 });
 
-test("Mail-Prüfung: innerhalb von zwei Stunden nach der letzten Prüfung wird Gmail nicht abgefragt", async ({ page }) => {
+test("Mail-Prüfung: innerhalb von zwei Stunden nach der letzten Prüfung wird nur nach Eingangsbestätigungen gesucht, ohne KI", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now() - 30 * 60e3)));
   const counter = { search: 0 }; let ai = 0;
   await mockBackend(page, { docs: DOCS, google: gmail(counter), gemini: async () => { ai++; return AI; } });
@@ -45,6 +47,7 @@ test("Mail-Prüfung: innerhalb von zwei Stunden nach der letzten Prüfung wird G
   await expect(page.locator(".blk, #board, body").first()).toBeVisible();
   await page.waitForTimeout(4000);
   expect(counter.search).toBe(0);
+  expect(counter.conf).toBe(1);
   expect(ai).toBe(0);
 });
 
