@@ -53,3 +53,17 @@ export async function renderedPage(u: string, key: string | undefined): Promise<
     return { text: text && title ? title + "\n" + text : text, why: `render 200, text ${text.length}` };
   } catch (e) { return { text: "", why: `render error ${String((e as Error)?.message ?? e).slice(0, 60)}` }; }
 }
+
+// Schema.org-Angabe aus dem HTML: steht im Attribut content (SAP SuccessFactors) oder als Text im Element.
+export function itemprop(html: string, key: string): string {
+  const m = html.match(new RegExp(`<[^>]*\\bitemprop="${key}"[^>]*>`, "i"));
+  if (!m) return "";
+  const c = m[0].match(/\bcontent="([^"]*)"/i);
+  if (c) return c[1].trim();
+  if (/^<(meta|link)\b/i.test(m[0])) return "";
+  return html.slice(m.index! + m[0].length).match(/^([\s\S]*?)<\//)?.[1].trim() ?? "";
+}
+// Ort aus der Adresse, bei SuccessFactors etwa "Weissenhorn, DE, 89264"
+export function itempropPlace(html: string): string {
+  return itemprop(html, "addressLocality") || itemprop(html, "streetAddress").replace(/,\s*[\d -]{4,}$/, "") || itemprop(html, "jobLocation").replace(/<[^>]*>/g, " ").trim();
+}

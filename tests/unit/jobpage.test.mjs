@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanMarkdown, looksLikeJob, normJobUrl, renderedPage } from "../../supabase/functions/_shared/jobpage.ts";
+import { cleanMarkdown, itemprop, itempropPlace, looksLikeJob, normJobUrl, renderedPage } from "../../supabase/functions/_shared/jobpage.ts";
 
 test("Adressen aus Trefferlisten führen zur einzelnen Anzeige", () => {
   const cases = {
@@ -35,4 +35,13 @@ test("Seite im Browser laden: Text, Fehler und fehlender Schlüssel", async (t) 
   assert.deepEqual(await renderedPage("https://x.de", "k"), { text: "Trainee\nAufgaben und Profil", why: "render 200, text 19" });
   f.mock.mockImplementation(async () => new Response("{}", { status: 402 }));
   assert.deepEqual(await renderedPage("https://x.de", "k"), { text: "", why: "render 402" });
+});
+
+test("SuccessFactors: Firma und Ort stehen im Attribut, nicht im folgenden Knopftext", () => {
+  const sf = '<span itemprop="jobLocation" itemscope><span itemprop="address" itemscope><meta itemprop="streetAddress" content="Weissenhorn, DE, 89264"></span></span><meta itemprop="hiringOrganization" content="PERI"> <div><a>Jetzt bewerben »</a></div><span itemprop="title" class="x">Werkstudent Controlling</span>';
+  assert.equal(itemprop(sf, "hiringOrganization"), "PERI");
+  assert.equal(itemprop(sf, "title"), "Werkstudent Controlling");
+  assert.equal(itempropPlace(sf), "Weissenhorn, DE");
+  assert.equal(itemprop("<meta itemprop=\"name\"><b>Jetzt bewerben</b>", "name"), "");
+  assert.equal(itempropPlace('<span itemprop="addressLocality">Ludwigshafen</span>'), "Ludwigshafen");
 });

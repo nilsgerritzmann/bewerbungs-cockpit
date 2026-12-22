@@ -3,7 +3,7 @@
 // Body: { server, tool, input, tz }  →  { payload } oder { error, message }
 import { admin, cors, generate, getSecret, json, userIdFrom } from "../_shared/crypto.ts";
 import { GoogleError, gfetch, loadTokens } from "../_shared/google.ts";
-import { looksLikeJob, normJobUrl, renderedPage } from "../_shared/jobpage.ts";
+import { itemprop, itempropPlace, looksLikeJob, normJobUrl, renderedPage } from "../_shared/jobpage.ts";
 
 const CAL = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const GM = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -191,13 +191,13 @@ function ldJob(html: string): { job?: Job; text: string } {
 }
 // Schema.org Microdata (itemprop), z.B. BASF: Anzeige im HTML statt als JSON
 function microJob(html: string): Job | undefined {
-  const pick = (k: string) => { const m = html.match(new RegExp(`itemprop="${k}"[^>]*>([\\s\\S]*?)</`, "i")); return m ? decode(m[1]) : ""; };
+  const pick = (k: string) => decode(itemprop(html, k));
   const starts = [...html.matchAll(/itemprop="description"[^>]*>/gi)];
   for (const s of starts) {
     const from = s.index! + s[0].length; const rest = html.slice(from, from + 80000);
     if (!/^\s*</.test(rest.slice(0, 40))) continue;
     const end = rest.search(/<\/span>\s*<\/div>\s*<\/div>/i);
-    const j = jobFrom(pick("title"), pick("addressLocality") || pick("jobLocation"), pick("hiringOrganization") || pick("name"), end > 0 ? rest.slice(0, end) : rest);
+    const j = jobFrom(pick("title"), decode(itempropPlace(html)), pick("hiringOrganization") || pick("name"), end > 0 ? rest.slice(0, end) : rest);
     if (j) return j;
   }
   return undefined;
