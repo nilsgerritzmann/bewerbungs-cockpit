@@ -115,6 +115,11 @@ export const DIR={};
 export const ro=new ResizeObserver(()=>renderToday());
 
 
+/* Blättern im Kartenstapel einer Phase, d = 1 weiter, -1 zurück */
+function colPos(k){const n=[...S.apps.values()].filter(a=>a.phase===k).length;return[Math.min(Math.max(S.active[k]||0,0),n-1),n]}
+function canStep(k,d){const[c,n]=colPos(k);return c+d>=0&&c+d<n}
+function stepCol(k,d){if(!canStep(k,d))return false;S.active[k]=colPos(k)[0]+d;DIR[k]=d;renderBoard();return true}
+
 /* Start: initBoard */
 export function initBoard(){
 
@@ -129,8 +134,25 @@ $('board').addEventListener('wheel',e=>{const c=e.target.closest('[data-col]');i
   wAcc+=e.deltaMode===1?e.deltaY*30:e.deltaMode===2?e.deltaY*400:e.deltaY;
   const STEP=60;if(Math.abs(wAcc)<STEP||t-wStep<90)return;
   const d=wAcc>0?1:-1;wAcc-=d*STEP;wStep=t;
-  const cur=Math.min(Math.max(S.active[k]||0,0),n-1),nx=cur+d;if(nx<0||nx>=n){wAcc=0;return}
-  S.active[k]=nx;DIR[k]=d;renderBoard()},{passive:false});
+  if(!stepCol(k,d))wAcc=0},{passive:false});
+/* Touch (iPad): senkrecht wischen blättert in der Spalte. Am Ende des Stapels scrollt die Seite, waagerecht das Board.
+   renderBoard ersetzt die berührte Karte, deshalb hängen move und end am Ziel selbst und nicht am Board. */
+$('board').addEventListener('touchstart',e=>{
+  if(MOB.matches||e.touches.length!==1)return;
+  const c=e.target.closest('[data-col]');if(!c)return;
+  const k=c.dataset.col,el=e.target,x0=e.touches[0].clientX;let y=e.touches[0].clientY,own=false;
+  const move=ev=>{
+    if(ev.touches.length!==1){end();return}
+    const t=ev.touches[0],dy=y-t.clientY;
+    if(!own){
+      if(!dy&&t.clientX===x0)return;
+      if(!ev.cancelable||Math.abs(dy)<=Math.abs(t.clientX-x0)||!canStep(k,dy>0?1:-1)){end();return}
+      own=true}
+    if(ev.cancelable)ev.preventDefault();
+    const STEP=50;if(Math.abs(dy)<STEP)return;
+    const d=dy>0?1:-1;y=stepCol(k,d)?y-d*STEP:t.clientY};
+  const end=()=>{el.removeEventListener('touchmove',move);el.removeEventListener('touchend',end);el.removeEventListener('touchcancel',end)};
+  el.addEventListener('touchmove',move,{passive:false});el.addEventListener('touchend',end);el.addEventListener('touchcancel',end)},{passive:true});
 
 $('archBtn').onclick=openArchive;$('newBtn').onclick=openNew;
 try{MOB.addEventListener('change',()=>{renderBoard();renderToday()})}catch(e){}ro.observe($('lane'));
