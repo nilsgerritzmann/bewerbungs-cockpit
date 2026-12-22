@@ -1,7 +1,7 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.64";
-import { supabase } from "./db.js?v=1.3.64";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.65";
+import { supabase } from "./db.js?v=1.3.65";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 

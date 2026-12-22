@@ -1,14 +1,15 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.64';
-import { $, PHN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.64';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.64';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.64';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.64';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.64';
-import { drawJob } from './job.js?v=1.3.64';
-import { IEXT, radarSet } from './radar.js?v=1.3.64';
-import { autoStart, hintsBlock } from './coverletter.js?v=1.3.64';
-import { getDb } from '../core/bridge.js?v=1.3.64';
+import { S } from '../core/state.js?v=1.3.65';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.65';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.65';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.65';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.65';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.65';
+import { drawJob } from './job.js?v=1.3.65';
+import { IEXT, radarSet } from './radar.js?v=1.3.65';
+import { autoStart, hintsBlock } from './coverletter.js?v=1.3.65';
+import { fillFailed, openManual } from './manual.js?v=1.3.65';
+import { getDb } from '../core/bridge.js?v=1.3.65';
 
 
 export async function save(id,patch){
@@ -107,9 +108,9 @@ export function renderDetail(){
   const nEv=(a.events||[]).length,nDoc=(a.docs||[]).length,tab=S.dTab&&S.dTab.id===a.id?S.dTab.t:'ov';
   const MORE='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   dr.innerHTML='<div class="dh"><div class="dht"><div class="nd-t"><h2 id="dT"></h2><span class="chip'+(a.prio==='A'?' info':'')+'">Priority '+esc(a.prio||'B')+'</span><span class="chip" id="dPh"></span></div><div class="note" id="dSub"></div><span id="dCat" hidden></span><div id="dPost"></div></div>'
-  +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
+  +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button><button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
   +'<div class="ptabs" role="tablist"><button type="button" role="tab" data-dt="ov">Overview</button><button type="button" role="tab" data-dt="hist">History '+nEv+'</button><button type="button" role="tab" data-dt="docs">Documents '+nDoc+'</button></div>'
-  +'<div class="ptp" data-tp="ov" style="display:flex;flex-direction:column;gap:24px"><section class="nd-next" id="dNx" hidden></section>'
+  +'<div class="ptp" data-tp="ov" style="display:flex;flex-direction:column;gap:24px"><section class="panel nd-card" id="dFail" hidden></section><section class="nd-next" id="dNx" hidden></section>'
   +'<section class="panel nd-card" id="stP" hidden></section>'
   +(a.phase==='absage'?LN_SEC:'')
   +'<section class="psec"><div class="psh"><h3>Rounds</h3><span class="note" id="rCnt"></span></div><div class="panel nd-card"><div class="nd-rl" id="rList"></div><div class="nd-add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="rNew" class="nd-in" placeholder="Add round" aria-label="Name of the new round"><button class="btn sm" id="rAdd" type="button">Add</button></div></div></section>'
@@ -121,7 +122,7 @@ export function renderDetail(){
   dr.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>setTab(b.dataset.dt));setTab(tab);
   {const mb=$('dMore'),mn=$('dMenu');mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
     dr.addEventListener('click',e=>{if(!mn.hidden&&!e.target.closest('.pmw')){mn.hidden=true;mb.setAttribute('aria-expanded','false')}})}
-  $('dT').textContent=a.company;$('dSub').textContent=[a.position,a.location,a.category].filter(Boolean).join(' · ');$('dCat').textContent=a.category||'';
+  $('dT').textContent=a.company;$('dSub').textContent=[a.position,a.location,catN(a.category)].filter(Boolean).join(' · ');$('dCat').textContent=a.category||'';
   drawContact(a);drawJob(a);ndHead(a);ndNext(a);
   const rl=$('rList');(a.rounds||[]).forEach((r,i)=>{const row=document.createElement('div');row.className='nd-r';
     const b=document.createElement('button');b.type='button';b.className='nd-dot'+(r.state==='done'?' d':r.state==='next'?' n':'');b.title='Status '+(r.state||'open')+', click to switch';b.setAttribute('aria-label',r.name+', status '+(r.state||'open'));
@@ -138,7 +139,8 @@ export function renderDetail(){
   const dd=$('dDocs');(a.docs||[]).forEach(d=>{const u=d.assetId?'/_blob/'+d.assetId:d.url;const row=el('div','drow');const tx=el('div','drtx');tx.append(el('div','drt',d.label||'Document'));if(d.note)tx.append(el('div','note',d.note));row.append(tx);
     if(u&&(/^https:\/\//.test(u)||u.startsWith('/_blob/'))){const l=el('a','btn sm');l.href=u;l.target='_blank';l.rel='noopener';l.innerHTML='Open '+IEXT;row.append(l)}dd.append(row)});
   if(!(a.docs||[]).length)dd.innerHTML='<span class="note">Added once the application is sent.</span>';
-  renderStart(a);
+  renderStart(a);drawFail(a);
+  $('dEd').onclick=()=>openManual({id:a.id});if(a.pending&&!fillFailed(a))$('dEd').hidden=true; // wird gerade befüllt
   $('dX').onclick=closeDetail;
   {const b=$('dDel');const ic=b.innerHTML;let armed=false,tm;const rest=()=>{armed=false;b.innerHTML=ic};b.onclick=async()=>{
     if(!armed){armed=true;b.textContent='Click again to delete';tm=setTimeout(rest,4000);return}
@@ -149,6 +151,10 @@ export function renderDetail(){
   $('rAdd').onclick=()=>{const v=$('rNew').value.trim()||('Interview '+((a.rounds||[]).filter(r=>/interview|gespr/i.test(r.name||'')).length+1));save(a.id,{rounds:[...(a.rounds||[]),{name:v,state:'open'}]})};
   $('rNew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('rAdd').click()}};
 }
+/* Anzeige per Link nicht lesbar: statt einer Sackgasse direkt das Ausfüllen von Hand anbieten */
+function drawFail(a){const b=$('dFail');if(!b||!fillFailed(a))return;b.hidden=false;b.textContent='';
+  const p=el('div','note','The app could not read this job ad. Open the link and copy the details over.');p.style.margin='4px 0 12px';
+  const go=el('button','btn pri','Fill in manually');go.type='button';go.onclick=()=>openManual({id:a.id});b.append(el('h2','','Details are missing'),p,go)}
 async function removeApp(a){
   if(!S.db)return toast('Saving is not possible right now');
   try{

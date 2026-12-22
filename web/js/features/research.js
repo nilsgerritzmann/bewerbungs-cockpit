@@ -1,13 +1,13 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.64';
-import { user } from '../core/user.js?v=1.3.64';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.64';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.64';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.64';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.64';
-import { anorm, coKeys } from './calendar.js?v=1.3.64';
-import { renderAll } from './dashboard.js?v=1.3.64';
-import { getSample } from '../core/bridge.js?v=1.3.64';
+import { S } from '../core/state.js?v=1.3.65';
+import { user } from '../core/user.js?v=1.3.65';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.65';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.65';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.65';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.65';
+import { anorm, coKeys } from './calendar.js?v=1.3.65';
+import { renderAll } from './dashboard.js?v=1.3.65';
+import { getSample } from '../core/bridge.js?v=1.3.65';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.

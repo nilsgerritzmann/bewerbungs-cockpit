@@ -1,14 +1,15 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.64';
-import { $, fmtD, host, toast } from '../core/util.js?v=1.3.64';
-import { mcpCall } from './assistant.js?v=1.3.64';
-import { rsJSON } from './research.js?v=1.3.64';
-import { renderDetail, save } from './detail.js?v=1.3.64';
-import { renderAll } from './dashboard.js?v=1.3.64';
-import { el } from '../core/ui.js?v=1.3.64';
-import { IEXT } from './radar.js?v=1.3.64';
-import { getSample } from '../core/bridge.js?v=1.3.64';
-import { foreignParts, isForeign } from '../core/lang.js?v=1.3.64';
+import { S } from '../core/state.js?v=1.3.65';
+import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.65';
+import { mcpCall } from './assistant.js?v=1.3.65';
+import { rsJSON } from './research.js?v=1.3.65';
+import { renderDetail, save } from './detail.js?v=1.3.65';
+import { renderAll } from './dashboard.js?v=1.3.65';
+import { el } from '../core/ui.js?v=1.3.65';
+import { openManual } from './manual.js?v=1.3.65';
+import { IEXT } from './radar.js?v=1.3.65';
+import { getSample } from '../core/bridge.js?v=1.3.65';
+import { foreignParts, isForeign } from '../core/lang.js?v=1.3.65';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */
@@ -81,7 +82,10 @@ async function jobFetch(sample,a){
   return inEn(sample,{title:cl(o.title,160),location:cl(o.location,120),lang:langOf(o.lang),intro:String(o.intro||'').trim().slice(0,1500),sections:secs,src:u,at:new Date().toISOString()})}
 export async function jobLoadApp(id){const a=S.apps.get(id);if(!a||S.jobBusy.has(id))return;S.jobBusy.add(id);S.jobTried.add(id);if(S.open===id)renderDetail();
   try{const sample=await getSample();if(!sample)throw new Error('Add your Gemini key in the settings');
-    const job=await jobFetch(sample,a);const cur=S.apps.get(id);if(cur)cur.job=job;await save(id,{job});return job}
+    const job=await jobFetch(sample,a);const cur=S.apps.get(id);
+    // Eine schon gespeicherte Anzeige geht durch einen Fehlversuch nicht verloren, von Hand Eingetragenes auch nicht durch ein spätes Ergebnis
+    if(cur&&cur.job&&Array.isArray(cur.job.sections)&&(job.missing||cur.job.manual))throw new Error('kept the saved description');
+    if(cur)cur.job=job;await save(id,{job});return job}
   finally{S.jobBusy.delete(id);if(S.open===id&&S.apps.get(id))renderDetail()}}
 /* Nach dem Befüllen: Die Karte steht schon, die Übersetzung kommt danach. Der Eintrag im Speicher ist evtl. noch nicht nachgeladen, deshalb hier gleich gesetzt. */
 async function fillEn(id,job){const cur=S.apps.get(id);if(!job||!job.toEn||!cur)return;cur.job=job;try{await jobTranslate(id)}catch(e){}}
@@ -138,9 +142,10 @@ export function jobBody(a,onChange){const w=el('div','bcol bjob');if(!a)return w
   const hasLink=/^https?:\/\//i.test(String(a.link||''));
   const run=async()=>{try{await jobLoadApp(a.id)}catch(e){toast('Could not load the job description')}onChange&&onChange()};
   const btn=(lab,pri)=>{const b=el('button','btn'+(pri?' pri':''),lab);b.type='button';b.style.alignSelf='flex-start';b.onclick=()=>{b.disabled=true;b.textContent='Loading…';run()};return b};
+  const edit=(lab,sm)=>{const b=el('button','btn'+(sm?' sm':''),lab);b.type='button';b.style.alignSelf='flex-start';b.onclick=()=>openManual({id:a.id});return b};
   if(busy){w.append(el('div','note','Reading the posting…'));return w}
   if(!J||J.missing||!Array.isArray(J.sections)){w.append(el('div','note',J&&J.reason?J.reason:'Not saved yet'));
-    w.append(hasLink?btn(J?'Try again':'Load from the posting',!J):el('div','note','No link to the posting is saved for this application.'));return w}
+    const r=el('div');r.style.cssText='display:flex;gap:8px;flex-wrap:wrap';if(hasLink)r.append(btn(J?'Try again':'Load from the posting',!J));r.append(edit('Add description'));w.append(r);return w}
   const hd=el('div');hd.style.cssText='display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap';
   const tt=el('div');const t1=el('b','',J.title||a.position||'');t1.style.fontSize='15px';tt.append(t1);if(J.location)tt.append(el('div','note',J.location));hd.append(tt);
   w.append(hd);
@@ -150,17 +155,17 @@ export function jobBody(a,onChange){const w=el('div','bcol bjob');if(!a)return w
   const act=el('div');act.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
   if(S.trBusy.has(a.id))w.prepend(el('div','note','Translating to English…'));
   else if(needsEn(J)){const tr=el('button','btn sm','Translate to English');tr.type='button';tr.onclick=async()=>{tr.disabled=true;tr.textContent='Translating…';try{await jobTranslate(a.id)}catch(e){toast(e&&e.code==='rate_limited'?'Gemini limit reached, try again later':'Could not translate the job description')}onChange&&onChange()};act.append(tr)}
-  act.append(rl);w.append(el('div','note','Saved '+fmtD(J.at||'')+' from the posting'+(J.en||(J.lang&&J.lang!=='en')?', translated to English':'')),act);return w}
+  act.append(J.manual?edit('Edit description',true):rl);w.append(el('div','note',(J.manual?'Added by you '+fmtD(J.at||''):'Saved '+fmtD(J.at||'')+' from the posting')+(J.en||(J.lang&&J.lang!=='en')?', translated to English':'')),act);return w}
 export function drawJob(a){const box=$('dJob');if(!box)return;box.textContent='';const open=S.jobOpen===a.id,J=a.job,busy=S.jobBusy.has(a.id);
   box.append(el('h2','nd-jt','Job'));const g=el('div','jfacts');
   const row=(k,v,act)=>{g.append(el('span','note jk',k));const c=el('div','jv');const t=el('span','jvt',v||'–');t.title=v||'';c.append(t);if(act)c.append(act);g.append(c)};
-  row('Position',a.position);row('Company',a.legalName||a.company);row('Location',a.location);row('Track',[a.category,a.prio?'Priority '+a.prio:''].filter(Boolean).join(' · '));
+  row('Position',a.position);row('Company',a.legalName||a.company);row('Location',a.location);row('Track',[catN(a.category),a.prio?'Priority '+a.prio:''].filter(Boolean).join(' · '));
   if(a.link&&/^https:\/\//.test(a.link)){const o=el('a','btn sm');o.href=a.link;o.target='_blank';o.rel='noopener noreferrer';o.innerHTML='Open '+IEXT;row('Posting',[host(a.link),a.createdAt?'found '+fmtD(a.createdAt):''].filter(Boolean).join(' · '),o)}
   const st=busy?'Reading the posting…':J&&!J.missing?'Saved '+fmtD(J.at||''):'Not saved yet';
   const tg=el('button','ib chev'+(open?' open':''));tg.type='button';tg.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';tg.setAttribute('aria-label',open?'Hide description':'Show description');tg.title=open?'Hide description':'Show description';tg.setAttribute('aria-expanded',String(open));tg.onclick=()=>{S.jobOpen=open?null:a.id;drawJob(a)};row('Description',st,tg);
   box.append(g);
   if(open){const b=jobBody(a,()=>{const c=S.apps.get(a.id);if(c&&S.open===a.id)drawJob(c)});box.append(b)}
-  if(!J||J.toEn)jobAuto(a.id)}
+  if(!J||J.toEn)setTimeout(()=>jobAuto(a.id),0)} // erst nach dem Aufbau des Fensters, sonst zeichnet jobAuto es mittendrin neu und Zeilen stehen doppelt
 
 
 /* Start: initJob */
