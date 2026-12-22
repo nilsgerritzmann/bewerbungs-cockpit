@@ -1,13 +1,13 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.61';
-import { $, fmtD, host, toast } from '../core/util.js?v=1.3.61';
-import { mcpCall } from './assistant.js?v=1.3.61';
-import { rsJSON } from './research.js?v=1.3.61';
-import { renderDetail, save } from './detail.js?v=1.3.61';
-import { renderAll } from './dashboard.js?v=1.3.61';
-import { el } from '../core/ui.js?v=1.3.61';
-import { IEXT } from './radar.js?v=1.3.61';
-import { getSample } from '../core/bridge.js?v=1.3.61';
+import { S } from '../core/state.js?v=1.3.62';
+import { $, fmtD, host, toast } from '../core/util.js?v=1.3.62';
+import { mcpCall } from './assistant.js?v=1.3.62';
+import { rsJSON } from './research.js?v=1.3.62';
+import { renderDetail, save } from './detail.js?v=1.3.62';
+import { renderAll } from './dashboard.js?v=1.3.62';
+import { el } from '../core/ui.js?v=1.3.62';
+import { IEXT } from './radar.js?v=1.3.62';
+import { getSample } from '../core/bridge.js?v=1.3.62';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */
@@ -27,8 +27,8 @@ const kontaktOf=secs=>((secs||[]).find(s=>/kontakt|ansprech|contact|erreichen/i.
 function secsOf(o){return(Array.isArray(o&&o.sections)?o.sections:[]).map(s=>({head:String(s&&s.head||'').trim().slice(0,80),items:(Array.isArray(s&&s.items)?s.items:[]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,40)})).filter(s=>s.items.length).slice(0,10)}
 /* Anzeige ohne KI: die Funktion zerlegt Workday und Seiten mit JobPosting Daten selbst in Abschnitte. Liefert null, wenn das nicht geht. Den gelesenen Text merkt sie sich in S.lastText. */
 async function jobStructured(u){
-  S.lastText='';
-  try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],raw:'only',objective:'Stellenanzeige'});const x=((r&&r.results)||[])[0],j=x&&x.job;
+  S.lastText='';S.readRendered=true;
+  try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],raw:'only',objective:'Stellenanzeige'});const x=((r&&r.results)||[])[0],j=x&&x.job;S.readRendered=!(x&&x.via==='direct');
     if(j&&Array.isArray(j.sections)&&j.sections.length)return j;S.lastText=String((x&&x.full_content)||'');S.readWhy=(x&&x.why)||'page read, but no sections found'}catch(e){S.readWhy=String(e&&e.message||e).slice(0,160)}
   return null}
 /* Ein KI-Aufruf: mit gelesenem Seitentext direkt, sonst liest Gemini die Seite selbst (url_context) und antwortet gleich im JSON-Format. */
@@ -37,12 +37,20 @@ async function aiJob(sample,u,prompt,tx,head){
   try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],objective:prompt+head+'Lies die Anzeige unter dem Link.'});const x=((r&&r.results)||[])[0];return jsonTry(x?String(x.full_content||(x.excerpts||[]).join('\n')):'')}
   catch(e){S.readWhy=String(e&&e.message||e).slice(0,140);if(e&&e.code==='rate_limited')throw e;return{}}
 }
+/* Liest die Anzeige per KI. Ergibt der direkt gelesene Text keine Anzeige, etwa weil das Portal sie erst per JavaScript nachlädt, wird die Seite einmal wie im Browser geladen und erneut gelesen. */
+async function aiRead(sample,u,prompt,tx,head){
+  const o=await aiJob(sample,u,prompt,tx,head);
+  if(S.readRendered||(!o.missing&&secsOf(o).length))return o;
+  S.readRendered=true;let t2='';
+  try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],raw:'render',objective:'Stellenanzeige'});t2=String((((r&&r.results)||[])[0]||{}).full_content||'')}catch(e){S.readWhy=String(e&&e.message||e).slice(0,160)}
+  if(t2.length<300)return o;
+  const o2=await aiJob(sample,u,prompt,t2,head);return!o2.missing&&secsOf(o2).length?o2:o}
 async function jobFetch(sample,a){
   const u=String(a.link||'').trim().replace(/^http:\/\//i,'https://');
   if(!/^https:\/\/[^\s]+$/.test(u))return{missing:true,reason:'Kein Link zur Anzeige gespeichert'};
   const st=await jobStructured(u);if(st)return{title:String(st.title||'').slice(0,160),location:String(st.location||'').slice(0,120),intro:String(st.intro||'').slice(0,1500),sections:st.sections,src:u,at:new Date().toISOString()};
   const tx=String(S.lastText||'');S.lastText='';
-  const o=await aiJob(sample,u,JOB_P,tx,'Stelle '+(a.position||'')+' bei '+a.company+'\n\n');
+  const o=await aiRead(sample,u,JOB_P,tx,'Stelle '+(a.position||'')+' bei '+a.company+'\n\n');
   if(o.missing)return{missing:true,reason:'Auf der Seite steht keine Stellenbeschreibung',src:u};
   const secs=secsOf(o);if(!secs.length)return{missing:true,reason:'Die Anzeige ließ sich nicht lesen',src:u};
   return{title:cl(o.title,160),location:cl(o.location,120),intro:String(o.intro||'').trim().slice(0,1500),sections:secs,src:u,at:new Date().toISOString()}}
@@ -73,7 +81,7 @@ export async function fillPending(id){
     if(okU)toast('Direct read not possible ('+tRead+' s), asking the AI to read it');
     const tx=String(S.lastText||'');S.lastText='';
     const t1=Date.now();let o={},why='';
-    if(okU){try{o=await aiJob(sample,u,ALL_P,tx,'Link '+u+'\n\n')}catch(e){why='AI step failed: '+String(e&&e.message||e).slice(0,140)}}
+    if(okU){try{o=await aiRead(sample,u,ALL_P,tx,'Link '+u+'\n\n')}catch(e){why='AI step failed: '+String(e&&e.message||e).slice(0,140)}}
     else why='no valid link';
     const tAI=((Date.now()-t1)/1000).toFixed(1);
     const company=cl(o.company,80),position=cl(o.position,160),secs=o.missing?[]:secsOf(o);

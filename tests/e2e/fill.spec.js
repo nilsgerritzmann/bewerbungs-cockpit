@@ -84,3 +84,40 @@ test("Befüllen: nicht direkt lesbare Seite liest Gemini selbst und antwortet gl
   await page.waitForTimeout(2000);
   expect(ai).toBe(0); // der einzige KI-Schritt lief in der Funktion google
 });
+
+test("Befüllen: ergibt der direkte Text keine Anzeige, wird die Seite einmal im Browser geladen", async ({ page }) => {
+  const raws = [], prompts = [];
+  const SHELL = "Cookies akzeptieren Anmelden Jobs suchen ".repeat(20);
+  const { patches } = await mockBackend(page, {
+    docs: PENDING,
+    google: async ({ server, tool, input }) => {
+      if (server !== "Parallel Search" || tool !== "web_fetch") return undefined;
+      raws.push(input.raw);
+      const render = input.raw === "render", t = render ? PAGE : SHELL;
+      return { results: [{ url: input.urls[0], full_content: t, excerpts: [t], via: render ? "render" : "direct" }] };
+    },
+    gemini: async (b) => { const p = b.body.contents[0].parts[0].text; prompts.push(p); return p.includes(PAGE.slice(0, 60)) ? ALL : '{"missing":true}'; },
+  });
+  await page.goto("/");
+  await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
+  expect(patches.find((p) => p.patch.pending === false).patch).toMatchObject({ company: "Nordson", job: { sections: [{ head: "Aufgaben" }, { head: "Kontakt" }] } });
+  expect(raws).toEqual(["only", "render"]);
+  expect(prompts).toHaveLength(2);
+});
+
+test("Befüllen: schon im Browser geladene Seite wird nicht noch einmal geladen", async ({ page }) => {
+  const raws = [];
+  const { patches } = await mockBackend(page, {
+    docs: PENDING,
+    google: async ({ server, tool, input }) => {
+      if (server !== "Parallel Search" || tool !== "web_fetch") return undefined;
+      raws.push(input.raw);
+      return { results: [{ url: input.urls[0], full_content: PAGE, excerpts: [PAGE], via: "render" }] };
+    },
+    gemini: async () => '{"missing":true}',
+  });
+  await page.goto("/");
+  await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
+  expect(patches.find((p) => p.patch.pending === false).patch.position).toBe("Not found: no job description on the page");
+  expect(raws).toEqual(["only"]);
+});

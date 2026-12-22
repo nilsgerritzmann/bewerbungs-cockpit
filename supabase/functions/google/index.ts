@@ -3,6 +3,7 @@
 // Body: { server, tool, input, tz }  →  { payload } oder { error, message }
 import { admin, cors, generate, getSecret, json, userIdFrom } from "../_shared/crypto.ts";
 import { GoogleError, gfetch, loadTokens } from "../_shared/google.ts";
+import { looksLikeJob, normJobUrl, renderedPage } from "../_shared/jobpage.ts";
 
 const CAL = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const GM = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -316,6 +317,18 @@ async function searchFind(q: string) {
   } catch (e) { return { status: 0, results: [], error: String((e as Error)?.message ?? e).slice(0, 80) }; }
 }
 
+// Eine Stellenanzeige lesen, für jedes Portal: 1. direkt und kostenlos, 2. sonst die Seite im Browser laden lassen.
+// render = true überspringt den ersten Weg, wenn die App mit dem direkt gelesenen Text nichts anfangen konnte.
+async function readJob(link: string, render: boolean) {
+  const u = normJobUrl(link);
+  const d = render ? { text: "", why: "" } as Awaited<ReturnType<typeof directRead>> : await directRead(u);
+  if (d.job || looksLikeJob(d.text)) return { ...d, via: "direct" };
+  const p = await renderedPage(u, Deno.env.get("PARALLEL_API_KEY"));
+  const why = [d.why, p.why].filter(Boolean).join(", ");
+  console.log(`job read host=${new URL(u).hostname} ${why}`); // zeigt in den Logs, welchem Portal ein direkter Weg fehlt
+  return p.text.length > 300 ? { text: p.text, why, via: "render" } : { text: d.text, why, via: "render" };
+}
+
 async function web(uid: string, tool: string, i: any) {
   if (tool === "web_fetch" && i.raw === "check") {
     const urls: string[] = (i.urls ?? []).filter((u: string) => typeof u === "string" && okUrl(u)).slice(0, 10);
@@ -332,11 +345,11 @@ async function web(uid: string, tool: string, i: any) {
     const results: { url: string; title: string; excerpts: string[]; full_content: string }[] = [];
     if (i.raw) { // Wortlaut der Seite, ohne Gemini
       const whys: string[] = [];
-      for (const u of urls) { const x = await directRead(u); if (!x.text && x.why) whys.push(x.why); if (x.text) results.push({ url: u, title: "", excerpts: [x.text.slice(0, 18000)], full_content: x.text.slice(0, 18000), ...(x.job ? { job: x.job } : {}), ...(x.why ? { why: x.why } : {}) } as any); }
-      if (!results.length && i.raw === "only") throw new GoogleError("tool_error", "read failed: " + whys.join("; "), 502);
+      for (const u of urls) { const x = i.raw === "only" || i.raw === "render" ? await readJob(u, i.raw === "render") : { ...(await directRead(u)), via: "direct" }; if (!x.text && x.why) whys.push(x.why); if (x.text) results.push({ url: u, title: "", excerpts: [x.text.slice(0, 18000)], full_content: x.text.slice(0, 18000), ...(x.job ? { job: x.job } : {}), ...(x.why ? { why: x.why } : {}), via: x.via } as any); }
+      if (!results.length && (i.raw === "only" || i.raw === "render")) throw new GoogleError("tool_error", "read failed: " + whys.join("; "), 502);
     }
     const rest = urls.filter((u) => !results.some((r) => r.url === u));
-    if (rest.length && i.raw !== "only") {
+    if (rest.length && i.raw !== "only" && i.raw !== "render") {
       const ask = `Aufgabe: ${i.objective ?? "Fasse den Inhalt zusammen."}\nAntworte sachlich auf Deutsch, gib bei Stellenanzeigen Aufgaben, Anforderungen und Angebot vollständig wieder.`;
       let text = "";
       try { text = (await gemini(uid, `Lies diese Seiten:\n${rest.join("\n")}\n\n${ask}`, { url_context: {} }, "fast")).text; }
