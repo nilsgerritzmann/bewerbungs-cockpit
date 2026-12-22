@@ -1,6 +1,9 @@
 // Gemeinsame Helfer: Escaping, Datum, Toast. Aus dem Hauptscript ausgelagert, Code unverändert.
 export const PH=[['merkliste','Saved'],['anschreiben','Cover letter'],['beworben','Applied'],['test','Test'],['interviews','Interviews'],['angebot','Offer']];
 export const PHN=Object.fromEntries([...PH,['absage','Rejected']]);
+/* Kategorien: gespeichert wird der deutsche Wert, angezeigt der englische */
+export const CATS=['Trainee','Inhouse Consulting','Consulting','Werkstudent','Sonstige'];
+export const catN=c=>({Werkstudent:'Working student',Sonstige:'Other'}[c]||c||'');
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const $=id=>document.getElementById(id);
 export const pad=n=>String(n).padStart(2,'0');

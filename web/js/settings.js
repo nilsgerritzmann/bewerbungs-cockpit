@@ -1,12 +1,12 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.64";
-import { S } from "./core/state.js?v=1.3.64";
-import { saveKey, manage } from "./gemini.js?v=1.3.64";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.64";
-import { VERSION, RELEASED } from "./version.js?v=1.3.64";
-import { googleGuide } from "./gguide.js?v=1.3.64";
-import { startIntroTour } from "./tour.js?v=1.3.64";
+import { supabase, auth } from "./db.js?v=1.3.66";
+import { S } from "./core/state.js?v=1.3.66";
+import { saveKey, manage } from "./gemini.js?v=1.3.66";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.66";
+import { VERSION, RELEASED } from "./version.js?v=1.3.66";
+import { googleGuide } from "./gguide.js?v=1.3.66";
+import { startIntroTour } from "./tour.js?v=1.3.66";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -235,7 +235,7 @@ export async function openSettings(tab = "profile") {
           ...["base", "nd", "ds", "overrides"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "db", "gemini", "google", "gguide", "slides", "settings", "tour", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "board", "calendar", "coverletter", "dashboard", "detail", "drag", "job", "mail", "math", "plan", "prep", "radar", "research", "stories", "zeit"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "board", "calendar", "coverletter", "dashboard", "detail", "drag", "job", "mail", "manual", "math", "plan", "prep", "radar", "research", "stories", "zeit"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();
