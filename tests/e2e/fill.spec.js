@@ -46,7 +46,7 @@ test("Befüllen: nicht lesbare Seite endet kontrolliert mit Hinweis statt Abstur
 // Seite ohne strukturierte Daten: ein einziger Gemini-Aufruf liefert Felder und gegliederte Anzeige (vorher zwei Aufrufe).
 const PAGE = "Nordson sucht für das Finance Leadership Development Program (Trainee) in Erkrath engagierte Absolventen. ".repeat(6);
 const ALL = JSON.stringify({ company: "Nordson", position: "Finance Leadership Development Program Trainee", location: "Erkrath", category: "Sonstige", contact: "",
-  lang: "de", intro: "Start your career at Nordson.", sections: [{ head: "Responsibilities", items: ["Rotations in controlling"] }, { head: "Contact", items: ["Anna Weber, HR"] }] });
+  intro: "Start your career at Nordson.", sections: [{ head: "Responsibilities", items: ["Rotations in controlling"] }, { head: "Contact", items: ["Anna Weber, HR"] }] });
 
 test("Befüllen: Seite ohne Struktur braucht genau einen Gemini-Aufruf für Felder und Anzeige", async ({ page }) => {
   const prompts = [];
@@ -60,6 +60,7 @@ test("Befüllen: Seite ohne Struktur braucht genau einen Gemini-Aufruf für Feld
   const { patch } = patches.find((p) => p.patch.pending === false);
   expect(patch).toMatchObject({ company: "Nordson", position: "Finance Leadership Development Program Trainee", location: "Erkrath", category: "Trainee", contact: "Anna Weber, HR" });
   expect(patch.job.sections).toHaveLength(2);
+  expect(patch.job).toMatchObject({ en: true }); // Original war Deutsch, die KI liefert Englisch
   await page.waitForTimeout(3000); // kein zweiter Aufruf durch das automatische Nachladen der Anzeige
   expect(prompts).toHaveLength(1);
   expect(prompts[0]).toContain(PAGE.slice(0, 60));

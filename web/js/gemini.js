@@ -65,6 +65,7 @@ export async function sample(input, opts = {}) {
   for (let step = 0; step < MAX_STEPS; step++) {
     const body = { contents };
     if (tools.length) body.tools = [{ functionDeclarations: declarations(tools) }];
+    if (opts.json) body.generationConfig = { responseMimeType: "application/json" }; // Gemini liefert dann gültiges JSON
     const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : "default");
     const parts = resp.candidates?.[0]?.content?.parts || [];
     const calls = parts.filter((p) => p.functionCall);
