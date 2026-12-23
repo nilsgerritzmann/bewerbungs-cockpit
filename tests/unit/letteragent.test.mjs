@@ -53,6 +53,7 @@ test("Überarbeitung gilt nur, wenn sie nicht schlechter ist", () => {
   assert.equal(t("Kurz."), GOOD[6]); assert.equal(t(GOOD[6] + " x".repeat(120)), GOOD[6]); assert.equal(t("Mich interessiert vor allem die Planung in SAP, weil dort aus Berichten Entscheidungen werden."), GOOD[6]);
   assert.equal(takeRevision(st, GOOD, null, is, O)[6], GOOD[6]);
 });
+test("Nach der Anrede mit Komma beginnt der Text klein", async () => { const { r } = await run([PLAN, paras({ ...GOOD, 4: "Ich" + GOOD[4].slice(3) }), { issues: [] }]); assert.equal(r.ans.paragraphs[0].text, GOOD[4]); });
 test("Kaputte Antworten für Plan und Prüfung", () => {
   assert.equal(cleanPlan(null), null); assert.equal(cleanPlan({ needs: "x", pull: [{}] }), null); assert.deepEqual(cleanPlan(PLAN, O.web).company.length, 1);
   assert.deepEqual(cleanIssues({ issues: [null, { n: 99, problem: "x" }, { n: 6, problem: "" }] }, GOOD), []);

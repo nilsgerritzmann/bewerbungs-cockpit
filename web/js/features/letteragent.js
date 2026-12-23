@@ -23,7 +23,7 @@ export function cleanPlan(x,web){
   return p.needs.length||p.pull.length?p:null}
 
 /* ---------- 3 Prüfen ---------- */
-const FLOSKEL=/mit großem interesse|hiermit bewerbe ich mich|bewerbe mich hiermit|vollkommen identifizieren|genau mein(em)? profil|begeister\p{L}* für komplexe|hohen anforderungen|ausgeprägte\p{L}* (lernbereitschaft|teamfähigkeit)|spannende\p{L}* (umfeld|herausforderung|aufgabe)\p{L}*|perfekt\p{L}* (match|kandidat|ergänzung)|hoch ?motiviert|rasch in neue themen|besonders reizt|reizt mich besonders|überzeugt mich besonders|besonders überzeugt|i am writing to express|perfect (fit|candidate)|passionate about|fast-paced|team player|hiermit|beeindruckt mich|pionierarbeit|holistisch\p{L}*|ganzheitlich\p{L}* (bild|einblick|verständnis)|tiefgreifend\p{L}*|wertvollen beitrag|genau das umfeld|spannend\p{L}* ist für mich/giu;
+const FLOSKEL=/mit großem interesse|hiermit bewerbe ich mich|bewerbe mich hiermit|vollkommen identifizieren|genau mein(em)? profil|begeister\p{L}* für komplexe|hohen anforderungen|ausgeprägte\p{L}* (lernbereitschaft|teamfähigkeit)|spannende\p{L}* (umfeld|herausforderung|aufgabe)\p{L}*|perfekt\p{L}* (match|kandidat|ergänzung)|hoch ?motiviert|rasch in neue themen|besonders reizt|reizt mich besonders|überzeugt mich besonders|besonders überzeugt|i am writing to express|perfect (fit|candidate)|passionate about|fast-paced|team player|hiermit|beeindruckt mich|pionierarbeit|holistisch\p{L}*|ganzheitlich\p{L}* (bild|einblick|verständnis)|tiefgreifend\p{L}*|wertvollen beitrag|genau das umfeld|spannend\p{L}* ist für mich|(moment|augenblick), in dem aus|eigentliche grund für diese bewerbung/giu;
 /* Prüfungen, die der Code sicherer kann als die KI. text ist {n: Absatz}. */
 const LOUD=/(?<!\p{L})(maßgeblich\p{L}*|federführend\p{L}*|fundamental\p{L}*|herausragend\p{L}*|umfassend\p{L}*|exzellent\p{L}*|geleitet|verantwortete|significantly|spearheaded|extensive)(?!\p{L})/giu,WHEN=new RegExp('(?:'+MN+')\\s+20\\d\\d|\\d{1,2}\\.\\d{1,2}\\.20\\d\\d','i');
 export function lint(st,text,o){
@@ -91,6 +91,8 @@ export async function compose({sample,st,o,step=()=>{}}){
   let issues=[...lint(st,text,o),...cleanIssues(r.x,text)];
   if(!r.x)notes.push('Gemini could not check the text this time, read it carefully');
   if(issues.length){step('Improving the text',.75);const v=await soft('revise',revisePrompt(st,text,issues,o),'text');if(v.x)text=takeRevision(st,text,v.x,issues,o);else notes.push('Gemini found weak spots but could not improve them, read the text carefully')}
+  /* Nach der Anrede mit Komma geht es im Deutschen klein weiter */
+  const k=st.body[0].n;if(st.lang==='de'&&/,\s*$/.test(st.greeting.text)&&/^(Ich|Mit|Auf|Für|Als|In|Ab|Nach|Durch|Da|Seit|Bei|Im|Am|An|Zum|Zur|Die|Der|Das|Den|Meine?|Gerne?|Über|Aus|Weil|Wenn|Was|Wie|Dass) /.test(text[k]||''))text[k]=text[k][0].toLowerCase()+text[k].slice(1);
   const web=plan?[...new Set(plan.company.filter(c=>c.src).map(c=>{try{return new URL(o.web[c.src-1].url).hostname.replace(/^www\./,'')}catch(e){return''}}).filter(Boolean))]:[];
   if(web.length)notes.push('Facts about the company come from '+web.join(' and ')+', check them');
   return{ans:{...ans,paragraphs:st.body.map(p=>({n:p.n,text:text[p.n]}))},plan,notes,issues,draft,log}}
