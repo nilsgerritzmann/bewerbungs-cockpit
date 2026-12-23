@@ -12,7 +12,7 @@ export function pageCount(bytes: Uint8Array): number | null {
   return counts.length ? Math.max(...counts) : null;
 }
 
-type P = { start: number; end: number; blank: boolean; pic: boolean; floats: string[]; style: any; type: string; runs: any[] };
+type P = { start: number; end: number; blank: boolean; pic: boolean; style: any; type: string; runs: any[] };
 
 function read(content: any[]) {
   const paras: P[] = []; let table: { start: number; rows: number } | null = null;
@@ -24,9 +24,9 @@ function read(content: any[]) {
       } else if (e.paragraph) {
         const el = e.paragraph.elements ?? [];
         // Ein Absatz mit Bild ist nie leer, dort hängt oft die Unterschrift
-        const floats = e.paragraph.positionedObjectIds ?? [], pic = !!floats.length || el.some((x: any) => x.inlineObjectElement);
+        const pic = !!(e.paragraph.positionedObjectIds ?? []).length || el.some((x: any) => x.inlineObjectElement);
         const blank = !pic && el.every((x: any) => x.textRun && !x.textRun.content.trim());
-        paras.push({ start: e.startIndex ?? el[0]?.startIndex ?? 0, end: e.endIndex, blank, pic, floats, style: e.paragraph.paragraphStyle ?? {}, type: e.paragraph.paragraphStyle?.namedStyleType ?? "NORMAL_TEXT", runs: el.filter((x: any) => x.textRun) });
+        paras.push({ start: e.startIndex ?? el[0]?.startIndex ?? 0, end: e.endIndex, blank, pic, style: e.paragraph.paragraphStyle ?? {}, type: e.paragraph.paragraphStyle?.namedStyleType ?? "NORMAL_TEXT", runs: el.filter((x: any) => x.textRun) });
       }
     }
   };
@@ -37,20 +37,6 @@ function read(content: any[]) {
 /** Zeile mit dem Bild der Unterschrift am Ende des Briefs, sonst -1. Logos im Briefkopf zählen nicht. */
 const signature = (paras: P[], last: number) => { for (let i = last - 1; i >= Math.max(1, last - 6); i--) if (paras[i].pic) return i; return -1; };
 const lastText = (paras: P[]) => { let n = paras.length; while (n && paras[n - 1].blank) n--; return n; };
-
-/** Eine frei schwebende Unterschrift verrutscht in Google Docs. Sie kommt fest in die leere Zeile zwischen Gruß und Name. */
-export function signatureRequests(doc: any): any[] {
-  const { paras } = read(doc.body?.content ?? []), last = lastText(paras), i = signature(paras, last), p = paras[i], line = paras[i + 1];
-  if (!p || p.floats.length !== 1 || !line?.blank || i + 2 >= last) return [];
-  const o = doc.positionedObjects?.[p.floats[0]]?.positionedObjectProperties?.embeddedObject, uri = o?.imageProperties?.contentUri;
-  if (!uri || !o.size?.height?.magnitude || !o.size?.width?.magnitude) return [];
-  const range = { startIndex: line.start, endIndex: line.start + 1 };
-  return [
-    { insertInlineImage: { location: { index: line.start }, uri, objectSize: { height: o.size.height, width: o.size.width } } },
-    { updateParagraphStyle: { range, paragraphStyle: { spaceAbove: { magnitude: 2, unit: "PT" }, spaceBelow: { magnitude: 0, unit: "PT" }, lineSpacing: 100, alignment: "START" }, fields: "spaceAbove,spaceBelow,lineSpacing,alignment" } },
-    { deletePositionedObject: { objectId: p.floats[0] } },
-  ];
-}
 
 /** Stufe 1 entfernt nur Leerraum am Ende, danach werden Rand, Abstände und zuletzt die Schrift etwas kleiner. */
 export function fitRequests(doc: any, level: number): any[] {

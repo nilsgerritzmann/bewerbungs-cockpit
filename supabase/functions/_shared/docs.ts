@@ -1,7 +1,9 @@
 // Bewerbungsordner im Google Drive des Nutzers. Berechtigung drive.file: Die App sieht nur Dateien, die sie selbst angelegt hat.
+import { strFromU8, strToU8, unzipSync, zipSync } from "https://esm.sh/fflate@0.8.2";
+import { fixAnchors } from "./docxfix.ts";
 import { GoogleError, accessToken, gfetch } from "./google.ts";
 import { type Para, editRequests, paragraphs } from "./doctext.ts";
-import { LEVELS, fitRequests, pageCount, signatureRequests } from "./onepage.ts";
+import { LEVELS, fitRequests, pageCount } from "./onepage.ts";
 
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
@@ -35,6 +37,16 @@ export async function upload(uid: string, meta: Record<string, unknown>, mime: s
   if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Google-Fehler " + r.status, r.status === 404 ? 404 : 400);
   return j;
 }
+const XML = "word/document.xml";
+/** Ist die Datei ungewöhnlich aufgebaut, geht sie unverändert zu Google. */
+function prepare(bytes: Uint8Array, change: (xml: string, settings: string) => string) {
+  try {
+    const z = unzipSync(bytes, { filter: (f: any) => { if (f.originalSize > 60_000_000) throw new Error("zu groß"); return true; } }), was = strFromU8(z[XML]);
+    const now = change(was, z["word/settings.xml"] ? strFromU8(z["word/settings.xml"]) : "");
+    if (now === was) return bytes;
+    z[XML] = strToU8(now); return zipSync(z);
+  } catch (e) { console.error("docx", e instanceof Error ? e.message : e); return bytes; }
+}
 async function readDoc(uid: string, docId: string): Promise<{ revision: string; paras: Para[] }> {
   const d = await gfetch(uid, `${DOCS}/${docId}`);
   return { revision: d.revisionId ?? "", paras: paragraphs(d.body?.content ?? []) };
@@ -47,8 +59,6 @@ async function onePage(uid: string, docId: string): Promise<{ bytes: Uint8Array;
     return new Uint8Array(await r.arrayBuffer());
   };
   const change = (requests: any[]) => gfetch(uid, `${DOCS}/${docId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests }) });
-  try { const r = signatureRequests(await gfetch(uid, `${DOCS}/${docId}`)); if (r.length) await change(r); }
-  catch (e) { console.error("signature", e instanceof Error ? e.message : e); } // dann bleibt das Bild, wo es war
   let bytes = await pdf(), pages = pageCount(bytes), level = 0;
   if (!pages || pages < 2) return { bytes, pages, level };
   try {
@@ -77,7 +87,7 @@ export async function docs(uid: string, tool: string, i: any) {
       const raw = String(i.data ?? ""); if (!raw || raw.length > 14_000_000) throw new GoogleError("tool_error", "Die Datei ist leer oder größer als 10 MB.");
       const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
       const dir = await folder(uid, "My documents", (await root(uid)).id);
-      const f = await upload(uid, { name: nameOf(i.name), parents: [dir.id], ...(letter ? { mimeType: GDOC } : {}) }, mime, bytes);
+      const f = await upload(uid, { name: nameOf(i.name), parents: [dir.id], ...(letter ? { mimeType: GDOC } : {}) }, mime, letter ? prepare(bytes, fixAnchors) : bytes);
       return { ...file(f), ...(letter ? await readDoc(uid, f.id) : {}) };
     }
     case "trash_file": return file(await gfetch(uid, `${DRIVE}/${id(i.id)}?fields=${FIELDS}`, { method: "PATCH", body: JSON.stringify({ trashed: true }) }));
@@ -90,6 +100,14 @@ export async function docs(uid: string, tool: string, i: any) {
       const ext = cvSrc?.mimeType === PDF ? ".pdf" : cvSrc?.mimeType === DOCX ? ".docx" : "";
       const cv = cvSrc ? await copy(cvSrc.id, i.cvName + ext) : null;
       return { folder: file(dir), letter: file(letter), cv: cv && file(cv) };
+    }
+    case "move_picture": { // Unterschrift in einem schon umgewandelten Brief versetzen. from = Vorlage, deren Aufbau übernommen wird
+      const from = id(i.from ?? i.id), left = Math.round(Number(i.left)); if (!Number.isFinite(left)) throw new GoogleError("tool_error", "Position fehlt.");
+      const r = await fetch(`${DRIVE}/${from}/export?mimeType=${encodeURIComponent(DOCX)}`, { headers: { Authorization: `Bearer ${await accessToken(uid)}` } });
+      if (!r.ok) throw new GoogleError("tool_error", "Die Datei konnte nicht gelesen werden (" + r.status + ").", 502);
+      let seen = ""; const bytes = prepare(new Uint8Array(await r.arrayBuffer()), (x) => x.replace(/<wp:anchor [\s\S]*?<\/wp:positionV>/g, (a) => { seen = a; return a.replace(/ layoutInCell="\w+"/, ' layoutInCell="0"').replace(/<wp:positionH[\s\S]*?<\/wp:positionH>/, `<wp:positionH relativeFrom="column"><wp:posOffset>${left}</wp:posOffset></wp:positionH>`); }));
+      if (!seen) throw new GoogleError("tool_error", "Kein Bild gefunden.");
+      return { ...file(await upload(uid, { mimeType: GDOC }, DOCX, bytes, id(i.id))), was: seen.slice(0, 900) };
     }
     case "read_letter": return await readDoc(uid, id(i.id));
     case "write_letter": {
