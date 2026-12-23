@@ -202,20 +202,23 @@ async function renderOnb() {
     gs = await googleStatus().catch(() => ({}));
     if (my !== renderOnb.n) return;
     if (googleBack === "denied" || googleBack === "error") setMsg(out, false, GOOGLE_MSG[googleBack]);
-    const rows = [["calendar", "Calendar", "Shows your day, creates and moves interview events"], ["gmail", "Gmail", "Reads application mails for suggestions, creates drafts, never sends"]].map(([k, name, desc]) => {
+    const rows = [["calendar", "Calendar", "Shows your day, creates and moves interview events"], ["gmail", "Gmail", "Reads application mails for suggestions, creates drafts, never sends"], ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application, sees only its own files"]].map(([k, name, desc]) => {
       const on = !!gs[k]; const go = btn(on ? "Reconnect" : "Connect", "sm");
       go.onclick = async () => { go.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle([k]); } catch (e) { go.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
       return row(name, desc, chip(on ? "Connected" : "Not connected", on ? "ok" : ""), go);
     });
-    body.append(card(googleGuide()), list(...rows), el("p", "note stlead", "Both are optional and you can change them later in the settings."));
-    next.textContent = gs.calendar || gs.gmail ? "Next" : "Skip for now";
+    const all = btn("Connect all", "pri"); all.style.alignSelf = "flex-start";
+    all.onclick = async () => { all.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle(); } catch (e) { all.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
+    if (!(gs.calendar && gs.gmail && gs.docs)) body.append(all);
+    body.append(card(googleGuide()), list(...rows), el("p", "note stlead", "All are optional and you can change them later in the settings."));
+    next.textContent = gs.calendar || gs.gmail || gs.docs ? "Next" : "Skip for now";
     next.onclick = () => openOnb(3);
   } else {
     title = "All set";
     const ks = (await keyStatus()).gemini_key; gs = await googleStatus().catch(() => ({}));
     if (my !== renderOnb.n) return;
     const r = ([n, v, skip]) => row(n, null, v ? chip("Done", "ok") : chip(skip || "Skipped"));
-    body.append(list(...[["Profile", !!form.name || !!S.profile?.name], ["AI key", !!ks], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail]].map(r)));
+    body.append(list(...[["Profile", !!form.name || !!S.profile?.name], ["AI key", !!ks], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail], ["Google Docs", !!gs.docs]].map(r)));
     if (!ks) body.append(el("p", "note stlead", "Without an AI key the assistant and hints stay off. Add it any time in the settings."));
     // the tour is offered, not forced: people who start it themselves finish it far more often
     body.append(el("p", "note stlead", "Want a quick look around? Five short steps show you where everything is."));

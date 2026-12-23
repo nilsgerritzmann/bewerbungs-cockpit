@@ -181,6 +181,7 @@ export async function openSettings(tab = "profile") {
     const ITEMS = [
       ["calendar", "Calendar", "Shows your day, creates and moves interview events"],
       ["gmail", "Gmail", "Reads application mails for suggestions, creates drafts, never sends"],
+      ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application, sees only its own files"],
     ];
     const rows = {};
     const rowEls = ITEMS.map(([k, name, desc]) => {
@@ -195,9 +196,12 @@ export async function openSettings(tab = "profile") {
     paint();
     ui.googlePaint = paint;
     const note = el("p", "note stlead", "Until Google has reviewed the app, a connection expires after 7 days and you connect again.");
+    // Ein Klick für alles: Google zeigt dann eine einzige Anmeldung mit allen Diensten
+    const all = btn("Connect all", "pri"); all.style.alignSelf = "flex-start";
+    all.onclick = async () => { all.disabled = true; say(msg, null, "Opening Google"); try { await connectGoogle(); } catch (e) { all.disabled = false; say(msg, false, e.message || "Could not start the connection"); } };
     const how = el("details", "stdet"); how.append(el("summary", null, "How the Google screens look"), googleGuide());
     const node = el("div", "ptp stbody");
-    node.append(section("Connections", list(...rowEls)), note, how, msg);
+    node.append(section("Connections", list(...rowEls)), all, note, how, msg);
     panels.google = { node, foot: null };
   }
 
@@ -235,7 +239,7 @@ export async function openSettings(tab = "profile") {
           ...["base", "nd", "ds", "overrides"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "db", "gemini", "google", "gguide", "slides", "settings", "tour", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "job", "mail", "mailconf", "manual", "math", "plan", "prep", "radar", "research", "stories", "zeit"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "job", "letter", "mail", "mailconf", "manual", "math", "plan", "prep", "radar", "research", "stories", "zeit"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();

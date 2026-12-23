@@ -1,0 +1,87 @@
+// Bewerbungsordner im Google Drive des Nutzers. Berechtigung drive.file: Die App sieht nur Dateien, die sie selbst angelegt hat.
+import { GoogleError, accessToken, gfetch } from "./google.ts";
+import { type Para, editRequests, paragraphs } from "./doctext.ts";
+
+const DRIVE = "https://www.googleapis.com/drive/v3/files";
+const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
+const DOCS = "https://docs.googleapis.com/v1/documents";
+const FOLDER = "application/vnd.google-apps.folder";
+const GDOC = "application/vnd.google-apps.document";
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const PDF = "application/pdf";
+const FIELDS = "id,name,mimeType,webViewLink,trashed,parents";
+
+const id = (v: unknown) => { const s = String(v ?? ""); if (!/^[\w-]{10,200}$/.test(s)) throw new GoogleError("tool_error", "Ungültige Datei."); return s; };
+const nameOf = (v: unknown) => { const s = String(v ?? "").replace(/[\/\\\u0000-\u001f]+/g, " ").trim().slice(0, 180); if (!s) throw new GoogleError("tool_error", "Dateiname fehlt."); return s; };
+const quote = (s: string) => "'" + s.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'";
+const file = (f: any) => ({ id: f.id, name: f.name, url: f.webViewLink ?? "", mime: f.mimeType });
+
+async function folder(uid: string, name: string, parent?: string) {
+  const q = [`mimeType='${FOLDER}'`, "trashed=false", `name=${quote(name)}`, ...(parent ? [`${quote(parent)} in parents`] : ["appProperties has { key='tracker' and value='root' }"])].join(" and ");
+  const r = await gfetch(uid, `${DRIVE}?${new URLSearchParams({ q, fields: `files(${FIELDS})`, pageSize: "1", orderBy: "createdTime" })}`);
+  if (r.files?.[0]) return r.files[0];
+  return await gfetch(uid, `${DRIVE}?fields=${FIELDS}`, { method: "POST", body: JSON.stringify({ name, mimeType: FOLDER, ...(parent ? { parents: [parent] } : { appProperties: { tracker: "root" } }) }) });
+}
+const root = (uid: string) => folder(uid, "Applications");
+
+/** Datei hochladen (multipart). target = Google Docs wandelt eine Word-Datei um, update ersetzt den Inhalt einer Datei. */
+async function upload(uid: string, meta: Record<string, unknown>, mime: string, bytes: Uint8Array, update?: string) {
+  const b = "tracker" + crypto.randomUUID(), enc = new TextEncoder();
+  const body = new Blob([
+    enc.encode(`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`), bytes as BlobPart, enc.encode(`\r\n--${b}--`)]);
+  const r = await fetch(`${UPLOAD}${update ? "/" + update : ""}?uploadType=multipart&fields=${FIELDS}`, { method: update ? "PATCH" : "POST", headers: { Authorization: `Bearer ${await accessToken(uid)}`, "Content-Type": `multipart/related; boundary=${b}` }, body });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Google-Fehler " + r.status, r.status === 404 ? 404 : 400);
+  return j;
+}
+async function readDoc(uid: string, docId: string): Promise<{ revision: string; paras: Para[] }> {
+  const d = await gfetch(uid, `${DOCS}/${docId}`);
+  return { revision: d.revisionId ?? "", paras: paragraphs(d.body?.content ?? []) };
+}
+async function alive(uid: string, v: unknown) { // gibt es die Datei noch, und liegt sie nicht im Papierkorb?
+  if (!v) return null;
+  try { const f = await gfetch(uid, `${DRIVE}/${id(v)}?fields=${FIELDS}`); return f.trashed ? null : f; }
+  catch (e) { if (e instanceof GoogleError && e.status === 404) return null; throw e; }
+}
+
+export async function docs(uid: string, tool: string, i: any) {
+  switch (tool) {
+    case "import_file": { // eigenes Anschreiben (Word, wird ein Google-Dokument) oder CV (bleibt, wie er ist)
+      const mime = i.mime === PDF ? PDF : i.mime === DOCX ? DOCX : "";
+      const letter = i.kind === "letter";
+      if (!mime || (letter && mime !== DOCX)) throw new GoogleError("tool_error", "Dieses Format geht nicht.");
+      const raw = String(i.data ?? ""); if (!raw || raw.length > 14_000_000) throw new GoogleError("tool_error", "Die Datei ist leer oder größer als 10 MB.");
+      const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+      const dir = await folder(uid, "My documents", (await root(uid)).id);
+      const f = await upload(uid, { name: nameOf(i.name), parents: [dir.id], ...(letter ? { mimeType: GDOC } : {}) }, mime, bytes);
+      return { ...file(f), ...(letter ? await readDoc(uid, f.id) : {}) };
+    }
+    case "trash_file": return file(await gfetch(uid, `${DRIVE}/${id(i.id)}?fields=${FIELDS}`, { method: "PATCH", body: JSON.stringify({ trashed: true }) }));
+    case "start": { // Ordner der Firma mit Kopien von Anschreiben und CV
+      const src = await alive(uid, i.letterId); if (!src) throw new GoogleError("letter_gone", "Das Anschreiben gibt es in Google Drive nicht mehr.", 404);
+      const cvSrc = i.cvId ? await alive(uid, i.cvId) : null;
+      const dir = await folder(uid, nameOf(i.company), (await root(uid)).id);
+      const copy = (from: string, name: string) => gfetch(uid, `${DRIVE}/${from}/copy?fields=${FIELDS}`, { method: "POST", body: JSON.stringify({ name: nameOf(name), parents: [dir.id] }) });
+      const letter = await copy(src.id, i.letterName);
+      const ext = cvSrc?.mimeType === PDF ? ".pdf" : cvSrc?.mimeType === DOCX ? ".docx" : "";
+      const cv = cvSrc ? await copy(cvSrc.id, i.cvName + ext) : null;
+      return { folder: file(dir), letter: file(letter), cv: cv && file(cv) };
+    }
+    case "read_letter": return await readDoc(uid, id(i.id));
+    case "write_letter": {
+      const docId = id(i.id), d = await readDoc(uid, docId);
+      if (i.revision && d.revision !== i.revision) throw new GoogleError("changed", "Das Dokument wurde inzwischen geändert.", 409);
+      const requests = editRequests(d.paras, Array.isArray(i.edits) ? i.edits : []);
+      if (requests.length) await gfetch(uid, `${DOCS}/${docId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests, ...(d.revision ? { writeControl: { requiredRevisionId: d.revision } } : {}) }) });
+      return { ok: true };
+    }
+    case "make_pdf": { // aktuelle Fassung aus Google Docs, ein vorhandenes PDF wird ersetzt
+      const doc = await alive(uid, i.id); if (!doc) throw new GoogleError("letter_gone", "Das Anschreiben gibt es in Google Drive nicht mehr.", 404);
+      const r = await fetch(`${DRIVE}/${doc.id}/export?mimeType=${encodeURIComponent(PDF)}`, { headers: { Authorization: `Bearer ${await accessToken(uid)}` } });
+      if (!r.ok) throw new GoogleError("tool_error", "Das PDF konnte nicht erstellt werden (" + r.status + ").", 502);
+      const bytes = new Uint8Array(await r.arrayBuffer()), old = await alive(uid, i.pdfId);
+      return file(await upload(uid, { name: doc.name + ".pdf", ...(old ? {} : { parents: doc.parents }) }, PDF, bytes, old?.id));
+    }
+  }
+  throw new GoogleError("tool_error", "Unbekanntes Docs-Werkzeug: " + tool);
+}

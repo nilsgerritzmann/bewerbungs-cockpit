@@ -1,0 +1,95 @@
+import { test, expect } from "@playwright/test";
+import { mockBackend, APPS } from "./helpers.js";
+
+// Start application (features/coverletter.js): Ordner, Kopien, Anpassung durch Gemini, PDF. Google Drive ist nachgestellt.
+const PROFILE = { "meta/profile": { name: "Max Muster", done: true, text: "Praktikum Controlling" } };
+const JOB = { ...APPS["apps/a2"], position: "Data Analyst", contact: "Anna Klein, HR", events: [], docs: [], job: { intro: "Beta GmbH, Allee 2, 48143 Münster", sections: [{ head: "Tasks", items: ["Analyse data"] }] } };
+const LINES = ["Max Muster", "Siemens AG", "Werkstraße 5", "80333 München", "Münster, 3. November 2026", "Bewerbung als Trainee", "Sehr geehrte Frau Weber,", "hiermit bewerbe ich mich als Trainee bei Siemens in München. " + "a".repeat(80), "In Praktika habe ich Berichte gebaut. " + "b".repeat(80), "Die Stelle reizt mich sehr.", "Siemens finde ich spannend.", "Über ein Gespräch freue ich mich.", "Mit freundlichen Grüßen", "Max Muster"];
+const paras = LINES.map((text, n) => ({ n, text, plain: true, start: 0, end: 0 }));
+const f = (id, name) => ({ id, name, url: "https://docs.google.com/document/d/" + id });
+const ANSWER = JSON.stringify({ paragraphs: [7, 8, 9, 10, 11].map((n) => ({ n, text: `Neuer Absatz ${n === 9 ? "mit 35 Berichten " : ""}` + "bei Beta passt gut zu mir, weil ich gern mit Daten arbeite. " })), address: [1, 2, 3], oldCompany: "Siemens AG", companyAddress: ["Beta GmbH", "Allee 2", "48143 Münster"] });
+const LIB = { letters: [{ id: "basisbrief01", url: "https://docs.google.com/x", company: "", file: "Anschreiben.docx", lang: "de", at: "2026-12-01" }], cv: { id: "basiscv00001", file: "CV.pdf", at: "2026-12-01" } };
+
+async function open(page, { docs = {}, connected = true, answer = () => ANSWER, fail = {}, id = "a2" } = {}) {
+  const log = [], errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const m = await mockBackend(page, { docs: { ...APPS, "apps/a2": JOB, ...PROFILE, ...docs },
+    google: (b) => {
+      if (b.server === "Google" && b.tool === "status") return { connected, calendar: connected, gmail: connected, docs: connected };
+      if (b.server !== "Google Docs") return undefined;
+      log.push(b); if (fail[b.tool]) return { __error: fail[b.tool] };
+      return { import_file: { ...f("hochgeladen1", b.input.name), ...(b.input.kind === "letter" ? { paras: b.input.name.includes("Kaputt") ? [] : paras } : {}) }, trash_file: {}, start: { folder: f("ordner000001", "Beta GmbH"), letter: f("kopiebrief01", "Muster_Beta GmbH_Cover letter"), cv: f("kopiecv00001", "Muster_Beta GmbH_CV.pdf") },
+        read_letter: { revision: "r1", paras }, write_letter: { ok: true }, make_pdf: f("pdf000000001", "Muster_Beta GmbH_Cover letter.pdf") }[b.tool];
+    }, gemini: (b) => { log.push({ tool: "gemini", b }); return answer(); } });
+  await page.goto("/");
+  await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible();
+  await page.evaluate(async (x) => (await import(performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.includes("/features/detail.js")))).openDetail(x), id);
+  await expect(page.locator("#stP")).toBeVisible();
+  return { ...m, log, errors };
+}
+const P = (page) => page.locator("#stP"), B = (page, name) => P(page).getByRole("button", { name, exact: true });
+
+test("Ganzer Ablauf: Formular, Ordner, ein KI-Aufruf, Review, PDF", async ({ page }) => {
+  const { log, sets, patches, errors } = await open(page, { docs: { "meta/letters": LIB } });
+  await expect(B(page, "Applied")).toBeVisible();
+  await B(page, "Start application").click();
+  await page.locator("#clW").fill("Ich kenne das Team");
+  await expect(page.locator("#clK")).toHaveValue("Anna Klein, HR");
+  await B(page, "Create cover letter").click();
+  await expect(P(page)).toContainText("Read it and edit it in Google Docs");
+  const start = log.find((x) => x.tool === "start").input;
+  expect(start).toMatchObject({ company: "Beta GmbH", letterId: "basisbrief01", cvId: "basiscv00001" });
+  expect(start.letterName).toMatch(/^Muster_Beta GmbH_Cover letter_\d{4}-\d\d-\d\d$/); expect(start.cvName).toMatch(/^Muster_Beta GmbH_CV_/);
+  expect(log.filter((x) => x.tool === "gemini")).toHaveLength(1);
+  expect(JSON.stringify(log.find((x) => x.tool === "gemini").b)).toContain("Ich kenne das Team");
+  const w = log.find((x) => x.tool === "write_letter").input, at = (n) => w.edits.find((e) => e.n === n).text;
+  expect([1, 2, 3].map(at)).toEqual(["Beta GmbH", "Allee 2", "48143 Münster"]); // aus der Anzeige
+  expect(at(5)).toBe("Bewerbung als Data Analyst"); expect(at(6)).toBe("Guten Tag Anna Klein,"); expect(w.edits.some((e) => e.n === 0)).toBe(false);
+  await expect(P(page).locator(".clwarn")).toContainText("35");
+  const p = patches.filter((x) => x.path === "apps/a2").map((x) => x.patch);
+  expect(p.some((x) => x.phase === "anschreiben")).toBe(true); expect(p.find((x) => x.docs).docs.map((d) => d.label)).toEqual(["Cover letter", "CV", "Folder"]);
+  await P(page).locator("summary").click(); await expect(P(page).locator(".clrow").first()).toBeVisible();
+  await B(page, "Create PDF").click();
+  await expect(P(page).getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", /pdf000000001/);
+  expect(sets.filter((x) => x.path === "meta/letters").at(-1).data.letters.map((l) => l.id)).toEqual(["kopiebrief01", "basisbrief01"]); // das neueste ist die nächste Grundlage
+  await B(page, "Update PDF").click(); await expect.poll(() => log.filter((x) => x.tool === "make_pdf").at(-1).input.pdfId).toBe("pdf000000001");
+  expect(errors).toEqual([]);
+});
+
+test("Nicht verbunden: alles auf einmal verbinden", async ({ page }) => {
+  await open(page, { connected: false });
+  let parts; await page.route("**/google-auth-start", (r) => { parts = r.request().postDataJSON().parts; return r.fulfill({ status: 500, contentType: "application/json", body: "{}" }); });
+  await B(page, "Start application").click(); await B(page, "Connect Google").click();
+  await expect(P(page).getByRole("alert")).toContainText("Could not open Google"); expect(parts).toEqual(["calendar", "gmail", "docs"]);
+  await B(page, "Cancel").click(); await expect(B(page, "Start application")).toBeVisible();
+});
+
+test("Erstes Mal: Dateien prüfen und hochladen", async ({ page }) => {
+  const { sets, log } = await open(page);
+  await B(page, "Start application").click(); await B(page, "Upload").click();
+  await expect(P(page).getByRole("alert")).toContainText("Choose your cover letter");
+  await page.locator("#clL").setInputFiles({ name: "brief.pdf", mimeType: "application/pdf", buffer: Buffer.from("x") }); await B(page, "Upload").click();
+  await expect(P(page).getByRole("alert")).toContainText("Word file");
+  await page.locator("#clL").setInputFiles({ name: "brief.docx", mimeType: "", buffer: Buffer.from("x") }); await page.locator("#clC").setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("y") });
+  await B(page, "Upload").click(); await expect(B(page, "Create cover letter")).toBeVisible();
+  expect(sets.filter((x) => x.path === "meta/letters").at(-1).data).toMatchObject({ letters: [{ id: "hochgeladen1", lang: "de" }], cv: { file: "cv.pdf" } });
+  expect(log.filter((x) => x.tool === "import_file").map((x) => x.input.kind)).toEqual(["letter", "cv"]);
+});
+
+test("KI antwortet unvollständig: Dokument bleibt unverändert, neuer Versuch ohne zweiten Ordner", async ({ page }) => {
+  let n = 0; const { log } = await open(page, { docs: { "meta/letters": LIB }, answer: () => (n++ ? ANSWER : '{"paragraphs":[]}') });
+  await B(page, "Start application").click(); await B(page, "Create cover letter").click();
+  await expect(P(page).getByRole("alert")).toContainText("Nothing was changed"); expect(log.some((x) => x.tool === "write_letter")).toBe(false);
+  await B(page, "Write cover letter").click(); await expect(B(page, "Create PDF")).toBeVisible(); expect(log.filter((x) => x.tool === "start")).toHaveLength(1);
+});
+
+test("Datei in Drive gelöscht und Verbindung abgelaufen zeigen den Grund", async ({ page }) => {
+  const fail = { start: { error: "letter_gone", status: 404 } }; await open(page, { docs: { "meta/letters": LIB }, fail });
+  await B(page, "Start application").click(); await B(page, "Create cover letter").click(); await expect(P(page).getByRole("alert")).toContainText("no longer in your Google Drive");
+  fail.start = { error: "needs_reauth", status: 412 }; await B(page, "Create cover letter").click(); await expect(B(page, "Connect Google")).toBeVisible();
+});
+
+test("Applied bleibt in jedem Zustand möglich", async ({ page }) => {
+  const s = { v: 2, status: "pdf", folder: f("ordner000001", "x"), letter: f("kopiebrief01", "x"), pdf: f("pdf000000001", "x"), changes: [], warn: [] };
+  const { patches } = await open(page, { docs: { "starts/a2": s } }); await B(page, "Applied").click();
+  await expect.poll(() => patches.some((x) => x.patch.phase === "beworben")).toBe(true);
+});

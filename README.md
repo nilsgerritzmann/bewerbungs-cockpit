@@ -1,7 +1,7 @@
 # Application Tracker als Web-App
 
 Statisches Frontend (`web/`) mit Supabase für Konten und Daten. KI über Gemini mit dem
-eigenen kostenlosen Key jedes Nutzers. Gmail und Kalender über Google-Login.
+eigenen kostenlosen Key jedes Nutzers. Gmail, Kalender und Anschreiben in Google Docs über Google-Login.
 
 ## Online
 Die App liegt als statische Seite auf GitHub Pages (Ordner `web/`, Deployment per Action bei jedem Push auf `main`).
@@ -38,8 +38,8 @@ Daten und Konten liegen in Supabase. Auf dem Handy: Seite öffnen, dann "Zum Hom
 - Der `service_role`-Key bleibt in den Functions und wird nie ins Frontend geschrieben.
 
 ## Google einrichten (einmalig, Betreiber)
-1. console.cloud.google.com: Projekt anlegen, APIs „Gmail API“ und „Google Calendar API“ aktivieren.
-2. OAuth-Zustimmungsbildschirm: extern, Status „Testing“, Testnutzer eintragen (maximal 100). Bereiche: `gmail.readonly`, `gmail.compose`, `calendar.events`.
+1. console.cloud.google.com: Projekt anlegen, APIs „Gmail API“, „Google Calendar API“, „Google Drive API“ und „Google Docs API“ aktivieren.
+2. OAuth-Zustimmungsbildschirm: extern, Status „Testing“, Testnutzer eintragen (maximal 100). Bereiche: `drive.file`, `gmail.readonly`, `gmail.compose`, `calendar.events`.
 3. Zugangsdaten: OAuth-Client-ID, Typ „Webanwendung“, autorisierte Weiterleitungs-URI `https://<projekt>.supabase.co/functions/v1/google-auth-callback`.
 4. Geheimnisse setzen: `npx supabase@latest secrets set GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… --project-ref <ref>`.
 5. Deploy: `google`, `google-auth-start`, `google-auth-callback` (diese mit `--no-verify-jwt`), `manage-account`.

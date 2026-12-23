@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildEdits, fileName, greetLine, letterPrompt, setDate, structure } from "../../web/js/features/letter.js";
+
+const T = ["Max Muster", "Hauptstraße 1", "48143 Münster", "", "Siemens AG", "Frau Weber", "Werkstraße 5", "80333 München", "", "Münster, 3. November 2026", "", "Bewerbung als Trainee Finance", "", "Sehr geehrte Frau Weber,", "",
+  "hiermit bewerbe ich mich als Trainee Finance bei Siemens in München ab April 2027.", "", "In drei Praktika habe ich 12 Berichte mit Excel gebaut und Abläufe vereinfacht. Dabei habe ich gelernt, genau zu arbeiten.", "", "Die Stelle reizt mich, weil ich Zahlen und Technik verbinde.", "", "Siemens finde ich spannend, weil ich Industrie mag.", "", "Über ein persönliches Gespräch freue ich mich.", "", "Mit freundlichen Grüßen", "Max Muster"];
+const paras = (l = T) => l.map((text, n) => ({ n, text, plain: true }));
+const BODY = [15, 17, 19, 21, 23];
+const ans = (o = {}) => ({ paragraphs: BODY.map((n) => ({ n, text: "Neuer Absatz mit genug Inhalt für die Prüfung bei Bosch, Nummer steht hier nicht " + "x".repeat(20) })), address: [4, 5, 6, 7], oldCompany: "Siemens AG", companyAddress: [], ...o });
+const O = { company: "Bosch GmbH", position: "Data Analyst", location: "Stuttgart", contact: "Anna Klein, HR", why: "", address: ["Bosch GmbH", "Allee 2", "70173 Stuttgart"], profile: "", posting: "Bosch sucht dich", date: "2026-12-23" };
+const at = (r, n) => r.edits.find((e) => e.n === n)?.text;
+
+test("Aufbau: Betreff, Datum, Anrede, fünf Absätze", () => {
+  const s = structure(paras());
+  assert.equal(s.subject.n, 11); assert.equal(s.date.n, 9); assert.equal(s.greeting.n, 13); assert.deepEqual(s.body.map((p) => p.n), BODY); assert.equal(s.lang, "de"); assert.equal(s.gap, true);
+});
+test("Ohne Anrede oder Grußformel wird nichts geraten", () => {
+  assert.equal(structure(paras(T.filter((x) => !x.startsWith("Sehr")))), null);
+  assert.equal(structure(paras(T.filter((x) => !x.startsWith("Mit freund")))), null);
+});
+test("Englischer Brief wird erkannt", () => {
+  const s = structure(paras(["Acme Ltd", "Application for Analyst", "Dear Ms Smith,", "a".repeat(210), "Kind regards,", "Max"]));
+  assert.equal(s.lang, "en"); assert.equal(s.subject.n, 1);
+});
+test("Datum behält Ort und Schreibweise", () => {
+  assert.equal(setDate("Münster, 3. November 2026", "2026-12-23", "de"), "Münster, 23. Dezember 2026");
+  assert.equal(setDate("Münster, den 03.11.2026", "2026-01-05", "de"), "Münster, den 05.01.2026");
+  assert.equal(setDate("November 3, 2026", "2026-12-23", "en"), "December 23, 2026");
+  assert.equal(setDate("3 November 2026", "2026-12-23", "en"), "23 December 2026");
+});
+test("Anrede rät kein Geschlecht", () => {
+  assert.equal(greetLine("Frau Dr. Anna von Berg, HR", "de"), "Sehr geehrte Frau Dr. von Berg,");
+  assert.equal(greetLine("Herr Jan Koch", "de"), "Sehr geehrter Herr Koch,");
+  assert.equal(greetLine("Anna Klein, HR, a@b.de", "de"), "Guten Tag Anna Klein,");
+  assert.equal(greetLine("Ms Smith", "en"), "Dear Ms Smith,");
+  assert.equal(greetLine("HR Team", "de"), "Sehr geehrte Damen und Herren,");
+  assert.equal(greetLine("jobs@bosch.de", "de"), "Sehr geehrte Damen und Herren,");
+  assert.equal(greetLine("", "en"), "Dear Sir or Madam,");
+});
+test("Kopf kommt aus Code, überzählige Adresszeilen werden geleert", () => {
+  const r = buildEdits(structure(paras()), ans(), O);
+  assert.deepEqual([4, 5, 6, 7].map((n) => at(r, n)), ["Bosch GmbH", "Allee 2", "70173 Stuttgart", ""]);
+  assert.equal(at(r, 9), "Münster, 23. Dezember 2026"); assert.equal(at(r, 11), "Bewerbung als Data Analyst"); assert.equal(at(r, 13), "Guten Tag Anna Klein,");
+  assert.deepEqual(r.warn, []); assert.equal(at(r, 0), undefined);
+});
+test("Mehr Adresszeilen als Platz landen in der letzten Zeile", () => {
+  const r = buildEdits(structure(paras()), ans({ address: [4, 5] }), O);
+  assert.equal(at(r, 5), "Allee 2\v70173 Stuttgart");
+});
+test("Adresse aus der Anzeige nur, wenn sie dort wörtlich steht", () => {
+  const o = { ...O, address: [], posting: "Bosch GmbH, Allee 2, 70173 Stuttgart" }, a = ["Bosch GmbH", "Allee 2", "70173 Stuttgart"];
+  assert.deepEqual(buildEdits(structure(paras()), ans({ companyAddress: a }), o).address, a);
+  const r = buildEdits(structure(paras()), ans({ companyAddress: ["Bosch GmbH", "Erfunden 9", "11111 Nirgends"] }), o);
+  assert.equal(r.address, null); assert.match(r.warn.join(), /Add the company address/);
+});
+test("Warnt bei alter Firma und erfundener Zahl", () => {
+  const x = ans(); x.paragraphs[2].text += " Bei Siemens habe ich 35 Berichte gebaut."; x.paragraphs[1].text += " 12 Berichte.";
+  const w = buildEdits(structure(paras()), x, O).warn.join(" | ");
+  assert.match(w, /still mentions Siemens/); assert.match(w, /35/); assert.doesNotMatch(w, /12/);
+});
+test("Unvollständige Antwort ändert nichts", () => {
+  const x = ans(); x.paragraphs.pop(); assert.throws(() => buildEdits(structure(paras()), x, O)); assert.throws(() => buildEdits(structure(paras()), null, O));
+});
+test("KI darf Datum, Betreff und Absender nicht als Adresse überschreiben", () => {
+  const r = buildEdits(structure(paras()), ans({ address: [9, 11, 13, 99] }), O);
+  assert.equal(at(r, 9), "Münster, 23. Dezember 2026"); assert.equal(at(r, 11), "Bewerbung als Data Analyst");
+});
+test("Dateiname und Prompt", () => {
+  assert.equal(fileName("Muster", "A/B: GmbH", "Cover letter", "2026-12-23"), "Muster_A B GmbH_Cover letter_2026-12-23");
+  const p = letterPrompt(structure(paras()), { ...O, why: "Meine Oma arbeitete dort" }); assert.match(p, /Meine Oma/); assert.match(p, /\[15\] hiermit/);
+});

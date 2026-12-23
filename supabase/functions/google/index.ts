@@ -3,6 +3,7 @@
 // Body: { server, tool, input, tz }  →  { payload } oder { error, message }
 import { admin, cors, generate, getSecret, json, userIdFrom } from "../_shared/crypto.ts";
 import { GoogleError, gfetch, loadTokens } from "../_shared/google.ts";
+import { docs } from "../_shared/docs.ts";
 import { itemprop, itempropPlace, looksLikeJob, normJobUrl, renderedPage } from "../_shared/jobpage.ts";
 
 const CAL = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
@@ -437,10 +438,11 @@ Deno.serve(async (req) => {
     if (server === "Google" && tool === "status") {
       const t = await loadTokens(uid);
       const sc = (t?.scope ?? "").split(" ");
-      payload = { connected: !!t, calendar: sc.some((s) => s.endsWith("/calendar.events")), gmail: sc.some((s) => s.endsWith("/gmail.readonly")) && sc.some((s) => s.endsWith("/gmail.compose")) };
+      payload = { connected: !!t, calendar: sc.some((s) => s.endsWith("/calendar.events")), gmail: sc.some((s) => s.endsWith("/gmail.readonly")) && sc.some((s) => s.endsWith("/gmail.compose")), docs: sc.some((s) => s.endsWith("/drive.file")) };
     } else if (server === "Google" && tool === "disconnect") payload = await disconnect(uid);
     else if (server === "Google Calendar") payload = await calendar(uid, tool, input, tz);
     else if (server === "Gmail") payload = await gmail(uid, tool, input);
+    else if (server === "Google Docs") payload = await docs(uid, tool, input);
     else if (server === "Parallel Search") payload = await web(uid, tool, input);
     else throw new GoogleError("server_not_connected", `${server} ist in dieser App nicht verfügbar.`, 404);
     return json({ payload });

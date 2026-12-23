@@ -8,6 +8,7 @@ export const PARTS: Record<string, string[]> = {
     "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/gmail.compose", // Entwürfe anlegen (die App sendet nie selbst)
   ],
+  docs: ["https://www.googleapis.com/auth/drive.file"], // nur Dateien, die die App selbst anlegt (nicht sensibel)
 };
 
 // Hierhin darf nach dem Login zurückgeleitet werden. Weitere über die Umgebungsvariable EXTRA_RETURN_URLS (kommagetrennt).

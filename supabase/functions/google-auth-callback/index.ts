@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
     const old = await loadTokens(st.uid).catch(() => null);
     const refresh = j.refresh_token ?? old?.refresh_token;
     if (!refresh) return back(st.returnTo, "error", "Google hat keinen Refresh-Token geliefert");
-    await saveTokens(st.uid, { refresh_token: refresh, access_token: j.access_token, expires_at: Date.now() + (j.expires_in ?? 3600) * 1000, scope: [...new Set([...(old?.scope ?? "").split(" "), ...(j.scope ?? "").split(" ")].filter(Boolean))].join(" ") });
+    await saveTokens(st.uid, { refresh_token: refresh, access_token: j.access_token, expires_at: Date.now() + (j.expires_in ?? 3600) * 1000, scope: j.scope ?? old?.scope ?? "" });
     return back(st.returnTo, "connected");
   } catch (e) {
     console.error("callback crashed", e);

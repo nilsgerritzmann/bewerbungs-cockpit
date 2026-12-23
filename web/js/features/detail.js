@@ -8,7 +8,7 @@ import { PLAN_CATS, openPlan } from './plan.js?v=1.3.68';
 import { NF, eintraege, h4 } from './assistant.js?v=1.3.68';
 import { drawJob } from './job.js?v=1.3.68';
 import { IEXT, radarSet } from './radar.js?v=1.3.68';
-import { autoStart, hintsBlock } from './coverletter.js?v=1.3.68';
+import { letterPanel } from './coverletter.js?v=1.3.68';
 import { fillFailed, openManual } from './manual.js?v=1.3.68';
 import { getDb } from '../core/bridge.js?v=1.3.68';
 
@@ -139,7 +139,7 @@ export function renderDetail(){
   if(!(a.events||[]).length)ev.innerHTML='<span class="note">Nothing yet. New mails show up here automatically.</span>';
   const dd=$('dDocs');(a.docs||[]).forEach(d=>{const u=d.assetId?'/_blob/'+d.assetId:d.url;const row=el('div','drow');const tx=el('div','drtx');tx.append(el('div','drt',d.label||'Document'));if(d.note)tx.append(el('div','note',d.note));row.append(tx);
     if(u&&(/^https:\/\//.test(u)||u.startsWith('/_blob/'))){const l=el('a','btn sm');l.href=u;l.target='_blank';l.rel='noopener';l.innerHTML='Open '+IEXT;row.append(l)}dd.append(row)});
-  if(!(a.docs||[]).length)dd.innerHTML='<span class="note">Added once the application is sent.</span>';
+  if(!(a.docs||[]).length)dd.innerHTML='<span class="note">Your cover letter, CV and PDF show up here once you start the application.</span>';
   renderStart(a);drawFail(a);
   $('dEd').onclick=()=>openManual({id:a.id});if(a.pending&&!fillFailed(a))$('dEd').hidden=true; // wird gerade befüllt
   $('dX').onclick=closeDetail;
@@ -170,14 +170,14 @@ export function renderStart(a){
   const pre=['merkliste','anschreiben'].includes(a.phase),wait=a.phase==='beworben';
   if(!pre&&!wait){el.hidden=true;return}
   el.hidden=false;el.textContent='';
-  const h=document.createElement('h2');h.textContent=pre?'Application':'Waiting for a reply';el.append(h);
+  const h=document.createElement('h2');h.textContent='Waiting for a reply';el.append(h);
   const p=document.createElement('div');p.className='note';p.style.margin='4px 0 10px';el.append(p);
   const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
   const mv=(lab,patch,ev,pri,msg)=>{const b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.type='button';b.textContent=lab;
     b.onclick=async()=>{b.disabled=true;try{await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev)});toast(msg)}catch(x){b.disabled=false;toast('That did not work')}};bar.append(b)};
   if(pre){
-    p.textContent='Sent your application? Mark it as applied and the job moves on.';
-    mv('Applied',{phase:'beworben',appliedAt:today,next:'Waiting for a reply'},'Applied',true,'Moved to Applied');
+    mv('Applied',{phase:'beworben',appliedAt:today,next:'Waiting for a reply'},'Applied',false,'Moved to Applied');
+    letterPanel(a,el,bar.firstChild);return;
   }else{
     const d=a.appliedAt?days(a.appliedAt):null,ago=d==null?'':d<=0?'Applied today. ':'Applied '+d+(d===1?' day':' days')+' ago. ';
     p.textContent=ago+'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.';
