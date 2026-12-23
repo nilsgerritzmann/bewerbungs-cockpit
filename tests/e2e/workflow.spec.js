@@ -2,11 +2,12 @@ import { test, expect } from "@playwright/test";
 import { mockBackend, APPS } from "./helpers.js";
 
 // Workflow „Applied“ (main ab 1.3.21, Funktion renderStart): aus der Merkliste per Knopf nach „Applied“ verschieben.
-test("Detail: Knopf „Applied“ verschiebt eine gemerkte Stelle nach Applied", async ({ page }) => {
+test("Detail: Mark as applied im Menü verschiebt eine gemerkte Stelle nach Applied", async ({ page }) => {
   const { patches } = await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test Nutzer", done: true } } });
   await page.goto("/");
   await page.locator('[data-col="merkliste"] .card').click();
-  const btn = page.locator("#stP").getByRole("button", { name: "Applied", exact: true });
+  const btn = page.locator("#dMenu").getByRole("button", { name: "Mark as applied" });
+  await page.locator("#dMore").click();
   await expect(btn).toBeVisible();
   await btn.click();
   await expect.poll(() => patches.find((p) => p.path === "apps/a2")?.patch).toMatchObject({ phase: "beworben", next: "Waiting for a reply" });

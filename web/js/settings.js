@@ -1,12 +1,13 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.97";
-import { S } from "./core/state.js?v=1.3.97";
-import { saveKey, manage } from "./gemini.js?v=1.3.97";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.97";
-import { VERSION, RELEASED } from "./version.js?v=1.3.97";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.97";
-import { startIntroTour } from "./tour.js?v=1.3.97";
+import { supabase, auth } from "./db.js?v=1.3.100";
+import { S } from "./core/state.js?v=1.3.100";
+import { saveKey, manage } from "./gemini.js?v=1.3.100";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.100";
+import { VERSION, RELEASED } from "./version.js?v=1.3.100";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.100";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.100";
+import { startIntroTour } from "./tour.js?v=1.3.100";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -196,7 +197,10 @@ export async function openSettings(tab = "profile") {
     paint();
     how.open = googleMissing(state.g).length > 0; // whoever still has to connect sees the steps right away
     const node = el("div", "ptp stbody");
-    node.append(lead, go, how, section("Services", list(...rowEls)), note, msg);
+    // cover letter and CV that every application starts from, needs Google Drive
+    const mine = section("Your documents"); mine.hidden = true;
+    if (state.g.docs) library().then((lib) => { mine.append(list(...fileRows(lib)), el("p", "note stlead", "Every application starts from the cover letter you used last. Upload a file to start from that one instead.")); mine.hidden = false; }).catch(() => {});
+    node.append(lead, go, how, section("Services", list(...rowEls)), mine, note, msg);
     panels.google = { node, foot: null };
   }
 
@@ -234,7 +238,7 @@ export async function openSettings(tab = "profile") {
           ...["base", "nd", "ds", "files", "overrides"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "db", "gemini", "google", "gguide", "slides", "settings", "tour", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "mail", "mailconf", "manual", "math", "pdfview", "plan", "prep", "radar", "research", "stories", "zeit"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "manual", "math", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "zeit"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();

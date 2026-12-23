@@ -1,14 +1,15 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.97";
-import { S } from "./core/state.js?v=1.3.97";
-import { user } from "./core/user.js?v=1.3.97";
-import { VERSION } from "./version.js?v=1.3.97";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.97";
-import { slideShow } from "./slides.js?v=1.3.97";
-import { sample, saveKey } from "./gemini.js?v=1.3.97";
-import { openSettings } from "./settings.js?v=1.3.97";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.97";
-import { startIntroTour } from "./tour.js?v=1.3.97";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.100";
+import { S } from "./core/state.js?v=1.3.100";
+import { user } from "./core/user.js?v=1.3.100";
+import { VERSION } from "./version.js?v=1.3.100";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.100";
+import { slideShow } from "./slides.js?v=1.3.100";
+import { sample, saveKey } from "./gemini.js?v=1.3.100";
+import { openSettings } from "./settings.js?v=1.3.100";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.100";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.100";
+import { startIntroTour } from "./tour.js?v=1.3.100";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -261,6 +262,7 @@ async function renderOnb() {
     next.onclick = () => openOnb(2);
   } else if (step === 2) {
     gs = await googleStatus().catch(() => ({}));
+    const lib = gs.docs ? await library().catch(() => null) : null;
     if (my !== renderOnb.n) return;
     if (googleBack === "denied" || googleBack === "error") setMsg(out, false, GOOGLE_MSG[googleBack]);
     // one connection for all services, the list only shows what Google allowed
@@ -270,6 +272,8 @@ async function renderOnb() {
     go.onclick = async () => { go.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle(); } catch (e) { go.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
     body.append(el("p", "stlead", googleLead(gs)), go);
     if (miss) body.append(card(googleGuide()));
+    // with Drive connected the two files go in right here, so the first application starts with one click
+    if (lib) body.append(el("p", "stlead", "Add your latest cover letter and CV. The app adapts the letter for every application."), list(...fileRows(lib)));
     body.append(list(...rows), el("p", "note stlead", "Google is optional. You can also connect it later in the settings."));
     next.textContent = gs.calendar || gs.gmail || gs.docs ? "Next" : "Skip for now";
     next.onclick = () => openOnb(3);

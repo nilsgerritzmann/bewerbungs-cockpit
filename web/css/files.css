@@ -83,6 +83,13 @@
 .fxtext .markedContent{display:contents}
 .fxtext ::selection{background:rgba(10,108,255,.28);color:transparent}
 
+/* Leseansicht vor dem Bewerben: Hinweise links, Fußzeile mit dem nächsten Schritt */
+.fxcheck{background:var(--orgBg);color:var(--orgInk);border-radius:16px;padding:12px 16px;font-size:13px;line-height:20px}
+.fxcheck>h3{margin:0 0 4px;font-size:15px;line-height:22px;font-weight:600}.fxcheck>summary{cursor:pointer;font-weight:600}
+.fxcheck ul{margin:0;padding-left:18px}.fxcheck li+li{margin-top:4px}
+.fxrf{flex:none;display:flex;align-items:center;gap:8px;margin-bottom:-8px}.fxrf>.note{flex:1;min-width:0}
+:root[data-look] .fview .btn:disabled{cursor:default}
+
 /* ---------- Explorer ---------- */
 .fxnav{gap:12px;overflow:visible}
 .fxnav>.fxtree{flex:1 1 0;min-height:0}
