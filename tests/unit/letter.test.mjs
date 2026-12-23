@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildEdits, fileName, greetLine, letterPrompt, setDate, structure } from "../../web/js/features/letter.js";
+import { buildEdits, contactName, fileName, greetLine, letterPrompt, setDate, structure, subjectLine } from "../../web/js/features/letter.js";
 
 const T = ["Max Muster", "Hauptstraße 1", "48143 Münster", "", "Siemens AG", "Frau Weber", "Werkstraße 5", "80333 München", "", "Münster, 3. November 2026", "", "Bewerbung als Trainee Finance", "", "Sehr geehrte Frau Weber,", "",
   "hiermit bewerbe ich mich als Trainee Finance bei Siemens in München ab April 2027.", "", "In drei Praktika habe ich 12 Berichte mit Excel gebaut und Abläufe vereinfacht. Dabei habe ich gelernt, genau zu arbeiten.", "", "Die Stelle reizt mich, weil ich Zahlen und Technik verbinde.", "", "Siemens finde ich spannend, weil ich Industrie mag.", "", "Über ein persönliches Gespräch freue ich mich.", "", "Mit freundlichen Grüßen", "Max Muster"];
@@ -39,13 +39,14 @@ test("Anrede rät kein Geschlecht", () => {
 });
 test("Kopf kommt aus Code, überzählige Adresszeilen werden geleert", () => {
   const r = buildEdits(structure(paras()), ans(), O);
-  assert.deepEqual([4, 5, 6, 7].map((n) => at(r, n)), ["Bosch GmbH", "Allee 2", "70173 Stuttgart", ""]);
+  assert.deepEqual([4, 5, 6, 7].map((n) => at(r, n)), ["Bosch GmbH", "Anna Klein", "Allee 2", "70173 Stuttgart"]);
+  const e = buildEdits(structure(paras()), ans(), { ...O, contact: "" }); assert.deepEqual([4, 5, 6, 7].map((n) => at(e, n)), ["Bosch GmbH", "Allee 2", "70173 Stuttgart", ""]);
   assert.equal(at(r, 9), "Münster, 23. Dezember 2026"); assert.equal(at(r, 11), "Bewerbung als Data Analyst"); assert.equal(at(r, 13), "Guten Tag Anna Klein,");
   assert.deepEqual(r.warn, []); assert.equal(at(r, 0), undefined);
 });
 test("Mehr Adresszeilen als Platz landen in der letzten Zeile", () => {
   const r = buildEdits(structure(paras()), ans({ address: [4, 5] }), O);
-  assert.equal(at(r, 5), "Allee 2\v70173 Stuttgart");
+  assert.equal(at(r, 5), "Anna Klein\vAllee 2\v70173 Stuttgart");
 });
 test("Adresse aus der Anzeige nur, wenn sie dort wörtlich steht", () => {
   const o = { ...O, address: [], posting: "Bosch GmbH, Allee 2, 70173 Stuttgart" }, a = ["Bosch GmbH", "Allee 2", "70173 Stuttgart"];
@@ -87,4 +88,11 @@ test("Zählt Gemini selbst von 1 an, gilt die Reihenfolge der Absätze", () => {
   x.paragraphs = x.paragraphs.slice(0, 4); assert.equal(at(buildEdits(structure(paras()), x, O), 23), "");
   x.paragraphs = [{ n: 15, text: "x".repeat(300) }]; assert.throws(() => buildEdits(structure(paras()), x, O));
   assert.match(letterPrompt(structure(paras()), O), /"n":15,.*"n":23,/);
+});
+test("Ansprechpartner bleibt in der Adresse, Zusatz m/w/d fällt im Betreff weg", () => {
+  const r = buildEdits(structure(paras()), ans(), { ...O, contact: "Herr Jan Koch, HR", position: "Junior Controller (m/w/d)" });
+  assert.deepEqual([4, 5, 6, 7].map((n) => at(r, n)), ["Bosch GmbH", "Herrn Jan Koch", "Allee 2", "70173 Stuttgart"]);
+  assert.equal(at(r, 11), "Bewerbung als Junior Controller");
+  assert.equal(subjectLine("Analyst (all genders) (Berlin)", "en"), "Application for Analyst (Berlin)");
+  assert.equal(contactName("HR Team", "de"), "");
 });
