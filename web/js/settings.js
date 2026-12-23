@@ -1,12 +1,12 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.69";
-import { S } from "./core/state.js?v=1.3.69";
-import { saveKey, manage } from "./gemini.js?v=1.3.69";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.69";
-import { VERSION, RELEASED } from "./version.js?v=1.3.69";
-import { googleGuide } from "./gguide.js?v=1.3.69";
-import { startIntroTour } from "./tour.js?v=1.3.69";
+import { supabase, auth } from "./db.js?v=1.3.70";
+import { S } from "./core/state.js?v=1.3.70";
+import { saveKey, manage } from "./gemini.js?v=1.3.70";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.70";
+import { VERSION, RELEASED } from "./version.js?v=1.3.70";
+import { googleGuide } from "./gguide.js?v=1.3.70";
+import { startIntroTour } from "./tour.js?v=1.3.70";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -195,7 +195,7 @@ export async function openSettings(tab = "profile") {
     };
     paint();
     ui.googlePaint = paint;
-    const note = el("p", "note stlead", "Until Google has reviewed the app, a connection expires after 7 days and you connect again.");
+    const note = el("p", "note stlead", "One connection is enough. You only connect again if you change your Google password or do not use the app for six months.");
     // Ein Klick für alles: Google zeigt dann eine einzige Anmeldung mit allen Diensten
     const all = btn("Connect all", "pri"); all.style.alignSelf = "flex-start";
     all.onclick = async () => { all.disabled = true; say(msg, null, "Opening Google"); try { await connectGoogle(); } catch (e) { all.disabled = false; say(msg, false, e.message || "Could not start the connection"); } };
@@ -244,10 +244,11 @@ export async function openSettings(tab = "profile") {
       } catch {}
       location.reload();
     };
+    const pv = el("a", "btn sm", "Open"); pv.href = "privacy.html"; pv.target = "_blank"; pv.rel = "noopener";
     const tour = btn("Start", "sm");
     tour.onclick = () => { closeSettings(); setTimeout(startIntroTour, 300); };
     const node = el("div", "ptp stbody");
-    node.append(section("App", list(head, row("Released", null, el("span", "note", fmtDate(RELEASED))), row("Intro tour", "Five short steps through the cockpit", tour), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
+    node.append(section("App", list(head, row("Released", null, el("span", "note", fmtDate(RELEASED))), row("Intro tour", "Five short steps through the cockpit", tour), row("Privacy", "What the app stores and who processes it", pv), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
     panels.about = { node, foot: null };
   }
 

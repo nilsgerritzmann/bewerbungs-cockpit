@@ -15,23 +15,23 @@ function screenAccount() {
 }
 function screenWarning() {
   const m = el("div", "ggm"); m.setAttribute("aria-hidden", "true");
-  const acts = el("div", "ggacts"); acts.append(el("span", "gglink ggtarget", "Continue"), el("span", "ggpill ggdim", "Back to safety"));
-  m.append(top("Sign in with Google"), el("div", "ggh", "Google hasn't verified this app"), bar("92%"), bar("78%"), bar("60%"), acts);
+  const acts = el("div", "ggacts"); acts.append(el("span", "gglink ggtarget", "Advanced"), el("span", "ggpill ggdim", "Back to safety"));
+  m.append(top("Sign in with Google"), el("div", "ggh", "Google hasn't verified this app"), bar("92%"), bar("78%"), acts, el("div", "gglink ggtarget", "Go to Bewerbungs-Cockpit (unsafe)"));
   return m;
 }
 function screenAllow() {
   const m = el("div", "ggm"); m.setAttribute("aria-hidden", "true");
   const r = (t) => { const d = el("div", "ggck"); d.append(check(), el("span", null, t)); return d; };
   const acts = el("div", "ggacts"); acts.append(el("span", "ggghost", "Cancel"), el("span", "ggpill ggtarget", "Continue"));
-  m.append(top("Sign in with Google"), el("div", "ggh", "Select what to allow"), r("Select all"), r("Read your emails"), r("Create drafts"), acts);
+  m.append(top("Sign in with Google"), el("div", "ggh", "Select what to allow"), r("Select all"), r("Read your emails"), r("Files of this app in Drive"), acts);
   return m;
 }
 
 export function googleGuide() {
   const wrap = el("div", "gg");
-  const intro = el("p", "note", "Google warns about every new app until it has reviewed it. That is normal, you connect your own account. Same steps for Calendar and Gmail, in your language.");
+  const intro = el("p", "note", "Google warns about every new app until it has reviewed it. That is normal, you connect your own account. Same steps for all services, in your language.");
   const grid = el("div", "ggrid");
-  [[1, screenAccount(), "Pick your account", "Choose the Google account you use for job mail and calendar."], [2, screenWarning(), "Click the small Continue", "Not the big blue button, that one goes back."], [3, screenAllow(), "Keep all boxes ticked", "Scroll down if needed, then click Continue. You return here."]].forEach(([n, mock, h, t]) => {
+  [[1, screenAccount(), "Pick your account", "Choose the Google account you use for job mail and calendar."], [2, screenWarning(), "Click Advanced, then Go to", "Bewerbungs-Cockpit is the name of this app at Google. The big button goes back."], [3, screenAllow(), "Keep all boxes ticked", "Scroll down if needed, then click Continue. You return here."]].forEach(([n, mock, h, t]) => {
     const tile = el("div", "ggt"); const cap = el("div", "ggc"); cap.append(el("div", "ggct", h), el("div", "ggcd", t));
     tile.append(el("span", "ggn", String(n)), mock, cap); grid.append(tile);
   });
