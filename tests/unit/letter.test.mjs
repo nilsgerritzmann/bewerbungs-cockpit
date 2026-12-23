@@ -81,3 +81,10 @@ test("Betreff vor dem Datum, Starttermin im Betreff und Geburtsdatum werden nich
   assert.equal(S(["geb. 3.11.1998", "Bewerbung als Trainee"]).date, null);
 });
 test("Land, Mail oder Ansprechpartner gelten nicht als Betreff", () => { for (const x of ["Deutschland", "max@x.de", "Frau Weber", "Nordlicht GmbH", "20457 Hamburg"]) assert.equal(S(["Nordlicht GmbH", x]).subject, null, x); });
+test("Zählt Gemini selbst von 1 an, gilt die Reihenfolge der Absätze", () => {
+  const x = ans(); x.paragraphs = x.paragraphs.map((p, i) => ({ n: i + 1, text: "Absatz " + "abcde"[i] + " " + "x".repeat(60) }));
+  const r = buildEdits(structure(paras()), x, O); assert.match(at(r, 15), /^Absatz a/); assert.match(at(r, 23), /^Absatz e/);
+  x.paragraphs = x.paragraphs.slice(0, 4); assert.equal(at(buildEdits(structure(paras()), x, O), 23), "");
+  x.paragraphs = [{ n: 15, text: "x".repeat(300) }]; assert.throws(() => buildEdits(structure(paras()), x, O));
+  assert.match(letterPrompt(structure(paras()), O), /"n":15,.*"n":23,/);
+});
