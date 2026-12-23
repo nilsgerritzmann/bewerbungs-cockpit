@@ -258,6 +258,18 @@
   :root[data-look] #newBtn .nbi{display:block}
   :root[data-look] #newBtn .nbt{display:none}
 }
+/* top bar: rejections sit next to the pipeline counts, practice opens a small menu */
+:root[data-look] #sumW{display:inline-flex;align-items:center;white-space:nowrap}
+:root[data-look] #archBtn{height:40px;padding:0 6px;border:0;border-radius:10px;background:transparent;font:inherit;color:var(--mute);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px}
+:root[data-look] #archBtn[hidden]{display:none}
+:root[data-look] #archBtn:hover{background:var(--hover);color:var(--ink)}
+:root[data-look] #pracBtn[aria-expanded=true]{background:var(--hover);color:var(--ink)}
+:root[data-look] #pracMenu{min-width:244px}
+:root[data-look] #pracMenu .note{margin-left:auto}
+:root[data-look] #pracMenu [hidden],:root[data-look] #pracOk[hidden]{display:none}
+@media(max-width:700px){:root[data-look] .top #sumW{display:none!important}:root[data-look] #pracMenu{right:-44px}}
+@media(max-width:380px){:root[data-look] .top .acts0{gap:0!important}:root[data-look] .top .mbtn{width:36px;min-width:36px}:root[data-look] .top #newBtn{margin-left:4px!important}}
+@media(max-width:350px){:root[data-look] .top h1{font-size:15px!important}:root[data-look] #pracMenu{right:-80px}}
 /* assistant button: rounded square like every button */
 :root[data-look] .fab{border-radius:16px!important}
 :root[data-look] .fab:hover{transform:scale(1.04)}

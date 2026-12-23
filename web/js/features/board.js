@@ -1,13 +1,13 @@
 // Board: Pipeline, Kopfzeile, Archiv, Neue Stelle. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.94';
-import { placeOf } from '../core/country.js?v=1.3.94';
-import { S } from '../core/state.js?v=1.3.94';
-import { evTime, kind } from './calendar.js?v=1.3.94';
-import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.94';
-import { openDetail } from './detail.js?v=1.3.94';
-import { fillPending } from './job.js?v=1.3.94';
-import { renderToday } from './dashboard.js?v=1.3.94';
-import { openManual } from './manual.js?v=1.3.94';
+import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.95';
+import { placeOf } from '../core/country.js?v=1.3.95';
+import { S } from '../core/state.js?v=1.3.95';
+import { evTime, kind } from './calendar.js?v=1.3.95';
+import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.95';
+import { openDetail } from './detail.js?v=1.3.95';
+import { fillPending } from './job.js?v=1.3.95';
+import { renderToday } from './dashboard.js?v=1.3.95';
+import { openManual } from './manual.js?v=1.3.95';
 
 
 export function modeInfo(){
@@ -27,8 +27,9 @@ export function renderTop(){
   const m=modeInfo();
   $('sum').textContent=act+' active · '+merk+' saved';
   const md=$('mode');md.textContent=m[0];md.title=m[1];md.style.background=m[2];md.style.color=m[3];
-  const mb=$('mathBtn');if(mb){const dn=!!(S.daily.week||{})[today];mb.classList.toggle('dn',dn);{let d=mb.querySelector('.bdg.ok');if(dn&&!d){d=document.createElement('span');d.className='bdg ok';d.setAttribute('aria-hidden','true');d.innerHTML='<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';mb.append(d)}else if(!dn&&d)d.remove()}mb.title=dn?'Mental math done today':'Mental math trainer';mb.setAttribute('aria-label',mb.title)}
-  {const an=all.filter(a=>a.phase==='absage').length,ab=$('archN');ab.textContent=an;ab.hidden=!an;const t='Rejections'+(an?', '+an:'');$('archBtn').title=t;$('archBtn').setAttribute('aria-label',t)}
+  const dn=!!(S.daily.week||{})[today];$('pracOk').hidden=$('mathOk').hidden=!dn;
+  {const t='Practice'+(dn?', mental math done today':'');$('pracBtn').title=t;$('pracBtn').setAttribute('aria-label',t)}
+  {const an=all.filter(a=>a.phase==='absage').length,ab=$('archBtn');ab.textContent=an+' rejected';ab.hidden=!an;if(an)$('sum').textContent+=' ·'}
 }
 
 /* Karten einer Phase in der Reihenfolge des Stapels */
@@ -44,12 +45,13 @@ function renderBoardMobile(){
   if(!S.mTab||!PHN[S.mTab]||(!cnt(S.mTab)&&S.mTab!=='merkliste'))S.mTab=MORD.find(k=>cnt(k))||'merkliste';
   const k=S.mTab;
   const cards=cardsOf(k);
-  let h='<div class="mtabs" role="tablist" aria-label="Phases">'+PH.map(([key,n])=>'<button type="button" role="tab" data-mtab="'+key+'" aria-selected="'+(key===k)+'">'+esc(n)+' <span class="cnt">'+cnt(key)+'</span></button>').join('')+'</div><div class="mlist">';
+  let h='<div class="mtabs" role="tablist" aria-label="Phases">'+[...PH,...(cnt('absage')?[['absage',PHN.absage]]:[])].map(([key,n])=>'<button type="button" role="tab" data-mtab="'+key+'" aria-selected="'+(key===k)+'">'+esc(n)+' <span class="cnt">'+cnt(key)+'</span></button>').join('')+'</div><div class="mlist">';
   if(!cards.length)h+='<div class="empty" style="min-height:100px">Nothing here yet</div>';
-  cards.forEach(a=>{const d=days(a.lastMove);const warn=k!=='merkliste'&&d!=null&&d>=14;
-    const val=k==='merkliste'?placeOf(a):(a.next||'No next step');
-    const stale=a.postingOffline?'offline':k==='merkliste'?'':(d==null?'':d===0?'moved today':d+' d quiet');
-    h+='<button type="button" class="mrow'+(a.pending&&!S.fillStuck.has(a.id)?' pend':'')+'"'+(a.pending&&!S.fillStuck.has(a.id)?' aria-busy="true" title="Filling in the details"':'')+' data-open="'+esc(a.id)+'"><span class="c">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Company name':a.company)+'</span><span class="pr p'+esc(a.prio||'B')+'">'+esc(a.prio||'B')+'</span><span class="p">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Position title goes here':(a.position||''))+'</span>'+((val||stale)?'<span class="n"><span>'+esc(val)+'</span><span class="'+(warn||a.postingOffline?'warn':'note')+'" style="flex:none">'+esc(stale)+'</span></span>':'')+'</button>'});
+  if(k==='absage')h+='<button type="button" class="btn" data-arch>Search rejections</button>';
+  cards.forEach(a=>{const d=days(a.lastMove);const warn=!['merkliste','absage'].includes(k)&&d!=null&&d>=14;
+    const val=k==='merkliste'?placeOf(a):k==='absage'?(a.learnings||'No learnings noted yet'):(a.next||'No next step');
+    const stale=k==='absage'?'':a.postingOffline?'offline':k==='merkliste'?'':(d==null?'':d===0?'moved today':d+' d quiet');
+    h+='<button type="button" class="mrow'+(a.pending&&!S.fillStuck.has(a.id)?' pend':'')+'"'+(a.pending&&!S.fillStuck.has(a.id)?' aria-busy="true" title="Filling in the details"':'')+' data-open="'+esc(a.id)+'"><span class="c">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Company name':a.company)+'</span><span class="pr p'+esc(a.prio||'B')+'">'+esc(a.prio||'B')+'</span><span class="p">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Position title goes here':(a.position||''))+'</span>'+((val||stale)?'<span class="n"><span>'+esc(val)+'</span><span class="'+(warn||(a.postingOffline&&k!=='absage')?'warn':'note')+'" style="flex:none">'+esc(stale)+'</span></span>':'')+'</button>'});
   b.innerHTML=h+'</div>';
   const sel=b.querySelector('[aria-selected=true]'),tb=b.querySelector('.mtabs');if(sel&&tb)tb.scrollLeft=Math.max(0,sel.offsetLeft-tb.offsetLeft-tb.clientWidth/2+sel.offsetWidth/2);
 }
@@ -125,11 +127,25 @@ function colPos(k){const n=[...S.apps.values()].filter(a=>a.phase===k).length;re
 function canStep(k,d){const[c,n]=colPos(k);return c+d>=0&&c+d<n}
 function stepCol(k,d){if(!canStep(k,d))return false;S.active[k]=colPos(k)[0]+d;DIR[k]=d;renderBoard();return true}
 
+/* Practice-Menü in der oberen Leiste: Stories und Mental math. Die beiden Einträge öffnen ihre Fenster selbst (stories.js, math.js). */
+function initPractice(){
+  const w=$('pracW'),b=$('pracBtn'),m=$('pracMenu'),items=[...m.querySelectorAll('button')];
+  const set=(on,back)=>{m.hidden=!on;b.setAttribute('aria-expanded',String(on));if(on)items[0].focus({preventScroll:true});else if(back)b.focus({preventScroll:true})};
+  b.onclick=()=>set(m.hidden);
+  m.addEventListener('click',()=>set(false));
+  document.addEventListener('pointerdown',e=>{if(!m.hidden&&!w.contains(e.target))set(false)});
+  w.addEventListener('focusout',e=>{if(!m.hidden&&e.relatedTarget&&!w.contains(e.relatedTarget))set(false)});
+  w.addEventListener('keydown',e=>{if(m.hidden)return;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();set(false,true);return} // nur das Menü schließen, sonst nichts
+    const n=items.length,i=items.indexOf(document.activeElement),to={ArrowDown:(i+1)%n,ArrowUp:(i<1?n:i)-1,Home:0,End:n-1}[e.key];
+    if(to!=null){e.preventDefault();items[to].focus()}})}
+
 /* Start: initBoard */
 export function initBoard(){
 
 $('board').addEventListener('click',e=>{
-  const mt=e.target.closest('[data-mtab]');if(mt){S.mTab=mt.dataset.mtab;try{localStorage.setItem('cockpit-mtab',S.mTab)}catch(x){}renderBoard();return}
+  const mt=e.target.closest('[data-mtab]');if(mt){S.mTab=mt.dataset.mtab;if(S.mTab!=='absage')try{localStorage.setItem('cockpit-mtab',S.mTab)}catch(x){}renderBoard();return}
+  if(e.target.closest('[data-arch]')){openArchive();return}
   const pk=e.target.closest('[data-pick]');if(pk){S.active[pk.dataset.pick]=Number(pk.dataset.i);renderBoard();return}
   const op=e.target.closest('[data-open]');if(op)openDetail(op.dataset.open)});let wAcc=0,wCol=null,wLast=0,wStep=0;
 $('board').addEventListener('wheel',e=>{const c=e.target.closest('[data-col]');if(!c||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
@@ -159,6 +175,6 @@ $('board').addEventListener('touchstart',e=>{
   const end=()=>{el.removeEventListener('touchmove',move);el.removeEventListener('touchend',end);el.removeEventListener('touchcancel',end)};
   el.addEventListener('touchmove',move,{passive:false});el.addEventListener('touchend',end);el.addEventListener('touchcancel',end)},{passive:true});
 
-$('archBtn').onclick=openArchive;$('newBtn').onclick=openNew;
+initPractice();$('archBtn').onclick=openArchive;$('newBtn').onclick=openNew;
 try{MOB.addEventListener('change',()=>{renderBoard();renderToday()})}catch(e){}ro.observe($('lane'));
 }

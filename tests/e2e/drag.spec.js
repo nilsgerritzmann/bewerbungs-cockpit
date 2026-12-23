@@ -11,13 +11,15 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
 const col = (page, k) => page.locator(`.colm[data-col="${k}"]`);
 const mid = async (loc) => { const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 const mouseDrag = async (page, from, to, { drop = true } = {}) => {
-  const a = await mid(from), b = await mid(to);
+  const a = await mid(from);
   await page.mouse.move(a.x, a.y); await page.mouse.down();
+  if (to === "rejected") { await page.mouse.move(a.x + 10, a.y + 10); to = page.locator(".dropno"); } // das Ziel erscheint erst beim Ziehen
+  const b = await mid(to);
   await page.mouse.move(b.x, b.y, { steps: 8 });
   if (drop) await page.mouse.up();
 };
 const clean = async (page) => {
-  await expect(page.locator(".dragghost, .dropbar, .dragsrc, .dropon")).toHaveCount(0);
+  await expect(page.locator(".dragghost, .dropbar, .dropno, .dragsrc, .dropon")).toHaveCount(0);
   await expect(page.locator("html.dragon")).toHaveCount(0);
 };
 
@@ -30,7 +32,7 @@ test.describe("Maus", () => {
       await expect(col(page, from).locator(".card")).toContainText("Zieh AG");
       for (const to of [...PHASES, "absage"].filter((k) => k !== from)) {
         patches.length = 0;
-        await mouseDrag(page, col(page, from).locator(".card[data-open]"), to === "absage" ? page.locator("#archBtn") : col(page, to));
+        await mouseDrag(page, col(page, from).locator(".card[data-open]"), to === "absage" ? "rejected" : col(page, to));
         await expect(page.locator("#toast")).toContainText(`Moved to ${NAMES[to]}`);
         if (to !== "absage") await expect(col(page, to).locator(".card")).toContainText("Zieh AG");
         await expect(col(page, from).locator(".empty")).toBeVisible();

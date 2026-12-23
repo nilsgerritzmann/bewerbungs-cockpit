@@ -48,9 +48,10 @@ for (const [name, selector] of [
   test(`Ansicht „${name}“ öffnet ohne JS-Fehler`, async ({ page }) => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test Nutzer", done: true } } });
+    await mockBackend(page, { docs: { ...APPS, "apps/a9": { ...APPS["apps/a1"], company: "Nein AG", phase: "absage" }, "meta/profile": { name: "Test Nutzer", done: true } } });
     await page.goto("/");
     await expect(page.locator('[data-col="beworben"] .card')).toBeVisible();
+    if (["#storyBtn", "#mathBtn"].includes(selector)) await page.locator("#pracBtn").click();
     await page.locator(selector).click();
     await expect(page.locator(".scrim.on, #as:not([hidden])").first()).toBeVisible();
     await page.waitForTimeout(600);

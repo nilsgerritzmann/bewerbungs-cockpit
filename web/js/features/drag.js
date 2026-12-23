@@ -1,10 +1,10 @@
 // Karten im Board in eine andere Phase ziehen. Maus: ziehen. Touch: gedrückt halten, dann ziehen, damit Wischen und Tippen frei bleiben.
-import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.94';
-import { S } from '../core/state.js?v=1.3.94';
-import { el } from '../core/ui.js?v=1.3.94';
-import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.94';
-import { renderAll } from './dashboard.js?v=1.3.94';
-import { evAdd } from './detail.js?v=1.3.94';
+import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.95';
+import { S } from '../core/state.js?v=1.3.95';
+import { el } from '../core/ui.js?v=1.3.95';
+import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.95';
+import { renderAll } from './dashboard.js?v=1.3.95';
+import { evAdd } from './detail.js?v=1.3.95';
 
 /* Was sich beim Wechsel in eine Phase mit ändert, gleich wie bei den Knöpfen im Detailfenster */
 const NEXT={merkliste:'',anschreiben:'Adapt and send cover letter',beworben:'Waiting for a reply',test:'Prepare the test',interviews:'Prepare the interview',angebot:'Review the offer',absage:''};
@@ -31,7 +31,6 @@ export async function moveApp(id,phase){
 /* Ein laufender Zug: S.bDrag. Solange er läuft, zeichnet renderBoard nicht neu, sonst verschwindet die gezogene Karte. */
 function phaseAt(x,y){
   const t=document.elementFromPoint(x,y);if(!t)return null;
-  if(t.closest('#archBtn'))return{k:'absage',node:$('archBtn')};
   const n=t.closest('[data-drop],[data-col]');return n?{k:n.dataset.drop||n.dataset.col,node:n}:null}
 function place(){
   const d=S.bDrag;d.ghost.style.transform='translate('+(d.x-d.x0)+'px,'+(d.y-d.y0)+'px) rotate(1.5deg)';
@@ -60,6 +59,7 @@ function begin(src,x0,y0){
   let bar=null;
   if(MOB.matches){ // Am Handy ist nur eine Phase zu sehen, die Ziele liegen deshalb in einer Leiste am unteren Rand
     bar=el('div','dropbar');[...PH,['absage',PHN.absage]].forEach(([k,n])=>{if(k===a.phase)return;const t=el('div','dropt',n);t.dataset.drop=k;bar.append(t)});document.body.append(bar);$('toast').style.display='none'} // die Meldung läge sonst über den Zielen
+  else{bar=el('div','dropt dropno',PHN.absage);bar.dataset.drop='absage';document.querySelector('.top').append(bar)} // Rejected hat keine Spalte, das Ziel liegt beim Ziehen über den Symbolen der oberen Leiste
   S.bDrag={id:a.id,from:a.phase,src,ghost:g,bar,x0,y0,x:x0,y:y0,over:null,to:null,late:false};
   addEventListener('keydown',onKey,true);place();S.bDrag.raf=requestAnimationFrame(edgeScroll);return true}
 function finish(drop){
@@ -70,7 +70,7 @@ function finish(drop){
   const to=drop?d.to:null;
   if(to)moveApp(d.id,to);else if(d.late)renderBoard();
   // Die Karte gleitet an ihren neuen Platz oder zurück
-  const land=to?(to==='absage'?$('archBtn'):$('board').querySelector('[data-col="'+to+'"] .card')||$('board').querySelector('[data-mtab="'+to+'"]')):d.src.isConnected?d.src:null;
+  const land=to?(to==='absage'&&!MOB.matches?$('archBtn'):$('board').querySelector('[data-col="'+to+'"] .card')||$('board').querySelector('[data-mtab="'+to+'"]')):d.src.isConnected?d.src:null;
   const end=()=>{d.ghost.remove();d.src.classList.remove('dragsrc');if(land)land.classList.remove('dragsrc')};
   if(!land||RM.matches||!d.ghost.animate)return end();
   const r=land.getBoundingClientRect(),o=d.ghost,small=!land.matches('.card,.tab,.mrow');if(!small)land.classList.add('dragsrc');
