@@ -1,7 +1,7 @@
 // Datenadapter: bildet die bisherige Artefakt-API (db.doc / db.collection / onSnapshot) auf Supabase ab.
 // So muss der bestehende Cockpit-Code kaum geändert werden.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.83";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.84";
 
 // Coming back from the confirmation mail: do not sign in automatically, just report it
 const _h = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -74,7 +74,17 @@ let chanSeq = 0;
 function subscribe(_key, load, matches, next, fail) {
   let alive = true, timer = null;
   const run = async () => {
-    try { const s = await load(); if (alive) next(s); } catch (e) { if (alive && fail) fail(e); }
+    // Direkt nach der Anmeldung lehnt Supabase das neue Token manchmal kurz ab: erst nach drei weiteren Versuchen aufgeben
+    for (let i = 0; alive; i++) {
+      let s;
+      try { s = await load(); } catch (e) {
+        if (i < 3) { await new Promise((r) => setTimeout(r, 800 * 2 ** i)); continue; }
+        if (alive && fail) fail(e);
+        return;
+      }
+      if (alive) try { next(s); } catch (e) { if (fail) fail(e); }
+      return;
+    }
   };
   run();
   const ch = supabase.channel("docs-" + (++chanSeq))

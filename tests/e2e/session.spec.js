@@ -19,3 +19,8 @@ test("Lässt sich die Sitzung erneuern, geht es ohne Anmeldung weiter", async ({
   await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible(); await expect.poll(() => n.refresh).toBeGreaterThan(0);
   await page.waitForTimeout(800); await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible();
 });
+test("Lehnt Supabase das frische Token kurz ab, lädt die App von selbst nach", async ({ page }) => {
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test", done: true } } }); let n = 0;
+  await page.route("**/rest/v1/documents**", (r) => (r.request().url().includes("apps") && n++ < 2 ? r.fulfill({ status: 401, contentType: "application/json", body: '{"message":"JWT"}' }) : r.fallback()));
+  await page.goto("/"); await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible(); expect(n).toBeGreaterThan(2);
+});

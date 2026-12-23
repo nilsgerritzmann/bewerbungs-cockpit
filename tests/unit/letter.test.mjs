@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildEdits, contactName, fileName, greetLine, letterPrompt, pickAddress, roleOf, setDate, structure, subjectLine } from "../../web/js/features/letter.js";
+import { addressLines, buildEdits, contactName, fileName, greetLine, letterPrompt, pickAddress, roleOf, setDate, structure, subjectLine, toTarget } from "../../web/js/features/letter.js";
 
 const T = ["Max Muster", "Hauptstraße 1", "48143 Münster", "", "Siemens AG", "Frau Weber", "Werkstraße 5", "80333 München", "", "Münster, 3. November 2026", "", "Bewerbung als Trainee Finance", "", "Sehr geehrte Frau Weber,", "",
   "hiermit bewerbe ich mich als Trainee Finance bei Siemens in München ab April 2027.", "", "In drei Praktika habe ich 12 Berichte mit Excel gebaut und Abläufe vereinfacht. Dabei habe ich gelernt, genau zu arbeiten.", "", "Die Stelle reizt mich, weil ich Zahlen und Technik verbinde.", "", "Siemens finde ich spannend, weil ich Industrie mag.", "", "Über ein persönliches Gespräch freue ich mich.", "", "Mit freundlichen Grüßen", "Max Muster"];
@@ -132,4 +132,18 @@ test("Neu schreiben füllt eine beim ersten Mal geleerte Adresszeile wieder", ()
   const l = [...T]; l[4] = "Bosch"; l[5] = "Stuttgart"; l[6] = ""; l[7] = "";
   const r = buildEdits(structure(paras(l)), ans({ address: [4, 5] }), { ...O, contact: "", address: [], found: ["Bosch GmbH", "Allee 2", "70173 Stuttgart"], again: true });
   assert.deepEqual([4, 5, 6].map((n) => at(r, n)), ["Bosch GmbH", "Allee 2", "70173 Stuttgart"]); assert.match(r.warn.join(), /web search/); assert.deepEqual(r.address, ["Bosch GmbH", "Allee 2", "70173 Stuttgart"]);
+});
+const EON = ["", "Nils Muster", "n@x.de | +49 178 000 0000", "linkedin.com/in/x", "E.ON Inhouse Consulting", "Essen", "", "Münster, 23. Dezember 2026", "Bewerbung als Consultant", "Sehr geehrte Damen und Herren,", ...[1, 2, 3, 4, 5].map((i) => "Entwurf " + i + " " + "z".repeat(80)), "Mit freundlichen Grüßen"];
+test("Adresszeilen erkennt der Code auch, wenn die KI keine nennt", () => {
+  const st = structure(paras(EON)); assert.deepEqual(addressLines(st, "E.ON Inhouse Consulting"), [4, 5]);
+  assert.deepEqual(addressLines(structure(paras(["Max Muster", "Hauptstraße 1", "Bewerbung als X", ...EON.slice(9)])), "Bosch"), []); // ohne Anhaltspunkt nicht raten
+  const r = buildEdits(st, { paragraphs: st.body.map((p) => ({ n: p.n, text: "Neu " + "x".repeat(80) })), address: [] }, { ...O, company: "E.ON Inhouse Consulting", contact: "", address: ["E.ON Inhouse Consulting GmbH", "Brüsseler Platz 1", "45131 Essen"], again: true });
+  assert.deepEqual([4, 5, 6].map((n) => at(r, n)), ["E.ON Inhouse Consulting GmbH", "Brüsseler Platz 1", "45131 Essen"]); assert.doesNotMatch(r.warn.join(), /No address lines/);
+});
+test("Neu schreiben nimmt den ursprünglichen Brief als Grundlage und trifft die richtigen Zeilen", () => {
+  const src = structure(paras()), st = structure(paras(EON));
+  const a = toTarget({ paragraphs: BODY.map((n, i) => ({ n, text: "abcde"[i] })), address: [4, 5] }, src, st);
+  assert.deepEqual(a.paragraphs, [10, 11, 12, 13, 14].map((n, i) => ({ n, text: "abcde"[i] }))); assert.deepEqual(a.address, []);
+  assert.deepEqual(toTarget({ paragraphs: [1, 2, 3, 4, 5].map((n) => ({ n, text: "t" + n })) }, src, st).paragraphs[4], { n: 14, text: "t5" });
+  const w = buildEdits(st, { ...a, paragraphs: a.paragraphs.map((p) => ({ n: p.n, text: "Kurz " + "x".repeat(40) })) }, { ...O, srcBody: ["y".repeat(2000)] }).warn.join(); assert.match(w, /much shorter/);
 });

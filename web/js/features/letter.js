@@ -40,6 +40,18 @@ const PERSON=/^\s*(z\.\s?hd\.?\s*)?(frau|herrn?|mrs?|ms)\b/i;
 export function contactName(contact,lang){
   if(/Damen und Herren|Sir or Madam/.test(greetLine(contact,lang)))return'';
   const n=one(String(contact||'').split(/[,;|(]/)[0]).replace(/\S+@\S+/g,'').trim();return lang==='en'?n:n.replace(/^herrn?\s/i,'Herrn ')}
+/* Zeilen der Empfängeradresse ohne KI: der Block nach den Kontaktzeilen des Bewerbers, vor Datum, Betreff und Anrede */
+export function addressLines(st,company){
+  const h=st.head,mine=h.reduce((k,p,i)=>/@|https?:|www\.|linkedin|\+?\d[\d\s\/()-]{7,}/i.test(p.text)?i:k,-1);
+  const free=h.slice(mine+1).filter(p=>p!==st.subject&&p!==st.date),hit=free.findIndex(p=>has(p.text,core(company)));
+  if(mine<0&&hit<0)return[];
+  const L=free.slice(Math.max(hit,0)),end=L.findIndex((p,i)=>i>0&&p.n!==L[i-1].n+1);
+  return(end<0?L:L.slice(0,end)).slice(0,6).map(p=>p.n)}
+/* Neu schreiben geht vom ursprünglichen Brief aus. Hier werden dessen Zeilennummern auf das aktuelle Dokument übertragen. */
+export function toTarget(ans,src,st){
+  const L=Array.isArray(ans&&ans.paragraphs)?ans.paragraphs:[],own=src.body.every(p=>L.some(x=>Number(x&&x.n)===p.n));
+  const list=own?src.body.map(p=>L.find(x=>Number(x.n)===p.n)):L;
+  return{...ans,address:src.paras.length===st.paras.length?ans&&ans.address:[],paragraphs:list.map((x,i)=>({n:st.body[i]?st.body[i].n:-1,text:x&&x.text}))}}
 /* Vorschlag der KI für die Stellenbezeichnung, nur wenn die Position darin steckt und nichts Fremdes dazukommt */
 export function roleOf(role,position){
   const r=one(role),w=one(subjectLine(position,'de').replace('Bewerbung als ','')).split(/[\s\/,()-]+/).filter(x=>x.length>2),l=r.toLowerCase();
@@ -76,14 +88,14 @@ export function letterPrompt(st,o){
   return 'Du passt ein vorhandenes Bewerbungsanschreiben an eine neue Stelle an. Der Brief gehört zum Bewerber '+(o.name||'')+'. Schreibe auf '+lang+', im Ton, in der Satzlänge und im Stil des vorhandenen Briefs.\n\n'
   +'Aufbau des Textes, immer in dieser Reihenfolge\n'
   +'p1 welche Stelle, ab wann, wo. Stelle, Firma und Ort anpassen. Nennt der alte Brief einen Starttermin, bleibt er stehen. Sonst nur einen aus Profil oder Anzeige nennen.\n'
-  +'p2 Stärken. Die Fakten des alten Briefs bleiben, die Gewichtung wird sichtbar angepasst. Was zu den Aufgaben und Anforderungen der Anzeige passt, kommt nach vorn und bekommt einen kurzen Bezug zur neuen Stelle. Was dort kaum zählt, kürzt du. Gib den Absatz nie wortgleich zurück.\n'
+  +'p2 Stärken. Die Fakten des alten Briefs bleiben, die Gewichtung wird sichtbar angepasst. Was zu den Aufgaben und Anforderungen der Anzeige passt, kommt nach vorn und bekommt einen kurzen Bezug zur neuen Stelle. Was dort kaum zählt, rückt nach hinten. Alle Stationen und Projekte bleiben mit ihren Einzelheiten erhalten, der Absatz ist mindestens 85 Prozent so lang wie der alte. Gib ihn nie wortgleich zurück.\n'
   +'p3 warum diese Stelle und warum der Bewerber dazu passt. Neu schreiben. Nenne ein bis zwei konkrete Aufgaben aus der Anzeige und verbinde sie mit Belegen aus altem Brief oder Profil.\n'
-  +'p4 warum dieses Unternehmen und warum der Bewerber dazu passt. Neu schreiben. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern dieses Absatzes. Übernimm ihn nicht nur als einen Satz, sondern führe ihn mit zwei bis drei weiteren Sätzen aus, die etwas Konkretes aus der Anzeige über das Unternehmen aufgreifen und mit Erfahrung oder Arbeitsweise aus dem alten Brief verbinden.':'Greife eine Sache auf, die die Anzeige über das Unternehmen sagt, und verbinde sie mit der Arbeitsweise oder Erfahrung aus dem alten Brief. Zwei schlichte Sätze aus Sicht des Bewerbers, keine reine Beschreibung der Firma.')+'\n'
+  +'p4 warum dieses Unternehmen und warum der Bewerber dazu passt. Neu schreiben. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern dieses Absatzes. Übernimm ihn nicht nur als einen Satz, sondern führe ihn mit zwei bis drei weiteren Sätzen aus, die etwas Konkretes aus der Anzeige über das Unternehmen aufgreifen und mit Erfahrung oder Arbeitsweise aus dem alten Brief verbinden.':'Greife eine Sache auf, die die Anzeige über das Unternehmen sagt, und verbinde sie mit der Arbeitsweise oder Erfahrung aus dem alten Brief. Nenne dabei mindestens ein konkretes Thema beim Namen, etwa ein Produkt, Projekt oder Arbeitsgebiet. Drei bis vier Sätze aus Sicht des Bewerbers, keine reine Beschreibung der Firma.')+'\n'
   +'p5 kurzer, einfacher Abschluss, etwa dass sich der Bewerber über ein persönliches Gespräch freut. Vom alten Schluss nur ändern, was zur alten Stelle gehört.\n\n'
   +'Regeln\n1. Erfinde nichts. Erfahrungen, Abschlüsse, Zahlen, Kenntnisse und Motive nur aus altem Brief, Profil oder dem eigenen Grund. Was die Anzeige verlangt und dort nicht belegt ist, lässt du weg. Steht etwa Excel oder SAP nur in der Anzeige, schreibst du nie, dass der Bewerber es kann.\n'
   +'2. Die alte Firma, die alte Stelle und alles, was nur zu ihnen gehört, kommt nicht mehr vor. Eine frühere Firma darf nur als Station im Werdegang bleiben. Persönliche Gründe für die alte Firma oder ihren Ort, etwa Kunde zu sein oder aus der Gegend zu stammen, gelten für die neue nicht und fallen weg.\n'
   +'3. Gib zu jeder Nummer in eckigen Klammern unter Text genau einen Eintrag, mit genau dieser Nummer als n, hier '+st.body.map(p=>p.n).join(', ')+'. Hat der alte Brief weniger Absätze als p1 bis p5, trenne zusätzliche Absätze innerhalb eines Eintrags mit einer Leerzeile. Hat er mehr, gib überzählige Nummern mit leerem Text zurück.\n'
-  +'4. Jeder Absatz ist etwa so lang wie der alte Absatz an seiner Stelle. Zusammen höchstens '+Math.max(1500,st.body.reduce((n,p)=>n+p.text.length,0))+' Zeichen, damit der Brief auf seine Seite passt. Keine Anrede und keine Grußformel. Keine Gedankenstriche, keine Doppelpunkte, keine Floskeln.\n'
+  +'4. Jeder Absatz ist etwa so lang wie der alte Absatz an seiner Stelle, also '+st.body.map(p=>'['+p.n+'] rund '+Math.round(p.text.length/10)*10).join(', ')+' Zeichen. Zusammen höchstens '+Math.max(1500,st.body.reduce((n,p)=>n+p.text.length,0))+' Zeichen, damit der Brief auf seine Seite passt. Keine Anrede und keine Grußformel. Keine Gedankenstriche, keine Doppelpunkte, keine Floskeln wie vollkommen identifizieren, genau mein Profil oder Begeisterung für komplexe Probleme.\n'
   +'5. address sind die Nummern der Zeilen im Kopf, in denen Name und Anschrift des Empfängers stehen, also der alten Firma, einschließlich ihres Ansprechpartners. Nie die Zeilen mit Name, Anschrift oder Kontakt des Bewerbers, nie Datum oder Betreff. Leer, wenn es keine gibt.\n'
   +'6. oldCompany ist der Name der alten Firma, kurz und so, wie er im Text vorkommt, sonst leer.\n'
   +'7. companyAddress ist die Postanschrift des neuen Unternehmens als Zeilen (Firma, Straße mit Nummer, PLZ und Ort), nur wenn sie wörtlich in der Anzeige steht, sonst leer.\n'
@@ -116,7 +128,8 @@ export function buildEdits(st,ans,o){
   if(!addr.length){const x=cl(ans.companyAddress);if(x.length>=2&&x.slice(1).every(l=>post.includes(l.toLowerCase()))){addr=x;from='posting'}}
   if(!addr.length&&cl(o.found).length){addr=cl(o.found);from='web';warn.push('The address comes from a web search, check it')}
   const okHead=new Set(st.head.filter(p=>p!==st.subject&&p!==st.date).map(p=>p.n));
-  const slots=[...new Set((Array.isArray(ans.address)?ans.address:[]).map(Number))].filter(n=>okHead.has(n)).sort((a,b)=>a-b).map(n=>st.head.find(p=>p.n===n));
+  let lines0=(Array.isArray(ans.address)?ans.address:[]).map(Number).filter(n=>okHead.has(n));if(!lines0.length)lines0=addressLines(st,o.company);
+  const slots=[...new Set(lines0)].filter(n=>okHead.has(n)).sort((a,b)=>a-b).map(n=>st.head.find(p=>p.n===n));
   if(slots.length){
     /* Zweiter Durchgang: Zeilen, die beim ersten Mal leer blieben, wieder füllen */
     if(o.again)for(let q;slots.length<addr.length&&(q=st.paras.find(p=>p.n===slots[slots.length-1].n+1))&&!q.text.trim()&&q.plain!==false;)slots.push(q);
@@ -136,11 +149,11 @@ export function buildEdits(st,ans,o){
   /* Die KI nennt hier manchmal eine Station aus dem Werdegang. Es zählt nur, was im Kopf des alten Briefs steht. */
   const was0=st.head.map(p=>p.text).join('\n'),given=core(ans.oldCompany),line=slots[0]?core(slots[0].text.split('\v')[0]):'',old=has(was0,given)?given:line.split('-')[0].trim(),full=st.head.map(p=>{const e=edits.find(x=>x.n===p.n);return e?e.text:p.text}).join('\n')+'\n'+all;
   if(old&&core(o.company).toLowerCase()!==old.toLowerCase()&&has(full,old)&&!has(o.company,old))warn.push('The letter still mentions '+old);
-  const was=st.body.reduce((n,p)=>n+p.text.length,0);if(all.length>was*1.08&&was>1500)warn.push('The letter got longer, check that it still fits on one page');
-  const src=new Set(nums([st.body.map(p=>p.text).join(' '),o.profile,o.posting,o.why,o.position,o.location,o.company].join(' ')));
+  const srcBody=o.srcBody||st.body.map(p=>p.text),was=srcBody.reduce((n,t)=>n+t.length,0);if(all.length<was*.7)warn.push('The letter got much shorter, check whether something important is missing');if(all.length>was*1.08&&was>1500)warn.push('The letter got longer, check that it still fits on one page');
+  const src=new Set(nums([srcBody.join(' '),o.profile,o.posting,o.why,o.position,o.location,o.company].join(' ')));
   const odd=[...new Set(nums(all))].filter(n=>!src.has(n));if(odd.length)warn.push('Check '+(odd.length>1?'these numbers':'this number')+', not found in your documents, '+odd.slice(0,4).join(', '));
-  const own=[...st.body.map(p=>p.text),o.profile,o.why].join(' '),tool=(all.match(TOOLS)||[]).filter((t,i,l)=>l.findIndex(x=>x.toLowerCase()===t.toLowerCase())===i&&!has(own,t));
+  const own=[...srcBody,o.profile,o.why].join(' '),tool=(all.match(TOOLS)||[]).filter((t,i,l)=>l.findIndex(x=>x.toLowerCase()===t.toLowerCase())===i&&!has(own,t));
   if(tool.length)warn.push('Check '+tool.slice(0,4).join(', ')+', not found in your old letter or profile');
-  st.body.forEach((p,i)=>{if(p.text.length>300&&one(p.text)===one(body[i].text))warn.push('Paragraph '+(i+1)+' is unchanged, check whether it fits this job')});
+  srcBody.forEach((t,i)=>{if(t.length>300&&body[i]&&one(t)===one(body[i].text))warn.push('Paragraph '+(i+1)+' is unchanged, check whether it fits this job')});
   if(!o.why)warn.push(o.posting?'You gave no reason for this company, check the paragraph about it':'The job ad was not available, check the paragraphs on the job and the company');
   return{edits,changes,warn,address:from==='own'?null:addr}}

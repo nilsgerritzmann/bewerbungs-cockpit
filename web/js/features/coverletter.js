@@ -1,12 +1,12 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.83';
-import { toast, today } from '../core/util.js?v=1.3.83';
-import { el } from '../core/ui.js?v=1.3.83';
-import { user } from '../core/user.js?v=1.3.83';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.83';
-import { getSample } from '../core/bridge.js?v=1.3.83';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.83';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure } from './letter.js?v=1.3.83';
+import { S } from '../core/state.js?v=1.3.84';
+import { toast, today } from '../core/util.js?v=1.3.84';
+import { el } from '../core/ui.js?v=1.3.84';
+import { user } from '../core/user.js?v=1.3.84';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.84';
+import { getSample } from '../core/bridge.js?v=1.3.84';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.84';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.84';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;
@@ -56,7 +56,7 @@ const start=id=>run(id,'Creating the folder and copies',async u=>{
   const a=S.apps.get(id),v=u.vals,src=u.lib.letters.find(l=>l.id===v.letter)||u.lib.letters[0],who=user.last||user.full;
   const addr=v.address.split('\n').map(x=>x.trim()).filter(Boolean);
   const r=await docs('start',{company:a.company,letterId:src.id,cvId:u.lib.cv&&u.lib.cv.id,letterName:fileName(who,a.company,'Cover letter',today),cvName:fileName(who,a.company,'CV',today)});
-  await saveStart(id,{v:2,appId:id,company:a.company,status:'copied',at:today,folder:r.folder,letter:r.letter,cv:r.cv,lang:src.lang||'',why:v.why.trim(),address:addr,contact:v.contact.trim(),changes:[],warn:[],pdf:null},true);
+  await saveStart(id,{v:2,appId:id,company:a.company,status:'copied',at:today,src:src.id,folder:r.folder,letter:r.letter,cv:r.cv,lang:src.lang||'',why:v.why.trim(),address:addr,contact:v.contact.trim(),changes:[],warn:[],pdf:null},true);
   const p={lastMove:today,next:'Write the cover letter'};if(addr.length)p.address=addr;if(v.contact.trim()&&!a.contact)p.contact=v.contact.trim();
   if(a.phase==='merkliste'){p.phase='anschreiben';p.events=evAdd(a,'Application started')}
   p.docs=withDocs(a,[['CV',r.cv],['Folder',r.folder]]);
@@ -78,8 +78,12 @@ async function write(id,u){
   if(!sx)throw uiErr('The app could not find a greeting, text and closing line in the letter. Open it in Google Docs and check it.');
   const sample=await getSample();if(!sample)throw uiErr('Add your Gemini key in the settings first.');
   const o={name:user.full,profile:user.profil,company:a.company,position:a.position,location:a.location,contact:s.contact,why:s.why,address:s.address,posting:a.job&&!a.job.missing?jobPlain(a.job):'',date:today,again:s.status!=='copied'};
-  const [r,found]=await Promise.all([sample(letterPrompt(sx,o),{modelTier:'default',json:true}),s.address&&s.address.length?null:findAddress(a)]);o.found=found;
-  let x;try{x=buildEdits(sx,parseAnswer(r.text),o)}catch(e){throw uiErr('Gemini did not return a complete letter. Nothing was changed, try again.')}
+  /* Neu schreiben: vom ursprünglichen Brief aus, sonst verliert der Text mit jedem Durchgang Einzelheiten */
+  let base=null;if(o.again){const from=s.src||((await library()).letters.find(l=>l.file)||{}).id;
+    if(from&&from!==s.letter.id)try{const b=structure((await docs('read_letter',{id:from})).paras||[]);if(b&&b.lang===sx.lang&&b.body.length===sx.body.length)base=b}catch(e){console.warn('source',e)}}
+  if(base)o.srcBody=base.body.map(p=>p.text);
+  const [r,found]=await Promise.all([sample(letterPrompt(base||sx,base?{...o,again:false}:o),{modelTier:'default',json:true}),s.address&&s.address.length?null:findAddress(a)]);o.found=found;
+  let x;try{x=buildEdits(sx,base?toTarget(parseAnswer(r.text),base,sx):parseAnswer(r.text),o)}catch(e){throw uiErr('Gemini did not return a complete letter. Nothing was changed, try again.')}
   await docs('write_letter',{id:s.letter.id,revision:d.revision,edits:x.edits});
   await saveStart(id,{status:'review',changes:x.changes,warn:x.warn,...(x.address?{address:x.address}:{})});
   /* Der Link kommt erst jetzt, vorher ist die Datei nur die Kopie des alten Briefs */
