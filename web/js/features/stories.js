@@ -1,12 +1,12 @@
 // Story-Katalog, Fragen und Antworten. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.106';
-import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.106';
-import { asSend, asToggle, h4 } from './assistant.js?v=1.3.106';
-import { blankState, closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.106';
-import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.106';
-import { rsJSON } from './research.js?v=1.3.106';
-import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.106';
-import { getDb, getSample } from '../core/bridge.js?v=1.3.106';
+import { S } from '../core/state.js?v=1.3.107';
+import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.107';
+import { ASSISTANT_ON, asSend, asToggle, h4 } from './assistant.js?v=1.3.107';
+import { blankState, closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.107';
+import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.107';
+import { rsJSON } from './research.js?v=1.3.107';
+import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.107';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.107';
 
 
 /* Interviewvorbereitung, Schritt 6: Thema und Übersicht. Beide lesen und schreiben dieselben Daten in prep.plan.topics, gefunden über cat.
@@ -176,14 +176,14 @@ export function openStories(sel,mode){const dr=drawerOpen(true);dr.classList.add
     stb.onclick=async()=>{const L=(S.stories||[]).map(y=>y.id===s.id?{...y,status:y.status==='ready'?'draft':'ready'}:y);try{await stSave(L)}catch(e){toast('Could not save')}draw()};top.append(tl,stb);w.append(top);
     if((s.tags||[]).length){const p=el('div','stpills');s.tags.forEach(t=>p.append(el('span','stpill',t)));w.append(p)}
     const d=el('div','sitd');[['kontext','Context'],['aktion','Action'],['ergebnis','Result'],['zahlen','Numbers'],['learning','Learning']].forEach(([f,l])=>{if(s[f])d.append(el('span','note',l),el('div','qav',s[f]))});
-    if(!d.childNodes.length)d.append(el('span','note','Empty'),el('div','note','Nothing written yet. Use Edit or work on it in chat.'));w.append(d);
+    if(!d.childNodes.length)d.append(el('span','note','Empty'),el('div','note',ASSISTANT_ON?'Nothing written yet. Use Edit or work on it in chat.':'Nothing written yet. Use Edit.'));w.append(d);
     const u=stUsage(s.id);const us=el('div','stuse');us.append(el('span','note','Used in'));
     if(!u.length)us.append(el('div','note','Not assigned yet'));
     u.forEach(x=>{const b=el('button','ovlink');b.type='button';const bb=el('b','',x.company+' · '+x.round);bb.style.fontWeight='500';b.append(bb,el('span','note',' '+x.gruppe));b.onclick=()=>{S.storyView=null;openTopic(x.appId,x.idx,x.cat)};us.append(b)});w.append(us);
     const act=el('div');act.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
     const eb=el('button','btn tbtn','Edit');eb.type='button';eb.onclick=()=>{edit=s.id;draw()};
     const wb=el('button','btn tbtn','Work on it in chat');wb.type='button';wb.onclick=()=>storyInChat(s.id);
-    const tb=el('button','btn tbtn','Tell it out loud');tb.type='button';tb.onclick=()=>storyQuiz(s.id);act.append(eb,wb,tb);
+    const tb=el('button','btn tbtn','Tell it out loud');tb.type='button';tb.onclick=()=>storyQuiz(s.id);act.append(eb);if(ASSISTANT_ON)act.append(wb,tb);
     if(u.length){const n=el('span','note','Assigned stories cannot be deleted');n.style.alignSelf='center';act.append(n)}
     else{const db=el('button','btn tbtn','Delete');db.type='button';db.onclick=async()=>{if(!db.dataset.c){db.dataset.c='1';db.textContent='Delete?';db.style.color='var(--red)';return}
       db.disabled=true;try{await stSave((S.stories||[]).filter(y=>y.id!==s.id));cur=null}catch(e){toast('Could not delete')}draw()};act.append(db)}
@@ -327,7 +327,7 @@ function answerBlock(appId,idx,cat,opt){opt=opt||{};const box=el('div');let cur=
           const act=el('div');act.style.cssText='display:flex;gap:8px';
           const eb=el('button','btn tbtn noprint','Edit');eb.type='button';eb.onclick=()=>{editing=true;draw()};
           const wb=el('button','btn tbtn noprint','Work on it in chat');wb.type='button';wb.onclick=()=>workInChat(appId,idx,cat,key);
-          act.append(eb,wb,...qBtns(t,key,x,false));body.append(act);const l=fbList();if(l)body.append(l)}
+          act.append(eb,...(ASSISTANT_ON?[wb]:[]),...qBtns(t,key,x,false));body.append(act);const l=fbList();if(l)body.append(l)}
         it.append(body)}
       return it};
     if(hasGr(t))grFull(t,list,mkRow);else{const wrap=el('div','qa');list.forEach(x=>wrap.append(mkRow(x)));box.append(wrap)}}
@@ -367,7 +367,7 @@ function answerBlock(appId,idx,cat,opt){opt=opt||{};const box=el('div');let cur=
       const act=el('div','noprint');act.style.cssText='display:flex;gap:8px;margin-top:10px;flex-wrap:wrap';
       const eb=el('button','btn tbtn','Edit');eb.type='button';eb.onclick=()=>{sitEdit=x.id;draw()};
       const wb=el('button','btn tbtn','Work on it in chat');wb.type='button';wb.onclick=()=>sitInChat(appId,idx,cat,g.titel,x.id);
-      act.append(eb,wb,armBtn('Delete','Delete?',async()=>{if(await grSave(cc=>{const G=grFind(cc,g.titel);if(G)G.situationen=(G.situationen||[]).filter(y=>y.id!==x.id)})){sitOpen=null;draw()}}));c.append(act)}
+      act.append(eb,...(ASSISTANT_ON?[wb]:[]),armBtn('Delete','Delete?',async()=>{if(await grSave(cc=>{const G=grFind(cc,g.titel);if(G)G.situationen=(G.situationen||[]).filter(y=>y.id!==x.id)})){sitOpen=null;draw()}}));c.append(act)}
     return c}
   function sitForm(g,x){if(!document.getElementById('sitSrcList')){const dl=el('datalist');dl.id='sitSrcList';SIT_SRC.forEach(v=>{const o=el('option');o.value=v;dl.append(o)});document.body.append(dl)}
     const f=el('div','sitc sitf');const vals={};
@@ -451,9 +451,9 @@ export function openTopic(appId,idx,cat,from){
   lg.slice().reverse().forEach(l=>{const row=el('div','trow');const d=el('span','note',fmtD(l.date||''));d.style.width='60px';const n=el('span','',l.note||'');n.style.flex='1';
     const c=el('span','',l.clean?'clean':'not clean');c.style.color=l.clean?'var(--grn)':'var(--red)';row.append(d,n,c);sl.append(row)});
   const foot=el('div');foot.style.cssText='display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px';
-  const wb=el('button','btn pri','Work on it in chat');wb.type='button';wb.onclick=()=>workInChat(appId,idx,cat);foot.append(wb);
-  {const b=el('button','btn','Quiz me in chat');b.type='button';let gs=null;if(hasGr(t)){gs=el('select','fld');gs.style.cssText='width:auto;height:44px';gs.setAttribute('aria-label','Quiz group');[['','All groups'],...t.gruppen.filter(g=>(g.fragen||[]).length).map(g=>[g.titel,g.titel])].forEach(([v,l])=>{const o=el('option','',l);o.value=v;gs.append(o)})}b.onclick=()=>quizInChat(appId,idx,cat,gs?gs.value:'');foot.append(b);if(gs)foot.append(gs)}
-  dr.append(dh,body,foot);drawerFocus();
+  const wb=el('button','btn pri','Work on it in chat');wb.type='button';wb.onclick=()=>workInChat(appId,idx,cat);if(ASSISTANT_ON)foot.append(wb);
+  if(ASSISTANT_ON){const b=el('button','btn','Quiz me in chat');b.type='button';let gs=null;if(hasGr(t)){gs=el('select','fld');gs.style.cssText='width:auto;height:44px';gs.setAttribute('aria-label','Quiz group');[['','All groups'],...t.gruppen.filter(g=>(g.fragen||[]).length).map(g=>[g.titel,g.titel])].forEach(([v,l])=>{const o=el('option','',l);o.value=v;gs.append(o)})}b.onclick=()=>quizInChat(appId,idx,cat,gs?gs.value:'');foot.append(b);if(gs)foot.append(gs)}
+  dr.append(dh,body);if(ASSISTANT_ON)dr.append(foot);drawerFocus();
 }
 
 /* Öffnet den Assistenten mit dem Thema als Kontext. Der Kontext geht nur ans Modell, im Chat steht eine kurze Zeile. */

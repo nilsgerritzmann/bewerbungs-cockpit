@@ -43,7 +43,6 @@ for (const [name, selector] of [
   ["Mental-Math-Trainer", "#mathBtn"],
   ["Absagen-Archiv", "#archBtn"],
   ["Einstellungen", "#setupBtn"],
-  ["Assistent", "#fab"],
 ]) {
   test(`Ansicht „${name}“ öffnet ohne JS-Fehler`, async ({ page }) => {
     const errors = [];
@@ -53,8 +52,16 @@ for (const [name, selector] of [
     await expect(page.locator('[data-col="beworben"] .card')).toBeVisible();
     if (["#storyBtn", "#mathBtn"].includes(selector)) await page.locator("#pracBtn").click();
     await page.locator(selector).click();
-    await expect(page.locator(".scrim.on, #as:not([hidden])").first()).toBeVisible();
+    await expect(page.locator(".scrim.on").first()).toBeVisible();
     await page.waitForTimeout(600);
     expect(errors).toEqual([]);
   });
 }
+
+test("der abgeschaltete Assistent zeigt weder Knopf noch Fenster", async ({ page }) => {
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test Nutzer", done: true } } });
+  await page.goto("/");
+  await expect(page.locator('[data-col="beworben"] .card')).toBeVisible();
+  await expect(page.locator("#fab")).toBeHidden();
+  await expect(page.locator("#as")).toBeHidden();
+});

@@ -1,15 +1,15 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.106";
-import { S } from "./core/state.js?v=1.3.106";
-import { user } from "./core/user.js?v=1.3.106";
-import { VERSION } from "./version.js?v=1.3.106";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.106";
-import { slideShow } from "./slides.js?v=1.3.106";
-import { sample, saveKey } from "./gemini.js?v=1.3.106";
-import { openSettings } from "./settings.js?v=1.3.106";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.106";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.106";
-import { startIntroTour } from "./tour.js?v=1.3.106";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.107";
+import { S } from "./core/state.js?v=1.3.107";
+import { user } from "./core/user.js?v=1.3.107";
+import { VERSION } from "./version.js?v=1.3.107";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.107";
+import { slideShow } from "./slides.js?v=1.3.107";
+import { sample, saveKey } from "./gemini.js?v=1.3.107";
+import { openSettings } from "./settings.js?v=1.3.107";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.107";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.107";
+import { startIntroTour } from "./tour.js?v=1.3.107";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -251,7 +251,7 @@ async function renderOnb() {
     save.style.alignSelf = "flex-start";
     // clear success state
     const ok = el("div", "stok"); const okIc = el("span", "stoki"); okIc.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-    const okT = el("div", "stokt"); okT.append(el("div", "stt", "Gemini key saved"), el("div", "note", "Checked and stored encrypted. The assistant is ready"));
+    const okT = el("div", "stokt"); okT.append(el("div", "stt", "Gemini key saved"), el("div", "note", "Checked and stored encrypted. You are all set"));
     const swap = btn("Replace key", "sm"); ok.append(okIc, okT, swap);
     const card1 = card(guide, form, ok);
     body.append(card1);
@@ -283,7 +283,7 @@ async function renderOnb() {
     if (my !== renderOnb.n) return;
     const r = ([n, v, skip]) => row(n, null, v ? chip("Done", "ok") : chip(skip || "Skipped"));
     body.append(list(...[["Profile", !!form.name || !!S.profile?.name], ["AI key", !!ks], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail], ["Google Docs", !!gs.docs]].map(r)));
-    if (!ks) body.append(el("p", "note stlead", "Without an AI key the assistant and hints stay off. Add it any time in the settings."));
+    if (!ks) body.append(el("p", "note stlead", "Without an AI key hints stay off. Add it any time in the settings."));
     // the tour is offered, not forced: people who start it themselves finish it far more often
     body.append(el("p", "note stlead", "Want a quick look around? Five short steps show you where everything is."));
     next.textContent = "Show me around";

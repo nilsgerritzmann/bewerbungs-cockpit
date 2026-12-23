@@ -1,12 +1,12 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.106';
-import { S } from '../core/state.js?v=1.3.106';
-import { mcpCall, renderVorg } from './assistant.js?v=1.3.106';
-import { evList, evTime, kind } from './calendar.js?v=1.3.106';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.106';
-import { closePop, openPop } from '../core/ui.js?v=1.3.106';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.106';
-import { renderDetail } from './detail.js?v=1.3.106';
+import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.107';
+import { S } from '../core/state.js?v=1.3.107';
+import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.107';
+import { evList, evTime, kind } from './calendar.js?v=1.3.107';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.107';
+import { closePop, openPop } from '../core/ui.js?v=1.3.107';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.107';
+import { renderDetail } from './detail.js?v=1.3.107';
 
 export const WEND=(()=>{const e=new Date(now);e.setDate(e.getDate()+8);e.setHours(0,0,0,0);return e})();
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
@@ -37,7 +37,7 @@ export function renderToday(){
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t0.getDay()],dl=wd+' '+t0.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][t0.getMonth()];
   $('todayH').textContent=(off===0?'Today, ':'')+dl;
   $('dToday').disabled=off===0;
-  $('todayNote').textContent=S.calErr||S.dayErr.get(iso(t0))||(src===null?'Loading this day…':isT?(evs.length?modeInfo()[1]:'Nothing planned yet. Ask the assistant to plan your day.'):evs.length?evs.length+' event'+(evs.length>1?'s':''):'Nothing planned.');
+  $('todayNote').textContent=S.calErr||S.dayErr.get(iso(t0))||(src===null?'Loading this day…':isT?(evs.length?modeInfo()[1]:ASSISTANT_ON?'Nothing planned yet. Ask the assistant to plan your day.':'Nothing planned yet.'):evs.length?evs.length+' event'+(evs.length>1?'s':''):'Nothing planned.');
   if(off===1||off===-1)$('todayNote').textContent=(off===1?'Tomorrow · ':'Yesterday · ')+$('todayNote').textContent;
 }
 

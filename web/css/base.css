@@ -576,5 +576,5 @@ body:has(.scrim.on) .pgs{display:none}
 .pgi{width:32px;height:32px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--grnBg);color:var(--grnInk)}.pgi.err{background:var(--orgBg);color:var(--orgInk)}
 :root[data-look] .pgq{margin:0 -8px 0 -4px;width:32px;min-width:32px}
 @keyframes pgin{from{opacity:0;transform:translateY(8px)}}
-@media(max-width:600px){.pgs{left:16px;right:16px;bottom:82px;width:auto}.pgr{gap:8px}}
+@media(max-width:600px){.pgs{left:16px;right:16px;bottom:82px;width:auto}.pgr{gap:8px}body:has(#fab[hidden]) .pgs{bottom:16px}}
 @media(prefers-reduced-motion:reduce){.pgn{animation:none}.pgb>i{transition:none}}

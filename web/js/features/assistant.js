@@ -1,19 +1,21 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.106';
-import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.106';
-import { S } from '../core/state.js?v=1.3.106';
-import { user } from '../core/user.js?v=1.3.106';
-import { norm } from './coverletter.js?v=1.3.106';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.106';
-import { modeInfo, renderTop } from './board.js?v=1.3.106';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.106';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.106';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.106';
-import { evAdd } from './detail.js?v=1.3.106';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.106';
-import { setDone } from './done.js?v=1.3.106';
-import { rsLine } from './research.js?v=1.3.106';
-import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.106';
+// Vorerst abgeschaltet (Nils, 23.12.2026), weil er viele Gemini-Aufrufe braucht. Zum Einschalten auf true setzen.
+export const ASSISTANT_ON=false;
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.107';
+import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.107';
+import { S } from '../core/state.js?v=1.3.107';
+import { user } from '../core/user.js?v=1.3.107';
+import { norm } from './coverletter.js?v=1.3.107';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.107';
+import { modeInfo, renderTop } from './board.js?v=1.3.107';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.107';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.107';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.107';
+import { evAdd } from './detail.js?v=1.3.107';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.107';
+import { setDone } from './done.js?v=1.3.107';
+import { rsLine } from './research.js?v=1.3.107';
+import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.107';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -409,11 +411,11 @@ export function renderChat(){
   $('asQ').innerHTML=QUICK.map(q=>'<button type="button" data-q="'+esc(q)+'"'+(S.chatBusy?' disabled':'')+'>'+esc(q)+'</button>').join('');
 }
 export function renderVorg(){
-  const r=activeRules();const v=$('vorg');if(!v)return;
+  const r=ASSISTANT_ON?activeRules():[];const v=$('vorg');if(!v)return;
   v.innerHTML=r.map(x=>'<button type="button" class="pill vp" data-asopen title="'+esc(x.text)+'">'+esc(x.text.length>34?x.text.slice(0,32)+'…':x.text)+'</button>').join('');
   const h=$('asR');if(h)h.textContent=r.length?r.length+' rule'+(r.length>1?'s':'')+' active':'';
 }
-export function asToggle(on){S.anInitT=S.anInitT||setTimeout(()=>{S.anInit=false},50);const p=$('as');const o=on??p.hidden;if(!o&&p.hidden)return;clearTimeout(S.asHide);$('fab').setAttribute('aria-expanded',String(o));if(!o){p.classList.add('out');S.asHide=setTimeout(()=>{p.hidden=true;p.classList.remove('out')},170);return}p.classList.remove('out');p.hidden=false;{renderChat();setTimeout(()=>{$('asI').focus();const M=$('asM');M.scrollTop=M.scrollHeight},0)}}
+export function asToggle(on){if(!ASSISTANT_ON)return;S.anInitT=S.anInitT||setTimeout(()=>{S.anInit=false},50);const p=$('as');const o=on??p.hidden;if(!o&&p.hidden)return;clearTimeout(S.asHide);$('fab').setAttribute('aria-expanded',String(o));if(!o){p.classList.add('out');S.asHide=setTimeout(()=>{p.hidden=true;p.classList.remove('out')},170);return}p.classList.remove('out');p.hidden=false;{renderChat();setTimeout(()=>{$('asI').focus();const M=$('asM');M.scrollTop=M.scrollHeight},0)}}
 
 
 /* Start: initAssistant */
@@ -422,6 +424,7 @@ export function initAssistant(){
 
 /* Assistent */
 Object.assign(S,{anSeen:new Set(),anInit:true,rules:[],chat:[],chatBusy:false,undo:new Map(),evCache:new Map()});
+$('fab').hidden=!ASSISTANT_ON;
 $('fab').onclick=()=>asToggle();
 $('asX').onclick=()=>asToggle(false);
 $('vorg').addEventListener('click',e=>{if(e.target.closest('[data-asopen]'))asToggle(true)});
