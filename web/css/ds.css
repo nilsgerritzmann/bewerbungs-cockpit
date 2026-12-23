@@ -310,4 +310,10 @@
 .mform #mE:empty{display:none}
 @media(max-width:560px){:root[data-look] .drawer.psm .pfoot{margin:0 -16px -24px;padding:0 16px 16px}}
 :root[data-look] .drawer.psm #mE{color:var(--red)}
-@media(max-width:430px){:root[data-look] .drawer.psm #nC{display:none}} /* kein Platz für drei Knöpfe, das Kreuz schließt */
+/* Neue Stelle: ein Hauptknopf über die ganze Breite, darunter der Weg ohne Link */
+#nF{display:flex;flex-direction:column;gap:16px}
+#nF #nE:empty{display:none}
+:root[data-look] #nE{color:var(--red)}
+:root[data-look] #nF .nsave{width:100%;justify-content:center}
+#nF .nalt{text-align:center;color:var(--mute)}
+:root[data-look] #nM{border:0;background:none;padding:4px 0;font:inherit;color:var(--blue);cursor:pointer}

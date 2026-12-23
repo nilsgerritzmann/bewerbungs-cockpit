@@ -1,13 +1,13 @@
 // Board: Pipeline, Kopfzeile, Archiv, Neue Stelle. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.97';
-import { placeOf } from '../core/country.js?v=1.3.97';
-import { S } from '../core/state.js?v=1.3.97';
-import { evTime, kind } from './calendar.js?v=1.3.97';
-import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.97';
-import { openDetail } from './detail.js?v=1.3.97';
-import { fillPending } from './job.js?v=1.3.97';
-import { renderToday } from './dashboard.js?v=1.3.97';
-import { openManual } from './manual.js?v=1.3.97';
+import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.98';
+import { placeOf } from '../core/country.js?v=1.3.98';
+import { S } from '../core/state.js?v=1.3.98';
+import { evTime, kind } from './calendar.js?v=1.3.98';
+import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.98';
+import { openDetail } from './detail.js?v=1.3.98';
+import { fillPending } from './job.js?v=1.3.98';
+import { renderToday } from './dashboard.js?v=1.3.98';
+import { openManual } from './manual.js?v=1.3.98';
 
 
 export function modeInfo(){
@@ -111,8 +111,8 @@ export function openArchive(){
 export function openNew(){
   S.open=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}const dr=$('drawer');scrimOn();
   dr.classList.add('psm');
-  dr.innerHTML='<div class="dh"><div class="dht"><h2>Save a new job</h2></div><div class="dha"><button class="ib" id="nX" aria-label="Close">✕</button></div></div><form id="nF" style="display:flex;flex-direction:column;gap:24px"><div style="display:flex;flex-direction:column;gap:8px"><label class="lbl" for="nL">Link to the job posting</label><input id="nL" class="fld" type="url" placeholder="https://" required><div class="note warn" id="nE"></div></div><div class="pfoot"><button type="button" class="btn" id="nM">Enter manually</button><span class="sp"></span><button type="button" class="btn" id="nC">Cancel</button><button class="btn pri">Save to list</button></div></form>';
-  $('nC').onclick=closeDetail;$('nM').onclick=()=>openManual({link:$('nL').value.trim()});
+  dr.innerHTML='<div class="dh"><div class="dht"><h2>Save a new job</h2></div><div class="dha"><button class="ib" id="nX" aria-label="Close">✕</button></div></div><form id="nF"><div style="display:flex;flex-direction:column;gap:8px"><label class="lbl" for="nL">Link to the job posting</label><input id="nL" class="fld" type="url" placeholder="https://" required><div class="note warn" id="nE"></div></div><button class="btn pri nsave">Save to list</button><div class="nalt">No link? <button type="button" class="lnk" id="nM">Enter manually</button></div></form>';
+  $('nM').onclick=()=>openManual({link:$('nL').value.trim()});
   $('nX').onclick=closeDetail;setTimeout(()=>$('nL')?.focus(),0);
   $('nF').onsubmit=async e=>{e.preventDefault();const u=$('nL').value.trim();let host='';try{const x=new URL(u);if(x.protocol!=='https:'&&x.protocol!=='http:')throw 0;host=x.hostname.replace(/^www\./,'')}catch(err){$('nE').textContent='That is not a valid link';return}if(!S.db){$('nE').textContent='Saving is not possible right now';return}
     const id='neu-'+Date.now().toString(36);
