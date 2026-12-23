@@ -39,10 +39,10 @@ export async function upload(uid: string, meta: Record<string, unknown>, mime: s
 }
 const XML = "word/document.xml";
 /** Ist die Datei ungewöhnlich aufgebaut, geht sie unverändert zu Google. */
-function prepare(bytes: Uint8Array, change: (xml: string, settings: string) => string) {
+function prepare(bytes: Uint8Array, change: (xml: string) => string) {
   try {
     const z = unzipSync(bytes, { filter: (f: any) => { if (f.originalSize > 60_000_000) throw new Error("zu groß"); return true; } }), was = strFromU8(z[XML]);
-    const now = change(was, z["word/settings.xml"] ? strFromU8(z["word/settings.xml"]) : "");
+    const now = change(was);
     if (now === was) return bytes;
     z[XML] = strToU8(now); return zipSync(z);
   } catch (e) { console.error("docx", e instanceof Error ? e.message : e); return bytes; }
