@@ -1,12 +1,12 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.84';
-import { toast, today } from '../core/util.js?v=1.3.84';
-import { el } from '../core/ui.js?v=1.3.84';
-import { user } from '../core/user.js?v=1.3.84';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.84';
-import { getSample } from '../core/bridge.js?v=1.3.84';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.84';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.84';
+import { S } from '../core/state.js?v=1.3.85';
+import { toast, today } from '../core/util.js?v=1.3.85';
+import { el } from '../core/ui.js?v=1.3.85';
+import { user } from '../core/user.js?v=1.3.85';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.85';
+import { getSample } from '../core/bridge.js?v=1.3.85';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.85';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.85';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;
@@ -82,7 +82,7 @@ async function write(id,u){
   let base=null;if(o.again){const from=s.src||((await library()).letters.find(l=>l.file)||{}).id;
     if(from&&from!==s.letter.id)try{const b=structure((await docs('read_letter',{id:from})).paras||[]);if(b&&b.lang===sx.lang&&b.body.length===sx.body.length)base=b}catch(e){console.warn('source',e)}}
   if(base)o.srcBody=base.body.map(p=>p.text);
-  const [r,found]=await Promise.all([sample(letterPrompt(base||sx,base?{...o,again:false}:o),{modelTier:'default',json:true}),s.address&&s.address.length?null:findAddress(a)]);o.found=found;
+  const [r,found]=await Promise.all([sample(letterPrompt(base||sx,base?{...o,again:false}:o),{modelTier:'text',json:true}),s.address&&s.address.length?null:findAddress(a)]);o.found=found;
   let x;try{x=buildEdits(sx,base?toTarget(parseAnswer(r.text),base,sx):parseAnswer(r.text),o)}catch(e){throw uiErr('Gemini did not return a complete letter. Nothing was changed, try again.')}
   await docs('write_letter',{id:s.letter.id,revision:d.revision,edits:x.edits});
   await saveStart(id,{status:'review',changes:x.changes,warn:x.warn,...(x.address?{address:x.address}:{})});

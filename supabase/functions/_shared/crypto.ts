@@ -58,21 +58,23 @@ export async function putSecret(userId: string, kind: string, plain: string) {
 
 // Gemini-Modelle ändern sich: Google schaltet ältere für neue Nutzer ab. Wir probieren der Reihe nach
 // und merken uns pro Serverinstanz das erste, das antwortet.
-// fast: Assistent und kurze Aufgaben (schnell, wenig Denkaufwand). default: Anschreiben, Briefings (besser, langsamer).
+// fast: Assistent und kurze Aufgaben (schnell, wenig Denkaufwand). default: Briefings und Auswertungen (besser, langsamer). text: Anschreiben, das beste kostenlose Modell zuerst.
+// Stand 23.12.2026, alle im Gratis-Tarif (https://aistudio.google.com/docs/pricing). 3.5-flash leitet Google auf 3.6-flash um, 2.5-flash auf 3.5-flash-lite.
 const CHAINS: Record<string, string[]> = {
-  fast: ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"],
-  default: ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"],
+  fast: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash-lite"],
+  default: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
+  text: ["gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
 };
-const preferred: Record<string, number> = { fast: 0, default: 0 };
+const preferred: Record<string, number> = { fast: 0, default: 0, text: 0 };
 
 // Denkaufwand begrenzen: 3.5-flash brauchte sonst über eine Minute pro Aufruf. Beim ausführlichen Tier etwas mehr als beim schnellen.
 function withThinking(model: string, body: any, tier: string) {
-  const cfg = model.startsWith("gemini-3") ? { thinkingLevel: "low" } : tier === "fast" ? { thinkingBudget: 0 } : { thinkingBudget: 1024 };
+  const cfg = !model.startsWith("gemini-2") ? { thinkingLevel: tier === "text" && model === "gemini-helium" ? "medium" : "low" } : tier === "fast" ? { thinkingBudget: 0 } : { thinkingBudget: 1024 };
   return { ...body, generationConfig: { ...(body.generationConfig ?? {}), thinkingConfig: cfg } };
 }
 
-export async function generate(apiKey: string, body: unknown, tierIn = "default", retried = false, until = 0): Promise<Response> {
-  const tier = tierIn === "fast" ? "fast" : "default";
+export async function generate(apiKey: string, body: unknown, tierIn = "default", round = 0, until = 0, hung = new Set<string>()): Promise<Response> {
+  const tier = CHAINS[tierIn] ? tierIn : "default";
   const chain = CHAINS[tier];
   // until: Zeitgrenze für alles zusammen. Supabase bricht nach rund 100 s hart ab, deshalb bekommt ein hängendes Modell höchstens 40 s, dann ist das nächste dran.
   const send = async (model: string, b: unknown, ms: number) => {
@@ -93,6 +95,7 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
   let limited = false; // nach 429 das Ausweichmodell nicht für alle merken: Kontingente gelten je Nutzer
   for (let k = 0; k < chain.length; k++) {
     const i = (preferred[tier] + k) % chain.length, left = until - Date.now();
+    if (hung.has(chain[i])) continue;
     if (until && k && left < 5000) break;
     const ms = Math.max(1000, Math.min(left, k ? 25000 : 40000));
     let r = await send(chain[i], withThinking(chain[i], body, tier), ms);
@@ -105,12 +108,15 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
     // 429 = Kontingent dieses Modells leer (Free-Tier zählt je Modell, Google-Suche gibt es dort nicht für jedes Modell): nächstes Modell
     if (r.status !== 404 && r.status !== 503 && r.status !== 500 && r.status !== 504 && r.status !== 429) { if (!limited) preferred[tier] = i; return r; } // 404 = Modell nicht verfügbar, 503 = überlastet: nächstes Modell
     if (r.status === 429 || r.status === 504) limited = true;
+    if (r.status === 504) hung.add(chain[i]); // in dieser Anfrage nicht noch einmal warten
     keep(r);
   }
   const end = last as Response | null; // TypeScript sieht die Zuweisung in keep nicht
-  if (end && (end.status === 503 || end.status === 500) && !retried && (!until || until - Date.now() > 20000)) { // alle überlastet: kurz warten, einmal neu
-    await new Promise((res) => setTimeout(res, 1200));
-    return generate(apiKey, body, tierIn, true, until);
+  // Überlastet: kurz warten und die übrigen Modelle noch einmal fragen. Ohne Zeitgrenze einmal, mit Zeitgrenze bis zu dreimal.
+  if ((!end || end.status === 503 || end.status === 500 || end.status === 504) && hung.size < chain.length && (until ? round < 3 && until - Date.now() > 12000 : !round)) {
+    await new Promise((res) => setTimeout(res, 1200 * (round + 1)));
+    const again = await generate(apiKey, body, tierIn, round + 1, until, hung);
+    return again;
   }
-  return end!;
+  return end ?? new Response(JSON.stringify({ error: { message: "Gemini antwortet gerade nicht." } }), { status: 504 });
 }

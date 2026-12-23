@@ -1,7 +1,7 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.84";
-import { renewSession, supabase } from "./db.js?v=1.3.84";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.85";
+import { renewSession, supabase } from "./db.js?v=1.3.85";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -40,6 +40,7 @@ async function call(body, signal, tier) {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (!token) throw err("not_signed_in", "Bitte melde dich an.");
+    const t0 = Date.now();
     const r = await fetch(`${SUPABASE_URL}/functions/v1/gemini`, {
       method: "POST", signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
@@ -51,7 +52,7 @@ async function call(body, signal, tier) {
     if (r.status === 401 && !attempt && await renewSession()) continue;
     if (r.status === 401) throw err("not_signed_in", "Bitte melde dich erneut an.");
     if (r.status === 429) throw err("rate_limited", "Das Gratis-Limit deines Gemini-Keys ist gerade erreicht. Versuche es gleich noch einmal.");
-    if ((r.status === 503 || r.status === 500) && attempt < 2) { await new Promise((res) => setTimeout(res, 1200 * (attempt + 1))); continue; }
+    if ((r.status === 503 || r.status === 500) && attempt < 2 && Date.now() - t0 < 20000) { await new Promise((res) => setTimeout(res, 1200 * (attempt + 1))); continue; }
     throw err("gemini_" + r.status, j.error?.message || j.error || "Gemini-Fehler " + r.status);
   }
 }
@@ -67,7 +68,7 @@ export async function sample(input, opts = {}) {
     const body = { contents };
     if (tools.length) body.tools = [{ functionDeclarations: declarations(tools) }];
     if (opts.json) body.generationConfig = { responseMimeType: "application/json" }; // Gemini liefert dann gültiges JSON
-    const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : "default");
+    const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : opts.modelTier === "text" ? "text" : "default");
     const parts = resp.candidates?.[0]?.content?.parts || [];
     const calls = parts.filter((p) => p.functionCall);
     const t = textOf(resp);

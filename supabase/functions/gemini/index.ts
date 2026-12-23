@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
   if (!apiKey) return json({ error: "no_gemini_key" }, 412);
 
   const t0 = Date.now();
-  const r = await generate(apiKey, body, tier, false, Date.now() + 85000);
+  const r = await generate(apiKey, body, tier, 0, Date.now() + 85000);
   const text = await r.text();
   // Diagnose ohne Inhalte: Dauer, Status und Namen der aufgerufenen Werkzeuge
   let calls = "", finish = "", out = 0;
