@@ -1,13 +1,14 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.93';
-import { toast, today } from '../core/util.js?v=1.3.93';
-import { el } from '../core/ui.js?v=1.3.93';
-import { user } from '../core/user.js?v=1.3.93';
-import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.93';
-import { getSample } from '../core/bridge.js?v=1.3.93';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.93';
-import { openViewer } from './files.js?v=1.3.93';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.93';
+import { S } from '../core/state.js?v=1.3.94';
+import { toast, today } from '../core/util.js?v=1.3.94';
+import { el } from '../core/ui.js?v=1.3.94';
+import { user } from '../core/user.js?v=1.3.94';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.94';
+import { getSample } from '../core/bridge.js?v=1.3.94';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.94';
+import { D, loadDrive, outdated } from './drive.js?v=1.3.94';
+import { countTab, menu, openViewer } from './files.js?v=1.3.94';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.94';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;
@@ -106,13 +107,16 @@ export const makePdf=id=>run(id,'Creating the PDF',async()=>{
   /* Das geprüfte Anschreiben ist jetzt das aktuellste und dient der nächsten Bewerbung als Grundlage */
   const lib=await library(),a=S.apps.get(id);
   await LIB().set({cv:lib.cv,letters:[{id:s.letter.id,url:s.letter.url,company:a.company,file:'',lang:s.lang||'',at:today},...lib.letters.filter(l=>l.id!==s.letter.id)].slice(0,30)});
-  await save(id,{docs:withDocs(a,[['Cover letter PDF',pdf]]),...(['merkliste','anschreiben'].includes(a.phase)?{next:'Send the application'}:{})});toast(pdf.pages>1?'PDF saved, but it is longer than one page':'PDF saved in the folder')});
+  await loadDrive(true);await save(id,{docs:withDocs(a,[['Cover letter PDF',pdf]]),...(['merkliste','anschreiben'].includes(a.phase)?{next:'Send the application'}:{})});toast(pdf.pages>1?'PDF saved, but it is longer than one page':'PDF saved in the folder')});
 
 /* ---------- Ansicht ---------- */
 const btn=(t,cls,fn)=>{const b=el('button','btn'+(cls?' '+cls:''),t);b.type='button';b.onclick=fn;return b};
 const link=(t,url,cls)=>{const l=el('a','btn'+(cls?' '+cls:''),t);l.href=url;l.target='_blank';l.rel='noopener noreferrer';return l};
-/* Der Ordner ist der Tab Documents in derselben Bewerbung */
-const folder=id=>btn('Open folder','',()=>{S.dTab={id,t:'docs'};renderDetail()});
+/* Höchstens drei Knöpfe (Nils, 23.12.2026), Seltenes steht im Menü neben der Überschrift. Den Ordner zeigt der Tab Documents. */
+const head=(t,items)=>{const h=el('div','clhead');h.append(el('h2','',t),menu(items));return h};
+/* Wurde der Brief nach dem PDF bearbeitet? Das weiß nur Google Drive, darum im Hintergrund nachsehen und nur bei einer Änderung neu zeichnen. */
+const oldPdf=id=>{const s=st(id);return!!s&&s.status==='pdf'&&!!s.pdf&&outdated(id,D.data&&D.data.files.find(x=>x.id===s.pdf.id)||{})};
+function look(id,ms){if(Date.now()-D.at<ms)return;const was=oldPdf(id),had=!!D.data;loadDrive().then(()=>{countTab(id);if(oldPdf(id)!==was||!!D.data!==had)paint(id)})}
 const bar=(...k)=>{const b=el('div','clbar');b.append(...k.filter(Boolean));return b};
 const field=(id,lab,node,hint)=>{node.id=id;const w=el('div'),l=el('label','lbl',lab);l.htmlFor=id;w.append(l,node);if(hint)w.append(el('div','note',hint));return w};
 /* f: schon gewählte Datei, bleibt nach einer Fehlermeldung ausgewählt */
@@ -156,17 +160,23 @@ export function letterPanel(a,box,applied){
     /* Seite während des Schreibens geschlossen: einmal von selbst weitermachen */
     if(!u.tried&&!u.err){u.tried=true;setTimeout(()=>again(id))}
     box.append(el('h2','','Cover letter'));note('Not adapted yet. The file in the folder is still a copy of your old letter.');err();
-    box.append(bar(btn('Write cover letter','pri',()=>again(id)),folder(id),applied));return}
+    box.append(bar(btn('Write cover letter','pri',()=>again(id)),applied));return}
   /* Review und PDF */
-  const done=s.status==='pdf',toRedo=()=>{u.stage='redo';u.err='';paint(id)};box.append(el('h2','','Cover letter'));
-  note(done?'The PDF is in your folder. If you edit the letter again, update the PDF.'+(s.pdf&&s.pdf.pages>1?' '+TOOLONG+' and update the PDF.':''):'Read it and edit it in Google Docs. Then create the PDF.');
+  const done=s.status==='pdf',old=done&&oldPdf(id),create=()=>makePdf(id),open=()=>openViewer(id,s.pdf.id);
+  if(done)look(id,15000);
+  /* Ohne Liste aus Google Drive ist unklar, ob das PDF aktuell ist, dann bleibt "Update PDF" im Menü */
+  box.append(head('Cover letter',[old&&['Open PDF',open],done&&!old&&!D.data&&['Update PDF',create],['Rewrite',()=>{u.stage='redo';u.err='';paint(id)}]]));
+  note(!done?'Read it and edit it in Google Docs. Then create the PDF.':s.pdf.pages>1?TOOLONG+' and update the PDF.':old?'You edited the letter after creating the PDF. Update it before you send it.':'The PDF is ready to send.');
   if((s.warn||[]).length&&!done){const w=el('div','clwarn');w.append(el('div','lbl','Check before you send it'));const ul=el('ul');s.warn.forEach(t=>ul.append(el('li','',t)));w.append(ul);box.append(w)}
   err();
-  box.append(done?bar(btn('Open PDF','pri',()=>openViewer(id,s.pdf.id)),link('Open in Google Docs',s.letter.url),btn('Update PDF','',()=>makePdf(id)),btn('Rewrite','',toRedo),folder(id),applied)
-    :bar(link('Open in Google Docs',s.letter.url,'pri'),btn('Create PDF','',()=>makePdf(id)),btn('Rewrite','',toRedo),folder(id),applied));
+  const edit=link('Edit',s.letter.url,done?'':'pri');edit.title='Opens Google Docs';
+  box.append(done?bar(old?btn('Update PDF','pri',create):btn('Open PDF','pri',open),edit,applied):bar(edit,btn('Create PDF','',create),applied));
   if((s.changes||[]).length){const d=el('details','clch');d.open=!!u.open;d.ontoggle=()=>{u.open=d.open};d.append(el('summary','','What changed'));
     s.changes.forEach(c=>{const r=el('div','clrow');r.append(el('div','lbl',c.label));const g=el('div','clg'),b=el('div','clold'),n=el('div','clnew');b.append(el('span','note','Before'),el('div','',c.before||'Empty'));n.append(el('span','note','Now'),el('div','',c.after||'Removed'));g.append(b,n);r.append(g);d.append(r)});box.append(d)}
 }
 
 /* Start: initCoverletter */
-export function initCoverletter(){S.letterUi=new Map()}
+export function initCoverletter(){S.letterUi=new Map();
+  /* Zurück aus Google Docs: gleich prüfen, ob das PDF noch aktuell ist */
+  const back=()=>{const id=S.open,s=id&&st(id);if(s&&s.status==='pdf'&&document.visibilityState==='visible'&&document.getElementById('stP'))look(id,3000)};
+  document.addEventListener('visibilitychange',back);window.addEventListener('focus',back)}

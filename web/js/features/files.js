@@ -1,12 +1,12 @@
 // Bewerbungsordner in der App: Tab Documents, PDF-Fenster und der Explorer über alle Ordner. Daten in drive.js, Seitenanzeige in pdfview.js.
-import { S } from '../core/state.js?v=1.3.93';
-import { $, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.93';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.93';
-import { connectGoogle } from '../google.js?v=1.3.93';
-import { openDetail, renderDetail, save } from './detail.js?v=1.3.93';
-import { begin, makePdf, saveStart } from './coverletter.js?v=1.3.93';
-import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, kindOf, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.93';
-import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.93';
+import { S } from '../core/state.js?v=1.3.94';
+import { $, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.94';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.94';
+import { connectGoogle } from '../google.js?v=1.3.94';
+import { openDetail, renderDetail, save } from './detail.js?v=1.3.94';
+import { begin, makePdf, saveStart } from './coverletter.js?v=1.3.94';
+import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, kindOf, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.94';
+import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.94';
 
 const I={file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',fold:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/>',
   ext:'<path d="M7 17 17 7M8 7h9v9"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',r:'<path d="M9 6l6 6-6 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
@@ -39,12 +39,14 @@ const parts=files=>[['Ready to send',files.filter(f=>kindOf(f)!=='doc')],['Draft
 const addBtn=(id,then)=>btn('Add file','fxadd',()=>{const s=startOf(id);if(s)pick(FILES,async x=>{const r=await putFile(x,{folder:s.folder.id});if(r&&then)then(r)})},I.plus);
 
 /* ---------- Tab Documents in der Bewerbung ---------- */
+/* Zahl am Tab nachziehen, sobald die Liste aus Google Drive da ist */
+export function countTab(id){const t=document.querySelector('#drawer [data-dt=docs]'),a=S.apps.get(id);if(S.open===id&&t&&a)t.textContent='Documents '+docCount(a)}
 /* Verweise, die nicht aus dem Ordner kommen, bleiben als Links stehen */
 const others=a=>(a.docs||[]).filter(d=>!(d.auto&&startOf(a.id)));
 export const docCount=a=>{const s=startOf(a.id);return(s?D.data?filesOf(a.id).length:[s.letter,s.cv,s.pdf].filter(x=>x&&x.id).length:0)+others(a).length};
 export function showDocs(a){
   const box=$('dDocs');if(!box)return;const id=a.id;
-  D.view=()=>{if(S.open!==id)return;const b=$('dDocs'),c=S.apps.get(id);if(b&&c){drawDocs(c,b);const t=document.querySelector('#drawer [data-dt=docs]');if(t)t.textContent='Documents '+docCount(c)}};
+  D.view=()=>{if(S.open!==id)return;const b=$('dDocs'),c=S.apps.get(id);if(b&&c){drawDocs(c,b);countTab(id)}};countTab(id);
   if(startOf(id))freshen();drawDocs(a,box)}
 function drawDocs(a,box){
   const id=a.id,s=startOf(id),oth=others(a);box.textContent='';
@@ -90,7 +92,7 @@ function frame(label,build,update){
   const off=()=>{mq.removeEventListener('change',turn);document.removeEventListener('visibilitychange',back);window.removeEventListener('focus',back);frame.off=null;if(frame.end)frame.end();frame.end=null};
   mq.addEventListener('change',turn);document.addEventListener('visibilitychange',back);window.addEventListener('focus',back);frame.off=off;
   D.view=()=>{if(alive())update()};make();drawerFocus();return dr}
-function menu(items){
+export function menu(items){
   const w=el('span','pmw'),m=el('div','pmenu');m.hidden=true;const b=iconBtn('More actions',I.dots,e=>{e.stopPropagation();m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden));
     if(!m.hidden)setTimeout(()=>document.addEventListener('click',()=>{m.hidden=true;b.setAttribute('aria-expanded','false')},{once:true}))});b.setAttribute('aria-expanded','false');
   items.filter(Boolean).forEach(([t,fn,cls])=>{const x=el('button',cls||'',t);x.type='button';x.onclick=fn;m.append(x)});w.append(b,m);return w}
@@ -100,7 +102,7 @@ const crumbs=(...k)=>{const n=el('nav');n.setAttribute('aria-label','Breadcrumb'
 export function openViewer(id,fileId){
   const a0=S.apps.get(id);if(!a0||!startOf(id))return;let cur=fileId,side=true,H,A,F,T;const pv=preview();
   const back=()=>{S.dTab={id,t:'docs'};openDetail(id)};
-  const updatePdf=async()=>{await makePdf(id);const u=S.letterUi.get(id);if(u&&u.err){toast(u.err);return}await loadDrive(true);const s=startOf(id);if(s&&s.pdf)go(s.pdf.id)};
+  const updatePdf=async()=>{await makePdf(id);const u=S.letterUi.get(id);if(u&&u.err){toast(u.err);return}const s=startOf(id);if(s&&s.pdf)go(s.pdf.id)};
   const go=x=>{cur=x;update()};
   async function remove(f){
     const s=startOf(id),k=['pdf','cv'].find(x=>s[x]&&s[x].id===f.id),before={docs:(S.apps.get(id).docs||[]),start:k&&{[k]:s[k],status:s.status}};
