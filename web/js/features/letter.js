@@ -48,10 +48,10 @@ export function letterPrompt(st,o){
   const lang=st.lang==='en'?'Englisch':'Deutsch',num=l=>l.map(p=>'['+p.n+'] '+p.text.replace(/\v/g,' / ')).join('\n');
   return 'Du passt ein vorhandenes Bewerbungsanschreiben an eine neue Stelle an. Der Brief gehört zum Bewerber '+(o.name||'')+'. Schreibe auf '+lang+', im Ton, in der Satzlänge und im Stil des vorhandenen Briefs.\n\n'
   +'Aufbau des Textes, immer in dieser Reihenfolge\n'
-  +'p1 welche Stelle, ab wann, wo. Stelle, Firma und Ort anpassen. Einen Starttermin nur nennen, wenn er im alten Brief, im Profil oder in der Anzeige steht.\n'
+  +'p1 welche Stelle, ab wann, wo. Stelle, Firma und Ort anpassen. Nennt der alte Brief einen Starttermin, bleibt er stehen. Sonst nur einen aus Profil oder Anzeige nennen.\n'
   +'p2 Stärken. Inhalt und Belege des alten Briefs behalten, Reihenfolge und Gewicht auf die Anforderungen der Anzeige ausrichten.\n'
   +'p3 warum diese Stelle und warum der Bewerber dazu passt. Neu schreiben. Nenne ein bis zwei konkrete Aufgaben aus der Anzeige und verbinde sie mit Belegen aus altem Brief oder Profil.\n'
-  +'p4 warum dieses Unternehmen und warum der Bewerber dazu passt. Neu schreiben. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern dieses Absatzes.':'Stütze dich auf das, was die Anzeige über das Unternehmen sagt, und bleibe schlicht.')+'\n'
+  +'p4 warum dieses Unternehmen und warum der Bewerber dazu passt. Neu schreiben. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern dieses Absatzes.':'Greife eine Sache auf, die die Anzeige über das Unternehmen sagt, und verbinde sie mit der Arbeitsweise oder Erfahrung aus dem alten Brief. Zwei schlichte Sätze aus Sicht des Bewerbers, keine reine Beschreibung der Firma.')+'\n'
   +'p5 kurzer, einfacher Abschluss, etwa dass sich der Bewerber über ein persönliches Gespräch freut. Vom alten Schluss nur ändern, was zur alten Stelle gehört.\n\n'
   +'Regeln\n1. Erfinde nichts. Erfahrungen, Abschlüsse, Zahlen, Kenntnisse und Motive nur aus altem Brief, Profil oder dem eigenen Grund. Was die Anzeige verlangt und dort nicht belegt ist, lässt du weg.\n'
   +'2. Die alte Firma, die alte Stelle und alles, was nur zu ihnen gehört, kommt nicht mehr vor. Eine frühere Firma darf nur als Station im Werdegang bleiben.\n'
@@ -104,5 +104,5 @@ export function buildEdits(st,ans,o){
   if(old&&core(o.company).toLowerCase()!==old.toLowerCase()&&has(full,old)&&!has(o.company,old))warn.push('The letter still mentions '+old);
   const src=new Set(nums([st.body.map(p=>p.text).join(' '),o.profile,o.posting,o.why,o.position,o.location,o.company].join(' ')));
   const odd=[...new Set(nums(all))].filter(n=>!src.has(n));if(odd.length)warn.push('Check '+(odd.length>1?'these numbers':'this number')+', not found in your documents, '+odd.slice(0,4).join(', '));
-  if(o.why===''&&!o.posting)warn.push('The job ad was not available, check the paragraphs on the job and the company');
+  if(!o.why)warn.push(o.posting?'You gave no reason for this company, check the paragraph about it':'The job ad was not available, check the paragraphs on the job and the company');
   return{edits,changes,warn,address:from==='posting'?addr:null}}

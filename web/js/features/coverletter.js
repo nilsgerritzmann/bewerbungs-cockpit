@@ -1,12 +1,12 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.75';
-import { toast, today } from '../core/util.js?v=1.3.75';
-import { el } from '../core/ui.js?v=1.3.75';
-import { user } from '../core/user.js?v=1.3.75';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.75';
-import { getSample } from '../core/bridge.js?v=1.3.75';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.75';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, structure } from './letter.js?v=1.3.75';
+import { S } from '../core/state.js?v=1.3.76';
+import { toast, today } from '../core/util.js?v=1.3.76';
+import { el } from '../core/ui.js?v=1.3.76';
+import { user } from '../core/user.js?v=1.3.76';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.76';
+import { getSample } from '../core/bridge.js?v=1.3.76';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.76';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, structure } from './letter.js?v=1.3.76';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;

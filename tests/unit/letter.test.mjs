@@ -7,7 +7,7 @@ const T = ["Max Muster", "Hauptstraße 1", "48143 Münster", "", "Siemens AG", "
 const paras = (l = T) => l.map((text, n) => ({ n, text, plain: true }));
 const BODY = [15, 17, 19, 21, 23];
 const ans = (o = {}) => ({ paragraphs: BODY.map((n) => ({ n, text: "Neuer Absatz mit genug Inhalt für die Prüfung bei Bosch, Nummer steht hier nicht " + "x".repeat(20) })), address: [4, 5, 6, 7], oldCompany: "Siemens AG", companyAddress: [], ...o });
-const O = { company: "Bosch GmbH", position: "Data Analyst", location: "Stuttgart", contact: "Anna Klein, HR", why: "", address: ["Bosch GmbH", "Allee 2", "70173 Stuttgart"], profile: "", posting: "Bosch sucht dich", date: "2026-12-23" };
+const O = { company: "Bosch GmbH", position: "Data Analyst", location: "Stuttgart", contact: "Anna Klein, HR", why: "Weil Technik", address: ["Bosch GmbH", "Allee 2", "70173 Stuttgart"], profile: "", posting: "Bosch sucht dich", date: "2026-12-23" };
 const at = (r, n) => r.edits.find((e) => e.n === n)?.text;
 
 test("Aufbau: Betreff, Datum, Anrede, fünf Absätze", () => {
@@ -96,3 +96,4 @@ test("Ansprechpartner bleibt in der Adresse, Zusatz m/w/d fällt im Betreff weg"
   assert.equal(subjectLine("Analyst (all genders) (Berlin)", "en"), "Application for Analyst (Berlin)");
   assert.equal(contactName("HR Team", "de"), "");
 });
+test("Ohne eigenen Grund weist die App auf den Absatz zum Unternehmen hin", () => assert.match(buildEdits(structure(paras()), ans(), { ...O, why: "" }).warn.join(), /no reason for this company/));
