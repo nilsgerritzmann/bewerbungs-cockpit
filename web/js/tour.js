@@ -8,11 +8,11 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 const visible = (n) => { if (!n) return false; const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 
 const STEPS = [
-  { target: ["#board"], title: "Your pipeline", text: "Your applications show up here as cards. Each one moves from Saved to Offer as you go. Open a card for details and the next step.", side: "bottom" },
-  { target: [".panel.today"], title: "Plan your day", text: "Your calendar for today. Add blocks for applying or learning, then press start to see how long things really take.", side: "left" },
-  { target: [".panel.pSugg"], title: "Replies find you", text: "Connect Google once in the settings. Then the app spots answers from companies and suggests the next step. You decide with one click.", side: "top" },
-  { target: ["#radarBtn", "#pracBtn", "#filesBtn", "#setupBtn"], title: "More tools", text: "Job radar, practice with interview stories and mental math, and your files. Settings hold your AI key and one Google connection for Calendar, Gmail and Docs.", side: "bottom" },
-  { target: ["#newBtn"], title: "Add your first job", text: "Paste the link to a job ad. The app reads it and fills in company, role and details for you.", side: "bottom", action: "Add first job" },
+  { target: ["#board"], title: "Your applications", text: "Every job you save becomes a card. It moves from Saved to Offer as things progress. Open a card to see details and the next step.", side: "bottom" },
+  { target: [".panel.today"], title: "Your day", text: "With Google connected, your calendar shows up here. Open an event to mark it done or move it.", side: "left" },
+  { target: [".panel.pSugg"], title: "Replies from companies", text: "With Google connected, the app finds company emails in Gmail and suggests what to do with that job. You confirm with one click.", side: "top" },
+  { target: ["#radarBtn", "#pracBtn", "#filesBtn", "#setupBtn"], title: "Tools up here", text: "Job radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings has your AI key and Google.", side: "bottom" },
+  { target: ["#newBtn"], title: "Add your first job", text: "Paste the link to a job posting and the app fills in company, role and details. No link? Type them in yourself.", side: "bottom", action: "Add first job" },
 ];
 
 const PAD = 8, GAP = 14, EDGE = 16;

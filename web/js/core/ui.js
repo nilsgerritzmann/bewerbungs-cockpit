@@ -1,11 +1,11 @@
 // Gemeinsame UI: Elemente, Drawer, Popover. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from './state.js?v=1.3.102';
-import { $, iso, pad, toast } from './util.js?v=1.3.102';
-import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.102';
-import { renderToday } from '../features/dashboard.js?v=1.3.102';
-import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.102';
-import { setDone, zFmt, zMs, zPause, zStart } from '../features/zeit.js?v=1.3.102';
-import { openMath } from '../features/math.js?v=1.3.102';
+import { S } from './state.js?v=1.3.103';
+import { $, iso, pad, toast } from './util.js?v=1.3.103';
+import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.103';
+import { renderToday } from '../features/dashboard.js?v=1.3.103';
+import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.103';
+import { setDone } from '../features/done.js?v=1.3.103';
+import { openMath } from '../features/math.js?v=1.3.103';
 
 /* Gemeinsame Bausteine für die Fenster (Mail, Prepare, Briefing, Skill-Plan). Alle Texte per textContent, Links nur mit https. */
 export const el=(t,c,tx)=>{const e=document.createElement(t);if(c)e.className=c;if(tx!=null){if(c&&/(^|\s)qav(\s|$)/.test(c))rtFill(e,tx);else e.textContent=tx}return e};
@@ -42,15 +42,7 @@ export function openPop(e,anchor){
   if(e.description===undefined&&id&&!e._dl){e._dl=1;mcpCall('Google Calendar','get_event',{eventId:id}).then(r=>{const x=r&&(r.event||r);if(x&&typeof x.description==='string'){e.description=x.description;if(dsc.isConnected)fillD()}}).catch(()=>{})}
   const row=btns=>{const r=document.createElement('div');r.className='row';btns.forEach(([l,f,pri])=>{const b=document.createElement('button');b.type='button';b.className='btn'+(pri?' pri':'');b.textContent=l;b.onclick=()=>{closePop();f()};r.append(b)});p.append(r)};
   const big=(l,f,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn big '+(cls||'');b.textContent=l;b.onclick=()=>{closePop();f()};p.append(b)};
-  {const zr=document.createElement('div');zr.className='zb';
-    const zi=(svg,l,f,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn big '+cls;b.setAttribute('aria-label',l);b.title=l;b.innerHTML=svg;b.onclick=()=>{closePop();f()};zr.append(b)};
-    const IP='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
-      IZ='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>',
-      IC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-      IU='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>';
-    if(!done&&!ad&&!/kopfrechn|mental math/i.test(e.summary||'')){const zx=(S.zeit.sess||{})[id];
-      if(zx&&zx.start)zi(IZ,'Pause · '+zFmt(zMs(zx)),()=>zPause(id),'sec');else zi(IP,zx&&zx.ms?'Resume · '+zFmt(zx.ms):'Start',()=>zStart(e),'sec')}
-    zi(done?IU:IC,done?'Mark as open':'Done',()=>setDone(e,!done),done?'sec':'pri');p.append(zr)}
+  big(done?'Mark as open':'Done',()=>setDone(e,!done),done?'sec':'pri');
   if(/kopfrechn|mental math/i.test(e.summary||''))big('▶ Start training',()=>openMath(),'sec');
   const n=document.createElement('div');n.className='note';n.style.marginTop='8px';
   if(lock){n.textContent=ad?'All-day event. Change it in your calendar.':'This event has other attendees. Move it in your calendar.';p.append(n)}

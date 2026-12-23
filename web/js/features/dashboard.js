@@ -1,13 +1,12 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.102';
-import { S } from '../core/state.js?v=1.3.102';
-import { mcpCall, renderVorg } from './assistant.js?v=1.3.102';
-import { evList, evTime, kind } from './calendar.js?v=1.3.102';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.102';
-import { closePop, openPop } from '../core/ui.js?v=1.3.102';
-import { renderZeit, zFmt, zIsRun, zMs } from './zeit.js?v=1.3.102';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.102';
-import { renderDetail } from './detail.js?v=1.3.102';
+import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.103';
+import { S } from '../core/state.js?v=1.3.103';
+import { mcpCall, renderVorg } from './assistant.js?v=1.3.103';
+import { evList, evTime, kind } from './calendar.js?v=1.3.103';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.103';
+import { closePop, openPop } from '../core/ui.js?v=1.3.103';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.103';
+import { renderDetail } from './detail.js?v=1.3.103';
 
 export const WEND=(()=>{const e=new Date(now);e.setDate(e.getDate()+8);e.setHours(0,0,0,0);return e})();
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
@@ -31,8 +30,8 @@ export function renderToday(){
     (src||[]).forEach(e=>{const sd=e.start&&e.start.date;if(!sd)return;const ed=(e.end&&e.end.date)||sd;if(!(ds===sd||(ds>sd&&ds<ed)))return;const b=document.createElement('button');b.type='button';b.className='k-'+kind(e.summary);b.textContent=e.summary||'All day';b.title=e.summary||'';b.onclick=()=>openPop(e,b);ad.append(b)});
     ad.hidden=!ad.childElementCount}
   evs.forEach(({e,s,en})=>{const a=Math.max(H0,s.getHours()+s.getMinutes()/60);const b=Math.min(H1,en?en.getHours()+en.getMinutes()/60:a+1);if(b<=H0||a>=H1)return;
-    const id=e.id||e.eventId||'';const lock=(e.attendees||[]).length>1||!id;const el=document.createElement('div');el.className='blk k-'+kind(e.summary)+((S.done||{})[id]?' done':'')+(zIsRun(id)?' run':'')+(lock?'':' mv');el.dataset.ev=id;el.tabIndex=0;el.setAttribute('role','button');el.title=lock?'Click for options':'Click for options, drag to move';el.style.top=((a-H0)*ph+2)+'px';el.style.height=Math.max(18,(b-a)*ph-4)+'px';
-    const bb=document.createElement('b');bb.style.fontWeight='600';bb.textContent=((S.done||{})[id]?'✓ ':zIsRun(id)?'● '+zFmt(zMs(S.zeit.sess[id]))+' · ':'')+(e.summary||'Event');el.append(bb,' '+pad(s.getHours())+':'+pad(s.getMinutes()));lane.append(el)});
+    const id=e.id||e.eventId||'';const lock=(e.attendees||[]).length>1||!id;const el=document.createElement('div');el.className='blk k-'+kind(e.summary)+((S.done||{})[id]?' done':'')+(lock?'':' mv');el.dataset.ev=id;el.tabIndex=0;el.setAttribute('role','button');el.title=lock?'Click for options':'Click for options, drag to move';el.style.top=((a-H0)*ph+2)+'px';el.style.height=Math.max(18,(b-a)*ph-4)+'px';
+    const bb=document.createElement('b');bb.style.fontWeight='600';bb.textContent=((S.done||{})[id]?'✓ ':'')+(e.summary||'Event');el.append(bb,' '+pad(s.getHours())+':'+pad(s.getMinutes()));lane.append(el)});
   const cn=new Date(),nh=cn.getHours()+cn.getMinutes()/60;if(isT&&nh>H0&&nh<H1)lane.insertAdjacentHTML('beforeend','<div class="now" style="top:'+((nh-H0)*ph)+'px"></div>');
   const off=Math.round((t0-new Date(today+'T00:00:00'))/864e5);
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t0.getDay()],dl=wd+' '+t0.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][t0.getMonth()];
@@ -54,7 +53,6 @@ export function renderStats(){
   $('stats').innerHTML=st.map(s=>'<div class="st"><div class="note" style="font-size:13px">'+s[0]+'</div><div class="v">'+esc(s[1])+'</div><div class="bar"><i style="width:'+Math.round(Math.min(1,s[3])*100)+'%"></i></div><div class="note" style="margin-top:6px">'+esc(s[2])+'</div></div>').join('');
   const kw=Math.ceil(((now-new Date(now.getFullYear(),0,1))/864e5+new Date(now.getFullYear(),0,1).getDay()+1)/7);
   $('kw').textContent='Week '+kw+' · Mon to today';
-  renderZeit();
 }
 
 /* Week view, shown while the calendar is expanded: Monday to Sunday of the selected week, one column per day */
@@ -81,9 +79,9 @@ function renderWeek(){
     if(c.ad.length){const sp=document.createElement('span');sp.textContent=c.ad.map(e=>e.summary||'All day').join(', ');sp.title=sp.textContent;hd.append(sp)}
     col.append(hd);
     c.evs.forEach(({e,s,en})=>{const a=Math.max(H0,s.getHours()+s.getMinutes()/60);const b2=Math.min(H1,hEnd({s,en}));if(b2<=H0||a>=H1)return;
-      const id=e.id||e.eventId||'';const el=document.createElement('div');el.className='blk k-'+kind(e.summary)+((S.done||{})[id]?' done':'')+(zIsRun(id)?' run':'');el.dataset.ev=id;el.tabIndex=0;el.setAttribute('role','button');el.title=(e.summary||'Event')+' (click for options)';
+      const id=e.id||e.eventId||'';const el=document.createElement('div');el.className='blk k-'+kind(e.summary)+((S.done||{})[id]?' done':'');el.dataset.ev=id;el.tabIndex=0;el.setAttribute('role','button');el.title=(e.summary||'Event')+' (click for options)';
       el.style.top=(HH+(a-H0)*ph+2)+'px';el.style.height=Math.max(18,(b2-a)*ph-4)+'px';
-      const bb=document.createElement('b');bb.style.fontWeight='600';bb.textContent=((S.done||{})[id]?'✓ ':zIsRun(id)?'● '+zFmt(zMs(S.zeit.sess[id]))+' · ':'')+(e.summary||'Event');el.append(bb,' '+pad(s.getHours())+':'+pad(s.getMinutes()));col.append(el)});
+      const bb=document.createElement('b');bb.style.fontWeight='600';bb.textContent=((S.done||{})[id]?'✓ ':'')+(e.summary||'Event');el.append(bb,' '+pad(s.getHours())+':'+pad(s.getMinutes()));col.append(el)});
     if(isT){const cn=new Date(),nh=cn.getHours()+cn.getMinutes()/60;if(nh>H0&&nh<H1){const nl=document.createElement('div');nl.className='now';nl.style.top=(HH+(nh-H0)*ph)+'px';nl.style.left='0';col.append(nl)}}
     lane.append(col)});
   const we=new Date(ws);we.setDate(we.getDate()+6);

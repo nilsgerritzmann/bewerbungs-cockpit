@@ -1,15 +1,15 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.102";
-import { S } from "./core/state.js?v=1.3.102";
-import { user } from "./core/user.js?v=1.3.102";
-import { VERSION } from "./version.js?v=1.3.102";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.102";
-import { slideShow } from "./slides.js?v=1.3.102";
-import { sample, saveKey } from "./gemini.js?v=1.3.102";
-import { openSettings } from "./settings.js?v=1.3.102";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.102";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.102";
-import { startIntroTour } from "./tour.js?v=1.3.102";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.103";
+import { S } from "./core/state.js?v=1.3.103";
+import { user } from "./core/user.js?v=1.3.103";
+import { VERSION } from "./version.js?v=1.3.103";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.103";
+import { slideShow } from "./slides.js?v=1.3.103";
+import { sample, saveKey } from "./gemini.js?v=1.3.103";
+import { openSettings } from "./settings.js?v=1.3.103";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.103";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.103";
+import { startIntroTour } from "./tour.js?v=1.3.103";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

@@ -1,19 +1,19 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.102';
-import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.102';
-import { S } from '../core/state.js?v=1.3.102';
-import { user } from '../core/user.js?v=1.3.102';
-import { norm } from './coverletter.js?v=1.3.102';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.102';
-import { modeInfo, renderTop } from './board.js?v=1.3.102';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.102';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.102';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.102';
-import { evAdd } from './detail.js?v=1.3.102';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.102';
-import { setDone, zCtx } from './zeit.js?v=1.3.102';
-import { rsLine } from './research.js?v=1.3.102';
-import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.102';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.103';
+import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.103';
+import { S } from '../core/state.js?v=1.3.103';
+import { user } from '../core/user.js?v=1.3.103';
+import { norm } from './coverletter.js?v=1.3.103';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.103';
+import { modeInfo, renderTop } from './board.js?v=1.3.103';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.103';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.103';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.103';
+import { evAdd } from './detail.js?v=1.3.103';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.103';
+import { setDone } from './done.js?v=1.3.103';
+import { rsLine } from './research.js?v=1.3.103';
+import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.103';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -313,7 +313,6 @@ function asCtx(){
   +m[0]+'. '+m[1]+'\n\nVorgaben\n'+(activeRules().map(r=>'['+r.id+'] '+r.art+' · '+r.text+(r.bis?' · bis '+r.bis:'')+' · seit '+r.seit).join('\n')||'keine')
   +'\n\nBewerbungen (id | Firma | Position | Phase | Prio | Kategorie | nächster Schritt | fällig | zuletzt bewegt | Ort)\n'+apps.map(a=>[a.id,a.company,a.position,PHN[a.phase]||a.phase,a.prio,a.category,a.next||'',a.nextDue||'',a.lastMove||'',placeOf(a)].join(' | ')).join('\n')
   +'\n\nKalender diese Woche bis in 8 Tagen, vollständig, kalender_lesen nur für andere Zeiträume (id | Start | Ende | Titel | Teilnehmer | erledigt)\n'+(evs.map(e=>[e.id,e.start,e.ende,e.titel,e.teilnehmer,e.erledigt?'erledigt':''].join(' | ')).join('\n')||(S.calErr||'keine Termine'))
-  +zCtx()
   +'\n\nDiese Woche '+sent+' Bewerbungen verschickt, Kopfrechnen an '+kd+' Tagen.'
   +'\n\nProfil\n'+user.profil;
 }

@@ -102,8 +102,8 @@ a{color:var(--blue)}
 .blk{cursor:pointer;user-select:none;-webkit-user-select:none}.blk.mv:hover{box-shadow:0 0 0 1px currentColor inset}
 .blk.drag{cursor:grabbing;box-shadow:0 8px 20px rgba(0,0,0,.2);z-index:3}
 .blk.done{opacity:.5}
-.tl .lane{cursor:crosshair}.blk.ghost{pointer-events:none;z-index:3;cursor:default;background:color-mix(in srgb,var(--blue) 16%,transparent);border:1px dashed var(--blue);color:var(--ink)}.blk.ghost b{font-weight:600}.blk.run{box-shadow:inset 0 0 0 2px currentColor}
-.zr{margin-top:12px;font-size:13px}.zr .zh{display:flex;justify-content:space-between;color:var(--mute);margin-bottom:4px}.zr .zl{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 14px;font-variant-numeric:tabular-nums}.zr .zl span:nth-child(4n/**/+1){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zr .zl .hi{color:var(--red);font-weight:600}.blk.done b{text-decoration:line-through}
+.tl .lane{cursor:crosshair}.blk.ghost{pointer-events:none;z-index:3;cursor:default;background:color-mix(in srgb,var(--blue) 16%,transparent);border:1px dashed var(--blue);color:var(--ink)}.blk.ghost b{font-weight:600}
+.blk.done b{text-decoration:line-through}
 .blk:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .evp{position:fixed;z-index:160;max-height:calc(100vh - 16px);overflow:auto;width:min(340px,calc(100vw - 16px));background:var(--bg);border:1px solid var(--line2);border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.22);padding:12px 14px}
 .evp .t{font-weight:600;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
@@ -120,7 +120,6 @@ a{color:var(--blue)}
 .evp .when{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-top:2px}.evp .when svg{flex:none}
 .evp .big{width:100%;height:42px;margin-top:12px;font-size:15px;font-weight:600;justify-content:center}
 .evp .big.sec{background:var(--panel);color:var(--ink);border:1px solid var(--line2);font-weight:600}
-.evp .zb{display:flex;gap:8px}.evp .zb .big{flex:1;display:flex;align-items:center}
 .evp .rs{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.evp .rs small{display:block;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
 .evp .sg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--panel)}
 .evp .sg button{height:36px;border:0;border-left:1px solid var(--line2);background:transparent;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;padding:0 4px;white-space:nowrap}.evp .sg button:first-child{border-left:0}.evp .sg button:hover{background:var(--col)}

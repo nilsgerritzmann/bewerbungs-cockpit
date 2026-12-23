@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Application Tracker</title>
-<meta name="claude:search" content="A personal job application cockpit with a pipeline board of applications by phase, a day and week calendar with start, pause and done per block that learns how long tasks really take, Gmail suggestions and an assistant chat. It also prepares interviews with a researched briefing and a skill plan board. Calm, dense work tool on warm paper tones.">
+<meta name="claude:search" content="A personal job application cockpit with a pipeline board of applications by phase, a day and week calendar with blocks you can check off, Gmail suggestions and an assistant chat. It also prepares interviews with a researched briefing and a skill plan board. Calm, dense work tool on warm paper tones.">
 <meta name="theme-color" content="#1D3BD1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,14 +15,14 @@
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="settings.css?v=1.3.102">
+<link rel="stylesheet" href="settings.css?v=1.3.103">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=1.3.102">
-<link rel="stylesheet" href="css/nd.css?v=1.3.102">
-<link rel="stylesheet" href="css/ds.css?v=1.3.102">
-<link rel="stylesheet" href="css/files.css?v=1.3.102">
-<link rel="stylesheet" href="css/overrides.css?v=1.3.102">
+<link rel="stylesheet" href="css/base.css?v=1.3.103">
+<link rel="stylesheet" href="css/nd.css?v=1.3.103">
+<link rel="stylesheet" href="css/ds.css?v=1.3.103">
+<link rel="stylesheet" href="css/files.css?v=1.3.103">
+<link rel="stylesheet" href="css/overrides.css?v=1.3.103">
 </head>
 <body>
 <div class="wrap">
@@ -52,7 +52,6 @@
     <section class="panel pStats" style="display:flex;flex-direction:column">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="margin:0">This week</h2><span class="note" id="kw"></span></div>
       <div class="stats" id="stats"></div>
-      <div class="zr" id="zeitR" hidden></div>
     </section>
     <section class="panel pSugg">
       <h2>Suggestions from Gmail</h2>
@@ -117,8 +116,8 @@
 })();
 </script>
 
-<script type="module" src="js/app.js?v=1.3.102"></script>
-<script type="module" src="js/boot.js?v=1.3.102"></script>
+<script type="module" src="js/app.js?v=1.3.103"></script>
+<script type="module" src="js/boot.js?v=1.3.103"></script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
