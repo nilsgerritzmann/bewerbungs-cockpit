@@ -1,10 +1,10 @@
 // Karten im Board in eine andere Phase ziehen. Maus: ziehen. Touch: gedrückt halten, dann ziehen, damit Wischen und Tippen frei bleiben.
-import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.81';
-import { S } from '../core/state.js?v=1.3.81';
-import { el } from '../core/ui.js?v=1.3.81';
-import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.81';
-import { renderAll } from './dashboard.js?v=1.3.81';
-import { evAdd } from './detail.js?v=1.3.81';
+import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.82';
+import { S } from '../core/state.js?v=1.3.82';
+import { el } from '../core/ui.js?v=1.3.82';
+import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.82';
+import { renderAll } from './dashboard.js?v=1.3.82';
+import { evAdd } from './detail.js?v=1.3.82';
 
 /* Was sich beim Wechsel in eine Phase mit ändert, gleich wie bei den Knöpfen im Detailfenster */
 const NEXT={merkliste:'',anschreiben:'Adapt and send cover letter',beworben:'Waiting for a reply',test:'Prepare the test',interviews:'Prepare the interview',angebot:'Review the offer',absage:''};

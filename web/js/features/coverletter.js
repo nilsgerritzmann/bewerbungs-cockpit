@@ -1,12 +1,12 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.81';
-import { toast, today } from '../core/util.js?v=1.3.81';
-import { el } from '../core/ui.js?v=1.3.81';
-import { user } from '../core/user.js?v=1.3.81';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.81';
-import { getSample } from '../core/bridge.js?v=1.3.81';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.81';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, structure } from './letter.js?v=1.3.81';
+import { S } from '../core/state.js?v=1.3.82';
+import { toast, today } from '../core/util.js?v=1.3.82';
+import { el } from '../core/ui.js?v=1.3.82';
+import { user } from '../core/user.js?v=1.3.82';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.82';
+import { getSample } from '../core/bridge.js?v=1.3.82';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.82';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure } from './letter.js?v=1.3.82';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;
@@ -66,20 +66,30 @@ const again=id=>run(id,'Writing the cover letter',u=>write(id,u));
 /* Alte Einträge derselben Bewerbung ersetzen, von Hand hinzugefügte bleiben */
 function withDocs(a,list){const add=list.filter(x=>x[1]&&x[1].url).map(([label,f])=>({label,url:f.url,note:f.name,auto:true}));const L=new Set(add.map(x=>x.label));return[...add,...(a.docs||[]).filter(d=>!(d.auto&&L.has(d.label)))]}
 
+/* Anschrift über die Websuche des Servers, ohne KI. Ohne Treffer bleibt der Hinweis im Review. */
+const findAddress=async a=>{try{const q=a.company+' '+(a.location||'');
+  const r=await cockpit.google('Parallel Search','parallel_search',{objective:'Postal address (street, postcode, city) of the company '+q,queries:[a.company+' Impressum Anschrift',q+' Adresse'],maxResults:10,maxChars:14000});
+  return pickAddress(r&&r.results,a.company,a.location)}catch(e){console.warn('address',e);return null}};
+
 /* Ein Aufruf an Gemini. Erst wenn die Antwort geprüft ist, wird ins Dokument geschrieben. */
 async function write(id,u){
   u.busy='Writing the cover letter';u.tried=true;paint(id);
   const a=S.apps.get(id),s=st(id),d=await docs('read_letter',{id:s.letter.id}),sx=structure(d.paras||[]);
   if(!sx)throw uiErr('The app could not find a greeting, text and closing line in the letter. Open it in Google Docs and check it.');
   const sample=await getSample();if(!sample)throw uiErr('Add your Gemini key in the settings first.');
-  const o={name:user.full,profile:user.profil,company:a.company,position:a.position,location:a.location,contact:s.contact,why:s.why,address:s.address,posting:a.job&&!a.job.missing?jobPlain(a.job):'',date:today};
-  const r=await sample(letterPrompt(sx,o),{modelTier:'default',json:true});
+  const o={name:user.full,profile:user.profil,company:a.company,position:a.position,location:a.location,contact:s.contact,why:s.why,address:s.address,posting:a.job&&!a.job.missing?jobPlain(a.job):'',date:today,again:s.status!=='copied'};
+  const [r,found]=await Promise.all([sample(letterPrompt(sx,o),{modelTier:'default',json:true}),s.address&&s.address.length?null:findAddress(a)]);o.found=found;
   let x;try{x=buildEdits(sx,parseAnswer(r.text),o)}catch(e){throw uiErr('Gemini did not return a complete letter. Nothing was changed, try again.')}
   await docs('write_letter',{id:s.letter.id,revision:d.revision,edits:x.edits});
   await saveStart(id,{status:'review',changes:x.changes,warn:x.warn,...(x.address?{address:x.address}:{})});
   /* Der Link kommt erst jetzt, vorher ist die Datei nur die Kopie des alten Briefs */
   await save(id,{next:'Review the cover letter',docs:withDocs(S.apps.get(id),[['Cover letter',s.letter],['CV',s.cv],['Folder',s.folder]]),...(x.address?{address:x.address}:{})});
   toast('Cover letter ready for review')}
+
+/* Angaben nachtragen und den Brief neu schreiben, ohne neuen Ordner */
+const redo=id=>run(id,'Writing the cover letter',async u=>{
+  const v=u.redo,address=v.address.split('\n').map(x=>x.trim()).filter(Boolean);
+  await saveStart(id,{why:v.why.trim(),contact:v.contact.trim(),address});u.stage='';u.redo=null;await write(id,u)});
 
 const makePdf=id=>run(id,'Creating the PDF',async()=>{
   const s=st(id),pdf=await docs('make_pdf',{id:s.letter.id,pdfId:s.pdf&&s.pdf.id});
@@ -111,6 +121,14 @@ export function letterPanel(a,box,applied){
     note(has?'Upload a newer version of one or both files.':'Upload your latest cover letter and CV once. After that the app always starts from the newest one.');
     const l=file('.docx',u.fl),c=file('.pdf,.docx',u.fc);box.append(field('clL','Cover letter, Word file',l),field('clC','CV, PDF or Word file (optional)',c));err();
     box.append(bar(btn('Upload','pri',()=>{u.fl=l.files[0];u.fc=c.files[0];addFiles(id,u.fl,u.fc)}),has?btn('Back','',()=>{u.stage='form';u.err='';paint(id)}):back));return}
+  if(u.stage==='redo'&&s){
+    const v=u.redo=u.redo||{why:s.why||'',contact:s.contact||a.contact||'',address:(s.address||[]).join('\n')};
+    box.append(el('h2','','Rewrite the cover letter'));note('This replaces the text in Google Docs, including your own edits.');
+    const w=el('textarea','fld');w.rows=3;w.maxLength=800;w.value=v.why;w.placeholder='One honest sentence is enough';w.oninput=()=>{v.why=w.value};
+    const co=el('input','fld');co.type='text';co.maxLength=200;co.value=v.contact;co.placeholder='Frau Weber or Ms Weber';co.oninput=()=>{v.contact=co.value};
+    const ad=el('textarea','fld');ad.rows=3;ad.maxLength=400;ad.value=v.address;ad.placeholder='Company\nStreet and number\nPostcode and city';ad.oninput=()=>{v.address=ad.value};
+    box.append(field('clW','Why this company (optional)',w),field('clK','Contact person (optional)',co),field('clA','Company address (optional)',ad,'If empty, the app searches for it'));err();
+    box.append(bar(btn('Rewrite','pri',()=>redo(id)),btn('Cancel','',()=>{u.stage='';u.err='';u.redo=null;paint(id)})));return}
   if(u.stage==='form'){
     const v=u.vals=u.vals||{letter:u.lib.letters[0].id,address:(a.address||[]).join('\n'),contact:a.contact||'',why:''};
     box.append(el('h2','','Start application'));
@@ -118,7 +136,7 @@ export function letterPanel(a,box,applied){
     const w=el('textarea','fld');w.rows=3;w.maxLength=800;w.value=v.why;w.placeholder='One honest sentence is enough';w.oninput=()=>{v.why=w.value};
     const ad=el('textarea','fld');ad.rows=3;ad.maxLength=400;ad.value=v.address;ad.placeholder='Company\nStreet and number\nPostcode and city';ad.oninput=()=>{v.address=ad.value};
     const co=el('input','fld');co.type='text';co.maxLength=200;co.value=v.contact;co.placeholder='Frau Weber or Ms Weber';co.oninput=()=>{v.contact=co.value};
-    box.append(field('clS','Based on',sel),field('clW','Why this company (optional)',w),field('clK','Contact person (optional)',co),field('clA','Company address (optional)',ad,'If empty, the app takes it from the job ad when it is there'));
+    box.append(field('clS','Based on',sel),field('clW','Why this company (optional)',w),field('clK','Contact person (optional)',co),field('clA','Company address (optional)',ad,'If empty, the app takes it from the job ad or searches for it'));
     note('CV '+(u.lib.cv?u.lib.cv.file+', copied unchanged':'not added yet'));err();
     box.append(bar(btn('Create cover letter','pri',()=>start(id)),btn('Replace files','',()=>{u.stage='files';u.err='';paint(id)}),back));return}
   if(!s){box.append(el('h2','','Application'));note('The app creates a folder for '+a.company+' and adapts your latest cover letter to this job. Already sent it? Mark it as applied.');err();
@@ -129,12 +147,12 @@ export function letterPanel(a,box,applied){
     box.append(el('h2','','Cover letter'));note('Not adapted yet. The file in the folder is still a copy of your old letter.');err();
     box.append(bar(btn('Write cover letter','pri',()=>again(id)),link('Open folder',s.folder.url),applied));return}
   /* Review und PDF */
-  const done=s.status==='pdf';box.append(el('h2','','Cover letter'));
+  const done=s.status==='pdf',toRedo=()=>{u.stage='redo';u.err='';paint(id)};box.append(el('h2','','Cover letter'));
   note(done?'The PDF is in your folder. If you edit the letter again, update the PDF.':'Read it and edit it in Google Docs. Then create the PDF.');
   if((s.warn||[]).length&&!done){const w=el('div','clwarn');w.append(el('div','lbl','Check before you send it'));const ul=el('ul');s.warn.forEach(t=>ul.append(el('li','',t)));w.append(ul);box.append(w)}
   err();
-  box.append(done?bar(link('Open PDF',s.pdf.url,'pri'),link('Open in Google Docs',s.letter.url),btn('Update PDF','',()=>makePdf(id)),link('Open folder',s.folder.url),applied)
-    :bar(link('Open in Google Docs',s.letter.url,'pri'),btn('Create PDF','',()=>makePdf(id)),link('Open folder',s.folder.url),applied));
+  box.append(done?bar(link('Open PDF',s.pdf.url,'pri'),link('Open in Google Docs',s.letter.url),btn('Update PDF','',()=>makePdf(id)),btn('Rewrite','',toRedo),link('Open folder',s.folder.url),applied)
+    :bar(link('Open in Google Docs',s.letter.url,'pri'),btn('Create PDF','',()=>makePdf(id)),btn('Rewrite','',toRedo),link('Open folder',s.folder.url),applied));
   if((s.changes||[]).length){const d=el('details','clch');d.open=!!u.open;d.ontoggle=()=>{u.open=d.open};d.append(el('summary','','What changed'));
     s.changes.forEach(c=>{const r=el('div','clrow');r.append(el('div','lbl',c.label));const g=el('div','clg'),b=el('div','clold'),n=el('div','clnew');b.append(el('span','note','Before'),el('div','',c.before||'Empty'));n.append(el('span','note','Now'),el('div','',c.after||'Removed'));g.append(b,n);r.append(g);d.append(r)});box.append(d)}
 }

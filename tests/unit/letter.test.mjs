@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildEdits, contactName, fileName, greetLine, letterPrompt, setDate, structure, subjectLine } from "../../web/js/features/letter.js";
+import { buildEdits, contactName, fileName, greetLine, letterPrompt, pickAddress, roleOf, setDate, structure, subjectLine } from "../../web/js/features/letter.js";
 
 const T = ["Max Muster", "Hauptstraße 1", "48143 Münster", "", "Siemens AG", "Frau Weber", "Werkstraße 5", "80333 München", "", "Münster, 3. November 2026", "", "Bewerbung als Trainee Finance", "", "Sehr geehrte Frau Weber,", "",
   "hiermit bewerbe ich mich als Trainee Finance bei Siemens in München ab April 2027.", "", "In drei Praktika habe ich 12 Berichte mit Excel gebaut und Abläufe vereinfacht. Dabei habe ich gelernt, genau zu arbeiten.", "", "Die Stelle reizt mich, weil ich Zahlen und Technik verbinde.", "", "Siemens finde ich spannend, weil ich Industrie mag.", "", "Über ein persönliches Gespräch freue ich mich.", "", "Mit freundlichen Grüßen", "Max Muster"];
@@ -109,4 +109,27 @@ test("Station im Werdegang gilt nicht als alte Firma, wortgleiche lange Absätze
   const x = ans({ oldCompany: "Horváth" }); x.paragraphs[1].text = p[17].text; x.paragraphs[3].text += " Siemens";
   const w = buildEdits(structure(p), x, O).warn.join(" | ");
   assert.doesNotMatch(w, /mentions Horváth/); assert.match(w, /mentions Siemens/); assert.match(w, /Paragraph 2 is unchanged/);
+});
+const HITS = [["https://www.registercheck.de/x", "Die **E.ON Inhouse Consulting GmbH** mit Sitz in Essen und Geschäftsanschrift Brüsseler Platz 1, 45131 Essen ist unter HRB 24332 eingetragen."],
+  ["https://handelsregister.ai/x", "E.ON Inhouse Consulting GmbH\n<dt>Anschrift</dt>\n<dd>Brüsseler Platz 1, 45131 Essen</dd>\n45128 Essen"],
+  ["https://www.companyhouse.de/x", "# E.ON Inhouse Consulting GmbH\n\nBrüsselerpl. 1, 45131 Essen"],
+  ["https://www.energycareer.net/x", "E.ON Inhouse Consulting GmbH  \nBrüsseler Platz 1  \n45131 Essen"],
+  ["https://online-handelsregister.de/x", "E.ON Inhouse Consulting GmbH [Brüsseler Platz 1 • 45131 Essen](http://maps.google.de/x) Geschäftsanschrift: Hohenzollernstraße 24, 45128 Essen."],
+  ["https://andere.de/x", "Andere GmbH, Falsche Straße 9, 45131 Essen"]].map(([url, t]) => ({ url, title: "", excerpts: [t] }));
+test("Anschrift aus Suchtreffern: nur mehrfach belegt, mit Rechtsform und passendem Ort", () => {
+  assert.deepEqual(pickAddress(HITS, "E.ON Inhouse Consulting", "Essen, Germany"), ["E.ON Inhouse Consulting GmbH", "Brüsseler Platz 1", "45131 Essen"]);
+  assert.equal(pickAddress(HITS.slice(0, 1), "E.ON Inhouse Consulting", "Essen"), null);
+  assert.equal(pickAddress(HITS, "E.ON Inhouse Consulting", "München"), null);
+  assert.equal(pickAddress(HITS, "Siemens", "Essen"), null);
+  assert.deepEqual(pickAddress([{ url: "https://www.rewe-group.com/i", title: "REWE Group", excerpts: ["REWE Group, Domstr. 20, D-50668 Köln"] }], "REWE Group", "Köln"), ["REWE Group", "Domstr. 20", "50668 Köln"]);
+});
+test("Stellenbezeichnung wird ergänzt, aber nicht umbenannt", () => {
+  assert.equal(roleOf("Consultant im Inhouse Consulting", "Consultant (m/w/d)"), "Consultant im Inhouse Consulting");
+  assert.equal(roleOf("Senior Manager", "Consultant"), "Consultant"); assert.equal(roleOf("", "Consultant"), "Consultant");
+  assert.equal(at(buildEdits(structure(paras()), ans({ role: "Data Analyst im Einkauf" }), O), 11), "Bewerbung als Data Analyst im Einkauf");
+});
+test("Neu schreiben füllt eine beim ersten Mal geleerte Adresszeile wieder", () => {
+  const l = [...T]; l[4] = "Bosch"; l[5] = "Stuttgart"; l[6] = ""; l[7] = "";
+  const r = buildEdits(structure(paras(l)), ans({ address: [4, 5] }), { ...O, contact: "", address: [], found: ["Bosch GmbH", "Allee 2", "70173 Stuttgart"], again: true });
+  assert.deepEqual([4, 5, 6].map((n) => at(r, n)), ["Bosch GmbH", "Allee 2", "70173 Stuttgart"]); assert.match(r.warn.join(), /web search/); assert.deepEqual(r.address, ["Bosch GmbH", "Allee 2", "70173 Stuttgart"]);
 });

@@ -101,3 +101,14 @@ test("Seite beim Schreiben geschlossen: die Anpassung läuft beim Öffnen von se
   await expect(B(page, "Create PDF")).toBeVisible();
   expect(log.filter((x) => x.tool === "write_letter")).toHaveLength(1); expect(errors).toEqual([]);
 });
+
+test("Rewrite: Angaben nachtragen, Brief ohne neuen Ordner neu schreiben", async ({ page }) => {
+  const s = { v: 2, status: "pdf", folder: f("ordner000001", "x"), letter: f("kopiebrief01", "x"), cv: null, pdf: f("pdf000000001", "x"), why: "", contact: "", address: [], changes: [], warn: [] };
+  const { log, errors } = await open(page, { docs: { "starts/a2": s } });
+  for (const width of [1512, 390]) { await page.setViewportSize({ width, height: 800 }); expect(await P(page).evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true); if (process.env.SHOT) await P(page).screenshot({ path: `${process.env.SHOT}/pdf-${width}.png` }); }
+  await B(page, "Rewrite").click(); await page.locator("#clW").fill("Weil Daten"); await page.locator("#clA").fill("Beta GmbH\nWeg 1\n48143 Münster");
+  if (process.env.SHOT) await P(page).screenshot({ path: `${process.env.SHOT}/redo-390.png` });
+  await B(page, "Rewrite").click(); await expect(B(page, "Create PDF")).toBeVisible();
+  const w = log.find((x) => x.tool === "write_letter").input.edits.map((x) => x.text).join("|"); expect(w).toContain("Weg 1");
+  expect(JSON.stringify(log.find((x) => x.tool === "gemini").b)).toContain("Weil Daten"); expect(log.some((x) => x.tool === "start")).toBe(false); expect(errors).toEqual([]);
+});
