@@ -1,10 +1,10 @@
 // Anschreiben: Vorlagen, Hinweise, Entwurf. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { placeOf } from '../core/country.js?v=1.3.67';
-import { S } from '../core/state.js?v=1.3.67';
-import { fmtD, toast, today } from '../core/util.js?v=1.3.67';
-import { user } from '../core/user.js?v=1.3.67';
-import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.67';
-import { getSample } from '../core/bridge.js?v=1.3.67';
+import { placeOf } from '../core/country.js?v=1.3.68';
+import { S } from '../core/state.js?v=1.3.68';
+import { fmtD, toast, today } from '../core/util.js?v=1.3.68';
+import { user } from '../core/user.js?v=1.3.68';
+import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.68';
+import { getSample } from '../core/bridge.js?v=1.3.68';
 
 
 const MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
