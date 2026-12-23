@@ -14,17 +14,18 @@ test("Einstellungen: nichts verbunden zeigt die Bildanleitung offen", async ({ p
   await open(page, status(false, false, false)); await settings(page);
   await expect(page.getByText("One sign in connects Calendar, Gmail and Google Docs")).toBeVisible();
   await expect(page.getByText("Tick Select all")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Connect all", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect Google", exact: true })).toBeVisible();
 });
 
 test("Einstellungen: ältere Verbindung ohne Docs weist darauf hin", async ({ page }) => {
   await open(page, status(true, true, false)); await settings(page);
   await expect(page.getByText("Google Docs is still missing")).toBeVisible();
+  await expect(page.locator("#stDrawer").getByRole("button", { name: /onnect/ }).filter({ visible: true })).toHaveCount(1); // ein Knopf für alle Dienste
 });
 
 test("Einstellungen: alles verbunden klappt die Anleitung zu", async ({ page }) => {
   await open(page, status(true, true, true)); await settings(page);
-  await expect(page.getByRole("button", { name: "Reconnect all" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reconnect Google" })).toBeVisible();
   await expect(page.getByText("Tick Select all")).toBeHidden();
 });
 
@@ -43,4 +44,11 @@ test("Einrichtung: Abbruch steht einmal da, ohne Meldung über den Knöpfen", as
   await expect(page.getByText("Tick Select all")).toBeVisible();
   await page.waitForTimeout(900);
   await expect(page.getByText("The Google connection was cancelled.")).toHaveCount(1);
+});
+
+test("Ein Klick fragt alle drei Dienste zusammen an", async ({ page }) => {
+  await open(page, status(false, false, false)); await settings(page);
+  const req = page.waitForRequest("**/functions/v1/google-auth-start");
+  await page.getByRole("button", { name: "Connect Google", exact: true }).click();
+  expect((await req).postDataJSON().parts).toEqual(["calendar", "gmail", "docs"]);
 });

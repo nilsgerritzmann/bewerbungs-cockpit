@@ -3,7 +3,7 @@ import { supabase, db, auth, returned } from "./db.js?v=1.3.72";
 import { S } from "./core/state.js?v=1.3.72";
 import { user } from "./core/user.js?v=1.3.72";
 import { VERSION } from "./version.js?v=1.3.72";
-import { googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.72";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.72";
 import { slideShow } from "./slides.js?v=1.3.72";
 import { sample, saveKey } from "./gemini.js?v=1.3.72";
 import { openSettings } from "./settings.js?v=1.3.72";
@@ -212,16 +212,14 @@ async function renderOnb() {
     gs = await googleStatus().catch(() => ({}));
     if (my !== renderOnb.n) return;
     if (googleBack === "denied" || googleBack === "error") setMsg(out, false, GOOGLE_MSG[googleBack]);
-    const rows = [["calendar", "Calendar", "Shows your day, creates and moves interview events"], ["gmail", "Gmail", "Reads application mails for suggestions, creates drafts, never sends"], ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application, sees only its own files"]].map(([k, name, desc]) => {
-      const on = !!gs[k]; const go = btn(on ? "Reconnect" : "Connect", "sm");
-      go.onclick = async () => { go.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle([k]); } catch (e) { go.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
-      return row(name, desc, chip(on ? "Connected" : "Not connected", on ? "ok" : ""), go);
-    });
-    const all = btn("Connect all", "pri"); all.style.alignSelf = "flex-start";
-    all.onclick = async () => { all.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle(); } catch (e) { all.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
-    body.append(el("p", "stlead", googleLead(gs)));
-    if (googleMissing(gs).length) body.append(all, card(googleGuide()));
-    body.append(list(...rows), el("p", "note stlead", "Google is optional. You can also connect single services here or later in the settings."));
+    // one connection for all services, the list only shows what Google allowed
+    const rows = GOOGLE_ITEMS.map(([k, name, desc]) => row(name, desc, chip(gs[k] ? "Connected" : "Not connected", gs[k] ? "ok" : "")));
+    const miss = googleMissing(gs).length > 0;
+    const go = btn(googleButton(gs), miss ? "pri" : ""); go.style.alignSelf = "flex-start";
+    go.onclick = async () => { go.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle(); } catch (e) { go.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
+    body.append(el("p", "stlead", googleLead(gs)), go);
+    if (miss) body.append(card(googleGuide()));
+    body.append(list(...rows), el("p", "note stlead", "Google is optional. You can also connect it later in the settings."));
     next.textContent = gs.calendar || gs.gmail || gs.docs ? "Next" : "Skip for now";
     next.onclick = () => openOnb(3);
   } else {

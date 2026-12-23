@@ -33,12 +33,20 @@ export const googleMissing = (status, parts = Object.keys(NAMES)) => parts.filte
 const names = (list) => (list.length > 1 ? list.slice(0, -1).join(", ") + " and " + list[list.length - 1] : list[0]);
 export const missingText = (list) => names(list) + (list.length > 1 ? " are" : " is") + " not connected. Connect again and tick every box at Google.";
 
-/** Text above the "Connect all" button, depending on what is already connected. */
+/** What each service does, for the status list. */
+export const GOOGLE_ITEMS = [
+  ["calendar", "Calendar", "Shows your day, creates and moves interview events"],
+  ["gmail", "Gmail", "Reads application mails for suggestions, creates drafts, never sends"],
+  ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application, sees only its own files"],
+];
+export const googleButton = (status) => (Object.keys(NAMES).some((k) => status[k]) ? "Reconnect Google" : "Connect Google");
+
+/** Text above the connect button, depending on what is already connected. */
 export function googleLead(status) {
   const miss = googleMissing(status);
   if (!miss.length) return "Calendar, Gmail and Google Docs are connected. If one stops loading, reconnect here.";
   if (miss.length === 3) return "One sign in connects Calendar, Gmail and Google Docs. You do this once.";
-  return names(miss) + (miss.length > 1 ? " are" : " is") + " still missing. Connect all adds " + (miss.length > 1 ? "them" : "it") + " in one sign in, just tick every box at Google.";
+  return names(miss) + (miss.length > 1 ? " are" : " is") + " still missing. Connect again and tick every box at Google.";
 }
 
 export function googleGuide() {
