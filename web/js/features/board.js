@@ -1,5 +1,6 @@
 // Board: Pipeline, Kopfzeile, Archiv, Neue Stelle. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.67';
+import { placeOf } from '../core/country.js?v=1.3.67';
 import { S } from '../core/state.js?v=1.3.67';
 import { evTime, kind } from './calendar.js?v=1.3.67';
 import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.67';
@@ -46,7 +47,7 @@ function renderBoardMobile(){
   let h='<div class="mtabs" role="tablist" aria-label="Phases">'+PH.map(([key,n])=>'<button type="button" role="tab" data-mtab="'+key+'" aria-selected="'+(key===k)+'">'+esc(n)+' <span class="cnt">'+cnt(key)+'</span></button>').join('')+'</div><div class="mlist">';
   if(!cards.length)h+='<div class="empty" style="min-height:100px">Nothing here yet</div>';
   cards.forEach(a=>{const d=days(a.lastMove);const warn=k!=='merkliste'&&d!=null&&d>=14;
-    const val=k==='merkliste'?(a.location||''):(a.next||'No next step');
+    const val=k==='merkliste'?placeOf(a):(a.next||'No next step');
     const stale=a.postingOffline?'offline':k==='merkliste'?'':(d==null?'':d===0?'moved today':d+' d quiet');
     h+='<button type="button" class="mrow'+(a.pending&&!S.fillStuck.has(a.id)?' pend':'')+'"'+(a.pending&&!S.fillStuck.has(a.id)?' aria-busy="true" title="Filling in the details"':'')+' data-open="'+esc(a.id)+'"><span class="c">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Company name':a.company)+'</span><span class="pr p'+esc(a.prio||'B')+'">'+esc(a.prio||'B')+'</span><span class="p">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Position title goes here':(a.position||''))+'</span>'+((val||stale)?'<span class="n"><span>'+esc(val)+'</span><span class="'+(warn||a.postingOffline?'warn':'note')+'" style="flex:none">'+esc(stale)+'</span></span>':'')+'</button>'});
   b.innerHTML=h+'</div>';
@@ -67,7 +68,7 @@ export function renderBoard(){
     const ord=cards.slice(i);const t=ord[0];
     const d=days(t.lastMove);const warn=k!=='merkliste'&&d!=null&&d>=14;
     const rounds=(t.rounds||[]).length?'<div class="rds">'+t.rounds.map(r=>'<span class="'+(r.state==='done'?'d':r.state==='next'?'n':'')+'" title="'+esc(r.name)+'"></span>').join('')+'</div>':'';
-    const label=k==='merkliste'?'Location':'Next step';const val=k==='merkliste'?(t.location||'–'):(t.next||'–');
+    const label=k==='merkliste'?'Location':'Next step';const val=k==='merkliste'?(placeOf(t)||'–'):(t.next||'–');
     const stale=t.postingOffline?'posting offline':k==='merkliste'?'saved':(d==null?'':d===0?'moved today':d===1?'1 day quiet':d+' days quiet');const warnT=warn||!!t.postingOffline;
     let h='<div class="'+cls+'" data-col="'+k+'"><div class="ch"><b>'+name+' <span class="cnt">'+n+'</span></b></div>';
     h+='<button class="card'+(t.pending&&!S.fillStuck.has(t.id)?' pend':'')+'"'+(t.pending&&!S.fillStuck.has(t.id)?' aria-busy="true" title="Filling in the details"':'')+' data-open="'+esc(t.id)+'"><span style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><span class="nm">'+esc(t.pending&&!S.fillStuck.has(t.id)?'Company name':t.company)+'</span><span class="pr p'+esc(t.prio||'B')+'">'+esc(t.prio||'B')+'</span></span><span class="ps">'+esc(t.pending&&!S.fillStuck.has(t.id)?'Position title goes here':t.position)+'</span>'+rounds+'<span class="nx"><small>'+label+'</small><span class="clamp">'+esc(val)+'</span></span><span class="ft"><span class="'+(warnT?'warn':'')+'">'+esc(stale)+'</span><svg class="ftgo" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button>';

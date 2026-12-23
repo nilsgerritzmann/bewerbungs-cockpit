@@ -1,4 +1,5 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
+import { placeOf } from '../core/country.js?v=1.3.67';
 import { S } from '../core/state.js?v=1.3.67';
 import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.67';
 import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.67';
@@ -122,7 +123,7 @@ export function renderDetail(){
   dr.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>setTab(b.dataset.dt));setTab(tab);
   {const mb=$('dMore'),mn=$('dMenu');mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
     dr.addEventListener('click',e=>{if(!mn.hidden&&!e.target.closest('.pmw')){mn.hidden=true;mb.setAttribute('aria-expanded','false')}})}
-  $('dT').textContent=a.company;$('dSub').textContent=[a.position,a.location,catN(a.category)].filter(Boolean).join(' · ');$('dCat').textContent=a.category||'';
+  $('dT').textContent=a.company;$('dSub').textContent=[a.position,placeOf(a),catN(a.category)].filter(Boolean).join(' · ');$('dCat').textContent=a.category||'';
   drawContact(a);drawJob(a);ndHead(a);ndNext(a);
   const rl=$('rList');(a.rounds||[]).forEach((r,i)=>{const row=document.createElement('div');row.className='nd-r';
     const b=document.createElement('button');b.type='button';b.className='nd-dot'+(r.state==='done'?' d':r.state==='next'?' n':'');b.title='Status '+(r.state||'open')+', click to switch';b.setAttribute('aria-label',r.name+', status '+(r.state||'open'));

@@ -234,8 +234,8 @@ export async function openSettings(tab = "profile") {
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
           ...["base", "nd", "ds", "overrides"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "db", "gemini", "google", "gguide", "slides", "settings", "tour", "version"].map((n) => "js/" + n + ".js"),
-          ...["bridge", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "board", "calendar", "coverletter", "dashboard", "detail", "drag", "job", "mail", "mailconf", "manual", "math", "plan", "prep", "radar", "research", "stories", "zeit"].map((n) => "js/features/" + n + ".js")];
+          ...["bridge", "country", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
+          ...["assistant", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "job", "mail", "mailconf", "manual", "math", "plan", "prep", "radar", "research", "stories", "zeit"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();

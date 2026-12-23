@@ -15,6 +15,7 @@ import { initCalendar } from './features/calendar.js?v=1.3.67';
 import { initMath } from './features/math.js?v=1.3.67';
 import { initAssistant } from './features/assistant.js?v=1.3.67';
 import { initDetail } from './features/detail.js?v=1.3.67';
+import { countryFill } from './features/country.js?v=1.3.67';
 import { initCoverletter } from './features/coverletter.js?v=1.3.67';
 window.addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t){t.textContent='Error: '+String(e.message||e.error||'').slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
 window.addEventListener('unhandledrejection',e=>{try{const t=document.getElementById('toast');const r=e.reason||{};if(t){t.textContent='Error: '+String((r.code?r.code+' ':'')+(r.message||r)).slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
@@ -25,7 +26,7 @@ function initData(){
   if(!db){$('status').textContent='Data is not available. Please sign in.';S.dbReady=true;renderAll();return}
   S.db=db;setTimeout(()=>window.initProfile&&window.initProfile(),0);
   const timer=setTimeout(()=>{if(!S.dbReady)$('status').textContent='Data cannot be loaded right now. It appears once the connection is back.'},10000);
-  db.collection('apps').onSnapshot(snap=>{const before=S.appsInit?new Set(S.apps.keys()):null;S.apps=new Map(snap.docs.map(d=>[d.id,{...JSON.parse(JSON.stringify(d.data()||{})),id:d.id}]));if(!snap.metadata.fromCache){if(before)snap.docs.forEach(d=>{if(!before.has(d.id))setTimeout(()=>jobAuto(d.id),1500)});S.appsInit=true;snap.docs.forEach(d=>{if((d.data()||{}).pending)setTimeout(()=>fillPending(d.id),800)})}if(!snap.metadata.fromCache){S.dbReady=true;clearTimeout(timer);$('status').textContent=''}else S.dbReady=true;renderAll();if(!snap.metadata.fromCache)setTimeout(async()=>{learnSync();await grMigrateAll();stMigrate()},800)},err=>{clearTimeout(timer);S.dbReady=true;$('status').textContent='Applications could not be loaded.';renderAll()});
+  db.collection('apps').onSnapshot(snap=>{const before=S.appsInit?new Set(S.apps.keys()):null;S.apps=new Map(snap.docs.map(d=>[d.id,{...JSON.parse(JSON.stringify(d.data()||{})),id:d.id}]));if(!snap.metadata.fromCache){if(before)snap.docs.forEach(d=>{if(!before.has(d.id))setTimeout(()=>jobAuto(d.id),1500)});S.appsInit=true;snap.docs.forEach(d=>{if((d.data()||{}).pending)setTimeout(()=>fillPending(d.id),800)})}if(!snap.metadata.fromCache){S.dbReady=true;clearTimeout(timer);$('status').textContent=''}else S.dbReady=true;renderAll();if(!snap.metadata.fromCache){setTimeout(async()=>{learnSync();await grMigrateAll();stMigrate()},800);clearTimeout(S.ctT);S.ctT=setTimeout(countryFill,2500)}},err=>{clearTimeout(timer);S.dbReady=true;$('status').textContent='Applications could not be loaded.';renderAll()});
 })();
 }
 

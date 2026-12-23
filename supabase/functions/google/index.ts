@@ -173,10 +173,10 @@ function sectionsFrom(html: string) {
   }
   return { intro: intro.join("\n\n").slice(0, 1500), sections: out.filter((s) => s.items.length).slice(0, 10).map((s) => ({ head: s.head.slice(0, 80), items: s.items.slice(0, 40).map((x) => x.slice(0, 600)) })) };
 }
-type Job = { title: string; location: string; company: string; intro: string; sections: { head: string; items: string[] }[] };
-function jobFrom(title: string, location: string, company: string, html: string): Job | undefined {
+type Job = { title: string; location: string; country?: string; company: string; intro: string; sections: { head: string; items: string[] }[] };
+function jobFrom(title: string, location: string, company: string, html: string, country: unknown = ""): Job | undefined {
   const s = sectionsFrom(html);
-  return s.sections.length ? { title: decode(title || "").slice(0, 160), location: decode(location || "").slice(0, 120), company: decode(company || "").slice(0, 80), ...s } : undefined;
+  return s.sections.length ? { title: decode(title || "").slice(0, 160), location: decode(location || "").slice(0, 120), country: typeof country === "string" ? decode(country).slice(0, 120) : "", company: decode(company || "").slice(0, 80), ...s } : undefined;
 }
 function ldJob(html: string): { job?: Job; text: string } {
   for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -184,7 +184,8 @@ function ldJob(html: string): { job?: Job; text: string } {
       const walk = (x: any): any => Array.isArray(x) ? x.map(walk).find(Boolean) : x && typeof x === "object" ? (String(x["@type"]).includes("JobPosting") ? x : walk(x["@graph"] ?? [])) : undefined;
       const j = walk(JSON.parse(m[1])); if (!j?.description) continue;
       const loc = [].concat(j.jobLocation ?? []).map((l: any) => [l?.address?.addressLocality, l?.address?.addressCountry?.name ?? l?.address?.addressCountry].filter((v: any) => typeof v === "string").join(", ")).filter(Boolean).join("; ");
-      return { job: jobFrom(j.title, loc, j.hiringOrganization?.name, String(j.description)), text: decode(String(j.description)) };
+      const land = [...new Set([].concat(j.jobLocation ?? []).map((l: any) => l?.address?.addressCountry?.name ?? l?.address?.addressCountry).filter((v: any) => typeof v === "string" && v))].join("; ");
+      return { job: jobFrom(j.title, loc, j.hiringOrganization?.name, String(j.description), land), text: decode(String(j.description)) };
     } catch { /* nächster Block */ }
   }
   return { text: "" };
@@ -197,7 +198,7 @@ function microJob(html: string): Job | undefined {
     const from = s.index! + s[0].length; const rest = html.slice(from, from + 80000);
     if (!/^\s*</.test(rest.slice(0, 40))) continue;
     const end = rest.search(/<\/span>\s*<\/div>\s*<\/div>/i);
-    const j = jobFrom(pick("title"), decode(itempropPlace(html)), pick("hiringOrganization") || pick("name"), end > 0 ? rest.slice(0, end) : rest);
+    const j = jobFrom(pick("title"), decode(itempropPlace(html)), pick("hiringOrganization") || pick("name"), end > 0 ? rest.slice(0, end) : rest, pick("addressCountry"));
     if (j) return j;
   }
   return undefined;
@@ -220,7 +221,7 @@ async function oracleJob(u: string, html: string): Promise<{ text: string; job?:
     const desc = String(p.ExternalDescriptionStr ?? "");
     const body = (extra && !sectionsFrom(desc).sections.length ? part("Job description", desc) : desc) + extra + part("About the company", p.CorporateDescriptionStr);
     const company = decode(html.match(/property="og:site_name"\s+content="([^"]*)"/i)?.[1] ?? "").replace(/\s+(careers?|jobs|karriere)$/i, "");
-    return { text: decode([company, p.Title, p.PrimaryLocation, body].filter(Boolean).join(" \n ")), job: jobFrom(p.Title, p.PrimaryLocation, company, body), why: "oracle 200" };
+    return { text: decode([company, p.Title, p.PrimaryLocation, body].filter(Boolean).join(" \n ")), job: jobFrom(p.Title, p.PrimaryLocation, company, body, p.PrimaryLocationCountry), why: "oracle 200" };
   } catch (e) { return { text: "", why: `oracle error ${String((e as Error)?.message ?? e).slice(0, 60)}` }; }
 }
 async function directRead(u: string): Promise<{ text: string; job?: Job; why?: string }> {
@@ -233,7 +234,7 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
       if (r.ok) {
         const j = await r.json(); const p = j?.jobPostingInfo ?? {};
         const text = decode([p.title, p.location, p.jobDescription].filter(Boolean).join(" \n "));
-        if (text.length > 300) return { text, job: jobFrom(p.title, p.location, j?.hiringOrganization?.name, String(p.jobDescription ?? "")) };
+        if (text.length > 300) return { text, job: jobFrom(p.title, p.location, j?.hiringOrganization?.name, String(p.jobDescription ?? ""), p.country?.descriptor) };
       }
     } catch (e) { why.push(`workday error ${String((e as Error)?.message ?? e).slice(0, 60)}`); }
   }

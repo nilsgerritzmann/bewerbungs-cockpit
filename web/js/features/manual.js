@@ -3,6 +3,7 @@ import { S } from '../core/state.js?v=1.3.67';
 import { $, CATS, catN, host, toast, today } from '../core/util.js?v=1.3.67';
 import { closeDetail, drawerOpen, el } from '../core/ui.js?v=1.3.67';
 import { openDetail } from './detail.js?v=1.3.67';
+import { COUNTRIES, countryFrom, countryOf, normCountry } from '../core/country.js?v=1.3.67';
 import { foreignParts } from '../core/lang.js?v=1.3.67';
 import { catOf } from './job.js?v=1.3.67';
 
@@ -46,13 +47,18 @@ export function openManual({id=null,link=''}={}){
   sel.value=a&&!bad&&CATS.includes(a.category)?a.category:'Sonstige';
   let own=!!a&&!bad;sel.onchange=()=>{own=true};
   const ta=el('textarea','fld');ta.maxLength=30000;ta.rows=7;ta.placeholder='Paste the text of the job ad';const t0=a?jobText(a.job):'';ta.value=t0;
-  const pair=el('div','mpair');pair.append(inp('mO','Location',a&&a.location,120),field('mK','Category',sel));
+  const pair=el('div','mpair');pair.append(inp('mO','Location',a&&a.location,120),inp('mN','Country',a?countryOf(a):'',120));
+  const dl=el('datalist');dl.id='mNl';COUNTRIES.forEach(c=>{const o=el('option');o.value=c;dl.append(o)});pair.querySelector('#mN').setAttribute('list','mNl');
+  const pair2=el('div','mpair');pair2.append(field('mK','Category',sel),inp('mA','Contact (optional)',a&&a.contact,200,'Name, role, email'));
   const lk=inp('mL','Link (optional)',a?a.link:link,2000,'https://');lk.querySelector('input').inputMode='url';
   const err=el('div','note warn');err.id='mE';err.setAttribute('role','alert');
   const ft=el('div','pfoot'),cn=el('button','btn','Cancel'),ok=el('button','btn pri',a?'Save':'Save to list');cn.type='button';ok.type='submit';cn.onclick=back;ft.append(el('span','sp'),cn,ok);
-  f.append(inp('mC','Company',co,80),inp('mP','Position',po,160),pair,inp('mA','Contact (optional)',a&&a.contact,200,'Name, role, email'),lk,field('mD','Job description (optional)',ta),err,ft);
+  f.append(inp('mC','Company',co,80),inp('mP','Position',po,160),pair,dl,pair2,lk,field('mD','Job description (optional)',ta),err,ft);
   dr.append(f);$('mX').onclick=closeDetail;
   $('mP').oninput=()=>{if(!own)sel.value=catOf($('mP').value)||'Sonstige'};
+  /* Das Land folgt dem Ort, bis man es selbst eintippt. Bleibt es leer, trägt countryFill es nach. */
+  let ownLand=false;$('mN').oninput=()=>{ownLand=true};
+  $('mO').oninput=()=>{if(!ownLand){const l=$('mO').value.trim();$('mN').value=a&&l===(a.location||'')?countryOf(a):countryFrom(l)}};
   f.oninput=e=>{e.target.removeAttribute('aria-invalid');err.textContent=''};
   setTimeout(()=>$('mC')?.focus(),0);
   const fail=(i,m)=>{err.textContent=m;if(i){i.setAttribute('aria-invalid','true');i.focus()}};
@@ -63,7 +69,8 @@ export function openManual({id=null,link=''}={}){
     if(url&&url!==(a&&a.link)){if(!/^[a-z][a-z\d+.-]*:/i.test(url))url='https://'+url;
       try{const x=new URL(url);if(!/^https?:$/.test(x.protocol)||!x.hostname.includes('.'))throw 0;url=x.href}catch(x){return fail($('mL'),'That is not a valid link')}}
     if(!S.db)return fail(null,'Saving is not possible right now');
-    const p={company,tab:company,position,location:v('mO'),category:sel.value,contact:v('mA'),link:url,pending:false};
+    const p={company,tab:company,position,location:v('mO'),country:normCountry(v('mN'),true),category:sel.value,contact:v('mA'),link:url,pending:false};
+    if(!p.country&&!ownLand&&!(a&&a.country===''&&p.location===(a.location||'')))p.country=null;
     const tx=ta.value.trim();
     if(tx!==t0.trim()){p.job=tx?{title:position,location:p.location,...parseJobText(tx),src:'',manual:true,at:new Date().toISOString()}:null;
       if(p.job&&foreignParts(p.job).length)p.job.toEn=true; // jobAuto übersetzt beim nächsten Anzeigen

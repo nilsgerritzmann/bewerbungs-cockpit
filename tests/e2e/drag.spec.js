@@ -5,7 +5,7 @@ import { mockBackend } from "./helpers.js";
 const day = new Date().toISOString().slice(0, 10);
 const PHASES = ["merkliste", "anschreiben", "beworben", "test", "interviews", "angebot"];
 const NAMES = { merkliste: "Saved", anschreiben: "Cover letter", beworben: "Applied", test: "Test", interviews: "Interviews", angebot: "Offer", absage: "Rejected" };
-const one = (phase, extra = {}) => ({ company: "Zieh AG", position: "Analyst", phase, prio: "B", location: "Berlin", next: "Old step", lastMove: "2026-01-05", rounds: [], ...extra });
+const one = (phase, extra = {}) => ({ company: "Zieh AG", position: "Analyst", phase, prio: "B", location: "Berlin", country: "Germany", next: "Old step", lastMove: "2026-01-05", rounds: [], ...extra });
 const profile = { "meta/profile": { name: "Test Nutzer", done: true } };
 const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
 const col = (page, k) => page.locator(`.colm[data-col="${k}"]`);
