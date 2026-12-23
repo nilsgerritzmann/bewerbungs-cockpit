@@ -1,0 +1,65 @@
+// Das Anschreiben passt immer auf eine Seite. Reine Rechenarbeit ohne Netz, damit es testbar bleibt.
+// Alle Anfragen ändern nur Formate, nie den Text. So bleiben die Positionen über alle Stufen gleich.
+export const LEVELS = 5;
+const MIN_FONT = 9.5;
+
+/** Seitenzahl eines PDFs aus Google Docs. null, wenn sie sich nicht lesen lässt. */
+export function pageCount(bytes: Uint8Array): number | null {
+  const s = new TextDecoder("latin1").decode(bytes);
+  const pages = s.match(/\/Type\s*\/Page(?![A-Za-z])/g)?.length ?? 0;
+  if (pages) return pages;
+  const counts = [...s.matchAll(/\/Count\s+(\d+)/g)].map((m) => Number(m[1]));
+  return counts.length ? Math.max(...counts) : null;
+}
+
+type P = { start: number; end: number; blank: boolean; style: any; type: string; runs: any[] };
+
+function read(content: any[]) {
+  const paras: P[] = []; let table: { start: number; rows: number } | null = null;
+  const walk = (els: any[], top: boolean) => {
+    for (const e of els ?? []) {
+      if (e.table) {
+        if (top) table = { start: e.startIndex, rows: (e.table.tableRows ?? []).length };
+        for (const r of e.table.tableRows ?? []) for (const c of r.tableCells ?? []) walk(c.content, false);
+      } else if (e.paragraph) {
+        const el = e.paragraph.elements ?? [];
+        // Ein Absatz mit Bild ist nie leer, dort hängt oft die Unterschrift
+        const blank = !(e.paragraph.positionedObjectIds ?? []).length && el.every((x: any) => x.textRun && !x.textRun.content.trim());
+        paras.push({ start: e.startIndex ?? el[0]?.startIndex ?? 0, end: e.endIndex, blank, style: e.paragraph.paragraphStyle ?? {}, type: e.paragraph.paragraphStyle?.namedStyleType ?? "NORMAL_TEXT", runs: el.filter((x: any) => x.textRun) });
+      }
+    }
+  };
+  walk(content, true);
+  return { paras, table: table as { start: number; rows: number } | null };
+}
+
+/** Stufe 1 entfernt nur Leerraum am Ende, danach werden Rand, Abstände und zuletzt die Schrift etwas kleiner. */
+export function fitRequests(doc: any, level: number): any[] {
+  const { paras, table } = read(doc.body?.content ?? []), req: any[] = [];
+  const named: Record<string, any> = Object.fromEntries((doc.namedStyles?.styles ?? []).map((s: any) => [s.namedStyleType, s]));
+  const pt = (n: number) => ({ magnitude: Math.round(n * 10) / 10, unit: "PT" });
+  let last = paras.length; while (last && paras[last - 1].blank) last--;
+  // Leere Zeilen hinter dem Brief. Die letzte lässt sich in Google Docs nicht löschen, deshalb werden sie winzig.
+  for (const p of paras.slice(last)) {
+    const range = { startIndex: p.start, endIndex: p.end };
+    req.push({ updateTextStyle: { range, textStyle: { fontSize: pt(1) }, fields: "fontSize" } },
+      { updateParagraphStyle: { range, paragraphStyle: { spaceAbove: pt(0), spaceBelow: pt(0), lineSpacing: 100 }, fields: "spaceAbove,spaceBelow,lineSpacing" } });
+  }
+  // Viele Vorlagen geben der letzten Tabellenzeile eine feste Mindesthöhe bis zum Seitenende
+  if (table?.rows) req.push({ updateTableRowStyle: { tableStartLocation: { index: table.start }, rowIndices: [table.rows - 1], tableRowStyle: { minRowHeight: pt(0) }, fields: "minRowHeight" } });
+  if (level < 2) return req;
+  const margin = doc.documentStyle?.marginBottom?.magnitude ?? 72;
+  if (margin > 28) req.push({ updateDocumentStyle: { documentStyle: { marginBottom: pt(28) }, fields: "marginBottom" } });
+  const gap = level === 2 ? .75 : .5, less = level === 4 ? .5 : level >= 5 ? 1 : 0;
+  for (const p of paras.slice(0, last)) {
+    const base = { ...(named.NORMAL_TEXT?.paragraphStyle ?? {}), ...(named[p.type]?.paragraphStyle ?? {}), ...p.style }, st: any = {}, range = { startIndex: p.start, endIndex: p.end };
+    for (const k of ["spaceAbove", "spaceBelow"]) { const v = base[k]?.magnitude ?? 0; if (v > 2) st[k] = pt(v * gap); }
+    if (level > 2 && (base.lineSpacing ?? 100) > 105) st.lineSpacing = Math.max(105, Math.round(base.lineSpacing * .92));
+    if (Object.keys(st).length) req.push({ updateParagraphStyle: { range, paragraphStyle: st, fields: Object.keys(st).join(",") } });
+    if (less) for (const r of p.runs) {
+      const size = r.textRun.textStyle?.fontSize?.magnitude ?? named[p.type]?.textStyle?.fontSize?.magnitude ?? named.NORMAL_TEXT?.textStyle?.fontSize?.magnitude ?? 11;
+      if (size > MIN_FONT) req.push({ updateTextStyle: { range: { startIndex: r.startIndex, endIndex: r.endIndex }, textStyle: { fontSize: pt(Math.max(MIN_FONT, size - less)) }, fields: "fontSize" } });
+    }
+  }
+  return req;
+}

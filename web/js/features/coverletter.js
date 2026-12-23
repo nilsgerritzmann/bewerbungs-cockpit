@@ -1,13 +1,13 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.87';
-import { toast, today } from '../core/util.js?v=1.3.87';
-import { el } from '../core/ui.js?v=1.3.87';
-import { user } from '../core/user.js?v=1.3.87';
-import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.87';
-import { getSample } from '../core/bridge.js?v=1.3.87';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.87';
-import { openViewer } from './files.js?v=1.3.87';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.87';
+import { S } from '../core/state.js?v=1.3.88';
+import { toast, today } from '../core/util.js?v=1.3.88';
+import { el } from '../core/ui.js?v=1.3.88';
+import { user } from '../core/user.js?v=1.3.88';
+import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.88';
+import { getSample } from '../core/bridge.js?v=1.3.88';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.88';
+import { openViewer } from './files.js?v=1.3.88';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.88';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;
@@ -72,6 +72,7 @@ const findAddress=async a=>{try{const q=a.company+' '+(a.location||'');
   const r=await cockpit.google('Parallel Search','parallel_search',{objective:'Postal address (street, postcode, city) of the company '+q,queries:[a.company+' Impressum Anschrift',q+' Adresse'],maxResults:10,maxChars:14000});
   return pickAddress(r&&r.results,a.company,a.location)}catch(e){console.warn('address',e);return null}};
 
+const TOOLONG='The letter is longer than one page, shorten it in Google Docs';
 /* Ein Aufruf an Gemini. Erst wenn die Antwort geprüft ist, wird ins Dokument geschrieben. */
 async function write(id,u){
   u.busy='Writing the cover letter';u.tried=true;paint(id);
@@ -87,6 +88,9 @@ async function write(id,u){
   let x;try{x=buildEdits(sx,base?toTarget(parseAnswer(r.text),base,sx):parseAnswer(r.text),o)}catch(e){throw uiErr('Gemini did not return a complete letter. Nothing was changed, try again.')}
   await docs('write_letter',{id:s.letter.id,revision:d.revision,edits:x.edits});
   await saveStart(id,{status:'review',changes:x.changes,warn:x.warn,...(x.address?{address:x.address}:{})});
+  /* Immer eine Seite: Der Server entfernt leere Seiten und setzt den Brief bei Bedarf enger */
+  u.busy='Fitting the letter on one page';paint(id);
+  try{const f=await docs('fit_letter',{id:s.letter.id});if(f&&f.pages>1)await saveStart(id,{warn:[TOOLONG,...x.warn]})}catch(e){console.warn('one page',e);await saveStart(id,{warn:[...x.warn,'The app could not check the page count, make sure the letter fits on one page']})}
   /* Der Link kommt erst jetzt, vorher ist die Datei nur die Kopie des alten Briefs */
   await save(id,{next:'Review the cover letter',docs:withDocs(S.apps.get(id),[['Cover letter',s.letter],['CV',s.cv],['Folder',s.folder]]),...(x.address?{address:x.address}:{})});
   toast('Cover letter ready for review')}
@@ -102,7 +106,7 @@ export const makePdf=id=>run(id,'Creating the PDF',async()=>{
   /* Das geprüfte Anschreiben ist jetzt das aktuellste und dient der nächsten Bewerbung als Grundlage */
   const lib=await library(),a=S.apps.get(id);
   await LIB().set({cv:lib.cv,letters:[{id:s.letter.id,url:s.letter.url,company:a.company,file:'',lang:s.lang||'',at:today},...lib.letters.filter(l=>l.id!==s.letter.id)].slice(0,30)});
-  await save(id,{docs:withDocs(a,[['Cover letter PDF',pdf]]),...(['merkliste','anschreiben'].includes(a.phase)?{next:'Send the application'}:{})});toast('PDF saved in the folder')});
+  await save(id,{docs:withDocs(a,[['Cover letter PDF',pdf]]),...(['merkliste','anschreiben'].includes(a.phase)?{next:'Send the application'}:{})});toast(pdf.pages>1?'PDF saved, but it is longer than one page':'PDF saved in the folder')});
 
 /* ---------- Ansicht ---------- */
 const btn=(t,cls,fn)=>{const b=el('button','btn'+(cls?' '+cls:''),t);b.type='button';b.onclick=fn;return b};
@@ -155,7 +159,7 @@ export function letterPanel(a,box,applied){
     box.append(bar(btn('Write cover letter','pri',()=>again(id)),folder(id),applied));return}
   /* Review und PDF */
   const done=s.status==='pdf',toRedo=()=>{u.stage='redo';u.err='';paint(id)};box.append(el('h2','','Cover letter'));
-  note(done?'The PDF is in your folder. If you edit the letter again, update the PDF.':'Read it and edit it in Google Docs. Then create the PDF.');
+  note(done?'The PDF is in your folder. If you edit the letter again, update the PDF.'+(s.pdf&&s.pdf.pages>1?' '+TOOLONG+' and update the PDF.':''):'Read it and edit it in Google Docs. Then create the PDF.');
   if((s.warn||[]).length&&!done){const w=el('div','clwarn');w.append(el('div','lbl','Check before you send it'));const ul=el('ul');s.warn.forEach(t=>ul.append(el('li','',t)));w.append(ul);box.append(w)}
   err();
   box.append(done?bar(btn('Open PDF','pri',()=>openViewer(id,s.pdf.id)),link('Open in Google Docs',s.letter.url),btn('Update PDF','',()=>makePdf(id)),btn('Rewrite','',toRedo),folder(id),applied)

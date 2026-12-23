@@ -10,7 +10,7 @@ const f = (id, name) => ({ id, name, url: "https://docs.google.com/document/d/" 
 const ANSWER = JSON.stringify({ paragraphs: [7, 8, 9, 10, 11].map((n) => ({ n, text: `Neuer Absatz ${n === 9 ? "mit 35 Berichten " : ""}` + "bei Beta passt gut zu mir, weil ich gern mit Daten arbeite. " })), address: [1, 2, 3], oldCompany: "Siemens AG", companyAddress: ["Beta GmbH", "Allee 2", "48143 Münster"] });
 const LIB = { letters: [{ id: "basisbrief01", url: "https://docs.google.com/x", company: "", file: "Anschreiben.docx", lang: "de", at: "2026-12-01" }], cv: { id: "basiscv00001", file: "CV.pdf", at: "2026-12-01" } };
 
-async function open(page, { docs = {}, connected = true, answer = () => ANSWER, fail = {}, id = "a2" } = {}) {
+async function open(page, { docs = {}, connected = true, answer = () => ANSWER, fail = {}, id = "a2", pages = 1 } = {}) {
   const log = [], errors = []; page.on("pageerror", (e) => errors.push(e.message));
   const m = await mockBackend(page, { docs: { ...APPS, "apps/a2": JOB, ...PROFILE, ...docs },
     google: (b) => {
@@ -18,7 +18,7 @@ async function open(page, { docs = {}, connected = true, answer = () => ANSWER, 
       if (b.server !== "Google Docs") return undefined;
       log.push(b); if (fail[b.tool]) return { __error: fail[b.tool] };
       return { import_file: { ...f("hochgeladen1", b.input.name), ...(b.input.kind === "letter" ? { paras: b.input.name.includes("Kaputt") ? [] : paras } : {}) }, trash_file: {}, start: { folder: f("ordner000001", "Beta GmbH"), letter: f("kopiebrief01", "Muster_Beta GmbH_Cover letter"), cv: f("kopiecv00001", "Muster_Beta GmbH_CV.pdf") },
-        read_letter: { revision: "r1", paras }, write_letter: { ok: true }, make_pdf: f("pdf000000001", "Muster_Beta GmbH_Cover letter.pdf") }[b.tool];
+        read_letter: { revision: "r1", paras }, write_letter: { ok: true }, fit_letter: { pages, level: 1 }, make_pdf: { ...f("pdf000000001", "Muster_Beta GmbH_Cover letter.pdf"), pages } }[b.tool];
     }, gemini: (b) => { log.push({ tool: "gemini", b }); return answer(); } });
   await page.goto("/");
   await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible();
@@ -111,4 +111,17 @@ test("Rewrite: Angaben nachtragen, Brief ohne neuen Ordner neu schreiben", async
   await B(page, "Rewrite").click(); await expect(B(page, "Create PDF")).toBeVisible();
   const w = log.find((x) => x.tool === "write_letter").input.edits.map((x) => x.text).join("|"); expect(w).toContain("Weg 1");
   expect(JSON.stringify(log.find((x) => x.tool === "gemini").b)).toContain("Weil Daten"); expect(log.some((x) => x.tool === "start")).toBe(false); expect(errors).toEqual([]);
+});
+
+test("Eine Seite: wird nach dem Schreiben geprüft, zu lange Briefe werden gemeldet", async ({ page }) => {
+  const { log, errors } = await open(page, { docs: { "meta/letters": LIB }, pages: 2 });
+  await B(page, "Start application").click(); await B(page, "Create cover letter").click();
+  await expect(P(page).locator(".clwarn")).toContainText("longer than one page");
+  expect(log.map((x) => x.tool).indexOf("fit_letter")).toBeGreaterThan(log.map((x) => x.tool).indexOf("write_letter"));
+  await B(page, "Create PDF").click(); await expect(P(page)).toContainText("shorten it in Google Docs and update the PDF"); expect(errors).toEqual([]);
+});
+test("Eine Seite: Fehler bei der Prüfung lässt den fertigen Brief stehen", async ({ page }) => {
+  await open(page, { docs: { "meta/letters": LIB }, fail: { fit_letter: { error: "tool_error", status: 502 } } });
+  await B(page, "Start application").click(); await B(page, "Create cover letter").click();
+  await expect(P(page).locator(".clwarn")).toContainText("could not check the page count"); await expect(B(page, "Create PDF")).toBeVisible();
 });

@@ -1,6 +1,7 @@
 // Bewerbungsordner im Google Drive des Nutzers. Berechtigung drive.file: Die App sieht nur Dateien, die sie selbst angelegt hat.
 import { GoogleError, accessToken, gfetch } from "./google.ts";
 import { type Para, editRequests, paragraphs } from "./doctext.ts";
+import { LEVELS, fitRequests, pageCount } from "./onepage.ts";
 
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
@@ -37,6 +38,26 @@ export async function upload(uid: string, meta: Record<string, unknown>, mime: s
 async function readDoc(uid: string, docId: string): Promise<{ revision: string; paras: Para[] }> {
   const d = await gfetch(uid, `${DOCS}/${docId}`);
   return { revision: d.revisionId ?? "", paras: paragraphs(d.body?.content ?? []) };
+}
+/** PDF der aktuellen Fassung. Hat es mehr als eine Seite, wird das Dokument stufenweise enger gesetzt, bis eine Seite reicht. */
+async function onePage(uid: string, docId: string): Promise<{ bytes: Uint8Array; pages: number | null; level: number }> {
+  const pdf = async () => {
+    const r = await fetch(`${DRIVE}/${docId}/export?mimeType=${encodeURIComponent(PDF)}`, { headers: { Authorization: `Bearer ${await accessToken(uid)}` } });
+    if (!r.ok) throw new GoogleError("tool_error", "Das PDF konnte nicht erstellt werden (" + r.status + ").", 502);
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  let bytes = await pdf(), pages = pageCount(bytes), level = 0;
+  if (!pages || pages < 2) return { bytes, pages, level };
+  try {
+    const d = await gfetch(uid, `${DOCS}/${docId}`);
+    while (pages && pages > 1 && level < LEVELS) {
+      const requests = fitRequests(d, ++level);
+      if (!requests.length) continue;
+      await gfetch(uid, `${DOCS}/${docId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests }) });
+      bytes = await pdf(); pages = pageCount(bytes);
+    }
+  } catch (e) { console.error("one page", level, e instanceof Error ? e.message : e); } // dann bleibt das letzte PDF, die App zeigt die Seitenzahl
+  return { bytes, pages, level };
 }
 export async function alive(uid: string, v: unknown) { // gibt es die Datei noch, und liegt sie nicht im Papierkorb?
   if (!v) return null;
@@ -75,12 +96,12 @@ export async function docs(uid: string, tool: string, i: any) {
       if (requests.length) await gfetch(uid, `${DOCS}/${docId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests, ...(d.revision ? { writeControl: { requiredRevisionId: d.revision } } : {}) }) });
       return { ok: true };
     }
+    case "fit_letter": { const { pages, level } = await onePage(uid, id(i.id)); return { pages, level }; }
     case "make_pdf": { // aktuelle Fassung aus Google Docs, ein vorhandenes PDF wird ersetzt
       const doc = await alive(uid, i.id); if (!doc) throw new GoogleError("letter_gone", "Das Anschreiben gibt es in Google Drive nicht mehr.", 404);
-      const r = await fetch(`${DRIVE}/${doc.id}/export?mimeType=${encodeURIComponent(PDF)}`, { headers: { Authorization: `Bearer ${await accessToken(uid)}` } });
-      if (!r.ok) throw new GoogleError("tool_error", "Das PDF konnte nicht erstellt werden (" + r.status + ").", 502);
-      const bytes = new Uint8Array(await r.arrayBuffer()), old = await alive(uid, i.pdfId);
-      return file(await upload(uid, { name: doc.name + ".pdf", ...(old ? {} : { parents: doc.parents }) }, PDF, bytes, old?.id));
+      const { bytes, pages } = await onePage(uid, doc.id), old = await alive(uid, i.pdfId);
+      const f = file(await upload(uid, { name: doc.name + ".pdf", ...(old ? {} : { parents: doc.parents }) }, PDF, bytes, old?.id));
+      return { ...f, pages };
     }
   }
   throw new GoogleError("tool_error", "Unbekanntes Docs-Werkzeug: " + tool);
