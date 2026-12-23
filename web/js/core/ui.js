@@ -9,6 +9,12 @@ import { openMath } from '../features/math.js?v=1.3.104';
 
 /* Gemeinsame Bausteine für die Fenster (Mail, Prepare, Briefing, Skill-Plan). Alle Texte per textContent, Links nur mit https. */
 export const el=(t,c,tx)=>{const e=document.createElement(t);if(c)e.className=c;if(tx!=null){if(c&&/(^|\s)qav(\s|$)/.test(c))rtFill(e,tx);else e.textContent=tx}return e};
+/* Zeichnungen für leere Ansichten. Farben kommen aus den Design-Variablen (css/ds.css, .blank). */
+const ART={notebook:'<ellipse class="sh" cx="88" cy="118" rx="66" ry="6"/><path class="pg" d="M88 42C72 32 50 32 32 38v68c18-6 40-6 56 4 16-10 38-10 56-4V38c-18-6-40-6-56 4z"/><path d="M88 42v68"/><path class="ln" d="M44 54c10-3 22-2 32 2M44 68c10-3 22-2 32 2M44 82c10-3 22-2 32 2M100 56c10-4 22-5 32-2"/><g transform="rotate(42 122 78)"><path class="pc" d="M116 46h12v48l-6 12-6-12z"/><path d="M116 94h12M116 56h12"/></g><path class="ac" d="M150 18v12M144 24h12M28 16v8M24 20h8"/>'};
+/* Leere Ansicht. Zeichnung, Überschrift, ein Satz und höchstens ein Knopf. */
+export function blankState(art,title,note,action){
+  const e=el('div','blank');e.innerHTML='<svg width="176" height="132" viewBox="0 0 176 132" aria-hidden="true">'+ART[art]+'</svg>';
+  e.append(el('h3','',title),el('div','note',note));if(action)e.append(action);return e}
 export function drawerOpen(fixed){closePop();S.open=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}scrimOn();const dr=$('drawer');dr.textContent='';dr.scrollTop=0;dr.classList.remove('dtl');dr.classList.toggle('pv',!!fixed);return dr}
 /* Kleines Fenster (480) mit Kopf, Inhalt und Fußzeile. Der Inhalt nutzt die Zeilen und Felder aus settings.css. */
 export function dialog(title,sub,...foot){

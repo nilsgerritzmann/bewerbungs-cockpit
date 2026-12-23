@@ -2,7 +2,7 @@
 import { S } from '../core/state.js?v=1.3.104';
 import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.104';
 import { asSend, asToggle, h4 } from './assistant.js?v=1.3.104';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.104';
+import { blankState, closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.104';
 import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.104';
 import { rsJSON } from './research.js?v=1.3.104';
 import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.104';
@@ -141,13 +141,18 @@ export async function stMigrate(){if(!S.db||!S.storiesReady||!S.appsInit||S.stMi
 
 /* Katalog im Drawer. Liste links, Story rechts, Filter nach Tags mit Lücken in Rot. */
 export function openStories(sel,mode){const dr=drawerOpen(true);dr.classList.add('stwide');let q='',edit=mode==='new'?'new':null,cur=sel||null,mark=null;
-  const draw=()=>{dr.textContent='';const L=S.stories||[];if(!cur&&L.length&&edit!=='new')cur=L[0].id;
+  const draw=()=>{dr.textContent='';const L=S.stories||[],none=!L.length;if(!cur&&L.length&&edit!=='new')cur=L[0].id;
     /* top level header from the design system: title with count line, one primary action, close */
-    const hd=el('div','dh');const ttl=el('div','dht');const sub=el('div','note',L.length+(L.length===1?' story':' stories')+' · '+L.filter(s=>s.status==='ready').length+' ready');ttl.append(el('h2','','Stories'),sub);
+    const hd=el('div','dh');const ttl=el('div','dht');const sub=el('div','note',L.length+(L.length===1?' story':' stories')+' · '+L.filter(s=>s.status==='ready').length+' ready');ttl.append(el('h2','','Stories'));if(!none)ttl.append(sub);
     const nb=el('button','btn pri','+ Story');nb.type='button';nb.onclick=()=>{edit='new';cur=null;draw()};
     const x=el('button','ib','✕');x.type='button';x.setAttribute('aria-label','Close');x.onclick=()=>{S.storyView=null;closeDetail()};
     const si=el('input','fld psearch');si.type='search';si.placeholder='Search';si.setAttribute('aria-label','Search stories');si.value=q;si.oninput=()=>{q=si.value;drawList()};
-    const ha=el('div','dha');ha.append(nb,x);hd.append(ttl,ha);dr.append(hd);mark=hd;
+    const ha=el('div','dha');if(!none)ha.append(nb);ha.append(x);hd.append(ttl,ha);dr.append(hd);mark=hd;
+    /* Ohne Stories fallen Zähler, Suche, Filter und Liste weg. Solange der Katalog noch lädt, bleibt die Fläche frei. */
+    if(none){if(edit==='new'){const f=el('div','std');f.append(stForm(null));dr.append(f)}
+      else if(S.storiesReady){const add=el('button','btn pri','Add a story');add.type='button';add.onclick=nb.onclick;
+        dr.append(blankState('notebook','Looks empty here','Add a story from work or studies and reuse it in every interview',add))}
+      return}
     /* panel template: one search and one cover menu above the list, no tab row */
     const fm=el('select','fld psearch stsel');fm.setAttribute('aria-label','Filter by cover');
     const opt=(v,t,dis)=>{const o=el('option','',t);o.value=v;o.disabled=!!dis;if((S.storyFilter||'')===v)o.selected=true;fm.append(o)};
@@ -157,14 +162,14 @@ export function openStories(sel,mode){const dr=drawerOpen(true);dr.classList.add
     const wrap=el('div','stw'),col=el('div','stl stcol'),list=el('div','stl'),det=el('div','std');col.append(tb,list);wrap.append(col,det);dr.append(wrap);
     function drawList(){list.textContent='';const ql=q.trim().toLowerCase();
       const xs=L.filter(s=>(!S.storyFilter||(s.tags||[]).includes(S.storyFilter))&&(!ql||ST_F.some(f=>String(s[f]||'').toLowerCase().includes(ql))));
-      if(!xs.length)list.append(el('div','note',L.length?'Nothing matches':'No stories yet'));
+      if(!xs.length)list.append(el('div','note','Nothing matches'));
       xs.forEach(s=>{const b=el('button','sti'+(s.id===cur&&edit!=='new'?' on':''));b.type='button';const r1=el('span','sitn');r1.append(el('b','',s.titel||'Untitled'));if(s.quelle)r1.append(el('span','note',s.quelle));b.append(r1);
         const pv=String(s.ergebnis||s.kontext||'').split('\n').map(z=>z.replace(/^[-•*]\s*/,'').trim()).filter(Boolean)[0];if(pv)b.append(el('span','note sitp',pv));
         const r3=el('span','sitr');r3.append(el('span','tst '+(s.status==='ready'?'ready':'draft'),s.status==='ready'?'Ready':'Draft'));if((s.tags||[]).length)r3.append(el('span','note',s.tags.join(' · ')));b.append(r3);
         b.onclick=()=>{cur=s.id;edit=null;draw()};list.append(b)})}
     drawList();
     const s=L.find(y=>y.id===cur);
-    if(edit==='new')det.append(stForm(null));else if(edit&&s)det.append(stForm(s));else if(s)det.append(stDetail(s));else det.append(el('div','note','Add your first story with + Story.'))};
+    if(edit==='new')det.append(stForm(null));else if(edit&&s)det.append(stForm(s));else if(s)det.append(stDetail(s))};
   function stDetail(s){const w=el('div','stdv');const top=el('div');top.style.cssText='display:flex;gap:12px;align-items:flex-start';
     const tl=el('div');tl.style.flex='1';const meta=[s.quelle,s.zeit].filter(Boolean).join(' · ');if(meta)tl.append(el('div','note',meta));const h=el('h2','',s.titel||'Untitled');h.style.cssText='margin:2px 0 0;font-size:15px';tl.append(h);
     const stb=el('button','tst '+(s.status==='ready'?'ready':'draft'),s.status==='ready'?'Ready':'Draft');stb.type='button';stb.title='Switch between draft and ready';stb.style.border='0';stb.style.cursor='pointer';

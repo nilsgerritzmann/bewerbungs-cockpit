@@ -317,3 +317,14 @@
 :root[data-look] #nF .nsave{width:100%;justify-content:center}
 #nF .nalt{text-align:center;color:var(--mute)}
 :root[data-look] #nM{border:0;background:none;padding:4px 0;font:inherit;color:var(--blue);cursor:pointer}
+/* Leere Ansicht mit Zeichnung (core/ui.js blankState) */
+:root[data-look] .blank{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:48px 24px;text-align:center}
+:root[data-look] .blank>h3{margin:8px 0 0;font-size:15px;line-height:22px;font-weight:600}
+:root[data-look] .blank>.note{max-width:300px;font-size:13px;line-height:18px}
+:root[data-look] .blank>.btn{margin-top:8px}
+.blank svg{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.blank .sh{fill:var(--ink);stroke:none;opacity:.06}
+.blank .pg{fill:var(--panel)}
+.blank .pc{fill:var(--blueBg)}
+.blank .ln{opacity:.18}
+.blank .ac{stroke:var(--blue)}
