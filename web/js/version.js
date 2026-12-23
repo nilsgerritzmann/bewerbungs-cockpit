@@ -1,3 +1,3 @@
 // Version shown in the settings. Raise it with every release: patch for fixes, minor for new features.
-export const VERSION = "1.3.99";
+export const VERSION = "1.3.100";
 export const RELEASED = "2026-12-23";

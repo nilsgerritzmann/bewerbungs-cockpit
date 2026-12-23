@@ -1,12 +1,13 @@
 // Bewerbungsordner in der App: Tab Documents, PDF-Fenster und der Explorer über alle Ordner. Daten in drive.js, Seitenanzeige in pdfview.js.
-import { S } from '../core/state.js?v=1.3.99';
-import { $, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.99';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.99';
-import { connectGoogle } from '../google.js?v=1.3.99';
-import { openDetail, renderDetail, save } from './detail.js?v=1.3.99';
-import { begin, makePdf, saveStart } from './coverletter.js?v=1.3.99';
-import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, kindOf, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.99';
-import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.99';
+import { S } from '../core/state.js?v=1.3.100';
+import { $, host, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.100';
+import { closeDetail, dialog, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.100';
+import { connectGoogle } from '../google.js?v=1.3.100';
+import { moveApp } from './drag.js?v=1.3.100';
+import { openDetail, save } from './detail.js?v=1.3.100';
+import { go as runLetter, markGot, openRewrite, refreshPdf, saveStart, ui } from './coverletter.js?v=1.3.100';
+import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, kindOf, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.100';
+import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.100';
 
 const I={file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',fold:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/>',
   ext:'<path d="M7 17 17 7M8 7h9v9"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',r:'<path d="M9 6l6 6-6 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
@@ -53,7 +54,7 @@ function drawDocs(a,box){
   if(!s){const pre=['merkliste','anschreiben'].includes(a.phase),can=noFolder().includes(id),mk=(cls,ic)=>busyBtn('Create folder',cls,async()=>{await makeFolders([id]);if(!startOf(id)&&isAuth(D.err)&&S.open===id){box.textContent='';box.append(connectBox())}else if(D.view)D.view()},ic);
     if(oth.length){if(can){const r=el('div','fxbar');r.append(mk('fxadd',I.plus));box.append(r)}}
     else{
-      box.append(empty('No documents yet',pre?'Start the application and the folder appears here with your cover letter and CV':can?'Create a folder and add the cover letter and CV you sent':'The folder appears here when you start an application in the app',can?mk(''):pre&&btn('Start application','',()=>{S.dTab={id,t:'ov'};renderDetail();begin(id)})))}}
+      box.append(empty('No documents yet',pre?'Start the application and the folder appears here with your cover letter and CV':can?'Create a folder and add the cover letter and CV you sent':'The folder appears here when you start an application in the app',can?mk(''):null))}}
   else if(!D.data){if(!D.err)box.append(skelRows(3));else box.append(isAuth(D.err)?connectBox():failBox())}
   else{const fs=filesOf(id);
     parts(fs).forEach(([h,l])=>box.append(section(h,l,f=>row({ic:tile(f),title:titleOf(f),meta:meta(f,id),open:()=>openViewer(id,f.id),end:[kindOf(f)==='doc'?editLink(f,'sm','Edit'):dlBtn(f,'sm')]}))));
@@ -68,7 +69,7 @@ function drawDocs(a,box){
 function preview(){
   const v=pdfView(),note=el('div','fxnotes'),pane=el('div','fxpane');pane.append(note,v.node);let key='',tok=0;
   const gone=o=>{key='';tok++;note.textContent='';note.append(notice('This file is no longer in your Google Drive','bad',busyBtn('Try again','sm',async()=>{await loadDrive(true)})));
-    v.fill(empty('Nothing to show',o.pdf?'Add the file again or create a new PDF from the draft':'Add the file again or restore it in Google Drive',...(o.fix||[])))};
+    v.fill(empty('Nothing to show',o.pdf?'Add the file again or create a new PDF from the draft':o.hint||'Add the file again or restore it in Google Drive',...(o.fix||[])))};
   async function open(f,o={}){
     note.textContent='';if(o.note)note.append(o.note);
     const k=f.id+'|'+f.modified;if(k===key)return;const same=key.startsWith(f.id+'|'),t=++tok;key=k;
@@ -99,42 +100,83 @@ export function menu(items){
 const crumbs=(...k)=>{const n=el('nav');n.setAttribute('aria-label','Breadcrumb');k.forEach(([t,fn],i)=>{if(i)n.append(el('span','','›'));const long=/^(Pipeline|Files|Documents)$/.test(t)?'':' long';if(fn){const b=el('button','bcl'+long,t);b.type='button';b.title=long&&t;b.onclick=fn;n.append(b)}else n.append(el('span','cur'+long,t))});return n};
 
 /* ---------- PDF-Fenster einer Bewerbung ---------- */
+const PRE=['merkliste','anschreiben'];
+/* Vor dem Bewerben ist das Fenster die Leseansicht: das Anschreiben als PDF, immer auf dem Stand von Google Docs, unten der eine Weg weiter.
+   Danach bleibt das PDF, wie es verschickt wurde, und wird nur auf Wunsch erneuert. fileId 'letter' meint das Anschreiben. */
 export function openViewer(id,fileId){
-  const a0=S.apps.get(id);if(!a0||!startOf(id))return;let cur=fileId,side=true,H,A,F,T;const pv=preview();
+  const a0=S.apps.get(id);if(!a0||!startOf(id))return;let cur=fileId,side=true,seen='',H,A,F,T,R;const pv=preview();
+  const isLetter=x=>{const s=startOf(id);return x==='letter'||x===s.letter.id||!!s.pdf&&x===s.pdf.id};let onLetter=isLetter(fileId);
   const back=()=>{S.dTab={id,t:'docs'};openDetail(id)};
-  const updatePdf=async()=>{await makePdf(id);const u=S.letterUi.get(id);if(u&&u.err){toast(u.err);return}const s=startOf(id);if(s&&s.pdf)go(s.pdf.id)};
-  const go=x=>{cur=x;update()};
+  const updatePdf=async()=>{await refreshPdf(id);const e=ui(id).updErr;if(e){toast(say(e));return}const s=startOf(id);if(s&&s.pdf)go(s.pdf.id);toast('PDF updated')};
+  const go=x=>{cur=x;onLetter=isLetter(x);update()};
   async function remove(f){
     const s=startOf(id),k=['pdf','cv'].find(x=>s[x]&&s[x].id===f.id),before={docs:(S.apps.get(id).docs||[]),start:k&&{[k]:s[k],status:s.status}};
     try{await trash(f.id)}catch(e){toast(say(e));return}
     if(k)await saveStart(id,{[k]:null,...(k==='pdf'&&s.status==='pdf'?{status:'review'}:{})});
-    await save(id,{docs:before.docs.filter(d=>d.url!==f.url)});await loadDrive(true);if(frame.me===own&&!filesOf(id).length)back();
+    await save(id,{docs:before.docs.filter(d=>d.url!==f.url)});await loadDrive(true);if(frame.me===own){if(!filesOf(id).length)back();else if(PRE.includes(S.apps.get(id).phase))go('letter')}
     toastUndo(titleOf(f)+' removed',async()=>{try{await restore(f.id);if(before.start)await saveStart(id,before.start);await save(id,{docs:before.docs});await loadDrive(true)}catch(e){toast(say(e))}})}
   function build(dr,ph){
-    H=el('div','dh ph');A=el('div','fxside');F=el('div','fxfoot');T=el('div','fxmain');const body=el('div','fxbody');
+    H=el('div','dh ph');A=el('div','fxside');F=el('div','fxfoot');T=el('div','fxmain');R=el('div','fxrf');const body=el('div','fxbody');
     if(ph){T.append(pv.pane);body.append(T);const t=el('div','fxtools');t.append(pv.pager,pv.zoom);F.append(t,el('div','fxact'));dr.append(H,body,F)}
-    else{const t=el('div','fxtools'),b=iconBtn('Hide files',I.side,()=>{side=!side;A.hidden=!side;b.title=side?'Hide files':'Show files';b.setAttribute('aria-label',b.title)});A.hidden=!side;t.append(b,pv.pager,pv.zoom);T.append(t,pv.pane);body.append(A,T);dr.append(H,body)}}
+    else{const t=el('div','fxtools'),b=iconBtn('Hide files',I.side,()=>{side=!side;A.hidden=!side;b.title=side?'Hide files':'Show files';b.setAttribute('aria-label',b.title)});A.hidden=!side;t.append(b,pv.pager,pv.zoom);T.append(t,pv.pane);body.append(A,T);dr.append(H,body,R)}}
+  const addFile=()=>btn('Add file','',()=>pick(FILES,async x=>{const r=await putFile(x,{folder:startOf(id).folder.id});if(r)go(r.id)}));
   function update(){
-    const a=S.apps.get(id),s=startOf(id),ph=mq.matches;if(!a||!s)return;const fs=filesOf(id);let f=fs.find(x=>x.id===cur);
+    const a=S.apps.get(id),s=startOf(id),ph=mq.matches,u=ui(id);if(!a||!s)return;const rv=PRE.includes(a.phase)&&!!s.letter.id;
+    const all=filesOf(id),letter=all.find(x=>x.id===s.letter.id),fs=rv?all.filter(x=>x!==letter):all;
+    if(onLetter&&(rv||cur==='letter'))cur=s.pdf?s.pdf.id:rv?'':s.letter.id;
+    let f=fs.find(x=>x.id===cur);
     /* Ist die Liste noch nicht da, reicht für den Anfang, was in der Bewerbung steht */
     if(!f&&!D.data){const k=['letter','cv','pdf'].find(x=>s[x]&&s[x].id===cur);if(k&&!D.err)f={...s[k],mime:k==='letter'?'application/vnd.google-apps.document':/\.docx$/i.test(s[k].name)?'word':'application/pdf',modified:'',wait:true}}
-    const kind=f&&kindOf(f),title=f?titleOf(f):s.pdf&&s.pdf.id===cur?'Cover letter':'Document',old=f&&outdated(id,f);
-    const lock=f&&s.letter.id===f.id&&['merkliste','anschreiben'].includes(a.phase); // ohne Entwurf käme die laufende Bewerbung nicht weiter
-    const more=f&&!f.wait&&menu([['Open in Google Drive',()=>window.open(f.url,'_blank','noopener')],kind!=='doc'&&['Replace file',()=>pick(FILES,x=>putFile(x,{replace:f.id}))],!lock&&['Remove from folder',()=>remove(f),'danger']]);
-    const letter=fs.find(x=>x.id===s.letter.id),acts=!f||f.wait?[]:kind==='doc'?[s.letter.id===f.id&&s.status!=='copied'&&busyBtn(s.pdf?'Update PDF':'Create PDF','',updatePdf),editLink(f,'pri')]
+    const kind=f&&kindOf(f),title=rv&&onLetter?'Cover letter':f?titleOf(f):s.pdf&&s.pdf.id===cur?'Cover letter':'Document',old=f&&outdated(id,f);
+    const writing=rv&&(!!u.run||s.status==='copied'),pdf=rv&&s.pdf&&fs.find(x=>x.id===s.pdf.id);
+    /* Fehlt das PDF oder ist der Brief neuer, einmal je Stand des Briefs erneuern */
+    const need=rv&&letter&&!writing&&(!pdf||outdated(id,pdf));
+    if(need&&!u.upd&&seen!==letter.modified){seen=letter.modified;refreshPdf(id);return}
+    const failed=!!need&&!u.upd&&(!!u.updErr||!pdf),ready=pdf&&!writing&&!u.upd&&!failed;
+    const more=f&&!f.wait&&menu(rv&&onLetter?[letter&&['Rewrite',()=>openRewrite(id)],['Open in Google Drive',()=>window.open(f.url,'_blank','noopener')]]
+      :[['Open in Google Drive',()=>window.open(f.url,'_blank','noopener')],kind!=='doc'&&['Replace file',()=>pick(FILES,x=>putFile(x,{replace:f.id}))],['Remove from folder',()=>remove(f),'danger']]);
+    const next=()=>{const b=btn('Download and apply','pri',()=>sendOff(id,pdf,s.cv&&all.find(x=>x.id===s.cv.id)));b.disabled=!ready;return b};
+    const acts=rv?[letter&&editLink(letter,'',ph?'Edit':'Edit in Google Docs',ph?I.edit:''),next()]:!f||f.wait?[]:kind==='doc'?[s.letter.id===f.id&&s.status!=='copied'&&busyBtn(s.pdf?'Update PDF':'Create PDF','',updatePdf),editLink(f,'pri')]
       :[kind==='pdf'&&s.pdf&&s.pdf.id===f.id&&letter&&editLink(letter,'',ph?'Edit':'Edit in Google Docs',ph?I.edit:''),dlBtn(f,'pri',I.dl)];
     H.textContent='';const bc=el('div','phbc'),r=el('div','fxacts');
-    bc.append(crumbs(...(ph?[]:[['Pipeline',closeDetail]]),[a.company,back],['Documents']),r);if(!ph)r.append(...acts.filter(Boolean));r.append(...[more,closeBtn()].filter(Boolean));H.append(bc);
-    if(ph){const t=el('div','ptabs');t.setAttribute('role','tablist');fs.forEach(x=>{const on=x.id===cur,b=el('button',on?'on':'',s.letter.id===x.id?'Draft':titleOf(x));b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(on));b.onclick=()=>go(x.id);t.append(b)});H.append(t);const on=t.querySelector('.on');if(on)t.scrollLeft=on.offsetLeft-16;
+    bc.append(crumbs(...(ph?[]:[['Pipeline',closeDetail]]),[a.company,rv?()=>openDetail(id):back],[rv?'Cover letter':'Documents']),r);if(!ph&&!rv)r.append(...acts.filter(Boolean));r.append(...[more,closeBtn()].filter(Boolean));H.append(bc);
+    const warn=rv&&!writing?s.warn||[]:[];
+    if(ph){const t=el('div','ptabs');t.setAttribute('role','tablist');const tab=(on,name,fn)=>{const b=el('button',on?'on':'',name);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(on));b.onclick=fn;t.append(b)};
+      if(rv&&!pdf)tab(onLetter,'Cover letter',()=>go('letter'));
+      fs.forEach(x=>tab(x.id===cur,s.letter.id===x.id?'Draft':titleOf(x),()=>go(x.id)));H.append(t);const on=t.querySelector('.on');if(on)t.scrollLeft=on.offsetLeft-16;
       const c=F.querySelector('.fxact');c.textContent='';c.append(...acts.filter(Boolean));c.hidden=!c.children.length}
-    else{const h=el('div','fxhd'),l=el('div','fxhl');l.append(el('h2','',title));if(f)l.append(el('span','chip',KIND[kind]));h.append(l,el('div','note',f?f.name:''));H.append(h);
-      A.textContent='';if(!D.data)A.append(skelRows(3));else{parts(fs).forEach(([t,l])=>A.append(section(t,l,x=>row({ic:tile(x),title:titleOf(x),meta:meta(x,id),sel:x.id===cur,open:()=>go(x.id)}))));A.append(addBtn(id,x=>go(x.id)))}}
-    if(f&&f.wait)return pv.wait();
+    else{const h=el('div','fxhd'),l=el('div','fxhl');l.append(el('h2','',title));if(rv&&onLetter){if(!failed&&(letter||writing||!D.data))l.append(ready?el('span','chip ok','Ready'):el('span','chip',writing?'Writing':'Updating'))}else if(f)l.append(el('span','chip',KIND[kind]));h.append(l,el('div','note',f?f.name:''));H.append(h);
+      R.textContent='';R.hidden=!rv;if(rv)R.append(el('span','note',!letter?'':'Changes in Google Docs show up here on their own'),...acts.filter(Boolean));
+      A.textContent='';if(warn.length)A.append(checkFirst(warn));
+      const item=x=>row({ic:tile(x),title:titleOf(x),meta:meta(x,id),sel:x.id===cur,open:()=>go(x.id)});
+      if(!D.data)A.append(skelRows(rv?2:3));else{(rv?fs.length?[['Files',fs]]:[]:parts(fs)).forEach(([t,l])=>A.append(section(t,l,item)));A.append(addBtn(id,x=>go(x.id)))}}
+    if(rv&&onLetter){
+      if(writing)return pv.box(empty('The cover letter is not ready yet','It appears here as soon as it is written'));
+      if(u.updErr&&isAuth(u.updErr))return pv.box(connectBox());
+      const again=cls=>btn('Try again',cls,()=>refreshPdf(id));
+      if(f&&!f.wait)return pv.open(f,{note:u.upd?notice('Updating the PDF with your changes','info'):failed?notice('The PDF could not be updated','bad',again('sm')):ph&&warn.length?checkFirst(warn,true):null,fix:[again('')]});
+      if(failed)return pv.box(empty('The PDF could not be created',say(u.updErr),again('')));
+      if(D.data&&!letter)return pv.gone({hint:'The app can write it again from your latest cover letter',fix:[btn('Start again','',()=>{closeDetail();runLetter(id,{fresh:true})}),addFile()]})}
+    if(f&&f.wait||rv&&onLetter&&(D.data||!D.err))return pv.wait();
     if(!f){if(!D.data&&D.err)return pv.box(isAuth(D.err)?connectBox():failBox());
-      return pv.gone({pdf:!!letter,fix:[letter&&s.status!=='copied'&&(!s.pdf||s.pdf.id===cur)&&busyBtn('Create PDF','',updatePdf),btn('Add file','',()=>pick(FILES,async x=>{const r=await putFile(x,{folder:s.folder.id});if(r)go(r.id)}))]})}
-    pv.open(f,{note:old&&notice('The draft changed after this PDF was made','warn',busyBtn('Update PDF','sm',updatePdf)),pdf:!!letter,
-      fix:[btn('Add file','',()=>pick(FILES,async x=>{const r=await putFile(x,{folder:s.folder.id});if(r)go(r.id)}))]})}
+      return pv.gone({pdf:!!letter,fix:[letter&&s.status!=='copied'&&(!s.pdf||s.pdf.id===cur)&&busyBtn('Create PDF','',updatePdf),addFile()]})}
+    pv.open(f,{note:old&&notice('The draft changed after this PDF was made','warn',busyBtn('Update PDF','sm',updatePdf)),pdf:!!letter,fix:[addFile()]})}
   freshen(3000);frame('Documents',build,update);const own=frame.me;frame.end=pv.destroy}
+
+/* Hinweise aus der Prüfung des Briefs. Am Handy zugeklappt, damit das PDF Platz hat. */
+function checkFirst(list,fold){
+  const w=el(fold?'details':'section','fxcheck'),ul=el('ul');list.forEach(t=>ul.append(el('li','',t)));
+  w.append(el(fold?'summary':'h3','',fold?'Check first, '+count(list.length,'point'):'Check first'),ul);return w}
+
+/* Herunterladen, Anzeige öffnen und fragen, ob die Bewerbung raus ist. Das neue Fenster muss direkt im Klick aufgehen, sonst sperrt es der Browser. */
+function sendOff(id,pdf,cv){
+  const a=S.apps.get(id),url=/^https?:\/\//i.test(a.link||'')?a.link:'',visit=()=>window.open(url,'_blank','noopener');if(url)visit();
+  const list=el('div','stlist'),item=(title,note,end)=>{const r=el('div','strow'),t=el('div','strt'),e=el('div','stend'),n=el('div','note',note);n.title=note;t.append(el('div','stt',title),n);e.append(end);r.append(t,e);list.append(r);return e};
+  const yes=btn('Yes, applied','pri',()=>{closeDetail();moveApp(id,'beworben')}),{body}=dialog('Did you send it?',[a.company,a.position].filter(Boolean).join(' · '),btn('Not yet','',closeDetail),yes);
+  const file=(f,label)=>{const e=item(label,f.name,el('span','chip','Downloading'));const get=async()=>{e.replaceChildren(el('span','chip','Downloading'));const ok=await download(f,label,true);e.replaceChildren(ok?el('span','chip ok','Downloaded'):btn('Download','sm',get))};return get};
+  /* nacheinander, sonst verwirft mancher Browser den zweiten Download */
+  const jobs=[[pdf,'Cover letter'],[cv,'CV']].filter(x=>x[0]).map(([f,l])=>file(f,l));(async()=>{for(const get of jobs)await get()})();
+  if(url)item('Job posting',host(url),btn('Open again','sm',visit));body.append(list);markGot(id)}
 
 /* ---------- Explorer ---------- */
 export function openFiles(){
