@@ -1,6 +1,6 @@
 // Aufbau und Text eines Anschreibens: Zeilen erkennen, Prompt bauen, Änderungen prüfen. Ohne Oberfläche und Netz, damit es testbar bleibt.
 const MON={de:['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],en:['January','February','March','April','May','June','July','August','September','October','November','December']};
-const MN=[...MON.de,...MON.en].join('|');
+export const MN=[...MON.de,...MON.en].join('|');
 const GREET=/^\s*(sehr geehrte|guten (tag|morgen)|hallo|moin|werte[rs]?\s|liebe[rs]?\s|dear\b|hello\b|hi\s|good (morning|afternoon)|to whom)/i;
 const CLOSE=/^\s*((mit )?((ganz )?(freundlich|best|herzlich|viel|lieb|schön)e[nmr]?|freundlichst) gr(ü|ue|u)(ß|ss)|m\.?\s?f\.?\s?g\b|hochachtungsvoll|(with )?(my )?((very )?(kind|best|warm)(est)? )?(regards|wishes)|best,?\s*$|(yours )?(very )?(sincerely|faithfully|truly|respectfully|cordially)|many thanks|thank you,?\s*$)/i;
 const DATE=new RegExp('\\b\\d{1,2}\\.\\s?\\d{1,2}\\.\\s?\\d{2,4}\\b|\\b\\d{1,2}\\.?\\s+(?:'+MN+')\\s+\\d{4}\\b|\\b(?:'+MN+')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}\\b','i');
@@ -122,7 +122,7 @@ export function letterPrompt(st,o){
   const lang=st.lang==='en'?'Englisch':'Deutsch',num=l=>l.map(p=>'['+p.n+'] '+p.text.replace(/\v/g,' / ')).join('\n');
   return 'Du passt ein vorhandenes Bewerbungsanschreiben an eine neue Stelle an. Der Brief gehört zum Bewerber '+(o.name||'')+'. Schreibe auf '+lang+', im Ton, in der Satzlänge und im Stil des vorhandenen Briefs.\n\n'
   +'Aufbau des Textes, immer in dieser Reihenfolge\n'
-  +'p1 welche Stelle, ab wann, wo. Stelle, Firma und Ort anpassen. Nennt der alte Brief einen Starttermin, bleibt er stehen. Sonst nur einen aus Profil oder Anzeige nennen.\n'
+  +'p1 welche Stelle, ab wann, wo. Stelle, Firma und Ort anpassen. Nennt der alte Brief einen Starttermin, übernimm ihn genau so, nie ab sofort daraus machen. Beginne nicht mit Interesse oder hiermit, sondern mit der Bewerbung selbst. Sonst nur einen aus Profil oder Anzeige nennen.\n'
   +'p2 Stärken. Zeigt mit Belegen, dass der Bewerber die wichtigsten Anforderungen der Anzeige erfüllt, die wichtigste zuerst. Belege kommen aus altem Brief und CV, jeder mit Station und konkretem Ergebnis. Passt etwas aus dem CV besser als etwas aus dem alten Brief, nimm es hinein und lass dafür das Unpassende weg. Bleibe bei dem, was der Bewerber dort wirklich getan hat, aus Mitarbeit wird nie Leitung. Keine Aufzählung des ganzen Lebenslaufs, sondern ein Gedankengang, der auf die Stelle zuläuft. Der Absatz ist mindestens 85 Prozent so lang wie der alte und nie wortgleich. Jeder Satz muss für jemanden verständlich sein, der den alten Brief nicht kennt. Bezüge wie "danach" oder "dabei" stehen nur nach dem Satz, auf den sie sich beziehen.\n'
   +'p3 warum diese Stelle. Neu schreiben. Sagt, was den Bewerber an der Arbeit reizt, nicht was er kann. Greife ein bis zwei konkrete Aufgaben oder Eigenheiten der Stelle auf und sage zu jeder, was daran spannend ist oder wohin sie führt. Keine Stationen, Arbeitgeber, Projekte oder Kenntnisse aus p2, keine Aufzählung der Anzeige. So klingt es richtig, übernimm nur die Art, nie den Wortlaut: „Im Controlling interessiert mich der Moment, in dem aus Zahlen eine Entscheidung wird. Dass ich bei Ihnen erst die Berichte erstelle und später mit den Werken über die Folgen spreche, ist für mich der eigentliche Grund für diese Bewerbung.“\n'
   +'p4 warum dieses Unternehmen. Neu schreiben. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern dieses Absatzes. Führe ihn mit zwei bis drei weiteren Sätzen aus, die etwas Konkretes über das Unternehmen aufgreifen.':'Nimm ein bis zwei Dinge, die dieses Unternehmen von anderen unterscheiden, und nenne sie beim Namen.')+' Sage, was sie dem Bewerber bedeuten oder warum er gerade dort arbeiten will. Keine Benefits, kein Lob, keine Firmenbeschreibung, keine erfundene persönliche Verbindung. Drei bis vier Sätze. Nichts davon darf schon in p2 oder p3 stehen.\n'
@@ -145,7 +145,7 @@ export function parseAnswer(text){const m=String(text||'').match(/\{[\s\S]*\}/);
 
 const TOOLS=/\b(excel|vba|power ?bi|power ?point|power query|tableau|qlik|sap|datev|python|sql|matlab|stata|spss|salesforce|jira|figma|lucanet|oracle|navision|hubspot|alteryx|looker)\b/gi;
 const nums=t=>(String(t).match(/\d+(?:[.,]\d+)*/g)||[]).map(x=>x.replace(/[.,]+$/,''));
-const has=(t,w)=>!!w&&w.length>2&&new RegExp('(^|[^\\p{L}\\d])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\p{L}\\d])','iu').test(t);
+export const has=(t,w)=>!!w&&w.length>2&&new RegExp('(^|[^\\p{L}\\d])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\p{L}\\d])','iu').test(t);
 const core=c=>one(c).replace(/\s+(gmbh|ag|se|kg|kgaa|inc\.?|ltd\.?|llc|co\.?|&|e\.?v\.?|mbh|ohg|plc|holding|deutschland|germany|eg|group|gruppe)(?=\s|$)/gi,'').trim();
 
 /* Zahlen und Programme, die in keiner Quelle vorkommen */

@@ -63,9 +63,9 @@ export async function putSecret(userId: string, kind: string, plain: string) {
 const CHAINS: Record<string, string[]> = {
   fast: ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash-lite"],
   default: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"],
-  // review: prüft den Text des Anschreibens. Bewusst ein anderes Modell als das schreibende, das Tageslimit zählt je Modell.
-  review: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
-  text: ["gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+  // review: plant und prüft das Anschreiben. Bewusst ein anderes Modell als das schreibende, das Tageslimit zählt je Modell.
+  review: ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+  text: ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
 };
 const preferred: Record<string, number> = { fast: 0, default: 0, text: 0, review: 0 };
 
