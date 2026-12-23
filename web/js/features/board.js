@@ -1,13 +1,13 @@
 // Board: Pipeline, Kopfzeile, Archiv, Neue Stelle. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.98';
-import { placeOf } from '../core/country.js?v=1.3.98';
-import { S } from '../core/state.js?v=1.3.98';
-import { evTime, kind } from './calendar.js?v=1.3.98';
-import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.98';
-import { openDetail } from './detail.js?v=1.3.98';
-import { fillPending } from './job.js?v=1.3.98';
-import { renderToday } from './dashboard.js?v=1.3.98';
-import { openManual } from './manual.js?v=1.3.98';
+import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.99';
+import { placeOf } from '../core/country.js?v=1.3.99';
+import { S } from '../core/state.js?v=1.3.99';
+import { evTime, kind } from './calendar.js?v=1.3.99';
+import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.99';
+import { openDetail } from './detail.js?v=1.3.99';
+import { fillPending } from './job.js?v=1.3.99';
+import { renderToday } from './dashboard.js?v=1.3.99';
+import { openManual } from './manual.js?v=1.3.99';
 
 
 export function modeInfo(){

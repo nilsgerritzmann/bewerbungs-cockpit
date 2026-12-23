@@ -1,6 +1,6 @@
 // Dateien aus dem Google Drive des Nutzers: Liste und Inhalte laden, benennen, ändern. Die Ansichten stehen in files.js.
-import { S } from '../core/state.js?v=1.3.98';
-import { pad, toast, today } from '../core/util.js?v=1.3.98';
+import { S } from '../core/state.js?v=1.3.99';
+import { pad, toast, today } from '../core/util.js?v=1.3.99';
 
 export const PDF='application/pdf',DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',GDOC='application/vnd.google-apps.document',MAX=9e6;
 const call=(tool,input)=>cockpit.google('Google Docs',tool,input);
@@ -55,11 +55,12 @@ export function when(iso,time=true){const d=new Date(iso);if(isNaN(d))return'';c
 
 /* ---------- Aktionen ---------- */
 export const say=e=>{const c=e&&e.code;return e&&e.ui||(isAuth(e)?'Google is not connected. Connect it again and retry.':c==='file_gone'?'This file is no longer in your Google Drive':c==='folder_gone'?'This folder is no longer in your Google Drive':c==='too_large'?'This file is too large to show here':'That did not work. Try again.')};
-export async function download(f,label){
-  try{const r=await readFile(f),u=URL.createObjectURL(new Blob([r.bytes],{type:r.mime})),a=document.createElement('a');a.href=u;a.download=f.name+(kindOf(f)==='doc'?'.pdf':'');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(label+' downloaded')}
-  catch(e){toast(say(e))}}
-const typeOf=x=>/\.pdf$/i.test(x.name)||x.type===PDF?PDF:/\.docx$/i.test(x.name)||x.type===DOCX?DOCX:'';
-const b64=x=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(Object.assign(new Error('read'),{ui:'The file could not be read.'}));r.readAsDataURL(x)});
+/* Gibt zurück, ob es geklappt hat. quiet: die Ansicht zeigt den Stand selbst. */
+export async function download(f,label,quiet){
+  try{const r=await readFile(f),u=URL.createObjectURL(new Blob([r.bytes],{type:r.mime})),a=document.createElement('a');a.href=u;a.download=f.name+(kindOf(f)==='doc'?'.pdf':'');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(!quiet)toast(label+' downloaded');return true}
+  catch(e){if(!quiet)toast(say(e));return false}}
+export const typeOf=x=>/\.pdf$/i.test(x.name)||x.type===PDF?PDF:/\.docx$/i.test(x.name)||x.type===DOCX?DOCX:'';
+export const b64=x=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(Object.assign(new Error('read'),{ui:'The file could not be read.'}));r.readAsDataURL(x)});
 /* Datei wählen und in den Ordner legen, mit replace den Inhalt einer Datei austauschen. Gibt die Datei zurück oder null. */
 export const pick=(accept,then)=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.className='sr';i.setAttribute('aria-label','Choose a file');i.id='fxPick';const o=document.getElementById('fxPick');if(o)o.remove();i.onchange=()=>{const x=i.files[0];i.remove();if(x)then(x)};document.body.append(i);i.click()};
 export async function putFile(x,{folder,replace}){

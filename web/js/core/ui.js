@@ -1,17 +1,23 @@
 // Gemeinsame UI: Elemente, Drawer, Popover. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from './state.js?v=1.3.98';
-import { $, iso, pad, toast } from './util.js?v=1.3.98';
-import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.98';
-import { renderToday } from '../features/dashboard.js?v=1.3.98';
-import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.98';
-import { setDone, zFmt, zMs, zPause, zStart } from '../features/zeit.js?v=1.3.98';
-import { openMath } from '../features/math.js?v=1.3.98';
+import { S } from './state.js?v=1.3.99';
+import { $, iso, pad, toast } from './util.js?v=1.3.99';
+import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.99';
+import { renderToday } from '../features/dashboard.js?v=1.3.99';
+import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.99';
+import { setDone, zFmt, zMs, zPause, zStart } from '../features/zeit.js?v=1.3.99';
+import { openMath } from '../features/math.js?v=1.3.99';
 
 /* Gemeinsame Bausteine für die Fenster (Mail, Prepare, Briefing, Skill-Plan). Alle Texte per textContent, Links nur mit https. */
 export const el=(t,c,tx)=>{const e=document.createElement(t);if(c)e.className=c;if(tx!=null){if(c&&/(^|\s)qav(\s|$)/.test(c))rtFill(e,tx);else e.textContent=tx}return e};
 export function drawerOpen(fixed){closePop();S.open=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}scrimOn();const dr=$('drawer');dr.textContent='';dr.scrollTop=0;dr.classList.remove('dtl');dr.classList.toggle('pv',!!fixed);return dr}
+/* Kleines Fenster (480) mit Kopf, Inhalt und Fußzeile. Der Inhalt nutzt die Zeilen und Felder aus settings.css. */
+export function dialog(title,sub,...foot){
+  const dr=drawerOpen();dr.classList.add('psm');dr.setAttribute('aria-label',title);
+  const h=el('div','dh'),t=el('div','dht'),a=el('div','dha'),x=el('button','ib'),w=el('div','ds-pop'),body=el('div','stbody'),note=el('div','note',sub),f=el('div','pfoot');
+  x.type='button';x.setAttribute('aria-label','Close');x.onclick=closeDetail;a.append(x);t.append(el('h2','',title),note);h.append(t,a);w.append(body);f.append(el('span','sp'),...foot);dr.append(h,w,f);drawerFocus();
+  return{body,note}}
 export const drawerFocus=()=>setTimeout(()=>$('drawer').focus({preventScroll:true}),0);
-export function scrimOn(){const dw=$('drawer');if(dw)dw.classList.remove('stwide','psm','fview');const c=$('scrim');clearTimeout(S.scT);c.classList.remove('bye');c.classList.add('on')}
+export function scrimOn(){const dw=$('drawer');if(dw){dw.classList.remove('stwide','psm','fview');dw.removeAttribute('aria-label')}const c=$('scrim');clearTimeout(S.scT);c.classList.remove('bye');c.classList.add('on')}
 export function closeDetail(){S.open=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}const c=$('scrim');if(!c.classList.contains('on'))return;
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.remove('on');return}
   c.classList.add('bye');clearTimeout(S.scT);S.scT=setTimeout(()=>{c.classList.remove('on','bye')},130)}

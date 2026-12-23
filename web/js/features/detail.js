@@ -1,17 +1,22 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { placeOf } from '../core/country.js?v=1.3.98';
-import { S } from '../core/state.js?v=1.3.98';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.98';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.98';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.98';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.98';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.98';
-import { drawJob } from './job.js?v=1.3.98';
-import { radarSet } from './radar.js?v=1.3.98';
-import { letterPanel } from './coverletter.js?v=1.3.98';
-import { docCount, showDocs } from './files.js?v=1.3.98';
-import { fillFailed, openManual } from './manual.js?v=1.3.98';
-import { getDb } from '../core/bridge.js?v=1.3.98';
+import { placeOf } from '../core/country.js?v=1.3.99';
+import { S } from '../core/state.js?v=1.3.99';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.99';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.99';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.99';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.99';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.99';
+import { drawJob } from './job.js?v=1.3.99';
+import { radarSet } from './radar.js?v=1.3.99';
+<<<<<<< HEAD
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.99';
+import { moveApp } from './drag.js?v=1.3.99';
+=======
+import { letterPanel } from './coverletter.js?v=1.3.99';
+>>>>>>> origin/main
+import { docCount, showDocs } from './files.js?v=1.3.99';
+import { fillFailed, openManual } from './manual.js?v=1.3.99';
+import { getDb } from '../core/bridge.js?v=1.3.99';
 
 
 export async function save(id,patch){
@@ -51,7 +56,8 @@ function ndHead(a){
 }
 function ndNext(a){
   const box=$('dNx');if(!box)return;const i=ndNextIdx(a),r=i>=0?a.rounds[i]:null;
-  if(!r&&!a.next){box.hidden=true;return}
+  /* Vor dem Bewerben steht der nächste Schritt schon in der Karte darunter */
+  if(!r&&(!a.next||['merkliste','anschreiben'].includes(a.phase))){box.hidden=true;return}
   box.hidden=false;box.textContent='';
   const f=(r&&r.prep&&r.prep.facts)||{},dt=String(f.date||'');
   const left=el('div','nd-nl');left.append(el('span','nd-k','Next up'),el('span','nd-nt',r?(r.name||'Round'):a.next));
@@ -104,19 +110,24 @@ export function ndLearn(a){
     rm.onclick=()=>{const prev=a.learnings||'',id=a.id;save(id,{learnings:NF.learning.split(prev).filter(x=>x!==e.text).join('\n')});toastUndo('Learning removed',()=>save(id,{learnings:prev}))};
     row.append(tx,rm);L.append(row)});
 }
+/* Beim Neuzeichnen durch neue Daten bleibt der Cursor im Feld "Why this company" */
+const keepTyping=()=>{const f=document.activeElement;if(!f||f.id!=='clW')return()=>{};const x=f.selectionStart,y=f.selectionEnd;return()=>{const n=$('clW');if(n&&n!==document.activeElement){n.focus({preventScroll:true});n.setSelectionRange(x,y)}}};
 export function renderDetail(){
+  const typing=keepTyping();
   const a=S.apps.get(S.open);const dr=$('drawer');if(!a){closeDetail();return}dr.classList.remove('pv');dr.classList.add('dtl');
   /* panel template: header (title, chips, … menu, close), tabs, body */
+  /* Vor dem Bewerben zählt nur die Bewerbung selbst. Runden und Learnings erscheinen erst danach, außer es gibt schon welche. */
+  const pre=['merkliste','anschreiben'].includes(a.phase),rounds=!pre||(a.rounds||[]).length>0,learn=!pre||!!String(a.learnings||'').trim();
   const nEv=(a.events||[]).length,nDoc=docCount(a),tab=S.dTab&&S.dTab.id===a.id?S.dTab.t:'ov';
   const MORE='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   dr.innerHTML='<div class="dh"><div class="dht"><div class="nd-t"><h2 id="dT"></h2><span class="chip'+(a.prio==='A'?' info':'')+'">Priority '+esc(a.prio||'B')+'</span><span class="chip" id="dPh"></span></div><div class="note" id="dSub"></div><span id="dCat" hidden></span><div id="dPost"></div></div>'
-  +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button><button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
+  +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button>'+(pre?'<button type="button" id="dAp">Mark as applied</button>':'')+'<button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
   +'<div class="ptabs" role="tablist"><button type="button" role="tab" data-dt="ov">Overview</button><button type="button" role="tab" data-dt="hist">History '+nEv+'</button><button type="button" role="tab" data-dt="docs">Documents '+nDoc+'</button></div>'
   +'<div class="ptp" data-tp="ov" style="display:flex;flex-direction:column;gap:24px"><section class="panel nd-card" id="dFail" hidden></section><section class="nd-next" id="dNx" hidden></section>'
   +'<section class="panel nd-card" id="stP" hidden></section>'
   +(a.phase==='absage'?LN_SEC:'')
-  +'<section class="psec"><div class="psh"><h3>Rounds</h3><span class="note" id="rCnt"></span></div><div class="panel nd-card"><div class="nd-rl" id="rList"></div><div class="nd-add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="rNew" class="nd-in" placeholder="Add round" aria-label="Name of the new round"><button class="btn sm" id="rAdd" type="button">Add</button></div></div></section>'
-  +(a.phase==='absage'?'':LN_SEC)
+  +'<section class="psec"'+(rounds?'':' hidden')+'><div class="psh"><h3>Rounds</h3><span class="note" id="rCnt"></span></div><div class="panel nd-card"><div class="nd-rl" id="rList"></div><div class="nd-add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="rNew" class="nd-in" placeholder="Add round" aria-label="Name of the new round"><button class="btn sm" id="rAdd" type="button">Add</button></div></div></section>'
+  +(a.phase==='absage'?'':learn?LN_SEC:LN_SEC.replace('<section','<section hidden'))
   +'<div class="nd-g2"><section class="panel ctc nd-card" id="dCt"></section><section class="panel nd-card" id="dJob"></section></div></div>'
   +'<div class="ptp" data-tp="hist"><div class="panel nd-card"><div id="dEv"></div></div><div class="note" style="margin-top:12px">Added automatically from Gmail.</div></div>'
   +'<div class="ptp" data-tp="docs"><div id="dDocs" class="fxdocs"></div></div>';
@@ -138,7 +149,8 @@ export function renderDetail(){
   if(!(a.rounds||[]).length)rl.innerHTML='<span class="note">No rounds yet. Add them once you know the process.</span>';
   const ev=$('dEv');if((a.events||[]).length){const tl=document.createElement('div');tl.className='btl';(a.events||[]).forEach(e=>{const li=document.createElement('div');li.className='btli';const t=document.createElement('div');t.textContent=e.title;const w=document.createElement('div');w.className='note';w.textContent=fmtD(e.date);li.append(t,w);tl.append(li)});ev.append(tl)}
   if(!(a.events||[]).length)ev.innerHTML='<span class="note">Nothing yet. New mails show up here automatically.</span>';
-  renderStart(a);drawFail(a);
+  renderStart(a);drawFail(a);typing();
+  if(pre)$('dAp').onclick=()=>{closeDetail();moveApp(a.id,'beworben')};
   $('dEd').onclick=()=>openManual({id:a.id});if(a.pending&&!fillFailed(a))$('dEd').hidden=true; // wird gerade befüllt
   $('dX').onclick=closeDetail;
   {const b=$('dDel');const ic=b.innerHTML;let armed=false,tm;const rest=()=>{armed=false;b.innerHTML=ic};b.onclick=async()=>{
@@ -167,22 +179,18 @@ export function renderStart(a){
   const el=$('stP');if(!el)return;
   const pre=['merkliste','anschreiben'].includes(a.phase),wait=a.phase==='beworben';
   if(!pre&&!wait){el.hidden=true;return}
-  el.hidden=false;el.textContent='';
+  const typing=keepTyping();el.hidden=false;el.textContent='';
+  if(pre){letterPanel(a,el);typing();return}
   const h=document.createElement('h2');h.textContent='Waiting for a reply';el.append(h);
   const p=document.createElement('div');p.className='note';p.style.margin='4px 0 10px';el.append(p);
   const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
   const mv=(lab,patch,ev,pri,msg)=>{const b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.type='button';b.textContent=lab;
     b.onclick=async()=>{b.disabled=true;try{await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev)});toast(msg)}catch(x){b.disabled=false;toast('That did not work')}};bar.append(b)};
-  if(pre){
-    mv('Applied',{phase:'beworben',appliedAt:today,next:'Waiting for a reply'},'Applied',false,'Moved to Applied');
-    letterPanel(a,el,bar.firstChild);return;
-  }else{
-    const d=a.appliedAt?days(a.appliedAt):null,ago=d==null?'':d<=0?'Applied today. ':'Applied '+d+(d===1?' day':' days')+' ago. ';
-    p.textContent=ago+'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.';
-    mv('Move to Test',{phase:'test',next:'Prepare the test'},'Phase: Test',false,'Moved to Test');
-    mv('Move to Interviews',{phase:'interviews',next:'Prepare the interview'},'Phase: Interviews',true,'Moved to Interviews');
-    mv('Rejected',{phase:'absage',next:''},'Rejection',false,'Moved to Rejected');
-  }
+  const d=a.appliedAt?days(a.appliedAt):null,ago=d==null?'':d<=0?'Applied today. ':'Applied '+d+(d===1?' day':' days')+' ago. ';
+  p.textContent=ago+'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.';
+  mv('Move to Test',{phase:'test',next:'Prepare the test'},'Phase: Test',false,'Moved to Test');
+  mv('Move to Interviews',{phase:'interviews',next:'Prepare the interview'},'Phase: Interviews',true,'Moved to Interviews');
+  mv('Rejected',{phase:'absage',next:''},'Rejection',false,'Moved to Rejected');
   el.append(bar);
 }
 export function openDetail(id){S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.open=id;scrimOn();renderDetail();setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
@@ -193,6 +201,6 @@ export function initDetail(){
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.collection('starts').onSnapshot(snap=>{S.starts=new Map(snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]));S.startsReady=true;if(S.open)renderStart(S.apps.get(S.open)||{})},()=>{});
+  db.collection('starts').onSnapshot(snap=>{S.starts=new Map(snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]));if(!S.startsReady){S.startsReady=true;resumeLetters()}if(S.open)renderStart(S.apps.get(S.open)||{})},()=>{});
 })();
 }

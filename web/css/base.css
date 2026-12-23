@@ -566,12 +566,16 @@ body:has(.scrim.on){background:var(--bg)!important}
 #stP{display:flex;flex-direction:column;gap:12px}
 #stP>*{margin:0!important}
 .clbar{display:flex;flex-wrap:wrap;gap:8px}
-.clhead{display:flex;align-items:center;gap:8px}.clhead h2{flex:1;margin:0!important}
-.clfile{height:auto!important;padding:8px!important}
-.clwarn{background:var(--orgBg);color:var(--orgInk);border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.5}
-.clwarn ul{margin:0;padding-left:18px}.clwarn .lbl{margin-bottom:4px}
-.clch summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--blueInk);padding:4px 0}
-.clrow{border-top:1px solid var(--line);padding:12px 0}.clrow .lbl{margin-bottom:4px}
-.clg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;font-size:13px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
-.clg .note{display:block}.clold{color:var(--mute)}
-@media(max-width:600px){.clg{grid-template-columns:1fr;gap:8px}}
+.clline{display:flex;align-items:center;justify-content:space-between;gap:12px 16px}.cltx{min-width:0;flex:1}.cltx h2{margin:0 0 4px!important}.clline>.note{flex:none}
+@media(max-width:600px){.clline:has(.clbar .btn+.btn){flex-wrap:wrap}.clline:has(.clbar .btn+.btn)>.cltx{flex:1 0 100%}}
+/* Balken und kleine Meldungen unten links (features/progress.js) */
+.pgb{height:4px;border-radius:2px;background:var(--line);overflow:hidden}.pgb>i{display:block;height:100%;border-radius:2px;background:var(--blue);transition:width 1s linear}
+.pgs{position:fixed;left:24px;bottom:24px;width:360px;display:flex;flex-direction:column;gap:8px;z-index:150;pointer-events:none}
+body:has(.scrim.on) .pgs{display:none}
+.pgn{pointer-events:auto;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--panel);box-shadow:var(--shOver);animation:pgin .2s ease-out}
+.pgr{display:flex;align-items:center;gap:12px}.pgx{flex:1;min-width:0}.pgt{font-weight:600}.pgx .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pgc{flex:none}
+.pgi{width:32px;height:32px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--grnBg);color:var(--grnInk)}.pgi.err{background:var(--orgBg);color:var(--orgInk)}
+:root[data-look] .pgq{margin:0 -8px 0 -4px;width:32px;min-width:32px}
+@keyframes pgin{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:600px){.pgs{left:16px;right:16px;bottom:82px;width:auto}.pgr{gap:8px}}
+@media(prefers-reduced-motion:reduce){.pgn{animation:none}.pgb>i{transition:none}}
