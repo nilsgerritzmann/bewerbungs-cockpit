@@ -1,13 +1,13 @@
 // Dateien aus dem Google Drive des Nutzers in der App zeigen: Ordnerstruktur, Inhalt, hinzufügen, ersetzen, wiederherstellen.
 // Berechtigung drive.file: Google liefert nur Dateien, die die App selbst angelegt hat. Inhalte werden durchgereicht und nicht gespeichert.
-import { alive, FIELDS, file, id, nameOf, upload } from "./docs.ts";
+import { alive, FIELDS, file, folder, id, nameOf, root, upload } from "./docs.ts";
 import { DOCX, driveTree, GDOC, PDF } from "./drivetree.ts";
 import { accessToken, gfetch, GoogleError } from "./google.ts";
 
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const MAX = 20_000_000;
 
-export const DRIVE_TOOLS = ["list_files", "read_file", "add_file", "restore_file"];
+export const DRIVE_TOOLS = ["list_files", "read_file", "add_file", "restore_file", "make_folders"];
 
 function base64(b: Uint8Array) {
   let s = "";
@@ -49,6 +49,14 @@ export async function drive(uid: string, tool: string, i: any) {
       }
       const dir = await alive(uid, id(i.folder)); if (!dir) throw new GoogleError("folder_gone", "Den Ordner gibt es in Google Drive nicht mehr.", 404);
       return file(await upload(uid, { name: nameOf(i.name), parents: [dir.id] }, mime, bytes));
+    }
+    case "make_folders": { // Ordner für Bewerbungen, die außerhalb der App verschickt wurden. Vorhandene Ordner werden wiederverwendet.
+      const names: string[] = (Array.isArray(i.companies) ? i.companies : []).slice(0, 20).map(nameOf);
+      if (!names.length) throw new GoogleError("tool_error", "Firma fehlt.");
+      const parent = (await root(uid)).id, made = new Map<string, any>();
+      // nacheinander und je Name nur einmal, sonst entstehen bei zwei Stellen in einer Firma doppelte Ordner
+      for (const n of names) if (!made.has(n)) made.set(n, file(await folder(uid, n, parent)));
+      return { folders: names.map((n) => made.get(n)) };
     }
     case "restore_file": return file(await gfetch(uid, `${DRIVE}/${id(i.id)}?fields=${FIELDS}`, { method: "PATCH", body: JSON.stringify({ trashed: false }) }));
   }

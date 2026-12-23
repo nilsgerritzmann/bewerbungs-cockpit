@@ -1,6 +1,6 @@
 // Dateien aus dem Google Drive des Nutzers: Liste und Inhalte laden, benennen, ändern. Die Ansichten stehen in files.js.
-import { S } from '../core/state.js?v=1.3.90';
-import { pad, toast } from '../core/util.js?v=1.3.90';
+import { S } from '../core/state.js?v=1.3.91';
+import { pad, toast, today } from '../core/util.js?v=1.3.91';
 
 export const PDF='application/pdf',DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',GDOC='application/vnd.google-apps.document',MAX=9e6;
 const call=(tool,input)=>cockpit.google('Google Docs',tool,input);
@@ -29,7 +29,11 @@ export const forget=id=>{for(const k of mem.keys())if(k.startsWith(id+'|'))mem.d
 /* ---------- Namen und Zuordnung ---------- */
 export const kindOf=f=>f.mime===GDOC?'doc':f.mime===PDF?'pdf':'word';
 export const KIND={doc:'Google Docs',pdf:'PDF',word:'Word'};
-export const startOf=id=>{const s=S.starts.get(id);return s&&s.v===2&&s.folder?s:null};
+/* Nur der Ordner angelegt (status folder): letter ist dann leer */
+export const startOf=id=>{const s=S.starts.get(id);return s&&s.v===2&&s.folder?(s.letter?s:{...s,letter:{}}):null};
+/* Laufende Bewerbungen ab Applied ohne Ordner. Vorher legt "Start application" den Ordner selbst an. */
+const SENT=['beworben','test','interviews','angebot'];
+export const noFolder=()=>S.startsReady?[...S.apps].filter(([id,a])=>SENT.includes(a.phase)&&String(a.company||'').trim()&&!startOf(id)).map(([id])=>id):[];
 const isCv=f=>/(^|[^a-z])(cv|lebenslauf|resume|résumé)([^a-z]|$)/i.test(f.name),isLetter=f=>/cover letter|anschreiben/i.test(f.name);
 const owner=id=>{for(const s of S.starts.values())if(s&&s.v===2)for(const k of['letter','cv','pdf'])if(s[k]&&s[k].id===id)return k;return''};
 export function titleOf(f){const o=owner(f.id);return o==='cv'||(!o&&isCv(f))?'CV':o||isLetter(f)?'Cover letter':f.name.replace(/\.(pdf|docx)$/i,'')}
@@ -63,4 +67,15 @@ export async function putFile(x,{folder,replace}){
   toast(replace?'Replacing the file…':'Adding the file…');
   try{const r=await call('add_file',{folder,replace,name:x.name,mime,data:await b64(x)});if(replace)forget(replace);await loadDrive(true);toast(replace?'File replaced':'File added');return r}
   catch(e){toast(say(e));return null}}
+/* Ordner anlegen und an den Bewerbungen merken, in Paketen, weil der Server je Aufruf höchstens 20 annimmt */
+export async function makeFolders(ids){
+  let n=0;
+  try{for(let i=0;i<ids.length;i+=20){const part=ids.slice(i,i+20).filter(id=>S.apps.has(id)&&!startOf(id));if(!part.length)continue;
+      const r=await call('make_folders',{companies:part.map(id=>S.apps.get(id).company)});
+      for(const [k,id] of part.entries()){const next={...(S.starts.get(id)||{}),v:2,appId:id,company:S.apps.get(id).company,status:'folder',at:today,folder:r.folders[k],letter:null,cv:null,pdf:null,changes:[],warn:[]};
+        await S.db.doc('starts/'+id).set(next);S.starts.set(id,next);n++}}
+    toast(n===1?'Folder created':n+' folders created')}
+  catch(e){console.warn('folders',e);if(isAuth(e)){D.data=null;D.err=e}toast(say(e))}
+  if(n||!D.err)await loadDrive(true);else if(D.view)D.view();
+  return n}
 export const trash=id=>call('trash_file',{id}),restore=id=>call('restore_file',{id});

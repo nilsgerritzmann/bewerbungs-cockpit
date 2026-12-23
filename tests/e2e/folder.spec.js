@@ -36,6 +36,7 @@ async function boot(page, { w = world(), st, app = {}, fail = {}, gate } = {}) {
       if (b.tool === "read_file") return !x || x.trashed ? { __error: { error: "file_gone", status: 404 } } : { mime: PDF, data: x.bytes || (/_CV_/.test(x.name) ? pdf2 : pdf1) };
       if (b.tool === "trash_file") { x.trashed = true; return ref(x); } if (b.tool === "restore_file") { x.trashed = false; return ref(x); }
       if (b.tool === "make_pdf") { w.pdf.modified = new Date().toISOString(); return ref(w.pdf); }
+      if (b.tool === "make_folders") { w.root = w.root || DIR("wurzel000001", "Applications"); return { folders: i.companies.map((n) => { let d = w.folders.find((y) => y.name === n); if (!d) w.folders.push(d = DIR("neu" + n.replace(/\W/g, "") + "000001", n)); return { id: d.id, name: d.name, url: d.url }; }) }; }
       if (b.tool === "add_file") { if (x) { x.mime = i.mime; x.name = x.name.replace(/\.\w+$/, ".pdf"); x.modified = new Date().toISOString(); return ref(x); } const n = F("neu000000001", i.name, i.mime, i.folder, new Date().toISOString()); w.files.push(n); return ref(n); }
     } });
   await page.goto("/"); await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible();
@@ -157,6 +158,35 @@ test("Explorer: Baum, Suche, Vorschau, Stelle öffnen", async ({ page }) => {
 test("Explorer: leer, Fehler und nicht verbunden", async ({ page }) => {
   const w = world(); w.root = null; w.folders = []; w.files = []; const fail = {}; await boot(page, { w, fail, st: null }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("No documents yet"); await shot(page, "explorer-empty"); await page.keyboard.press("Escape"); await expect(D(page)).toBeHidden();
   fail.list_files = { error: "not_connected", status: 412 }; await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 60000; }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("Google is not connected"); await tidy(page); await shot(page, "explorer-off");
+});
+
+test("Schon verschickt: Ordner im Tab anlegen, Datei hinzufügen und ansehen", async ({ page }) => {
+  const w = world(); w.files = []; const { log, sets, patches, errors } = await boot(page, { w, st: null, app: { phase: "interviews" } }); await openDocs(page); await expect(page.locator("#dDocs")).toContainText("Create a folder and add the cover letter"); await shot(page, "sent-tab-none");
+  await page.locator("#dDocs").getByRole("button", { name: "Create folder" }).click(); await expect(page.locator("#toast")).toHaveText("Folder created"); await expect(page.locator("#dDocs")).toContainText("This folder is empty"); await expect(page.getByRole("tab", { name: "Documents 0" })).toBeVisible(); await tidy(page); await shot(page, "sent-tab-empty");
+  expect(log.find((x) => x.tool === "make_folders").input).toEqual({ companies: ["Beta GmbH"] }); expect(sets.at(-1).data).toMatchObject({ v: 2, status: "folder", folder: { id: "ordnerbeta01" }, letter: null }); expect(patches).toEqual([]);
+  const c = page.waitForEvent("filechooser"); await page.locator("#dDocs").getByRole("button", { name: "Add file" }).click(); await (await c).setFiles({ name: "Anschreiben Beta.pdf", mimeType: PDF, buffer: Buffer.from(pdf1, "base64") });
+  await page.locator("#dDocs .fxgo").first().click(); await painted(page); await expect(page.locator(".fxhd h2")).toHaveText("Cover letter"); await B(page, "More actions").click(); await expect(D(page).locator(".pmenu button")).toHaveText(["Open in Google Drive", "Replace file", "Remove from folder"]); await shot(page, "sent-viewer");
+  await B(page, "Remove from folder").click(); await expect(page.locator("#toast")).toContainText("removed"); await expect(page.locator("#dDocs")).toContainText("This folder is empty"); await page.locator("#toast button").click(); await expect(page.locator("#dDocs .fxrow")).toHaveCount(1); expect(errors).toEqual([]);
+});
+
+test("Schon verschickt: mit Links, ohne Verbindung, zurück in Cover letter", async ({ page }) => {
+  const fail = { make_folders: { error: "needs_reauth", status: 412 } }; await boot(page, { fail, st: null, app: { phase: "beworben", docs: [{ label: "Portfolio", url: "https://example.com/p" }] } }); await openDocs(page); await shot(page, "sent-tab-links");
+  await page.locator("#dDocs").getByRole("button", { name: "Create folder" }).click(); await expect(page.locator("#dDocs")).toContainText("Google is not connected"); expect(await page.evaluate(() => window.S.starts.size)).toBe(0);
+  // Nur der Ordner ist da: "Start application" muss weiter möglich sein
+  await page.evaluate(() => { window.S.starts.set("a2", { v: 2, status: "folder", folder: { id: "ordnerbeta01", name: "Beta GmbH", url: "https://drive.google.com/x" }, letter: null }); window.S.apps.get("a2").phase = "anschreiben"; }); await page.getByRole("tab", { name: "Overview" }).click(); await page.evaluate(async () => (await import(performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.includes("/features/detail.js")))).openDetail("a2"));
+  await expect(page.locator("#stP").getByRole("button", { name: "Start application" })).toBeVisible();
+});
+
+for (const [width, height] of [[1440, 900], [820, 900], [390, 844], [360, 740]]) test("Explorer legt fehlende Ordner auf einmal an, " + width, async ({ page }) => {
+  await page.setViewportSize({ width, height }); const { log, errors } = await boot(page); await page.locator("#filesBtn").click(); await expect(page.locator(".fxnote")).toContainText("2 running applications have no folder yet"); await tidy(page); await shot(page, "missing-" + width);
+  await page.getByRole("button", { name: "Create 2 folders" }).click(); await expect(page.locator("#toast")).toHaveText("2 folders created"); await expect(page.locator(".fxnote")).toHaveCount(0); await expect(page.locator(".fxscroll .fxt")).toHaveText(["My documents", "Acme AG", "Beta GmbH", "Gamma SE"]); await expect(page.locator(".fxscroll .chip")).toHaveText(["Applied", "Cover letter", "Interviews"]); await tidy(page); await shot(page, "made-" + width);
+  expect(log.find((x) => x.tool === "make_folders").input.companies.sort()).toEqual(["Acme AG", "Gamma SE"]);
+  await page.locator(".fxscroll .fxgo").nth(3).click(); await expect(page.locator(".fxempty")).toContainText("Open the application and add the files you sent"); await shot(page, "made-empty-" + width); expect(errors).toEqual([]);
+});
+
+test("Explorer ohne Ordner: Knopf im leeren Zustand", async ({ page }) => {
+  const w = world(); w.root = null; w.folders = []; w.files = []; await boot(page, { w, st: null }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("Create a folder for each application you already sent"); await shot(page, "missing-empty");
+  await page.getByRole("button", { name: "Create 2 folders" }).click(); await expect(page.locator(".fxscroll .fxt")).toHaveText(["Acme AG", "Gamma SE"]);
 });
 
 for (const width of [360, 390]) test("Handy " + width + ": Ordner, PDF und Explorer", async ({ page }) => {

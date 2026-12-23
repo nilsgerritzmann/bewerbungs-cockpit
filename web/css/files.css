@@ -29,6 +29,7 @@
 .fxebar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 .fxnote{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 12px 12px 16px;border-radius:16px}
 .fxnote.warn{font-weight:400;background:var(--orgBg);color:var(--orgInk)}
+.fxnote.info{background:var(--blueBg);color:var(--ink)}
 .fxnote.bad{background:var(--redBg);color:#8F2A17}
 /* Platzhalter beim Laden */
 .fxsk{padding:12px 16px;height:64px;box-sizing:border-box}.fxsk:hover{background:none}
@@ -118,6 +119,7 @@
   .fview .ptabs::-webkit-scrollbar{display:none}
   .fview .fxbox{border-radius:0;padding:16px}
   .fview .fxnotes:not(:empty){margin:12px 16px}
+  .fview .fxmain>.fxnote{margin:0 16px 12px}
   .fview .fxhead{padding:0 16px;margin-bottom:8px}
   .fview .fxscroll{padding:2px 16px 24px;margin:0}
   .fview .fxmain{gap:0}

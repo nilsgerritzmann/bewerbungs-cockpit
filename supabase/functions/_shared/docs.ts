@@ -17,13 +17,13 @@ export const nameOf = (v: unknown) => { const s = String(v ?? "").replace(/[\/\\
 const quote = (s: string) => "'" + s.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'";
 export const file = (f: any) => ({ id: f.id, name: f.name, url: f.webViewLink ?? "", mime: f.mimeType });
 
-async function folder(uid: string, name: string, parent?: string) {
+export async function folder(uid: string, name: string, parent?: string) {
   const q = [`mimeType='${FOLDER}'`, "trashed=false", `name=${quote(name)}`, ...(parent ? [`${quote(parent)} in parents`] : ["appProperties has { key='tracker' and value='root' }"])].join(" and ");
   const r = await gfetch(uid, `${DRIVE}?${new URLSearchParams({ q, fields: `files(${FIELDS})`, pageSize: "1", orderBy: "createdTime" })}`);
   if (r.files?.[0]) return r.files[0];
   return await gfetch(uid, `${DRIVE}?fields=${FIELDS}`, { method: "POST", body: JSON.stringify({ name, mimeType: FOLDER, ...(parent ? { parents: [parent] } : { appProperties: { tracker: "root" } }) }) });
 }
-const root = (uid: string) => folder(uid, "Applications");
+export const root = (uid: string) => folder(uid, "Applications");
 
 /** Datei hochladen (multipart). target = Google Docs wandelt eine Word-Datei um, update ersetzt den Inhalt einer Datei. */
 export async function upload(uid: string, meta: Record<string, unknown>, mime: string, bytes: Uint8Array, update?: string) {

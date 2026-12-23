@@ -1,20 +1,20 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.90';
-import { toast, today } from '../core/util.js?v=1.3.90';
-import { el } from '../core/ui.js?v=1.3.90';
-import { user } from '../core/user.js?v=1.3.90';
-import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.90';
-import { getSample } from '../core/bridge.js?v=1.3.90';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.90';
-import { openViewer } from './files.js?v=1.3.90';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.90';
+import { S } from '../core/state.js?v=1.3.91';
+import { toast, today } from '../core/util.js?v=1.3.91';
+import { el } from '../core/ui.js?v=1.3.91';
+import { user } from '../core/user.js?v=1.3.91';
+import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.91';
+import { getSample } from '../core/bridge.js?v=1.3.91';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.91';
+import { openViewer } from './files.js?v=1.3.91';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.91';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;
 const docs=(tool,input)=>cockpit.google('Google Docs',tool,input);
 const LIB=()=>S.db.doc('meta/letters');
 async function library(){const s=await LIB().get(),d=s.exists?s.data():{};return{letters:Array.isArray(d.letters)?d.letters:[],cv:d.cv||null}}
-const st=id=>{const s=S.starts.get(id);return s&&s.v===2?s:null};
+const st=id=>{const s=S.starts.get(id);return s&&s.v===2&&s.letter?s:null}; // ohne letter gibt es nur den Ordner
 const ui=id=>{if(!S.letterUi.has(id))S.letterUi.set(id,{stage:'',busy:'',err:'',vals:null});return S.letterUi.get(id)};
 const paint=id=>{if(S.open===id){const a=S.apps.get(id);if(a)renderStart(a)}};
 

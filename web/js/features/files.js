@@ -1,12 +1,12 @@
 // Bewerbungsordner in der App: Tab Documents, PDF-Fenster und der Explorer über alle Ordner. Daten in drive.js, Seitenanzeige in pdfview.js.
-import { S } from '../core/state.js?v=1.3.90';
-import { $, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.90';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.90';
-import { connectGoogle } from '../google.js?v=1.3.90';
-import { openDetail, renderDetail, save } from './detail.js?v=1.3.90';
-import { begin, makePdf, saveStart } from './coverletter.js?v=1.3.90';
-import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, kindOf, loadDrive, longTitle, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.90';
-import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.90';
+import { S } from '../core/state.js?v=1.3.91';
+import { $, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.91';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.91';
+import { connectGoogle } from '../google.js?v=1.3.91';
+import { openDetail, renderDetail, save } from './detail.js?v=1.3.91';
+import { begin, makePdf, saveStart } from './coverletter.js?v=1.3.91';
+import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, kindOf, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.91';
+import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.91';
 
 const I={file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',fold:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/>',
   ext:'<path d="M7 17 17 7M8 7h9v9"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',r:'<path d="M9 6l6 6-6 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
@@ -41,19 +41,21 @@ const addBtn=(id,then)=>btn('Add file','fxadd',()=>{const s=startOf(id);if(s)pic
 /* ---------- Tab Documents in der Bewerbung ---------- */
 /* Verweise, die nicht aus dem Ordner kommen, bleiben als Links stehen */
 const others=a=>(a.docs||[]).filter(d=>!(d.auto&&startOf(a.id)));
-export const docCount=a=>{const s=startOf(a.id);return(s?D.data?filesOf(a.id).length:[s.letter,s.cv,s.pdf].filter(Boolean).length:0)+others(a).length};
+export const docCount=a=>{const s=startOf(a.id);return(s?D.data?filesOf(a.id).length:[s.letter,s.cv,s.pdf].filter(x=>x&&x.id).length:0)+others(a).length};
 export function showDocs(a){
   const box=$('dDocs');if(!box)return;const id=a.id;
   D.view=()=>{if(S.open!==id)return;const b=$('dDocs'),c=S.apps.get(id);if(b&&c){drawDocs(c,b);const t=document.querySelector('#drawer [data-dt=docs]');if(t)t.textContent='Documents '+docCount(c)}};
   if(startOf(id))freshen();drawDocs(a,box)}
 function drawDocs(a,box){
   const id=a.id,s=startOf(id),oth=others(a);box.textContent='';
-  if(!s){if(!oth.length){const pre=['merkliste','anschreiben'].includes(a.phase);
-      box.append(empty('No documents yet',pre?'Start the application and the folder appears here with your cover letter and CV':'The folder appears here when you start an application in the app',pre&&btn('Start application','',()=>{S.dTab={id,t:'ov'};renderDetail();begin(id)})))}}
+  if(!s){const pre=['merkliste','anschreiben'].includes(a.phase),can=noFolder().includes(id),mk=(cls,ic)=>busyBtn('Create folder',cls,async()=>{await makeFolders([id]);if(!startOf(id)&&isAuth(D.err)&&S.open===id){box.textContent='';box.append(connectBox())}else if(D.view)D.view()},ic);
+    if(oth.length){if(can){const r=el('div','fxbar');r.append(mk('fxadd',I.plus));box.append(r)}}
+    else{
+      box.append(empty('No documents yet',pre?'Start the application and the folder appears here with your cover letter and CV':can?'Create a folder and add the cover letter and CV you sent':'The folder appears here when you start an application in the app',can?mk(''):pre&&btn('Start application','',()=>{S.dTab={id,t:'ov'};renderDetail();begin(id)})))}}
   else if(!D.data){if(!D.err)box.append(skelRows(3));else box.append(isAuth(D.err)?connectBox():failBox())}
   else{const fs=filesOf(id);
     parts(fs).forEach(([h,l])=>box.append(section(h,l,f=>row({ic:tile(f),title:titleOf(f),meta:meta(f,id),open:()=>openViewer(id,f.id),end:[kindOf(f)==='doc'?editLink(f,'sm','Edit'):dlBtn(f,'sm')]}))));
-    if(!fs.length)box.append(empty('This folder is empty','Its files are no longer in your Google Drive. Add a file here or restore them there'));
+    if(!fs.length)box.append(s.letter.id?empty('This folder is empty','Its files are no longer in your Google Drive. Add a file here or restore them there'):empty('This folder is empty','Add the cover letter and CV you sent, then you can read them here'));
     const bar=el('div','fxbar');bar.append(addBtn(id),link('Open in Google Drive',s.folder.url,'','')) ;bar.lastChild.insertAdjacentHTML('beforeend',icon(I.ext));box.append(bar)}
   if(oth.length){const c=el('div','fxcard');oth.forEach(d=>{const u=d.assetId?'/_blob/'+d.assetId:d.url,r=el('div','fxrow fxlk'),t=el('span','fxtx');t.append(el('span','fxt',d.label||'Document'));if(d.note)t.append(el('span','note',d.note));r.append(t);
       if(u&&(https(u)||u.startsWith('/_blob/'))){const l=el('a','btn sm','Open');l.href=u;l.target='_blank';l.rel='noopener noreferrer';l.insertAdjacentHTML('beforeend',icon(I.ext,14));r.append(l)}c.append(r)});
@@ -144,6 +146,7 @@ export function openFiles(){
     if(ph){b.append(M);dr.append(H,b,F)}else{const s=el('div','fxside fxnav');s.append(field(),N);b.append(s,M);dr.append(H,b)}}
   const drive=()=>{const l=link('Open in Google Drive',D.data.root.url);l.insertAdjacentHTML('beforeend',icon(I.ext));return l};
   const headLine=()=>{const h=el('div','dh'),t=el('div','dht');t.append(el('h2','','Files'),el('div','note',D.data?count(D.data.folders.length,'folder')+' · '+count(D.data.files.filter(f=>f.folder).length):''));const r=el('div','dha');if(wide&&D.data&&D.data.root)r.append(drive());r.append(closeBtn());h.append(t,r);return h};
+  const makeBtn=ids=>busyBtn(ids.length===1?'Create folder':'Create '+ids.length+' folders','sm',()=>makeFolders(ids));
   function tree(){
     N.textContent='';if(!D.data)return;const node=(k,name,lvl,f,sel,fn)=>{const r=el('div','fxn'+(sel?' on':''));r.style.paddingLeft=lvl+'px';
         if(!f){const c=el('button','fxtw');c.type='button';const o=open.has(k);c.setAttribute('aria-label',(o?'Close ':'Open ')+name);c.setAttribute('aria-expanded',String(o));c.innerHTML=icon(I.r,14);c.onclick=()=>{o?open.delete(k):open.add(k);tree()};r.append(c)}
@@ -156,7 +159,7 @@ export function openFiles(){
     M.textContent='';F.textContent='';F.hidden=true;const foot=n=>{const r=el('div','fxact');r.append(n);F.append(r);F.hidden=false};
     const openApp=()=>btn('Open application','',()=>openDetail(a.id));
     const top=(name,info,chip,...k)=>{const h=el('div','fxhead'),l=el('div','fxtx'),t=el('div','fxhl');t.append(el('h3','',name));if(chip)t.append(el('span','chip',chip));l.append(t,el('div','note',info));h.append(l);const b=k.filter(Boolean);if(b.length){const r=el('div','fxacts');r.append(...b);h.append(r)}M.append(h)};
-    const card=rows=>{const w=el('div','fxscroll'),c=el('div','fxcard');c.append(...rows);w.append(rows.length?c:empty('This folder is empty','Files the app creates for this application appear here'));M.append(w)};
+    const card=rows=>{const w=el('div','fxscroll'),c=el('div','fxcard');c.append(...rows);w.append(rows.length?c:empty('This folder is empty',a?'Open the application and add the files you sent':'Files the app creates for this application appear here'));M.append(w)};
     if(s){const by=new Map(D.data.folders.map(x=>[x.id,x])),hit=D.data.files.filter(x=>x.folder).map(x=>({f:x,d:by.get(x.folder)})).filter(x=>((x.d?x.d.name:'')+' '+longTitle(x.f,x.d&&x.d.mine)+' '+KIND[kindOf(x.f)]+' '+x.f.name).toLowerCase().includes(s)).sort((x,y)=>y.f.modified.localeCompare(x.f.modified));
       top('Results',count(hit.length));if(hit.length)card(hit.map(({f:x,d:y})=>row({ic:tile(x),title:longTitle(x,y&&y.mine),meta:(y?y.name+' · ':'')+when(x.modified,false),open:()=>go(y?y.id:'',x.id),end:[act(x)]})));
       else M.append(empty('No files found','Try the company or the type of document',btn('Clear search','',()=>{q='';const i=$('drawer').querySelector('.fxfind input');if(i){i.value='';i.focus()}list()})));return}
@@ -166,12 +169,13 @@ export function openFiles(){
     if(d){const l=inside(d);top(d.name,dirMeta(l),a&&PHN[a.phase],wide&&a&&openApp());card(l.map(x=>row({ic:tile(x),title:longTitle(x,d.mine),meta:meta(x,a&&a.id),open:()=>go(d.id,x.id),end:[act(x)]})));if(!wide&&a)foot(openApp());return}
     const chev=()=>{const c=el('span','fxchev');c.innerHTML=icon(I.r);return c};
     if(wide)top(D.data.root.name,count(D.data.folders.length,'folder'));
+    const miss=noFolder();if(miss.length)M.append(notice(count(miss.length,'running application')+(miss.length===1?' has':' have')+' no folder yet','info',makeBtn(miss)));
     card([...folders().map(x=>{const y=appOfFolder(x);return row({ic:tile(),title:x.name,meta:dirMeta(inside(x)),open:()=>go(x.id),end:[y&&el('span','chip',PHN[y.phase]||y.phase),chev()]})}),...inside(D.data.root).map(x=>row({ic:tile(x),title:longTitle(x),meta:meta(x),open:()=>go('',x.id),end:[act(x)]}))])}
   function update(){
     if(D.data){if(file&&!D.data.files.some(f=>f.id===file)){file='';toast('This file is no longer in your Google Drive')}if(dir&&!D.data.folders.some(d=>d.id===dir))dir=''}
     const side=H.parentNode.querySelector('.fxside');H.textContent='';
     if(!D.data||!D.data.root){H.append(headLine());if(side)side.hidden=true;F.hidden=true;M.textContent='';
-      M.append(D.data?empty('No documents yet','Start an application and its folder appears here with your cover letter and CV'):!D.err?skelRows(4):isAuth(D.err)?connectBox():failBox());return}
+      M.append(D.data?noFolder().length?empty('No documents yet','Create a folder for each application you already sent, then add your files there',makeBtn(noFolder())):empty('No documents yet','Start an application and its folder appears here with your cover letter and CV'):!D.err?skelRows(4):isAuth(D.err)?connectBox():failBox());return}
     if(side){side.hidden=false;const i=side.querySelector('input');if(i.value!==q)i.value=q}
     if(wide)H.append(headLine());
     else if(!dir&&!file)H.append(headLine(),field());
