@@ -46,7 +46,8 @@ test("Ganzer Ablauf: Formular, Ordner, ein KI-Aufruf, Review, PDF", async ({ pag
   expect(at(5)).toBe("Bewerbung als Data Analyst"); expect(at(6)).toBe("Guten Tag Anna Klein,"); expect(w.edits.some((e) => e.n === 0)).toBe(false);
   await expect(P(page).locator(".clwarn")).toContainText("35");
   const p = patches.filter((x) => x.path === "apps/a2").map((x) => x.patch);
-  expect(p.some((x) => x.phase === "anschreiben")).toBe(true); expect(p.find((x) => x.docs).docs.map((d) => d.label)).toEqual(["Cover letter", "CV", "Folder"]);
+  expect(p.some((x) => x.phase === "anschreiben")).toBe(true); const dl = p.filter((x) => x.docs).map((x) => x.docs.map((d) => d.label));
+  expect(dl[0]).toEqual(["CV", "Folder"]); expect(dl[1]).toEqual(["Cover letter", "CV", "Folder"]); // der Link zum Brief kommt erst nach dem Umschreiben
   await P(page).locator("summary").click(); await expect(P(page).locator(".clrow").first()).toBeVisible();
   await B(page, "Create PDF").click();
   await expect(P(page).getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", /pdf000000001/);
@@ -92,4 +93,11 @@ test("Applied bleibt in jedem Zustand möglich", async ({ page }) => {
   const s = { v: 2, status: "pdf", folder: f("ordner000001", "x"), letter: f("kopiebrief01", "x"), pdf: f("pdf000000001", "x"), changes: [], warn: [] };
   const { patches } = await open(page, { docs: { "starts/a2": s } }); await B(page, "Applied").click();
   await expect.poll(() => patches.some((x) => x.patch.phase === "beworben")).toBe(true);
+});
+
+test("Seite beim Schreiben geschlossen: die Anpassung läuft beim Öffnen von selbst weiter", async ({ page }) => {
+  const start = { v: 2, appId: "a2", company: "Beta", status: "copied", at: "2026-12-23", folder: f("ordner00001", "Beta"), letter: f("brief000001", "Brief"), cv: null, lang: "de", why: "", address: [], contact: "", changes: [], warn: [], pdf: null };
+  const { log, errors } = await open(page, { docs: { "starts/a2": start } });
+  await expect(B(page, "Create PDF")).toBeVisible();
+  expect(log.filter((x) => x.tool === "write_letter")).toHaveLength(1); expect(errors).toEqual([]);
 });

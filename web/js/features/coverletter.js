@@ -1,12 +1,12 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.80';
-import { toast, today } from '../core/util.js?v=1.3.80';
-import { el } from '../core/ui.js?v=1.3.80';
-import { user } from '../core/user.js?v=1.3.80';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.80';
-import { getSample } from '../core/bridge.js?v=1.3.80';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.80';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, structure } from './letter.js?v=1.3.80';
+import { S } from '../core/state.js?v=1.3.81';
+import { toast, today } from '../core/util.js?v=1.3.81';
+import { el } from '../core/ui.js?v=1.3.81';
+import { user } from '../core/user.js?v=1.3.81';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.81';
+import { getSample } from '../core/bridge.js?v=1.3.81';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.81';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, structure } from './letter.js?v=1.3.81';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;
@@ -57,9 +57,9 @@ const start=id=>run(id,'Creating the folder and copies',async u=>{
   const addr=v.address.split('\n').map(x=>x.trim()).filter(Boolean);
   const r=await docs('start',{company:a.company,letterId:src.id,cvId:u.lib.cv&&u.lib.cv.id,letterName:fileName(who,a.company,'Cover letter',today),cvName:fileName(who,a.company,'CV',today)});
   await saveStart(id,{v:2,appId:id,company:a.company,status:'copied',at:today,folder:r.folder,letter:r.letter,cv:r.cv,lang:src.lang||'',why:v.why.trim(),address:addr,contact:v.contact.trim(),changes:[],warn:[],pdf:null},true);
-  const p={lastMove:today,next:'Review the cover letter'};if(addr.length)p.address=addr;if(v.contact.trim()&&!a.contact)p.contact=v.contact.trim();
+  const p={lastMove:today,next:'Write the cover letter'};if(addr.length)p.address=addr;if(v.contact.trim()&&!a.contact)p.contact=v.contact.trim();
   if(a.phase==='merkliste'){p.phase='anschreiben';p.events=evAdd(a,'Application started')}
-  p.docs=withDocs(a,[['Cover letter',r.letter],['CV',r.cv],['Folder',r.folder]]);
+  p.docs=withDocs(a,[['CV',r.cv],['Folder',r.folder]]);
   await save(id,p);u.stage='';await write(id,u)});
 const again=id=>run(id,'Writing the cover letter',u=>write(id,u));
 
@@ -68,7 +68,7 @@ function withDocs(a,list){const add=list.filter(x=>x[1]&&x[1].url).map(([label,f
 
 /* Ein Aufruf an Gemini. Erst wenn die Antwort geprüft ist, wird ins Dokument geschrieben. */
 async function write(id,u){
-  u.busy='Writing the cover letter';paint(id);
+  u.busy='Writing the cover letter';u.tried=true;paint(id);
   const a=S.apps.get(id),s=st(id),d=await docs('read_letter',{id:s.letter.id}),sx=structure(d.paras||[]);
   if(!sx)throw uiErr('The app could not find a greeting, text and closing line in the letter. Open it in Google Docs and check it.');
   const sample=await getSample();if(!sample)throw uiErr('Add your Gemini key in the settings first.');
@@ -77,7 +77,8 @@ async function write(id,u){
   let x;try{x=buildEdits(sx,parseAnswer(r.text),o)}catch(e){throw uiErr('Gemini did not return a complete letter. Nothing was changed, try again.')}
   await docs('write_letter',{id:s.letter.id,revision:d.revision,edits:x.edits});
   await saveStart(id,{status:'review',changes:x.changes,warn:x.warn,...(x.address?{address:x.address}:{})});
-  if(x.address)await save(id,{address:x.address});
+  /* Der Link kommt erst jetzt, vorher ist die Datei nur die Kopie des alten Briefs */
+  await save(id,{next:'Review the cover letter',docs:withDocs(S.apps.get(id),[['Cover letter',s.letter],['CV',s.cv],['Folder',s.folder]]),...(x.address?{address:x.address}:{})});
   toast('Cover letter ready for review')}
 
 const makePdf=id=>run(id,'Creating the PDF',async()=>{
@@ -122,7 +123,10 @@ export function letterPanel(a,box,applied){
     box.append(bar(btn('Create cover letter','pri',()=>start(id)),btn('Replace files','',()=>{u.stage='files';u.err='';paint(id)}),back));return}
   if(!s){box.append(el('h2','','Application'));note('The app creates a folder for '+a.company+' and adapts your latest cover letter to this job. Already sent it? Mark it as applied.');err();
     box.append(bar(btn('Start application','pri',()=>begin(id)),applied));return}
-  if(s.status==='copied'){box.append(el('h2','','Cover letter'));note('The folder and copies are ready, the letter is not adapted yet.');err();
+  if(s.status==='copied'){
+    /* Seite während des Schreibens geschlossen: einmal von selbst weitermachen */
+    if(!u.tried&&!u.err){u.tried=true;setTimeout(()=>again(id))}
+    box.append(el('h2','','Cover letter'));note('Not adapted yet. The file in the folder is still a copy of your old letter.');err();
     box.append(bar(btn('Write cover letter','pri',()=>again(id)),link('Open folder',s.folder.url),applied));return}
   /* Review und PDF */
   const done=s.status==='pdf';box.append(el('h2','','Cover letter'));

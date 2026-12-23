@@ -50,7 +50,7 @@ export function letterPrompt(st,o){
   return 'Du passt ein vorhandenes Bewerbungsanschreiben an eine neue Stelle an. Der Brief gehört zum Bewerber '+(o.name||'')+'. Schreibe auf '+lang+', im Ton, in der Satzlänge und im Stil des vorhandenen Briefs.\n\n'
   +'Aufbau des Textes, immer in dieser Reihenfolge\n'
   +'p1 welche Stelle, ab wann, wo. Stelle, Firma und Ort anpassen. Nennt der alte Brief einen Starttermin, bleibt er stehen. Sonst nur einen aus Profil oder Anzeige nennen.\n'
-  +'p2 Stärken. Alle Stationen, Projekte und Belege des alten Briefs behalten und die Sätze möglichst wörtlich übernehmen. Nur Reihenfolge und Betonung an die Anforderungen der Anzeige anpassen.\n'
+  +'p2 Stärken. Die Fakten des alten Briefs bleiben, die Gewichtung wird sichtbar angepasst. Was zu den Aufgaben und Anforderungen der Anzeige passt, kommt nach vorn und bekommt einen kurzen Bezug zur neuen Stelle. Was dort kaum zählt, kürzt du. Gib den Absatz nie wortgleich zurück.\n'
   +'p3 warum diese Stelle und warum der Bewerber dazu passt. Neu schreiben. Nenne ein bis zwei konkrete Aufgaben aus der Anzeige und verbinde sie mit Belegen aus altem Brief oder Profil.\n'
   +'p4 warum dieses Unternehmen und warum der Bewerber dazu passt. Neu schreiben. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern dieses Absatzes. Übernimm ihn nicht nur als einen Satz, sondern führe ihn mit zwei bis drei weiteren Sätzen aus, die etwas Konkretes aus der Anzeige über das Unternehmen aufgreifen und mit Erfahrung oder Arbeitsweise aus dem alten Brief verbinden.':'Greife eine Sache auf, die die Anzeige über das Unternehmen sagt, und verbinde sie mit der Arbeitsweise oder Erfahrung aus dem alten Brief. Zwei schlichte Sätze aus Sicht des Bewerbers, keine reine Beschreibung der Firma.')+'\n'
   +'p5 kurzer, einfacher Abschluss, etwa dass sich der Bewerber über ein persönliches Gespräch freut. Vom alten Schluss nur ändern, was zur alten Stelle gehört.\n\n'
@@ -102,12 +102,14 @@ export function buildEdits(st,ans,o){
   const gr=greetLine(o.contact,st.lang);add(st.greeting,'Greeting',gr);if(/Damen und Herren|Sir or Madam/.test(gr))warn.push('No contact person known, the greeting is general');
   let k=0;body.forEach(x=>{const t=x.text;if(t)k++;add(x.p,t?'Paragraph '+k:'Removed paragraph',t)});
   /* Kontrolle ohne KI: alte Firma noch im Brief, Zahlen ohne Quelle */
-  const old=core(ans.oldCompany),full=st.head.map(p=>{const e=edits.find(x=>x.n===p.n);return e?e.text:p.text}).join('\n')+'\n'+all;
+  /* Die KI nennt hier manchmal eine Station aus dem Werdegang. Es zählt nur, was im Kopf des alten Briefs steht. */
+  const was0=st.head.map(p=>p.text).join('\n'),given=core(ans.oldCompany),line=slots[0]?core(slots[0].text.split('\v')[0]):'',old=has(was0,given)?given:line.split('-')[0].trim(),full=st.head.map(p=>{const e=edits.find(x=>x.n===p.n);return e?e.text:p.text}).join('\n')+'\n'+all;
   if(old&&core(o.company).toLowerCase()!==old.toLowerCase()&&has(full,old)&&!has(o.company,old))warn.push('The letter still mentions '+old);
   const was=st.body.reduce((n,p)=>n+p.text.length,0);if(all.length>was*1.08&&was>1500)warn.push('The letter got longer, check that it still fits on one page');
   const src=new Set(nums([st.body.map(p=>p.text).join(' '),o.profile,o.posting,o.why,o.position,o.location,o.company].join(' ')));
   const odd=[...new Set(nums(all))].filter(n=>!src.has(n));if(odd.length)warn.push('Check '+(odd.length>1?'these numbers':'this number')+', not found in your documents, '+odd.slice(0,4).join(', '));
   const own=[...st.body.map(p=>p.text),o.profile,o.why].join(' '),tool=(all.match(TOOLS)||[]).filter((t,i,l)=>l.findIndex(x=>x.toLowerCase()===t.toLowerCase())===i&&!has(own,t));
   if(tool.length)warn.push('Check '+tool.slice(0,4).join(', ')+', not found in your old letter or profile');
+  st.body.forEach((p,i)=>{if(p.text.length>300&&one(p.text)===one(body[i].text))warn.push('Paragraph '+(i+1)+' is unchanged, check whether it fits this job')});
   if(!o.why)warn.push(o.posting?'You gave no reason for this company, check the paragraph about it':'The job ad was not available, check the paragraphs on the job and the company');
   return{edits,changes,warn,address:from==='posting'?addr:null}}

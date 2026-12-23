@@ -104,3 +104,9 @@ test("Warnt bei Programmen, die nur in der Anzeige stehen", () => {
   const x = ans(); x.paragraphs[2].text += " Meine Kenntnisse in SAP und Excel helfen dabei.";
   const w = buildEdits(structure(paras()), x, { ...O, posting: "Kenntnisse in SAP und Excel" }).warn.join(" | "); assert.match(w, /Check SAP, not found/); // Excel steht im alten Brief
 });
+test("Station im Werdegang gilt nicht als alte Firma, wortgleiche lange Absätze werden gemeldet", () => {
+  const p = paras(); p[17].text = "In meinem Praktikum bei Horváth habe ich viel gelernt. " + "y".repeat(300);
+  const x = ans({ oldCompany: "Horváth" }); x.paragraphs[1].text = p[17].text; x.paragraphs[3].text += " Siemens";
+  const w = buildEdits(structure(p), x, O).warn.join(" | ");
+  assert.doesNotMatch(w, /mentions Horváth/); assert.match(w, /mentions Siemens/); assert.match(w, /Paragraph 2 is unchanged/);
+});
