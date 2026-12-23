@@ -3,11 +3,11 @@ import { supabase, db, auth, returned } from "./db.js?v=1.3.71";
 import { S } from "./core/state.js?v=1.3.71";
 import { user } from "./core/user.js?v=1.3.71";
 import { VERSION } from "./version.js?v=1.3.71";
-import { googleGuide } from "./gguide.js?v=1.3.71";
+import { googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.71";
 import { slideShow } from "./slides.js?v=1.3.71";
 import { sample, saveKey } from "./gemini.js?v=1.3.71";
 import { openSettings } from "./settings.js?v=1.3.71";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.71";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.71";
 import { startIntroTour } from "./tour.js?v=1.3.71";
 
 const C = window.cockpit;
@@ -126,9 +126,19 @@ function applyProfile() {
 const GOOGLE_MSG = { connected: "Google is connected.", denied: "The Google connection was cancelled.", error: "The Google connection did not work. Try again." };
 const googleReason = new URL(location.href).searchParams.get("reason");
 const googleBack = takeGoogleResult();
+const googleParts = takeGoogleParts();
+// Google lets people untick single services, so check what really arrived
+async function googleReturnMsg() {
+  if (googleBack === "connected" && googleParts.length) {
+    const gs = await googleStatus().catch(() => null);
+    const miss = gs?.connected ? googleMissing(gs, googleParts) : [];
+    if (miss.length) return [missingText(miss), true];
+  }
+  return [(GOOGLE_MSG[googleBack] || "") + (googleReason ? " (" + googleReason + ")" : ""), googleBack !== "connected"];
+}
 
 window.initProfile = () => {
-  if (googleBack) setTimeout(() => say((GOOGLE_MSG[googleBack] || "") + (googleReason ? " (" + googleReason + ")" : ""), googleBack !== "connected"), 600);
+  if (googleBack) setTimeout(async () => { const m = await googleReturnMsg(); if (!ov || googleBack === "connected") say(...m); }, 600); // setup shows a failure in its own footer
   S.db.doc("meta/profile").onSnapshot((s) => {
     const d = s && s.exists ? s.data() : null;
     S.profile = d; applyProfile();
@@ -209,8 +219,9 @@ async function renderOnb() {
     });
     const all = btn("Connect all", "pri"); all.style.alignSelf = "flex-start";
     all.onclick = async () => { all.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle(); } catch (e) { all.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
-    if (!(gs.calendar && gs.gmail && gs.docs)) body.append(all);
-    body.append(card(googleGuide()), list(...rows), el("p", "note stlead", "All are optional and you can change them later in the settings."));
+    body.append(el("p", "stlead", googleLead(gs)));
+    if (googleMissing(gs).length) body.append(all, card(googleGuide()));
+    body.append(list(...rows), el("p", "note stlead", "Google is optional. You can also connect single services here or later in the settings."));
     next.textContent = gs.calendar || gs.gmail || gs.docs ? "Next" : "Skip for now";
     next.onclick = () => openOnb(3);
   } else {

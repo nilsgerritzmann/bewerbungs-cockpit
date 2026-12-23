@@ -22,16 +22,30 @@ function screenWarning() {
 function screenAllow() {
   const m = el("div", "ggm"); m.setAttribute("aria-hidden", "true");
   const r = (t) => { const d = el("div", "ggck"); d.append(check(), el("span", null, t)); return d; };
+  const all = r("Select all"); all.classList.add("ggtarget", "ggall");
   const acts = el("div", "ggacts"); acts.append(el("span", "ggghost", "Cancel"), el("span", "ggpill ggtarget", "Continue"));
-  m.append(top("Sign in with Google"), el("div", "ggh", "Select what to allow"), r("Select all"), r("Read your emails"), r("Files of this app in Drive"), acts);
+  m.append(top("Sign in with Google"), el("div", "ggh", "Select what to allow"), all, r("Calendar events"), r("Read your emails"), r("Files of this app in Drive"), acts);
   return m;
+}
+
+const NAMES = { calendar: "Calendar", gmail: "Gmail", docs: "Google Docs" };
+export const googleMissing = (status, parts = Object.keys(NAMES)) => parts.filter((k) => !status[k]).map((k) => NAMES[k]);
+const names = (list) => (list.length > 1 ? list.slice(0, -1).join(", ") + " and " + list[list.length - 1] : list[0]);
+export const missingText = (list) => names(list) + (list.length > 1 ? " are" : " is") + " not connected. Connect again and tick every box at Google.";
+
+/** Text above the "Connect all" button, depending on what is already connected. */
+export function googleLead(status) {
+  const miss = googleMissing(status);
+  if (!miss.length) return "Calendar, Gmail and Google Docs are connected. If one stops loading, reconnect here.";
+  if (miss.length === 3) return "One sign in connects Calendar, Gmail and Google Docs. You do this once.";
+  return names(miss) + (miss.length > 1 ? " are" : " is") + " still missing. Connect all adds " + (miss.length > 1 ? "them" : "it") + " in one sign in, just tick every box at Google.";
 }
 
 export function googleGuide() {
   const wrap = el("div", "gg");
-  const intro = el("p", "note", "Google warns about every new app until it has reviewed it. That is normal, you connect your own account. Same steps for all services, in your language.");
+  const intro = el("p", "note", "After the click Google shows these three screens in your language. The warning is normal, Google shows it for every app it has not reviewed.");
   const grid = el("div", "ggrid");
-  [[1, screenAccount(), "Pick your account", "Choose the Google account you use for job mail and calendar."], [2, screenWarning(), "Click Advanced, then Go to", "Bewerbungs-Cockpit is the name of this app at Google. The big button goes back."], [3, screenAllow(), "Keep all boxes ticked", "Scroll down if needed, then click Continue. You return here."]].forEach(([n, mock, h, t]) => {
+  [[1, screenAccount(), "Pick your account", "Use the Google account with your job mails and calendar."], [2, screenWarning(), "Click Advanced, then Go to", "Bewerbungs-Cockpit is the name of this app at Google. The big button goes back."], [3, screenAllow(), "Tick Select all", "Every box needs a tick, else that service stays off. Then click Continue and you return here."]].forEach(([n, mock, h, t]) => {
     const tile = el("div", "ggt"); const cap = el("div", "ggc"); cap.append(el("div", "ggct", h), el("div", "ggcd", t));
     tile.append(el("span", "ggn", String(n)), mock, cap); grid.append(tile);
   });

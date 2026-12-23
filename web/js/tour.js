@@ -10,8 +10,8 @@ const visible = (n) => { if (!n) return false; const r = n.getBoundingClientRect
 const STEPS = [
   { target: ["#board"], title: "Your pipeline", text: "Your applications show up here as cards. Each one moves from Saved to Offer as you go. Open a card for details and the next step.", side: "bottom" },
   { target: [".panel.today"], title: "Plan your day", text: "Your calendar for today. Add blocks for applying or learning, then press start to see how long things really take.", side: "left" },
-  { target: [".panel.pSugg"], title: "Replies find you", text: "With Gmail connected the app spots answers from companies and suggests the next step. You decide with one click.", side: "top" },
-  { target: ["#mathBtn", "#radarBtn", "#storyBtn", "#archBtn", "#setupBtn"], title: "More tools", text: "Mental math, job radar, interview stories and rejections. Settings hold your AI key and the Google connection.", side: "bottom" },
+  { target: [".panel.pSugg"], title: "Replies find you", text: "Connect Google once in the settings. Then the app spots answers from companies and suggests the next step. You decide with one click.", side: "top" },
+  { target: ["#mathBtn", "#radarBtn", "#storyBtn", "#archBtn", "#setupBtn"], title: "More tools", text: "Mental math, job radar, interview stories and rejections. Settings hold your AI key and one Google connection for Calendar, Gmail and Docs.", side: "bottom" },
   { target: ["#newBtn"], title: "Add your first job", text: "Paste the link to a job ad. The app reads it and fills in company, role and details for you.", side: "bottom", action: "Add first job" },
 ];
 

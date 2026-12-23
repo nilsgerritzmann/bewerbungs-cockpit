@@ -37,7 +37,13 @@ export const googleDisconnect = () => callGoogle("Google", "disconnect");
 export async function connectGoogle(parts = ["calendar", "gmail", "docs"]) {
   const returnTo = location.origin + location.pathname;
   const j = await post("google-auth-start", { returnTo, parts });
+  try { sessionStorage.setItem("googleParts", JSON.stringify(parts)); } catch {}
   location.assign(j.url);
+}
+
+/** Welche Dienste zuletzt angefragt wurden, um nach der Rückkehr fehlende Häkchen zu erkennen. */
+export function takeGoogleParts() {
+  try { const p = JSON.parse(sessionStorage.getItem("googleParts")); sessionStorage.removeItem("googleParts"); return Array.isArray(p) ? p : []; } catch { return []; }
 }
 
 /** Meldung nach der Rückkehr von Google; entfernt den Parameter aus der Adresse. */

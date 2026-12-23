@@ -5,7 +5,7 @@ import { S } from "./core/state.js?v=1.3.71";
 import { saveKey, manage } from "./gemini.js?v=1.3.71";
 import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.71";
 import { VERSION, RELEASED } from "./version.js?v=1.3.71";
-import { googleGuide } from "./gguide.js?v=1.3.71";
+import { googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.71";
 import { startIntroTour } from "./tour.js?v=1.3.71";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -183,6 +183,7 @@ export async function openSettings(tab = "profile") {
       ["gmail", "Gmail", "Reads application mails for suggestions, creates drafts, never sends"],
       ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application, sees only its own files"],
     ];
+    const lead = el("p", "stlead");
     const rows = {};
     const rowEls = ITEMS.map(([k, name, desc]) => {
       const chip = el("span", "chip"); const go = btn("Connect", "sm");
@@ -191,17 +192,20 @@ export async function openSettings(tab = "profile") {
     });
     const paint = () => {
       for (const [k] of ITEMS) { const on = !!state.g[k]; rows[k].chip.textContent = on ? "Connected" : "Not connected"; rows[k].chip.className = "chip" + (on ? " ok" : ""); rows[k].go.textContent = on ? "Reconnect" : "Connect"; }
+      const miss = googleMissing(state.g).length;
+      lead.textContent = googleLead(state.g); all.textContent = miss ? "Connect all" : "Reconnect all"; all.classList.toggle("pri", miss > 0);
       paintFacts(); paintMenu();
     };
-    paint();
     ui.googlePaint = paint;
-    const note = el("p", "note stlead", "One connection is enough. You only connect again if you change your Google password or do not use the app for six months.");
+    const note = el("p", "note stlead", "You only connect again if you change your Google password or do not use the app for six months.");
     // Ein Klick für alles: Google zeigt dann eine einzige Anmeldung mit allen Diensten
     const all = btn("Connect all", "pri"); all.style.alignSelf = "flex-start";
     all.onclick = async () => { all.disabled = true; say(msg, null, "Opening Google"); try { await connectGoogle(); } catch (e) { all.disabled = false; say(msg, false, e.message || "Could not start the connection"); } };
     const how = el("details", "stdet"); how.append(el("summary", null, "How the Google screens look"), googleGuide());
+    paint();
+    how.open = googleMissing(state.g).length > 0; // whoever still has to connect sees the steps right away
     const node = el("div", "ptp stbody");
-    node.append(section("Connections", list(...rowEls)), all, note, how, msg);
+    node.append(lead, all, how, section("Connections", list(...rowEls)), note, msg);
     panels.google = { node, foot: null };
   }
 
