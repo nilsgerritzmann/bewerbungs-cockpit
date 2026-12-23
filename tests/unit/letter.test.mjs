@@ -97,3 +97,6 @@ test("Ansprechpartner bleibt in der Adresse, Zusatz m/w/d fällt im Betreff weg"
   assert.equal(contactName("HR Team", "de"), "");
 });
 test("Ohne eigenen Grund weist die App auf den Absatz zum Unternehmen hin", () => assert.match(buildEdits(structure(paras()), ans(), { ...O, why: "" }).warn.join(), /no reason for this company/));
+test("Grußformel mit Unterschrift als Bild wird erkannt", () => {
+  const p = paras(); p[25].plain = false; assert.equal(p[25].text, "Mit freundlichen Grüßen"); assert.equal(structure(p).closing.n, 25);
+});
