@@ -1,13 +1,13 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.89';
-import { toast, today } from '../core/util.js?v=1.3.89';
-import { el } from '../core/ui.js?v=1.3.89';
-import { user } from '../core/user.js?v=1.3.89';
-import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.89';
-import { getSample } from '../core/bridge.js?v=1.3.89';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.89';
-import { openViewer } from './files.js?v=1.3.89';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.89';
+import { S } from '../core/state.js?v=1.3.90';
+import { toast, today } from '../core/util.js?v=1.3.90';
+import { el } from '../core/ui.js?v=1.3.90';
+import { user } from '../core/user.js?v=1.3.90';
+import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.90';
+import { getSample } from '../core/bridge.js?v=1.3.90';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.90';
+import { openViewer } from './files.js?v=1.3.90';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.90';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;

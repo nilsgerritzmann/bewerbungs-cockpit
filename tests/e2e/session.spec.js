@@ -24,3 +24,10 @@ test("Lehnt Supabase das frische Token kurz ab, lädt die App von selbst nach", 
   await page.route("**/rest/v1/documents**", (r) => (r.request().url().includes("apps") && n++ < 2 ? r.fulfill({ status: 401, contentType: "application/json", body: '{"message":"JWT"}' }) : r.fallback()));
   await page.goto("/"); await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible(); expect(n).toBeGreaterThan(2);
 });
+test("Sign out meldet nur dieses Gerät ab", async ({ page }) => {
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test", done: true } } }); let url = "";
+  await page.route("**/auth/v1/logout**", (r) => { url = r.request().url(); return r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: "" }); });
+  await page.goto("/"); await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible();
+  await page.evaluate(async () => { const n = performance.getEntriesByType("resource").map((r) => r.name).find((x) => x.includes("/js/db.js")); await (await import(n)).auth.signOut(); });
+  expect(new URL(url).searchParams.get("scope")).toBe("local");
+});
