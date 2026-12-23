@@ -1,22 +1,25 @@
 // Aufbau und Text eines Anschreibens: Zeilen erkennen, Prompt bauen, Änderungen prüfen. Ohne Oberfläche und Netz, damit es testbar bleibt.
 const MON={de:['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],en:['January','February','March','April','May','June','July','August','September','October','November','December']};
 const MN=[...MON.de,...MON.en].join('|');
-const GREET=/^\s*(sehr geehrte|guten tag|hallo|liebe[rs]?\s|dear\b|hello\b|hi\s)/i;
-const CLOSE=/^\s*(mit (freundlichen|besten|herzlichen)|(viele|beste|herzliche|freundliche|liebe) grüße|(kind|best|warm)(est)? regards|regards|(yours )?(sincerely|faithfully)|yours (sincerely|faithfully|truly)|many thanks)/i;
+const GREET=/^\s*(sehr geehrte|guten (tag|morgen)|hallo|moin|werte[rs]?\s|liebe[rs]?\s|dear\b|hello\b|hi\s|good (morning|afternoon)|to whom)/i;
+const CLOSE=/^\s*((mit )?((ganz )?(freundlich|best|herzlich|viel|lieb|schön)e[nmr]?|freundlichst) gr(ü|ue|u)(ß|ss)|m\.?\s?f\.?\s?g\b|hochachtungsvoll|(with )?(my )?((very )?(kind|best|warm)(est)? )?(regards|wishes)|best,?\s*$|(yours )?(very )?(sincerely|faithfully|truly|respectfully|cordially)|many thanks|thank you,?\s*$)/i;
 const DATE=new RegExp('\\b\\d{1,2}\\.\\s?\\d{1,2}\\.\\s?\\d{2,4}\\b|\\b\\d{1,2}\\.?\\s+(?:'+MN+')\\s+\\d{4}\\b|\\b(?:'+MN+')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}\\b','i');
+const SUBJ=/^\s*(betreff|subject|re)\b\s*:|\b(bewerbung|initiativbewerbung|application|applying)\s+\S/i;
+const NOSUBJ=/^\s*(\d{4,5}|[A-Z]{1,2}-\d{4,5})\s+\p{L}|@|https?:|www\.|\+?\d[\d\s\/()-]{6,}|(stra(ß|ss)e|str\.|weg|platz|allee|gasse|street|road|avenue)\s*\d|^\s*(deutschland|germany|österreich|austria|schweiz|switzerland)\s*$|\b(gmbh|ag|se|kg|ltd|inc|llc)\.?\s*$|^\s*(z\.\s?hd|herrn?\b|frau\b|mrs?\b|ms\b|kennziffer|referenz|ref\b)/iu;
+const NODATE=/\b(geb|geboren|geburtsdatum|born|birth)\b|anzeige|ausschreibung|advert/i;
 const one=x=>String(x??'').replace(/\s+/g,' ').trim();
 
 /* Zeilen des Briefs: Betreff ist die letzte Zeile vor der Anrede, der Text steht zwischen Anrede und Grußformel. null, wenn der Aufbau nicht passt. */
 export function structure(paras){
+  paras=paras.map(p=>({...p,text:p.text.normalize('NFC')}));
   const L=paras.filter(p=>p.text.trim()&&p.plain!==false);
-  const g=L.findIndex(p=>GREET.test(p.text));if(g<0)return null;
-  let c=L.findIndex((p,i)=>i>g&&CLOSE.test(p.text));if(c<0)return null;
+  const g=L.findIndex(p=>GREET.test(p.text)&&p.text.length<120);if(g<0)return null;
+  let c=L.findIndex((p,i)=>i>g&&p.text.length<80&&CLOSE.test(p.text));if(c<0)return null;
   const body=L.slice(g+1,c);if(!body.length||body.map(p=>p.text).join('').length<200)return null;
-  const head=L.slice(0,g),dates=head.filter(p=>DATE.test(p.text));
-  let subject=null;const last=head[head.length-1];
-  if(last&&!(DATE.test(last.text)&&last.text.length<40)&&!/^\s*\d{4,5}\s+\p{L}/u.test(last.text))subject=last;
+  const head=L.slice(0,g),last=head[head.length-1],isDate=p=>DATE.test(p.text)&&p.text.length<60&&!SUBJ.test(p.text)&&!NODATE.test(p.text),dates=head.filter(isDate);
+  const subject=head.filter(p=>SUBJ.test(p.text)&&p.text.length<200).pop()||(last&&!isDate(last)&&!NOSUBJ.test(last.text)?last:null);
   const gap=body.length>1&&paras.some(p=>p.n>body[0].n&&p.n<body[1].n&&!p.text.trim()); // Leerzeile zwischen den Absätzen
-  return{gap,greeting:L[g],closing:L[c],body,head,subject,date:dates[dates.length-1]||null,lang:/^\s*(dear|hello|hi)\b/i.test(L[g].text)||/regards|sincerely|faithfully/i.test(L[c].text)?'en':'de'}}
+  return{gap,greeting:L[g],closing:L[c],body,head,subject,date:dates[dates.length-1]||null,lang:/^\s*(dear|hello|hi|to whom|good)\b/i.test(L[g].text)||/regards|sincerely|faithfully|truly|wishes|^\s*best,?\s*$/i.test(L[c].text)?'en':'de'}}
 
 /* Nur das Datum in der Zeile tauschen, Ort und Schreibweise bleiben */
 export function setDate(text,iso,lang){
@@ -80,8 +83,9 @@ export function buildEdits(st,ans,o){
     slots.forEach((p,i)=>add(p,'Address',i<slots.length-1?lines[i]||'':lines.slice(i).join('\v')));
     if(!addr.length)warn.push('Add the company address, it is not in the job ad')}
   else warn.push('No address lines found in your letter, add the address yourself');
-  if(st.date)add(st.date,'Date',setDate(st.date.text,o.date,st.lang));
-  if(st.subject)add(st.subject,'Subject',subjectLine(o.position,st.lang));else warn.push('No subject line found, add it yourself');
+  if(st.date)add(st.date,'Date',setDate(st.date.text,o.date,st.lang));else if(!/\t/.test(st.subject?.text||''))warn.push('No date found, check the date in the letter');
+  if(st.subject){const t=st.subject.text.match(/\t+[^\t]*$/);add(st.subject,'Subject',subjectLine(o.position,st.lang)+(t&&DATE.test(t[0])?setDate(t[0],o.date,st.lang):''))}else warn.push('No subject line found, add it yourself');
+  if(st.head.some(p=>p!==st.subject&&/kennziffer|referenz|\bref\b|job.?id|anzeige/i.test(p.text)))warn.push('Check the reference line above the greeting, it may belong to the old job');
   const gr=greetLine(o.contact,st.lang);add(st.greeting,'Greeting',gr);if(/Damen und Herren|Sir or Madam/.test(gr))warn.push('No contact person known, the greeting is general');
   let k=0;body.forEach(x=>{const t=x.text;if(t)k++;add(x.p,t?'Paragraph '+k:'Removed paragraph',t)});
   /* Kontrolle ohne KI: alte Firma noch im Brief, Zahlen ohne Quelle */

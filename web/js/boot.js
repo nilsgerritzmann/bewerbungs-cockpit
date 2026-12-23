@@ -1,14 +1,14 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.70";
-import { S } from "./core/state.js?v=1.3.70";
-import { user } from "./core/user.js?v=1.3.70";
-import { VERSION } from "./version.js?v=1.3.70";
-import { googleGuide } from "./gguide.js?v=1.3.70";
-import { slideShow } from "./slides.js?v=1.3.70";
-import { sample, saveKey } from "./gemini.js?v=1.3.70";
-import { openSettings } from "./settings.js?v=1.3.70";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.70";
-import { startIntroTour } from "./tour.js?v=1.3.70";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.71";
+import { S } from "./core/state.js?v=1.3.71";
+import { user } from "./core/user.js?v=1.3.71";
+import { VERSION } from "./version.js?v=1.3.71";
+import { googleGuide } from "./gguide.js?v=1.3.71";
+import { slideShow } from "./slides.js?v=1.3.71";
+import { sample, saveKey } from "./gemini.js?v=1.3.71";
+import { openSettings } from "./settings.js?v=1.3.71";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleResult } from "./google.js?v=1.3.71";
+import { startIntroTour } from "./tour.js?v=1.3.71";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

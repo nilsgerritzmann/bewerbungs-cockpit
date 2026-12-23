@@ -1,7 +1,7 @@
 // Text eines Google-Dokuments als nummerierte Absätze lesen und einzelne Absätze ersetzen. Ohne Netz, damit es testbar bleibt.
 export type Para = { n: number; start: number; end: number; text: string; plain: boolean };
 
-/** Alle Absätze in Lesereihenfolge, auch aus Tabellen (viele Vorlagen setzen den Brief in eine Tabelle). end ist ohne das Absatzende. */
+/** Alle Zeilen in Lesereihenfolge, auch aus Tabellen (viele Vorlagen setzen den Brief in eine Tabelle). end ist ohne das Absatzende. */
 export function paragraphs(content: any[]): Para[] {
   const out: Para[] = [];
   const walk = (els: any[]) => {
@@ -9,7 +9,12 @@ export function paragraphs(content: any[]): Para[] {
       if (e.table) for (const r of e.table.tableRows ?? []) for (const c of r.tableCells ?? []) walk(c.content);
       else if (e.paragraph) {
         const el = e.paragraph.elements ?? [];
-        out.push({ n: out.length, start: e.startIndex ?? el[0]?.startIndex ?? 0, end: e.endIndex - 1, text: el.map((x: any) => x.textRun?.content ?? "").join("").replace(/\n$/, ""), plain: el.every((x: any) => !!x.textRun) });
+        const start = e.startIndex ?? el[0]?.startIndex ?? 0, plain = el.every((x: any) => !!x.textRun);
+        const text = el.map((x: any) => x.textRun?.content ?? "").join("").replace(/\n$/, "");
+        if (!plain) { out.push({ n: out.length, start, end: e.endIndex - 1, text, plain }); continue; }
+        // Zeilenumbrüche im Absatz (Umschalt+Enter) zählen als eigene Zeilen, sonst stecken Anrede, Text und Gruß in einem Absatz
+        let at = start;
+        for (const t of text.split("\v")) { out.push({ n: out.length, start: at, end: at + t.length, text: t, plain }); at += t.length + 1; }
       }
     }
   };

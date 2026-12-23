@@ -69,3 +69,15 @@ test("Dateiname und Prompt", () => {
   assert.equal(fileName("Muster", "A/B: GmbH", "Cover letter", "2026-12-23"), "Muster_A B GmbH_Cover letter_2026-12-23");
   const p = letterPrompt(structure(paras()), { ...O, why: "Meine Oma arbeitete dort" }); assert.match(p, /Meine Oma/); assert.match(p, /\[15\] hiermit/);
 });
+const B3 = ["hiermit bewerbe ich mich als Trainee Finance bei Nordlicht in Hamburg ab April 2027, weil mich die Aufgabe sehr anspricht.", "In drei Praktika habe ich 12 Berichte gebaut und dabei gelernt, genau zu arbeiten und Abläufe zu vereinfachen.", "Über ein Gespräch freue ich mich."];
+const S = (head, close = "Mit freundlichen Grüßen", greet = "Sehr geehrte Frau Weber,") => structure(paras([...head, greet, ...B3, close]));
+test("Viele Anreden und Grußformeln werden erkannt", () => {
+  for (const c of ["MfG", "Freundliche Grüße aus Münster", "Mit freundlichem Gruß", "Viele Grüße".normalize("NFD"), "Best,", "Yours sincerely,"]) assert.ok(S(["Bewerbung als Trainee"], c), c);
+  for (const g of ["Guten Morgen Frau Weber,", "To whom it may concern,"]) assert.ok(S(["Bewerbung als Trainee"], undefined, g), g);
+});
+test("Betreff vor dem Datum, Starttermin im Betreff und Geburtsdatum werden nicht verwechselt", () => {
+  let s = S(["Bewerbung als Trainee", "Hamburg, 3. November 2026"]); assert.equal(s.subject.n, 0); assert.equal(s.date.n, 1);
+  s = S(["Hamburg, 3. November 2026", "Bewerbung als Trainee ab 1.4.2027"]); assert.equal(s.subject.n, 1); assert.equal(s.date.n, 0);
+  assert.equal(S(["geb. 3.11.1998", "Bewerbung als Trainee"]).date, null);
+});
+test("Land, Mail oder Ansprechpartner gelten nicht als Betreff", () => { for (const x of ["Deutschland", "max@x.de", "Frau Weber", "Nordlicht GmbH", "20457 Hamburg"]) assert.equal(S(["Nordlicht GmbH", x]).subject, null, x); });

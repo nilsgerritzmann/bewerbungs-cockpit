@@ -34,3 +34,13 @@ test("Unveränderte Zeilen und Zeilen mit Bildern bleiben unberührt", () => {
   const ps = paragraphs(doc()); ps[2].plain = false;
   assert.deepEqual(editRequests(ps, [{ n: 0, text: "Max Muster" }, { n: 2, text: "x" }]), []);
 });
+test("Zeilenumbrüche im Absatz sind eigene Zeilen und bleiben beim Ersetzen erhalten", () => {
+  const t = "Liebe Leute,\vText alt\v\vViele Grüße", c = [{ startIndex: 1, endIndex: t.length + 2, paragraph: { elements: [{ startIndex: 1, endIndex: t.length + 2, textRun: { content: t + "\n" } }] } }];
+  const ps = paragraphs(c); assert.deepEqual(ps.map((p) => p.text), ["Liebe Leute,", "Text alt", "", "Viele Grüße"]);
+  assert.deepEqual(applyLines(t, editRequests(ps, [{ n: 1, text: "Neuer Text" }, { n: 0, text: "Hallo," }])), "Hallo,\vNeuer Text\v\vViele Grüße");
+});
+function applyLines(t, req) {
+  const b = ["", ...t.split(""), "\n"];
+  for (const r of req) { if (r.insertText) b.splice(r.insertText.location.index, 0, ...r.insertText.text.split("")); else { const { startIndex: s, endIndex: e } = r.deleteContentRange.range; b.splice(s, e - s); } }
+  return b.join("").replace(/\n$/, "");
+}
