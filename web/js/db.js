@@ -1,7 +1,7 @@
 // Datenadapter: bildet die bisherige Artefakt-API (db.doc / db.collection / onSnapshot) auf Supabase ab.
 // So muss der bestehende Cockpit-Code kaum geändert werden.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.82";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.83";
 
 // Coming back from the confirmation mail: do not sign in automatically, just report it
 const _h = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -90,6 +90,18 @@ function subscribe(_key, load, matches, next, fail) {
 export const db = { doc: docRef, collection: collectionRef };
 
 // ---- Login -------------------------------------------------------------
+// Der Server kennt die Sitzung nicht mehr, etwa nach einer Passwortänderung auf einem anderen Gerät. Einmal erneuern.
+// Lehnt der Server auch das endgültig ab, meldet sich nur dieser Browser ab und die Anmeldeseite erscheint. Bei Netzfehlern bleibt alles, wie es ist.
+let renewing = null;
+export const renewSession = () => renewing ??= (async () => {
+  try {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (!error && data.session) return true;
+    if (error && [400, 401, 403].includes(error.status)) await supabase.auth.signOut({ scope: "local" });
+  } catch {}
+  return false;
+})().finally(() => { renewing = null; });
+
 export const auth = {
   session: async () => (await supabase.auth.getSession()).data.session,
   signUp: (email, password) => supabase.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } }),

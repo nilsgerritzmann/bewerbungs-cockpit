@@ -1,7 +1,7 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.82";
-import { supabase } from "./db.js?v=1.3.82";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.83";
+import { renewSession, supabase } from "./db.js?v=1.3.83";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -48,6 +48,7 @@ async function call(body, signal, tier) {
     if (r.ok) return r.json();
     const j = await r.json().catch(() => ({}));
     if (r.status === 412 || j.error === "no_gemini_key") throw err("no_gemini_key", "Hinterlege zuerst deinen Gemini-Key (Zahnrad oben).");
+    if (r.status === 401 && !attempt && await renewSession()) continue;
     if (r.status === 401) throw err("not_signed_in", "Bitte melde dich erneut an.");
     if (r.status === 429) throw err("rate_limited", "Das Gratis-Limit deines Gemini-Keys ist gerade erreicht. Versuche es gleich noch einmal.");
     if ((r.status === 503 || r.status === 500) && attempt < 2) { await new Promise((res) => setTimeout(res, 1200 * (attempt + 1))); continue; }
