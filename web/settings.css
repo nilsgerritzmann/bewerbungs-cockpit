@@ -180,9 +180,10 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 .lgdot.on span { width: 24px; background: var(--blue); }
 .lgarrow:focus-visible, .lgdot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-/* Account: alle vier Knöpfe gleich groß */
-.ds-pop .btn.acb, .ds-pop .btn.hold, :root[data-look] .ds-pop .btn.acb, :root[data-look] .ds-pop .btn.hold { box-sizing: border-box; width: 200px; height: 40px; padding: 0 12px; justify-content: center; font-size: 15px; }
-@media (max-width: 560px) { .ds-pop .btn.acb, .ds-pop .btn.hold, :root[data-look] .ds-pop .btn.acb, :root[data-look] .ds-pop .btn.hold { width: 100%; } }
+/* Settings: every button at the end of a row has the same size on every tab */
+#stDrawer .stend .btn, :root[data-look] #stDrawer .stend .btn { box-sizing: border-box; width: 200px; height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; text-decoration: none; }
+@media (max-width: 560px) { #stDrawer .stend .btn, :root[data-look] #stDrawer .stend .btn { width: 112px; } #stDrawer .stend .btn.hold, :root[data-look] #stDrawer .stend .btn.hold { width: 100%; } }
+#stDrawer .stcard .stdet { margin: -8px 0 0; }
 .ds-pop .ggalert { display: flex; }
 .ds-pop .ggrisk { display: flex; flex-direction: column; gap: 6px; background: #f9e3e1; color: #8c1d18; border-radius: 8px; padding: 8px; }
 .ds-pop .ggurl { font-weight: 700; text-decoration: underline; border-radius: 4px; overflow-wrap: anywhere; }

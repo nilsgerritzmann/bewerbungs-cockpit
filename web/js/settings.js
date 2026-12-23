@@ -1,13 +1,13 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.103";
-import { S } from "./core/state.js?v=1.3.103";
-import { saveKey, manage } from "./gemini.js?v=1.3.103";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.103";
-import { VERSION, RELEASED } from "./version.js?v=1.3.103";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.103";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.103";
-import { startIntroTour } from "./tour.js?v=1.3.103";
+import { supabase, auth } from "./db.js?v=1.3.104";
+import { S } from "./core/state.js?v=1.3.104";
+import { saveKey, manage } from "./gemini.js?v=1.3.104";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.104";
+import { VERSION, RELEASED } from "./version.js?v=1.3.104";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.104";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.104";
+import { startIntroTour } from "./tour.js?v=1.3.104";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -146,7 +146,7 @@ export async function openSettings(tab = "profile") {
 
   // ---- panel: AI key
   {
-    const chip = el("span", "chip"); const rm = btn("Remove", "sm");
+    const chip = el("span", "chip"); const rm = btn("Remove");
     const keyRow = row("Gemini key", null, chip, rm);
     const subNote = el("div", "note"); keyRow.querySelector(".strt").append(subNote);
     const key = input("", "AIza…", "password"); key.autocomplete = "off";
@@ -179,7 +179,7 @@ export async function openSettings(tab = "profile") {
   // ---- panel: Google
   {
     const msg = msgNode();
-    const lead = el("p", "stlead");
+    const lead = el("p", "stp");
     // one connection for all services, the list only shows what Google allowed
     const chips = {};
     const rowEls = GOOGLE_ITEMS.map(([k, name, desc]) => row(name, desc, (chips[k] = el("span", "chip"))));
@@ -191,7 +191,7 @@ export async function openSettings(tab = "profile") {
     ui.googlePaint = paint;
     const note = el("p", "note stlead", "You only connect again if you change your Google password or do not use the app for six months.");
     // Ein Klick für alles: Google zeigt dann eine einzige Anmeldung mit allen Diensten
-    const go = btn("Connect Google", "pri"); go.style.alignSelf = "flex-start";
+    const go = btn("Connect Google", "pri");
     go.onclick = async () => { go.disabled = true; say(msg, null, "Opening Google"); try { await connectGoogle(); } catch (e) { go.disabled = false; say(msg, false, e.message || "Could not start the connection"); } };
     const how = el("details", "stdet"); how.append(el("summary", null, "How the Google screens look"), googleGuide());
     paint();
@@ -200,15 +200,15 @@ export async function openSettings(tab = "profile") {
     // cover letter and CV that every application starts from, needs Google Drive
     const mine = section("Your documents"); mine.hidden = true;
     if (state.g.docs) library().then((lib) => { mine.append(list(...fileRows(lib)), el("p", "note stlead", "Every application starts from the cover letter you used last. Upload a file to start from that one instead.")); mine.hidden = false; }).catch(() => {});
-    node.append(lead, go, how, section("Services", list(...rowEls)), mine, note, msg);
-    panels.google = { node, foot: null };
+    node.append(section("Connection", card(lead, how)), section("Services", list(...rowEls), note), mine);
+    panels.google = { node, foot: foot(msg, go) };
   }
 
   // ---- panel: Account
   {
     const since = session?.user?.created_at ? fmtDate(session.user.created_at) : "";
-    const out = btn("Sign out", "acb"); out.onclick = () => auth.signOut();
-    const exp = btn("Export", "acb"); exp.onclick = () => miExp.onclick();
+    const out = btn("Sign out"); out.onclick = () => auth.signOut();
+    const exp = btn("Export"); exp.onclick = () => miExp.onclick();
     const delD = holdBtn("Hold to delete data", () => confirmView("data"));
     const delA = holdBtn("Hold to delete account", () => confirmView("account"));
     const node = el("div", "ptp stbody");
@@ -227,7 +227,7 @@ export async function openSettings(tab = "profile") {
     const logo = el("img", "stlogo"); logo.src = "icons/logo.svg"; logo.alt = ""; logo.width = logo.height = 48;
     const id = el("div", "stid"); const nm = el("div", "stt", "Application Tracker"); id.append(nm, el("div", "note", "Version " + VERSION));
     const head = el("div", "strow stabout"); head.append(logo, id);
-    const reload = btn("Reload", "sm");
+    const reload = btn("Reload");
     reload.onclick = async () => {
       reload.disabled = true;
       try {
@@ -243,11 +243,11 @@ export async function openSettings(tab = "profile") {
       } catch {}
       location.reload();
     };
-    const pv = el("a", "btn sm", "Open"); pv.href = "privacy.html"; pv.target = "_blank"; pv.rel = "noopener";
-    const tour = btn("Start", "sm");
+    const pv = el("a", "btn", "Open"); pv.href = "privacy.html"; pv.target = "_blank"; pv.rel = "noopener";
+    const tour = btn("Start");
     tour.onclick = () => { closeSettings(); setTimeout(startIntroTour, 300); };
     const node = el("div", "ptp stbody");
-    node.append(section("App", list(head, row("Released", null, el("span", "note", fmtDate(RELEASED))), row("Intro tour", "Five short steps through the cockpit", tour), row("Privacy", "What the app stores and who processes it", pv), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
+    node.append(section("App", list(head, row("Released", null, el("span", "stval", fmtDate(RELEASED))), row("Intro tour", "Five short steps through the cockpit", tour), row("Privacy", "What the app stores and who processes it", pv), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
     panels.about = { node, foot: null };
   }
 

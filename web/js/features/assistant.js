@@ -1,19 +1,19 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.103';
-import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.103';
-import { S } from '../core/state.js?v=1.3.103';
-import { user } from '../core/user.js?v=1.3.103';
-import { norm } from './coverletter.js?v=1.3.103';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.103';
-import { modeInfo, renderTop } from './board.js?v=1.3.103';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.103';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.103';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.103';
-import { evAdd } from './detail.js?v=1.3.103';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.103';
-import { setDone } from './done.js?v=1.3.103';
-import { rsLine } from './research.js?v=1.3.103';
-import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.103';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.104';
+import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.104';
+import { S } from '../core/state.js?v=1.3.104';
+import { user } from '../core/user.js?v=1.3.104';
+import { norm } from './coverletter.js?v=1.3.104';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.104';
+import { modeInfo, renderTop } from './board.js?v=1.3.104';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.104';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.104';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.104';
+import { evAdd } from './detail.js?v=1.3.104';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.104';
+import { setDone } from './done.js?v=1.3.104';
+import { rsLine } from './research.js?v=1.3.104';
+import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.104';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
