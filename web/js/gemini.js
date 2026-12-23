@@ -68,14 +68,14 @@ export async function sample(input, opts = {}) {
     const body = { contents };
     if (tools.length) body.tools = [{ functionDeclarations: declarations(tools) }];
     if (opts.json) body.generationConfig = { responseMimeType: "application/json" }; // Gemini liefert dann gültiges JSON
-    const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : opts.modelTier === "text" ? "text" : "default");
+    const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : ["text", "review"].includes(opts.modelTier) ? opts.modelTier : "default");
     const parts = resp.candidates?.[0]?.content?.parts || [];
     const calls = parts.filter((p) => p.functionCall);
     const t = textOf(resp);
     if (t) { text = t; opts.onText && opts.onText({ text }); }
     if (!calls.length) {
       if (!t) throw err("empty", resp.promptFeedback?.blockReason ? "Gemini hat die Anfrage blockiert." : "Gemini hat nicht geantwortet.");
-      return { text };
+      return { text, model: resp.modelVersion || "" };
     }
     contents.push({ role: "model", parts });
     const results = [];

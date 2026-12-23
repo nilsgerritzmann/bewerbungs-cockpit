@@ -10,6 +10,12 @@ export const icon=svg;
 export const iconBtn=(label,d,fn)=>{const b=el('button','ib');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=d.startsWith('<svg')?d:svg(d);b.onclick=fn;return b};
 const GAP=16,MINZ=.5,MAXZ=3,MAXPX=16e6; // iOS zeichnet keine größeren Flächen
 
+/* Nur den Text lesen, etwa aus dem CV. Zeilen entstehen aus den Zeilenenden im PDF. */
+export async function pdfText(bytes){
+  const L=await loadLib(),t=L.getDocument({data:bytes.slice(),standardFontDataUrl:LIB+'standard_fonts/',wasmUrl:LIB+'wasm/',isEvalSupported:false});
+  try{const d=await t.promise,out=[];for(let i=1;i<=Math.min(d.numPages,6);i++){const c=await(await d.getPage(i)).getTextContent();out.push(c.items.map(x=>(x.str||'')+(x.hasEOL?'\n':'')).join(''))}return out.join('\n')}
+  finally{t.destroy().catch(()=>{})}}
+
 /* Eine Anzeige: node ist die Scrollfläche, pager und zoom sind die Bedienelemente. show(bytes) öffnet ein Dokument, fill(node) zeigt stattdessen einen Hinweis. */
 export function pdfView(){
   const box=el('div','fxbox');box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label','Document pages');
