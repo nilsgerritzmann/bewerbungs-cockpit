@@ -13,7 +13,7 @@ const settings = async (page) => { await page.click("#setupBtn"); await page.loc
 test("Einstellungen: nichts verbunden zeigt die Bildanleitung offen", async ({ page }) => {
   await open(page, status(false, false, false)); await settings(page);
   await expect(page.getByText("One sign in connects Calendar, Gmail and Google Docs")).toBeVisible();
-  await expect(page.getByText("Tick Select all")).toBeVisible();
+  await expect(page.getByText("Tick Calendar, Gmail and Documents")).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Google", exact: true })).toBeVisible();
 });
 
@@ -26,7 +26,7 @@ test("Einstellungen: ältere Verbindung ohne Docs weist darauf hin", async ({ pa
 test("Einstellungen: alles verbunden klappt die Anleitung zu", async ({ page }) => {
   await open(page, status(true, true, true)); await settings(page);
   await expect(page.getByRole("button", { name: "Reconnect Google" })).toBeVisible();
-  await expect(page.getByText("Tick Select all")).toBeHidden();
+  await expect(page.getByText("Tick Calendar, Gmail and Documents")).toBeHidden();
 });
 
 test("Rückkehr mit fehlendem Häkchen nennt den Dienst", async ({ page }) => {
@@ -41,7 +41,7 @@ test("Rückkehr nach einem einzelnen Dienst meldet Erfolg", async ({ page }) => 
 
 test("Einrichtung: Abbruch steht einmal da, ohne Meldung über den Knöpfen", async ({ page }) => {
   await open(page, status(false, false, false), { done: false, url: "/?google=denied" });
-  await expect(page.getByText("Tick Select all")).toBeVisible();
+  await expect(page.getByText("Tick Calendar, Gmail and Documents")).toBeVisible();
   await page.waitForTimeout(900);
   await expect(page.getByText("The Google connection was cancelled.")).toHaveCount(1);
 });

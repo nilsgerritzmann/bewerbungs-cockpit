@@ -13,18 +13,26 @@ function screenAccount() {
   m.append(top("Sign in with Google"), el("div", "ggh", "Choose an account"), acc, other);
   return m;
 }
+// Google shows the address of our server here, not the app name (seen on the real screen, 23.12.2026)
+const HOST = "ntunbjyfpvtfbyzttvog.supabase.co";
+const ALERT = '<svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path fill="#b3261e" d="M12 0l12 22H0z"/><path stroke="#fff" stroke-width="2.4" d="M12 8v7M12 17v2.4"/></svg>';
+
 function screenWarning() {
   const m = el("div", "ggm"); m.setAttribute("aria-hidden", "true");
-  const acts = el("div", "ggacts"); acts.append(el("span", "gglink ggtarget", "Advanced"), el("span", "ggpill ggdim", "Back to safety"));
-  m.append(top("Sign in with Google"), el("div", "ggh", "Google hasn't verified this app"), bar("92%"), bar("78%"), acts, el("div", "gglink ggtarget", "Go to Bewerbungs-Cockpit (unsafe)"));
+  const icon = el("span", "ggalert"); icon.innerHTML = ALERT;
+  const link = el("div", "ggurl ggtarget"); const [server, ...domain] = HOST.split(".");
+  link.append("Continue to " + server, el("wbr"), "." + domain.join(".") + " (unsafe)"); // wraps before the domain on narrow tiles
+  const box = el("div", "ggrisk"); box.append(el("div", null, "Continue only if you understand the risks and trust the developer."), link);
+  const acts = el("div", "ggacts"); acts.append(el("span", "ggpill ggdim", "Back to safety"));
+  m.append(top("Sign in with Google"), icon, el("div", "ggh", "Google hasn't verified this app"), box, acts);
   return m;
 }
 function screenAllow() {
   const m = el("div", "ggm"); m.setAttribute("aria-hidden", "true");
   const r = (t) => { const d = el("div", "ggck"); d.append(check(), el("span", null, t)); return d; };
-  const all = r("Select all"); all.classList.add("ggtarget", "ggall");
+  const boxes = el("div", "ggboxes ggtarget"); boxes.append(r("Calendar"), r("Gmail"), r("Documents"));
   const acts = el("div", "ggacts"); acts.append(el("span", "ggghost", "Cancel"), el("span", "ggpill ggtarget", "Continue"));
-  m.append(top("Sign in with Google"), el("div", "ggh", "Select what to allow"), all, r("Calendar events"), r("Read your emails"), r("Files of this app in Drive"), acts);
+  m.append(top("Sign in with Google"), el("div", "ggh", "Select what to allow"), r("Select all"), boxes, acts);
   return m;
 }
 
@@ -53,7 +61,7 @@ export function googleGuide() {
   const wrap = el("div", "gg");
   const intro = el("p", "note", "After the click Google shows these three screens in your language. The warning is normal, Google shows it for every app it has not reviewed.");
   const grid = el("div", "ggrid");
-  [[1, screenAccount(), "Pick your account", "Use the Google account with your job mails and calendar."], [2, screenWarning(), "Click Advanced, then Go to", "Bewerbungs-Cockpit is the name of this app at Google. The big button goes back."], [3, screenAllow(), "Tick Select all", "Every box needs a tick, else that service stays off. Then click Continue and you return here."]].forEach(([n, mock, h, t]) => {
+  [[1, screenAccount(), "Pick your account", "Use the Google account with your job mails and calendar."], [2, screenWarning(), "Click the link in the red box", "It starts with Continue to. The long address is the server of this app. The blue button goes back."], [3, screenAllow(), "Tick Calendar, Gmail and Documents", "Select all does it in one click. A service without a tick stays off. Then click Continue."]].forEach(([n, mock, h, t]) => {
     const tile = el("div", "ggt"); const cap = el("div", "ggc"); cap.append(el("div", "ggct", h), el("div", "ggcd", t));
     tile.append(el("span", "ggn", String(n)), mock, cap); grid.append(tile);
   });
