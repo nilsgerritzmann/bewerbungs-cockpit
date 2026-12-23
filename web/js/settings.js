@@ -1,13 +1,13 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.105";
-import { S } from "./core/state.js?v=1.3.105";
-import { saveKey, manage } from "./gemini.js?v=1.3.105";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.105";
-import { VERSION, RELEASED } from "./version.js?v=1.3.105";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.105";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.105";
-import { startIntroTour } from "./tour.js?v=1.3.105";
+import { supabase, auth } from "./db.js?v=1.3.106";
+import { S } from "./core/state.js?v=1.3.106";
+import { saveKey, manage } from "./gemini.js?v=1.3.106";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.106";
+import { VERSION, RELEASED } from "./version.js?v=1.3.106";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.106";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.106";
+import { startIntroTour } from "./tour.js?v=1.3.106";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -86,6 +86,7 @@ export async function openSettings(tab = "profile") {
   scrim.append(drawer);
 
   // ---- header
+  const pmw = el("span", "pmw");
   const paintFacts = () => {};
   const flash = (m) => {
     const d = el("div", null, m); d.setAttribute("role", "status");
@@ -97,16 +98,15 @@ export async function openSettings(tab = "profile") {
   const more = el("button", "ib"); more.type = "button"; more.setAttribute("aria-label", "More actions"); more.setAttribute("aria-expanded", "false"); more.append(MORE());
   const menu = el("div", "pmenu"); menu.hidden = true;
   const item = (label, cls) => { const b = el("button", cls || null, label); b.type = "button"; menu.append(b); return b; };
-  const miOut = item("Sign out");
-  const miExp = item("Export my data");
   const miGoo = item("Disconnect Google");
   const setMenu = (on) => { menu.hidden = !on; more.setAttribute("aria-expanded", String(on)); };
   more.onclick = () => setMenu(menu.hidden);
-  const paintMenu = () => { miGoo.hidden = !state.g.connected; };
+  // the menu only holds "Disconnect Google", so it goes away while nothing is connected
+  const paintMenu = () => { pmw.hidden = !state.g.connected; if (pmw.hidden) setMenu(false); };
 
   const dh = el("div", "dh");
   const dht = el("div", "dht"); const nd = el("div", "nd-t"); nd.append(el("h2", null, "Settings")); dht.append(nd);
-  const dha = el("div", "dha"); const pmw = el("span", "pmw"); pmw.append(more, menu); dha.append(pmw, close);
+  const dha = el("div", "dha"); pmw.append(more, menu); dha.append(pmw, close);
   dh.append(dht, dha);
 
   // ---- tabs
@@ -208,7 +208,7 @@ export async function openSettings(tab = "profile") {
   {
     const since = session?.user?.created_at ? fmtDate(session.user.created_at) : "";
     const out = btn("Sign out"); out.onclick = () => auth.signOut();
-    const exp = btn("Export"); exp.onclick = () => miExp.onclick();
+    const exp = btn("Export"); exp.onclick = () => exportData();
     const delD = holdBtn("Hold to delete data", () => confirmView("data"));
     const delA = holdBtn("Hold to delete account", () => confirmView("account"));
     const node = el("div", "ptp stbody");
@@ -287,13 +287,12 @@ export async function openSettings(tab = "profile") {
   };
 
   // ---- menu actions
-  miOut.onclick = async () => { setMenu(false); await auth.signOut(); };
   miGoo.onclick = async () => {
     setMenu(false);
     try { await googleDisconnect(); state.g = {}; ui.googlePaint(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect"); }
   };
-  miExp.onclick = async () => {
-    setMenu(false); flash("Exporting");
+  const exportData = async () => {
+    flash("Exporting");
     try {
       const all = []; for (let from = 0; ; from += 1000) { const { data, error } = await supabase.from("documents").select("path,data").range(from, from + 999); if (error) throw error; all.push(...data); if (data.length < 1000) break; }
       const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: "application/json" })); a.download = "cockpit-export-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.append(a); a.click(); a.remove();
