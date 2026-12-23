@@ -1,14 +1,14 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.95';
-import { toast, today } from '../core/util.js?v=1.3.95';
-import { el } from '../core/ui.js?v=1.3.95';
-import { user } from '../core/user.js?v=1.3.95';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.95';
-import { getSample } from '../core/bridge.js?v=1.3.95';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.95';
-import { D, loadDrive, outdated } from './drive.js?v=1.3.95';
-import { countTab, menu, openViewer } from './files.js?v=1.3.95';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.95';
+import { S } from '../core/state.js?v=1.3.96';
+import { toast, today } from '../core/util.js?v=1.3.96';
+import { el } from '../core/ui.js?v=1.3.96';
+import { user } from '../core/user.js?v=1.3.96';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.96';
+import { getSample } from '../core/bridge.js?v=1.3.96';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.96';
+import { D, loadDrive, outdated } from './drive.js?v=1.3.96';
+import { countTab, menu, openViewer } from './files.js?v=1.3.96';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, structure, toTarget } from './letter.js?v=1.3.96';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;
@@ -80,7 +80,9 @@ async function write(id,u){
   const a=S.apps.get(id),s=st(id),d=await docs('read_letter',{id:s.letter.id}),sx=structure(d.paras||[]);
   if(!sx)throw uiErr('The app could not find a greeting, text and closing line in the letter. Open it in Google Docs and check it.');
   const sample=await getSample();if(!sample)throw uiErr('Add your Gemini key in the settings first.');
-  const o={name:user.full,profile:user.profil,company:a.company,position:a.position,location:a.location,contact:s.contact,why:s.why,address:s.address,posting:a.job&&!a.job.missing?jobPlain(a.job):'',date:today,again:s.status!=='copied'};
+  /* Steht im Feld kein Name, kennt ihn oft die gespeicherte Anzeige */
+  const person=personOf(s.contact)?'':personIn(a.job,a.company);
+  const o={name:user.full,profile:user.profil,company:a.company,position:a.position,location:a.location,contact:person||s.contact,contactFound:!!person,why:s.why,address:s.address,posting:a.job&&!a.job.missing?jobPlain(a.job):'',date:today,again:s.status!=='copied'};
   /* Neu schreiben: vom ursprünglichen Brief aus, sonst verliert der Text mit jedem Durchgang Einzelheiten */
   let base=null;if(o.again){const from=s.src||((await library()).letters.find(l=>l.file)||{}).id;
     if(from&&from!==s.letter.id)try{const b=structure((await docs('read_letter',{id:from})).paras||[]);if(b&&b.lang===sx.lang&&b.body.length===sx.body.length)base=b}catch(e){console.warn('source',e)}}
@@ -137,7 +139,7 @@ export function letterPanel(a,box,applied){
     const l=file('.docx',u.fl),c=file('.pdf,.docx',u.fc);box.append(field('clL','Cover letter, Word file',l),field('clC','CV, PDF or Word file (optional)',c));err();
     box.append(bar(btn('Upload','pri',()=>{u.fl=l.files[0];u.fc=c.files[0];addFiles(id,u.fl,u.fc)}),has?btn('Back','',()=>{u.stage='form';u.err='';paint(id)}):back));return}
   if(u.stage==='redo'&&s){
-    const v=u.redo=u.redo||{why:s.why||'',contact:s.contact||a.contact||'',address:(s.address||[]).join('\n')};
+    const v=u.redo=u.redo||{why:s.why||'',contact:s.contact||a.contact||personIn(a.job,a.company),address:(s.address||[]).join('\n')};
     box.append(el('h2','','Rewrite the cover letter'));note('This replaces the text in Google Docs, including your own edits.');
     const w=el('textarea','fld');w.rows=3;w.maxLength=800;w.value=v.why;w.placeholder='One honest sentence is enough';w.oninput=()=>{v.why=w.value};
     const co=el('input','fld');co.type='text';co.maxLength=200;co.value=v.contact;co.placeholder='Frau Weber or Ms Weber';co.oninput=()=>{v.contact=co.value};
@@ -145,7 +147,7 @@ export function letterPanel(a,box,applied){
     box.append(field('clW','Why this company (optional)',w),field('clK','Contact person (optional)',co),field('clA','Company address (optional)',ad,'If empty, the app searches for it'));err();
     box.append(bar(btn('Rewrite','pri',()=>redo(id)),btn('Cancel','',()=>{u.stage='';u.err='';u.redo=null;paint(id)})));return}
   if(u.stage==='form'){
-    const v=u.vals=u.vals||{letter:u.lib.letters[0].id,address:(a.address||[]).join('\n'),contact:a.contact||'',why:''};
+    const v=u.vals=u.vals||{letter:u.lib.letters[0].id,address:(a.address||[]).join('\n'),contact:a.contact||personIn(a.job,a.company),why:''};
     box.append(el('h2','','Start application'));
     const sel=el('select','fld');u.lib.letters.forEach(l=>{const o=el('option','',(l.company||l.file||'Uploaded letter')+', '+(l.lang==='en'?'English':'German')+', '+new Date(l.at).toLocaleDateString('en-GB'));o.value=l.id;sel.append(o)});sel.value=v.letter;sel.onchange=()=>{v.letter=sel.value};
     const w=el('textarea','fld');w.rows=3;w.maxLength=800;w.value=v.why;w.placeholder='One honest sentence is enough';w.oninput=()=>{v.why=w.value};

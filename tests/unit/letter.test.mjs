@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addressLines, buildEdits, contactName, fileName, greetLine, letterPrompt, pickAddress, roleOf, setDate, structure, subjectLine, toTarget } from "../../web/js/features/letter.js";
+import { addressLines, buildEdits, contactName, fileName, greetLine, letterPrompt, personIn, personOf, pickAddress, roleOf, setDate, structure, subjectLine, toTarget } from "../../web/js/features/letter.js";
 
 const T = ["Max Muster", "Hauptstraße 1", "48143 Münster", "", "Siemens AG", "Frau Weber", "Werkstraße 5", "80333 München", "", "Münster, 3. November 2026", "", "Bewerbung als Trainee Finance", "", "Sehr geehrte Frau Weber,", "",
   "hiermit bewerbe ich mich als Trainee Finance bei Siemens in München ab April 2027.", "", "In drei Praktika habe ich 12 Berichte mit Excel gebaut und Abläufe vereinfacht. Dabei habe ich gelernt, genau zu arbeiten.", "", "Die Stelle reizt mich, weil ich Zahlen und Technik verbinde.", "", "Siemens finde ich spannend, weil ich Industrie mag.", "", "Über ein persönliches Gespräch freue ich mich.", "", "Mit freundlichen Grüßen", "Max Muster"];
@@ -146,4 +146,26 @@ test("Neu schreiben nimmt den ursprünglichen Brief als Grundlage und trifft die
   assert.deepEqual(a.paragraphs, [10, 11, 12, 13, 14].map((n, i) => ({ n, text: "abcde"[i] }))); assert.deepEqual(a.address, []);
   assert.deepEqual(toTarget({ paragraphs: [1, 2, 3, 4, 5].map((n) => ({ n, text: "t" + n })) }, src, st).paragraphs[4], { n: 14, text: "t5" });
   const w = buildEdits(st, { ...a, paragraphs: a.paragraphs.map((p) => ({ n: p.n, text: "Kurz " + "x".repeat(40) })) }, { ...O, srcBody: ["y".repeat(2000)] }).warn.join(); assert.match(w, /much shorter/);
+});
+
+test("Kontaktperson wird in jeder üblichen Schreibweise erkannt", () => {
+  const P = {
+    "Frau Sabine Weber": "Frau Sabine Weber", "Sabine Weber": "Sabine Weber", "Sabine Weber, Recruiterin": "Frau Sabine Weber", "Sabine Weber - HR": "Sabine Weber", "Ansprechpartner: Sabine Weber": "Sabine Weber",
+    "Ihre Ansprechpartnerin Sabine Weber": "Frau Sabine Weber", "Sabine Weber +49 251 123456": "Sabine Weber", "Sabine Weber\nTel. 02306 123456": "Sabine Weber", "REMONDIS, Sabine Weber": "Sabine Weber", "Recruiting, Sabine Weber": "Sabine Weber",
+    "Sabine Weber HR": "", "Bei Fragen hilft Ihnen Frau Dr. Sabine Weber gerne weiter.": "Frau Dr. Sabine Weber", "Sabine Weber // 0151 0001234 // jobs@firma.de": "Sabine Weber", "Your contact person is Mr. Jan van der Berg, phone 0251 123456": "Herr Jan van der Berg",
+    "If you have any questions, please contact Ms. Weber.": "Frau Weber", "Anna-Lena Müller-Schmidt (HR)": "Anna-Lena Müller-Schmidt", "Frau Weber Recruiting": "Frau Weber", "Herrn Jan Koch": "Herr Jan Koch", "Contact: Jan Koch, Head of Finance": "Jan Koch",
+    "Recruiting-Team: 0151 0001234 // jobs@firma.de": "", "HR Team": "", "Human Resources": "", "Talent Acquisition": "", "jobs@firma.de": "", "Frau/Herr": "", "Contact us for more information": "", "Beta GmbH, Allee 2, 48143 Münster": "", "": "",
+  };
+  for (const [k, v] of Object.entries(P)) assert.equal(personOf(k), v, k);
+  assert.equal(greetLine("Ansprechpartner: Frau Sabine Weber", "de"), "Sehr geehrte Frau Weber,"); assert.equal(greetLine("Sie haben Fragen? Herr Dr. Koch hilft", "en"), "Dear Mr Dr. Koch,");
+  assert.equal(greetLine("Frau Anna von der Heide", "de"), "Sehr geehrte Frau von der Heide,"); assert.equal(contactName("Contact: Mr Jan Koch", "de"), "Herrn Jan Koch");
+});
+test("Kontaktperson steht nur in der Anzeige", () => {
+  const j = (head, ...items) => ({ intro: "", sections: [{ head: "Tasks", items: ["Support Frau Holle projects"] }, { head, items }] });
+  assert.equal(personIn(j("Additional information", "Sabine Weber // 0151 0001234 // jobs@firma.de")), "Sabine Weber");
+  assert.equal(personIn(j("Contact", "Do you have questions?", "Ms. Sabine Weber", "0251 123456")), "Frau Sabine Weber");
+  assert.equal(personIn(j("How to apply", "If you have questions, please contact Mr. Jan Koch.")), "Herr Jan Koch");
+  assert.equal(personIn(j("Benefits", "Personal contact with Max Mustermann Stiftung")), "");
+  assert.equal(personIn(j("Benefits", "Sports")), ""); assert.equal(personIn(null), "");
+  assert.equal(personIn(j("Contact", "REMONDIS Recycling", "Sabine Weber"), "REMONDIS"), "Sabine Weber");
 });

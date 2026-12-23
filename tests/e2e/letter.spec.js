@@ -147,3 +147,12 @@ test("Zwischen Entwurf und PDF bleiben es drei Knöpfe", async ({ page }) => {
   await open(page, { docs: { "starts/a2": s } }); expect(await P(page).locator(".clbar .btn").allTextContents()).toEqual(["Edit", "Create PDF", "Applied"]);
   if (process.env.SHOT) await P(page).screenshot({ path: `${process.env.SHOT}/entwurf.png` });
 });
+
+test("Kontaktperson steht nur in der Anzeige: Anrede nennt sie, Review bittet um Prüfung", async ({ page }) => {
+  const start = { v: 2, appId: "a2", company: "Beta", status: "copied", at: "2026-12-23", folder: f("ordner00001", "Beta"), letter: f("brief000001", "Brief"), cv: null, lang: "de", why: "", address: [], contact: "", changes: [], warn: [], pdf: null };
+  const app = { ...JOB, contact: "", job: { ...JOB.job, sections: [...JOB.job.sections, { head: "Additional information", items: ["Your contact person is Ms. Sabine Weber // 0251 0001234 // jobs@beta.de"] }] } };
+  const { log, errors } = await open(page, { docs: { "apps/a2": app, "starts/a2": start } });
+  await expect(B(page, "Create PDF")).toBeVisible();
+  const w = log.find((x) => x.tool === "write_letter").input.edits.map((x) => x.text); expect(w).toContain("Sehr geehrte Frau Weber,");
+  await expect(P(page)).toContainText("The contact person Frau Sabine Weber comes from the job ad"); expect(errors).toEqual([]);
+});
