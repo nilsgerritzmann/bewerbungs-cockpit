@@ -328,3 +328,4 @@
 .blank .pc{fill:var(--blueBg)}
 .blank .ln{opacity:.18}
 .blank .ac{stroke:var(--blue)}
+:root[data-look] #board>.blank{grid-column:1/-1;flex:1;width:100%;box-sizing:border-box;background:var(--panel);border-radius:16px;box-shadow:var(--shCard)}

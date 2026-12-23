@@ -1,7 +1,7 @@
 // Bewerbungsordner in der App: Tab Documents, PDF-Fenster und der Explorer über alle Ordner. Daten in drive.js, Seitenanzeige in pdfview.js.
 import { S } from '../core/state.js?v=1.3.104';
 import { $, host, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.104';
-import { closeDetail, dialog, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.104';
+import { blankState, closeDetail, dialog, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.104';
 import { connectGoogle } from '../google.js?v=1.3.104';
 import { moveApp } from './drag.js?v=1.3.104';
 import { openDetail, save } from './detail.js?v=1.3.104';
@@ -54,7 +54,7 @@ function drawDocs(a,box){
   if(!s){const pre=['merkliste','anschreiben'].includes(a.phase),can=noFolder().includes(id),mk=(cls,ic)=>busyBtn('Create folder',cls,async()=>{await makeFolders([id]);if(!startOf(id)&&isAuth(D.err)&&S.open===id){box.textContent='';box.append(connectBox())}else if(D.view)D.view()},ic);
     if(oth.length){if(can){const r=el('div','fxbar');r.append(mk('fxadd',I.plus));box.append(r)}}
     else{
-      box.append(empty('No documents yet',pre?'Start the application and the folder appears here with your cover letter and CV':can?'Create a folder and add the cover letter and CV you sent':'The folder appears here when you start an application in the app',can?mk(''):null))}}
+      box.append(blankState('folder','No documents yet',pre?'Start the application and the folder appears here with your cover letter and CV':can?'Create a folder and add the cover letter and CV you sent':'The folder appears here when you start an application in the app',can?mk(''):null))}}
   else if(!D.data){if(!D.err)box.append(skelRows(3));else box.append(isAuth(D.err)?connectBox():failBox())}
   else{const fs=filesOf(id);
     parts(fs).forEach(([h,l])=>box.append(section(h,l,f=>row({ic:tile(f),title:titleOf(f),meta:meta(f,id),open:()=>openViewer(id,f.id),end:[kindOf(f)==='doc'?editLink(f,'sm','Edit'):dlBtn(f,'sm')]}))));
@@ -219,7 +219,7 @@ export function openFiles(){
     if(D.data){if(file&&!D.data.files.some(f=>f.id===file)){file='';toast('This file is no longer in your Google Drive')}if(dir&&!D.data.folders.some(d=>d.id===dir))dir=''}
     const side=H.parentNode.querySelector('.fxside');H.textContent='';
     if(!D.data||!D.data.root){H.append(headLine());if(side)side.hidden=true;F.hidden=true;M.textContent='';
-      M.append(D.data?noFolder().length?empty('No documents yet','Create a folder for each application you already sent, then add your files there',makeBtn(noFolder())):empty('No documents yet','Start an application and its folder appears here with your cover letter and CV'):!D.err?skelRows(4):isAuth(D.err)?connectBox():failBox());return}
+      M.append(D.data?noFolder().length?blankState('folder','No documents yet','Create a folder for each application you already sent, then add your files there',makeBtn(noFolder())):blankState('folder','No documents yet','Start an application and its folder appears here with your cover letter and CV'):!D.err?skelRows(4):isAuth(D.err)?connectBox():failBox());return}
     if(side){side.hidden=false;const i=side.querySelector('input');if(i.value!==q)i.value=q}
     if(wide)H.append(headLine());
     else if(!dir&&!file)H.append(headLine(),field());

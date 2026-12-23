@@ -2,7 +2,7 @@
 import { S } from '../core/state.js?v=1.3.104';
 import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.104';
 import { norm } from './coverletter.js?v=1.3.104';
-import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.104';
+import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.104';
 import { anorm } from './calendar.js?v=1.3.104';
 import { mcpCall } from './assistant.js?v=1.3.104';
 import { renderAll } from './dashboard.js?v=1.3.104';
@@ -82,13 +82,14 @@ export function renderRadar(){
   if(S.radarErr)h+='<div class="note">'+esc(S.radarErr)+'</div>';
   h+='<div class="rtabs">'+RF.map(([k,n])=>{const c=k==='alle'?all.length:all.filter(r=>r.kat===k).length;return(k==='alle'||c)?'<button type="button" data-rf="'+esc(k)+'" class="'+(S.radarF===k?'on':'')+'">'+esc(n)+' <span>'+c+'</span></button>':''}).join('')+'<span style="flex:1"></span><button type="button" data-rmode="arch">Archive</button></div>';
   if(!S.radarLoaded)h+='<div class="note">Loading…</div>';
-  else if(!list.length)h+='<div class="empty" style="min-height:120px">'+(S.radarErr?'No data right now.':'All reviewed. New jobs are paused until the radar is rebuilt.')+'</div>';
+  else if(!list.length)h+=S.radarErr?'<div class="empty" style="min-height:120px">No data right now.</div>':'';
   else h+='<div class="rlist">'+list.map(r=>{const ex=inCockpit(r);const[bg,ink]=radarTone(r.score);
     const meta=[shortCo(r.firma),r.ort,r.quelle].filter(Boolean).join(' · ');
     const acts=ex?'<button type="button" class="rstate" data-ro="'+esc(ex.id)+'" title="'+esc(PHN[ex.phase]||ex.phase)+' · open">✓ Saved</button>'
       :'<button type="button" class="rib" data-rh="'+esc(r.id)+'" aria-label="Hide" title="Hide">'+RICO.hide+'</button><button type="button" class="btn sm" data-rm="'+esc(r.id)+'">Save</button>';
     return '<div class="rrow'+(S.radarBusy.has(r.id)?' busy':'')+'"><button type="button" class="rmain" data-rgo="'+esc(r.id)+'"'+(ex?' disabled':'')+'><span class="rsc" style="background:'+bg+';color:'+ink+'">'+esc(Math.round(r.score))+'</span><span class="rtx"><span class="rt"><span class="rtt">'+esc(cleanPos(r.stelle)||'Untitled')+'</span>'+(radarIsNew(r)&&!ex?'<i class="rnew" title="New since your last visit"></i>':'')+'</span><span class="rm">'+esc(meta)+'</span></span></button><div class="racts">'+acts+'</div></div>'}).join('')+'</div>';
   dr.innerHTML=h;
+  if(S.radarLoaded&&!list.length&&!S.radarErr)dr.append(blankState('radar','All reviewed','New jobs are paused until the radar is rebuilt'));
 }
 function radarCardHTML(it,k){
   if(!it)return'';const[bg,ink]=radarTone(it.score);const[pro,con]=radarSplit(it.ein);
