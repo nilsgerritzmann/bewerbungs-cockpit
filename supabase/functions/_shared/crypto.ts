@@ -71,31 +71,42 @@ function withThinking(model: string, body: any, tier: string) {
   return { ...body, generationConfig: { ...(body.generationConfig ?? {}), thinkingConfig: cfg } };
 }
 
-export async function generate(apiKey: string, body: unknown, tierIn = "default", retried = false): Promise<Response> {
+export async function generate(apiKey: string, body: unknown, tierIn = "default", retried = false, until = 0): Promise<Response> {
   const tier = tierIn === "fast" ? "fast" : "default";
   const chain = CHAINS[tier];
-  const send = (model: string, b: unknown) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify(b),
-  });
+  // until: Zeitgrenze für alles zusammen. Supabase bricht nach rund 100 s hart ab, deshalb bekommt ein hängendes Modell höchstens 40 s, dann ist das nächste dran.
+  const send = async (model: string, b: unknown, ms: number) => {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify(b), ...(until ? { signal: AbortSignal.timeout(ms) } : {}),
+      });
+      return until ? new Response(await r.text(), { status: r.status }) : r;
+    } catch (e) {
+      if (!until) throw e;
+      return new Response(JSON.stringify({ error: { message: "Gemini antwortet gerade nicht." } }), { status: 504 });
+    }
+  };
   let last: Response | null = null;
   let limited = false; // nach 429 das Ausweichmodell nicht für alle merken: Kontingente gelten je Nutzer
   for (let k = 0; k < chain.length; k++) {
-    const i = (preferred[tier] + k) % chain.length;
-    let r = await send(chain[i], withThinking(chain[i], body, tier));
+    const i = (preferred[tier] + k) % chain.length, left = until - Date.now();
+    if (until && k && left < 5000) break;
+    const ms = Math.max(1000, Math.min(left, k ? 25000 : 40000));
+    let r = await send(chain[i], withThinking(chain[i], body, tier), ms);
     if (r.status === 400) { // Modell kennt die Denk-Einstellung nicht: ohne sie wiederholen
       const msg = await r.clone().text();
-      if (/thinking/i.test(msg)) r = await send(chain[i], body);
+      if (/thinking/i.test(msg)) r = await send(chain[i], body, ms);
     }
     // Für neue Nutzer abgeschaltetes Modell (kommt als 400/403, nicht 404): wie nicht verfügbar behandeln, ein früheres 429 bleibt die Antwort
     if ((r.status === 400 || r.status === 403) && /no longer available|not found|is not supported/i.test(await r.clone().text())) { if (!last || last.status !== 429) last = r; continue; }
     // 429 = Kontingent dieses Modells leer (Free-Tier zählt je Modell, Google-Suche gibt es dort nicht für jedes Modell): nächstes Modell
-    if (r.status !== 404 && r.status !== 503 && r.status !== 500 && r.status !== 429) { if (!limited) preferred[tier] = i; return r; } // 404 = Modell nicht verfügbar, 503 = überlastet: nächstes Modell
-    if (r.status === 429) limited = true;
+    if (r.status !== 404 && r.status !== 503 && r.status !== 500 && r.status !== 504 && r.status !== 429) { if (!limited) preferred[tier] = i; return r; } // 404 = Modell nicht verfügbar, 503 = überlastet: nächstes Modell
+    if (r.status === 429 || r.status === 504) limited = true;
     if (!last || last.status !== 429) last = r;
   }
-  if (last && (last.status === 503 || last.status === 500) && !retried) { // alle überlastet: kurz warten, einmal neu
+  if (last && (last.status === 503 || last.status === 500) && !retried && (!until || until - Date.now() > 20000)) { // alle überlastet: kurz warten, einmal neu
     await new Promise((res) => setTimeout(res, 1200));
-    return generate(apiKey, body, tierIn, true);
+    return generate(apiKey, body, tierIn, true, until);
   }
   return last!;
 }

@@ -1,16 +1,16 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.72';
-import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.72';
-import { mcpCall } from './assistant.js?v=1.3.72';
-import { rsJSON } from './research.js?v=1.3.72';
-import { renderDetail, save } from './detail.js?v=1.3.72';
-import { renderAll } from './dashboard.js?v=1.3.72';
-import { el } from '../core/ui.js?v=1.3.72';
-import { openManual } from './manual.js?v=1.3.72';
-import { IEXT } from './radar.js?v=1.3.72';
-import { getSample } from '../core/bridge.js?v=1.3.72';
-import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.72';
-import { foreignParts, isForeign } from '../core/lang.js?v=1.3.72';
+import { S } from '../core/state.js?v=1.3.73';
+import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.73';
+import { mcpCall } from './assistant.js?v=1.3.73';
+import { rsJSON } from './research.js?v=1.3.73';
+import { renderDetail, save } from './detail.js?v=1.3.73';
+import { renderAll } from './dashboard.js?v=1.3.73';
+import { el } from '../core/ui.js?v=1.3.73';
+import { openManual } from './manual.js?v=1.3.73';
+import { IEXT } from './radar.js?v=1.3.73';
+import { getSample } from '../core/bridge.js?v=1.3.73';
+import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.73';
+import { foreignParts, isForeign } from '../core/lang.js?v=1.3.73';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */
