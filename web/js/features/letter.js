@@ -34,7 +34,12 @@ export function greetLine(contact,lang){
     return lang==='en'?'Dear '+(f?'Ms ':'Mr ')+nm+',':(f?'Sehr geehrte Frau ':'Sehr geehrter Herr ')+nm+','}
   if(/^\p{Lu}[\p{L}.'’-]+( \p{L}[\p{L}.'’-]*)+$/u.test(n)&&n.length<60&&!/\b(team|hr|recruiting|abteilung|department|karriere|careers?)\b/i.test(n))return(lang==='en'?'Dear ':'Guten Tag ')+n+',';
   return lang==='en'?'Dear Sir or Madam,':'Sehr geehrte Damen und Herren,'}
-export const subjectLine=(position,lang)=>(lang==='en'?'Application for ':'Bewerbung als ')+one(position);
+const PERSON=/^\s*(z\.\s?hd\.?\s*)?(frau|herrn?|mrs?|ms)\b/i;
+/* Name für die Adresse, nur wenn auch die Anrede ihn als Person erkennt */
+export function contactName(contact,lang){
+  if(/Damen und Herren|Sir or Madam/.test(greetLine(contact,lang)))return'';
+  const n=one(String(contact||'').split(/[,;|(]/)[0]).replace(/\S+@\S+/g,'').trim();return lang==='en'?n:n.replace(/^herrn?\s/i,'Herrn ')}
+export const subjectLine=(position,lang)=>(lang==='en'?'Application for ':'Bewerbung als ')+one(String(position||'').replace(/\s*[([]\s*(?:[mwfdxi]|divers|gn|all genders?)(?:\s*[\/|,*]\s*(?:[mwfdxi]|divers|gn))*\s*[)\]]/gi,' '));
 
 export const fileName=(who,company,type,date)=>[who,company,type,date].map(x=>one(String(x||'').replace(/[\/\\:*?"<>|_]+/g,' '))).filter(Boolean).join('_');
 export const jobPlain=j=>!j||!Array.isArray(j.sections)?'':[j.intro,...j.sections.map(s=>(s.head||'')+'\n'+(s.items||[]).join('\n'))].filter(Boolean).join('\n\n').slice(0,14000);
@@ -45,7 +50,7 @@ export function letterPrompt(st,o){
   +'Aufbau des Textes, immer in dieser Reihenfolge\n'
   +'p1 welche Stelle, ab wann, wo. Stelle, Firma und Ort anpassen. Einen Starttermin nur nennen, wenn er im alten Brief, im Profil oder in der Anzeige steht.\n'
   +'p2 Stärken. Inhalt und Belege des alten Briefs behalten, Reihenfolge und Gewicht auf die Anforderungen der Anzeige ausrichten.\n'
-  +'p3 warum diese Stelle und warum der Bewerber dazu passt. Neu schreiben, mit Belegen aus altem Brief oder Profil.\n'
+  +'p3 warum diese Stelle und warum der Bewerber dazu passt. Neu schreiben. Nenne ein bis zwei konkrete Aufgaben aus der Anzeige und verbinde sie mit Belegen aus altem Brief oder Profil.\n'
   +'p4 warum dieses Unternehmen und warum der Bewerber dazu passt. Neu schreiben. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern dieses Absatzes.':'Stütze dich auf das, was die Anzeige über das Unternehmen sagt, und bleibe schlicht.')+'\n'
   +'p5 kurzer, einfacher Abschluss, etwa dass sich der Bewerber über ein persönliches Gespräch freut. Vom alten Schluss nur ändern, was zur alten Stelle gehört.\n\n'
   +'Regeln\n1. Erfinde nichts. Erfahrungen, Abschlüsse, Zahlen, Kenntnisse und Motive nur aus altem Brief, Profil oder dem eigenen Grund. Was die Anzeige verlangt und dort nicht belegt ist, lässt du weg.\n'
@@ -82,7 +87,10 @@ export function buildEdits(st,ans,o){
   const okHead=new Set(st.head.filter(p=>p!==st.subject&&p!==st.date).map(p=>p.n));
   const slots=[...new Set((Array.isArray(ans.address)?ans.address:[]).map(Number))].filter(n=>okHead.has(n)).sort((a,b)=>a-b).map(n=>st.head.find(p=>p.n===n));
   if(slots.length){
-    const lines=addr.length?addr:[o.company,one(o.location)].filter(Boolean);
+    const lines=addr.length?[...addr]:[o.company,one(o.location)].filter(Boolean);
+    /* Stand im alten Brief eine Zeile mit dem Ansprechpartner, bekommt der neue sie auch */
+    const at=slots.findIndex(p=>PERSON.test(p.text)),who=contactName(o.contact,st.lang);
+    if(at>0&&who&&!lines.some(l=>PERSON.test(l)||l.includes(who)))lines.splice(Math.min(at,lines.length),0,who);
     slots.forEach((p,i)=>add(p,'Address',i<slots.length-1?lines[i]||'':lines.slice(i).join('\v')));
     if(!addr.length)warn.push('Add the company address, it is not in the job ad')}
   else warn.push('No address lines found in your letter, add the address yourself');
