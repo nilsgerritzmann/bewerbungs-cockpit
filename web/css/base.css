@@ -492,14 +492,13 @@ body:has(.scrim.on){background:var(--bg)!important}
   :root[data-look] .top{position:relative;top:0}
   :root .drawer .dh:not(.ph){flex-wrap:nowrap;align-items:flex-start;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
   :root .drawer .dh:not(.ph)>div:first-child{min-width:0;flex:1}
-  :root .drawer.dtl>.panel:has(#rList),:root .drawer.dtl .panel:has(#dEv),:root .drawer.dtl .panel:has(#dDocs){grid-template-columns:minmax(0,1fr);row-gap:10px}
-  :root .drawer.dtl .panel:has(#rList) h2,:root .drawer.dtl .panel:has(#dEv) h2,:root .drawer.dtl .panel:has(#dDocs) h2{grid-column:1;grid-row:1}
+  :root .drawer.dtl>.panel:has(#rList),:root .drawer.dtl .panel:has(#dEv){grid-template-columns:minmax(0,1fr);row-gap:10px}
+  :root .drawer.dtl .panel:has(#rList) h2,:root .drawer.dtl .panel:has(#dEv) h2{grid-column:1;grid-row:1}
   :root .drawer.dtl #rList{grid-column:1;grid-row:2}
   :root .drawer.dtl .panel:has(#rList)>div:first-child>span{grid-column:1;grid-row:3;margin-top:4px;width:100%}
   :root .drawer.dtl .panel:has(#rList)>div:first-child>span #rNew{flex:1;width:auto!important}
   :root .drawer.dtl .panel:has(#dEv)>div:first-child>span{grid-column:1;grid-row:1;justify-self:end;align-self:center;margin:0}
   :root .drawer.dtl #dEv{grid-column:1;grid-row:2}
-  :root .drawer.dtl #dDocs{grid-column:1;grid-row:2}
   :root .drawer.dtl #dCt{grid-template-columns:minmax(0,1fr) auto;row-gap:10px}
   :root .drawer.dtl #dCt .lbl{grid-column:1;grid-row:1;align-self:center}
   :root .drawer.dtl #dCt .cth .ib{grid-column:2;grid-row:1}

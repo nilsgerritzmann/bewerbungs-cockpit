@@ -1,12 +1,13 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Textlogik in letter.js.
-import { S } from '../core/state.js?v=1.3.86';
-import { toast, today } from '../core/util.js?v=1.3.86';
-import { el } from '../core/ui.js?v=1.3.86';
-import { user } from '../core/user.js?v=1.3.86';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.86';
-import { getSample } from '../core/bridge.js?v=1.3.86';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.86';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.86';
+import { S } from '../core/state.js?v=1.3.87';
+import { toast, today } from '../core/util.js?v=1.3.87';
+import { el } from '../core/ui.js?v=1.3.87';
+import { user } from '../core/user.js?v=1.3.87';
+import { evAdd, renderDetail, renderStart, save } from './detail.js?v=1.3.87';
+import { getSample } from '../core/bridge.js?v=1.3.87';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.87';
+import { openViewer } from './files.js?v=1.3.87';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, pickAddress, structure, toTarget } from './letter.js?v=1.3.87';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',PDF='application/pdf',MAX=9e6;
@@ -18,7 +19,7 @@ const ui=id=>{if(!S.letterUi.has(id))S.letterUi.set(id,{stage:'',busy:'',err:'',
 const paint=id=>{if(S.open===id){const a=S.apps.get(id);if(a)renderStart(a)}};
 
 /* sofort lokal, die Rückmeldung vom Server kommt später */
-async function saveStart(id,patch,fresh){const next={...(fresh?{}:S.starts.get(id)||{}),...patch};await S.db.doc('starts/'+id).set(next);S.starts.set(id,next)}
+export async function saveStart(id,patch,fresh){const next={...(fresh?{}:S.starts.get(id)||{}),...patch};await S.db.doc('starts/'+id).set(next);S.starts.set(id,next)}
 const say=e=>{const c=e&&e.code;
   return c==='server_not_connected'||c==='needs_reauth'?'Google Docs is not connected. Connect it again and retry.'
     :c==='letter_gone'?'This file is no longer in your Google Drive. Pick another cover letter.'
@@ -33,7 +34,7 @@ async function run(id,label,fn){const u=ui(id);if(u.busy)return;u.busy=label;u.e
 const uiErr=m=>Object.assign(new Error(m),{ui:m});
 
 /* ---------- Schritte ---------- */
-const begin=id=>run(id,'Checking Google Docs',async u=>{
+export const begin=id=>run(id,'Checking Google Docs',async u=>{
   const g=await googleStatus();if(!g.docs){u.stage='connect';return}
   u.lib=await library();u.stage=u.lib.letters.length?'form':'files'});
 const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(uiErr('The file could not be read.'));r.readAsDataURL(f)});
@@ -95,17 +96,19 @@ const redo=id=>run(id,'Writing the cover letter',async u=>{
   const v=u.redo,address=v.address.split('\n').map(x=>x.trim()).filter(Boolean);
   await saveStart(id,{why:v.why.trim(),contact:v.contact.trim(),address});u.stage='';u.redo=null;await write(id,u)});
 
-const makePdf=id=>run(id,'Creating the PDF',async()=>{
+export const makePdf=id=>run(id,'Creating the PDF',async()=>{
   const s=st(id),pdf=await docs('make_pdf',{id:s.letter.id,pdfId:s.pdf&&s.pdf.id});
   await saveStart(id,{status:'pdf',pdf:{...pdf,at:today}});
   /* Das geprüfte Anschreiben ist jetzt das aktuellste und dient der nächsten Bewerbung als Grundlage */
   const lib=await library(),a=S.apps.get(id);
   await LIB().set({cv:lib.cv,letters:[{id:s.letter.id,url:s.letter.url,company:a.company,file:'',lang:s.lang||'',at:today},...lib.letters.filter(l=>l.id!==s.letter.id)].slice(0,30)});
-  await save(id,{docs:withDocs(a,[['Cover letter PDF',pdf]]),next:'Send the application'});toast('PDF saved in the folder')});
+  await save(id,{docs:withDocs(a,[['Cover letter PDF',pdf]]),...(['merkliste','anschreiben'].includes(a.phase)?{next:'Send the application'}:{})});toast('PDF saved in the folder')});
 
 /* ---------- Ansicht ---------- */
 const btn=(t,cls,fn)=>{const b=el('button','btn'+(cls?' '+cls:''),t);b.type='button';b.onclick=fn;return b};
 const link=(t,url,cls)=>{const l=el('a','btn'+(cls?' '+cls:''),t);l.href=url;l.target='_blank';l.rel='noopener noreferrer';return l};
+/* Der Ordner ist der Tab Documents in derselben Bewerbung */
+const folder=id=>btn('Open folder','',()=>{S.dTab={id,t:'docs'};renderDetail()});
 const bar=(...k)=>{const b=el('div','clbar');b.append(...k.filter(Boolean));return b};
 const field=(id,lab,node,hint)=>{node.id=id;const w=el('div'),l=el('label','lbl',lab);l.htmlFor=id;w.append(l,node);if(hint)w.append(el('div','note',hint));return w};
 /* f: schon gewählte Datei, bleibt nach einer Fehlermeldung ausgewählt */
@@ -149,14 +152,14 @@ export function letterPanel(a,box,applied){
     /* Seite während des Schreibens geschlossen: einmal von selbst weitermachen */
     if(!u.tried&&!u.err){u.tried=true;setTimeout(()=>again(id))}
     box.append(el('h2','','Cover letter'));note('Not adapted yet. The file in the folder is still a copy of your old letter.');err();
-    box.append(bar(btn('Write cover letter','pri',()=>again(id)),link('Open folder',s.folder.url),applied));return}
+    box.append(bar(btn('Write cover letter','pri',()=>again(id)),folder(id),applied));return}
   /* Review und PDF */
   const done=s.status==='pdf',toRedo=()=>{u.stage='redo';u.err='';paint(id)};box.append(el('h2','','Cover letter'));
   note(done?'The PDF is in your folder. If you edit the letter again, update the PDF.':'Read it and edit it in Google Docs. Then create the PDF.');
   if((s.warn||[]).length&&!done){const w=el('div','clwarn');w.append(el('div','lbl','Check before you send it'));const ul=el('ul');s.warn.forEach(t=>ul.append(el('li','',t)));w.append(ul);box.append(w)}
   err();
-  box.append(done?bar(link('Open PDF',s.pdf.url,'pri'),link('Open in Google Docs',s.letter.url),btn('Update PDF','',()=>makePdf(id)),btn('Rewrite','',toRedo),link('Open folder',s.folder.url),applied)
-    :bar(link('Open in Google Docs',s.letter.url,'pri'),btn('Create PDF','',()=>makePdf(id)),btn('Rewrite','',toRedo),link('Open folder',s.folder.url),applied));
+  box.append(done?bar(btn('Open PDF','pri',()=>openViewer(id,s.pdf.id)),link('Open in Google Docs',s.letter.url),btn('Update PDF','',()=>makePdf(id)),btn('Rewrite','',toRedo),folder(id),applied)
+    :bar(link('Open in Google Docs',s.letter.url,'pri'),btn('Create PDF','',()=>makePdf(id)),btn('Rewrite','',toRedo),folder(id),applied));
   if((s.changes||[]).length){const d=el('details','clch');d.open=!!u.open;d.ontoggle=()=>{u.open=d.open};d.append(el('summary','','What changed'));
     s.changes.forEach(c=>{const r=el('div','clrow');r.append(el('div','lbl',c.label));const g=el('div','clg'),b=el('div','clold'),n=el('div','clnew');b.append(el('span','note','Before'),el('div','',c.before||'Empty'));n.append(el('span','note','Now'),el('div','',c.after||'Removed'));g.append(b,n);r.append(g);d.append(r)});box.append(d)}
 }

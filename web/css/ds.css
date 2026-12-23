@@ -227,13 +227,6 @@
 :root[data-look] .jfacts .jv{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;min-width:0}
 :root[data-look] .jfacts .jvt{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 :root[data-look] .drawer.dtl .nd-g2{grid-template-columns:minmax(0,1fr)!important}
-/* documents as list rows */
-:root[data-look] #dDocs{gap:0!important}
-:root[data-look] .drow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-:root[data-look] .drow:first-child{border-top:0;padding-top:0}
-:root[data-look] .drow:last-child{padding-bottom:0}
-:root[data-look] .drtx{flex:1;min-width:0}
-:root[data-look] .drt{font-size:15px;font-weight:600}
 
 /* 3 status and colours */
 :root[data-look] .rlab{font-size:15px!important;font-weight:600;color:var(--ink)!important;letter-spacing:0!important;display:flex;align-items:center;gap:8px;margin-bottom:8px}

@@ -9,12 +9,12 @@ const FOLDER = "application/vnd.google-apps.folder";
 const GDOC = "application/vnd.google-apps.document";
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const PDF = "application/pdf";
-const FIELDS = "id,name,mimeType,webViewLink,trashed,parents";
+export const FIELDS = "id,name,mimeType,webViewLink,trashed,parents";
 
-const id = (v: unknown) => { const s = String(v ?? ""); if (!/^[\w-]{10,200}$/.test(s)) throw new GoogleError("tool_error", "Ungültige Datei."); return s; };
-const nameOf = (v: unknown) => { const s = String(v ?? "").replace(/[\/\\\u0000-\u001f]+/g, " ").trim().slice(0, 180); if (!s) throw new GoogleError("tool_error", "Dateiname fehlt."); return s; };
+export const id = (v: unknown) => { const s = String(v ?? ""); if (!/^[\w-]{10,200}$/.test(s)) throw new GoogleError("tool_error", "Ungültige Datei."); return s; };
+export const nameOf = (v: unknown) => { const s = String(v ?? "").replace(/[\/\\\u0000-\u001f]+/g, " ").trim().slice(0, 180); if (!s) throw new GoogleError("tool_error", "Dateiname fehlt."); return s; };
 const quote = (s: string) => "'" + s.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'";
-const file = (f: any) => ({ id: f.id, name: f.name, url: f.webViewLink ?? "", mime: f.mimeType });
+export const file = (f: any) => ({ id: f.id, name: f.name, url: f.webViewLink ?? "", mime: f.mimeType });
 
 async function folder(uid: string, name: string, parent?: string) {
   const q = [`mimeType='${FOLDER}'`, "trashed=false", `name=${quote(name)}`, ...(parent ? [`${quote(parent)} in parents`] : ["appProperties has { key='tracker' and value='root' }"])].join(" and ");
@@ -25,7 +25,7 @@ async function folder(uid: string, name: string, parent?: string) {
 const root = (uid: string) => folder(uid, "Applications");
 
 /** Datei hochladen (multipart). target = Google Docs wandelt eine Word-Datei um, update ersetzt den Inhalt einer Datei. */
-async function upload(uid: string, meta: Record<string, unknown>, mime: string, bytes: Uint8Array, update?: string) {
+export async function upload(uid: string, meta: Record<string, unknown>, mime: string, bytes: Uint8Array, update?: string) {
   const b = "tracker" + crypto.randomUUID(), enc = new TextEncoder();
   const body = new Blob([
     enc.encode(`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`), bytes as BlobPart, enc.encode(`\r\n--${b}--`)]);
@@ -38,7 +38,7 @@ async function readDoc(uid: string, docId: string): Promise<{ revision: string; 
   const d = await gfetch(uid, `${DOCS}/${docId}`);
   return { revision: d.revisionId ?? "", paras: paragraphs(d.body?.content ?? []) };
 }
-async function alive(uid: string, v: unknown) { // gibt es die Datei noch, und liegt sie nicht im Papierkorb?
+export async function alive(uid: string, v: unknown) { // gibt es die Datei noch, und liegt sie nicht im Papierkorb?
   if (!v) return null;
   try { const f = await gfetch(uid, `${DRIVE}/${id(v)}?fields=${FIELDS}`); return f.trashed ? null : f; }
   catch (e) { if (e instanceof GoogleError && e.status === 404) return null; throw e; }

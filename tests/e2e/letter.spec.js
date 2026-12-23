@@ -50,7 +50,7 @@ test("Ganzer Ablauf: Formular, Ordner, ein KI-Aufruf, Review, PDF", async ({ pag
   expect(dl[0]).toEqual(["CV", "Folder"]); expect(dl[1]).toEqual(["Cover letter", "CV", "Folder"]); // der Link zum Brief kommt erst nach dem Umschreiben
   await P(page).locator("summary").click(); await expect(P(page).locator(".clrow").first()).toBeVisible();
   await B(page, "Create PDF").click();
-  await expect(P(page).getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", /pdf000000001/);
+  await expect(P(page).getByRole("button", { name: "Open PDF" })).toBeVisible();
   expect(sets.filter((x) => x.path === "meta/letters").at(-1).data.letters.map((l) => l.id)).toEqual(["kopiebrief01", "basisbrief01"]); // das neueste ist die nächste Grundlage
   await B(page, "Update PDF").click(); await expect.poll(() => log.filter((x) => x.tool === "make_pdf").at(-1).input.pdfId).toBe("pdf000000001");
   expect(errors).toEqual([]);

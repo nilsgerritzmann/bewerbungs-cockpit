@@ -1,17 +1,17 @@
 // Gemeinsame UI: Elemente, Drawer, Popover. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from './state.js?v=1.3.86';
-import { $, iso, pad, toast } from './util.js?v=1.3.86';
-import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.86';
-import { renderToday } from '../features/dashboard.js?v=1.3.86';
-import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.86';
-import { setDone, zFmt, zMs, zPause, zStart } from '../features/zeit.js?v=1.3.86';
-import { openMath } from '../features/math.js?v=1.3.86';
+import { S } from './state.js?v=1.3.87';
+import { $, iso, pad, toast } from './util.js?v=1.3.87';
+import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.87';
+import { renderToday } from '../features/dashboard.js?v=1.3.87';
+import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.87';
+import { setDone, zFmt, zMs, zPause, zStart } from '../features/zeit.js?v=1.3.87';
+import { openMath } from '../features/math.js?v=1.3.87';
 
 /* Gemeinsame Bausteine für die Fenster (Mail, Prepare, Briefing, Skill-Plan). Alle Texte per textContent, Links nur mit https. */
 export const el=(t,c,tx)=>{const e=document.createElement(t);if(c)e.className=c;if(tx!=null){if(c&&/(^|\s)qav(\s|$)/.test(c))rtFill(e,tx);else e.textContent=tx}return e};
 export function drawerOpen(fixed){closePop();S.open=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}scrimOn();const dr=$('drawer');dr.textContent='';dr.scrollTop=0;dr.classList.remove('dtl');dr.classList.toggle('pv',!!fixed);return dr}
 export const drawerFocus=()=>setTimeout(()=>$('drawer').focus({preventScroll:true}),0);
-export function scrimOn(){const dw=$('drawer');if(dw)dw.classList.remove('stwide','psm');const c=$('scrim');clearTimeout(S.scT);c.classList.remove('bye');c.classList.add('on')}
+export function scrimOn(){const dw=$('drawer');if(dw)dw.classList.remove('stwide','psm','fview');const c=$('scrim');clearTimeout(S.scT);c.classList.remove('bye');c.classList.add('on')}
 export function closeDetail(){S.open=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}const c=$('scrim');if(!c.classList.contains('on'))return;
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.remove('on');return}
   c.classList.add('bye');clearTimeout(S.scT);S.scT=setTimeout(()=>{c.classList.remove('on','bye')},130)}

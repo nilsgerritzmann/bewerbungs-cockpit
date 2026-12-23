@@ -1,0 +1,131 @@
+/* Bewerbungsordner: Tab Documents, PDF-Fenster und Explorer (js/features/files.js). Maße und Farben aus ds.css. */
+.fxdocs{display:flex;flex-direction:column;gap:24px}
+.fxsec{display:flex;flex-direction:column;gap:12px}
+.fxsh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+:is(.fxsh,.fxhl,.fxempty)>h3{margin:0;font-size:15px;line-height:22px;font-weight:600}
+.fxcard{background:var(--panel);border-radius:16px;box-shadow:var(--shCard);overflow:hidden}
+.fxrow{display:flex;align-items:center;gap:12px;padding-right:16px;border-top:1px solid var(--line);min-width:0}
+.fxrow:first-child{border-top:0}
+.fxrow:is(:hover,.on){background:var(--hover)}
+.fxgo{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 0 12px 16px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.fxrow :focus-visible{outline-offset:-2px!important}
+.fxtile{width:40px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:var(--hover);color:var(--mute)}
+.fxtile.pdf{background:var(--blueBg);color:var(--blueInk)}
+.fxtx{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.fxtx .note{line-height:18px}
+.fxtx>:is(.fxt,.note),.fxhd>.note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxt{font-weight:600}
+.fxlk{padding:12px 16px}
+.fxchev{display:inline-flex;color:var(--mute);flex:none}
+.fxrow>.chip{flex:none}
+.fxbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-8px}
+:root[data-look] .btn.fxadd{align-self:flex-start;border:0;background:transparent;color:var(--blue);padding:0 12px 0 8px;margin-left:-8px;gap:8px}
+:root[data-look] .btn.fxadd:hover{background:var(--hover)}
+:root[data-look] :is(.fxdocs,.fview) .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex:none}
+:root[data-look] :is(.fxdocs,.fview) a.btn.pri{color:#fff}
+:root[data-look] .fxdocs .btn.sm{font-size:13px!important}
+.fxempty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:48px 24px;text-align:center}
+.fxempty>.note{max-width:380px;line-height:18px}
+.fxebar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.fxnote{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 12px 12px 16px;border-radius:16px}
+.fxnote.warn{font-weight:400;background:var(--orgBg);color:var(--orgInk)}
+.fxnote.bad{background:var(--redBg);color:#8F2A17}
+/* Platzhalter beim Laden */
+.fxsk{padding:12px 16px;height:64px;box-sizing:border-box}.fxsk:hover{background:none}
+:is(.fxsk,.fxskp) i{display:block;background:#E9ECF3;border-radius:5px;animation:fxsk 1.4s ease-in-out infinite}
+.fxsk .a{width:40px;height:40px;border-radius:10px}.fxsk .b{width:45%;height:10px}
+.fxskp{width:100%;max-width:640px;margin:0 auto;box-sizing:border-box;padding:9% 10%;min-height:560px;background:#fff;box-shadow:var(--shCard);display:flex;flex-direction:column;gap:12px}
+.fxskp i{height:10px}.fxskp i:nth-child(3){height:14px;margin:24px 0 8px}
+@keyframes fxsk{50%{opacity:.5}}
+@media(prefers-reduced-motion:reduce){:is(.fxsk,.fxskp) i{animation:none}}
+
+/* ---------- Fenster: Kopf, darunter links Liste und rechts Inhalt, nur diese scrollen ---------- */
+:root[data-look] .drawer.fview{overflow:hidden!important;scrollbar-gutter:auto!important;gap:24px!important}
+:root[data-look] .drawer.fview .dh{margin:0!important;padding:32px 0 0!important}
+:root[data-look] .drawer.fview .dh .dha{margin-right:0}
+:root[data-look] .fxtop>.dh{display:flex!important;flex-wrap:nowrap;align-items:flex-start;gap:16px;background:none!important;position:static}
+:root[data-look] .drawer.fview .fxtop>.dh h2{margin:0;font-size:24px;line-height:30px}
+:root[data-look] .fxtop>.dh .dha{margin-top:-5px}
+.fxhd{min-width:0;display:flex;flex-direction:column;gap:4px}
+.fxhl{display:flex;align-items:center;gap:8px;min-width:0}
+.fxhl>:is(h2,h3){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxhl>.chip{flex:none}
+:root[data-look] .drawer.fview .fxhd>.note{margin:0}
+.fxacts{display:flex;align-items:center;gap:8px;flex:none}
+.fview .phbc nav{overflow:hidden}
+.fview .phbc nav>*{flex:none}
+.fview .phbc nav>.long{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+:root[data-look] .drawer.fview>.fxbody{flex:1 1 0;min-height:0;display:flex;gap:24px}
+.fxside{width:280px;flex:none;min-height:0;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:24px;padding:2px;margin:-2px;box-sizing:content-box}
+.fxside>*{flex:none}
+.fxside .fxadd{margin-top:-8px!important}
+.fxside .fxrow{padding-right:12px}
+.fxmain{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+.fxtools{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:40px}
+.fxgrp{display:flex;align-items:center}
+.fxgrp.off{visibility:hidden}
+.fxcnt{min-width:88px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fxpct{width:64px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.fxpct:hover:enabled{background:var(--hover)}
+.fxgrp .ib:disabled{opacity:.4;cursor:default;background:transparent!important}
+.fxpane{flex:1;min-height:0;display:flex;flex-direction:column}
+.fxnotes:not(:empty){margin-bottom:12px;flex:none}
+.fxbox{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;border-radius:16px;background:#E6EAF4;padding:24px;box-sizing:border-box;position:relative;overscroll-behavior:contain}
+.fxcol{display:flex;flex-direction:column;gap:16px;width:max-content;min-width:100%}
+.fxbox.msg .fxcol{width:auto;min-height:100%}
+.fxpage{position:relative;flex:none;margin:0 auto;background:#fff;box-shadow:var(--shCard);overflow:hidden}
+.fxpage>canvas{display:block;width:100%;height:100%}
+/* unsichtbarer Text über der Seite, damit man ihn markieren und kopieren kann (Regeln aus pdf_viewer.css) */
+.fxtext{position:absolute;inset:0;overflow:clip;line-height:1;letter-spacing:normal;word-spacing:normal;text-align:initial;transform-origin:0 0;-webkit-text-size-adjust:none;text-size-adjust:none;--min-font-size:1;--text-scale-factor:calc(var(--total-scale-factor) * var(--min-font-size));--min-font-size-inv:calc(1 / var(--min-font-size))}
+.fxtext :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0;-webkit-user-select:text;user-select:text}
+.fxtext>:not(.markedContent),.fxtext .markedContent span:not(.markedContent){z-index:1;--font-height:0;font-size:calc(var(--text-scale-factor) * var(--font-height));--scale-x:1;--rotate:0deg;transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv))}
+.fxtext .markedContent{display:contents}
+.fxtext ::selection{background:rgba(10,108,255,.28);color:transparent}
+
+/* ---------- Explorer ---------- */
+.fxnav{gap:12px;overflow:visible}
+.fxnav>.fxtree{flex:1 1 0;min-height:0}
+.fxfind{position:relative}
+.fxfind>svg{position:absolute;left:12px;top:11px;color:var(--mute);pointer-events:none}
+:root[data-look] .fxfind>input.fld{width:100%;box-sizing:border-box;padding:0 12px 0 38px;font-size:15px}
+.fxtree{overflow:auto;scrollbar-width:thin;padding:8px;box-sizing:border-box;background:var(--panel);border-radius:16px;box-shadow:var(--shCard)}
+.fxn{display:flex;align-items:center;height:40px;border-radius:10px}
+.fxn:is(:hover,.on){background:var(--hover)}
+.fxtw{width:24px;height:40px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mute);cursor:pointer}
+.fxtw[aria-expanded=true] svg{transform:rotate(90deg)}
+.fxnb{flex:1;min-width:0;height:40px;display:flex;align-items:center;gap:8px;padding:0 8px 0 4px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.fxnb>svg{flex:none;color:var(--mute)}.fxnb.pdf>svg{color:var(--blueInk)}
+.fxnb>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxn.on .fxnb{font-weight:600}
+.fxhead{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none;margin-bottom:4px}
+.fxhead .fxtx{gap:4px}
+.fxhead .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxscroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;padding:2px;margin:-2px;display:flex;flex-direction:column}
+.fxscroll>.fxcard{flex:none}
+
+/* ---------- Handy und schmales Tablet: ganzer Bildschirm ---------- */
+@media(max-width:860px){
+  .scrim:has(.fview){padding:0}
+  :root[data-look] .drawer.fview{width:100%;height:100%;max-height:none;border-radius:0;padding:0!important;gap:0!important}
+  :root[data-look] .drawer.fview .dh{padding:0!important}
+  :root[data-look] .drawer.fview>.dh{padding:max(16px,env(safe-area-inset-top)) 16px 0!important}
+  .fview .fxtop{padding:max(16px,env(safe-area-inset-top)) 16px 12px;display:flex;flex-direction:column;gap:16px}
+  .fview .phbc{min-height:40px}
+  .fview .phbc :is(.fxacts,button[aria-label="Close"]){margin-right:-8px}
+  .fview .phbc .fxacts button[aria-label="Close"]{margin-right:0}
+  .fview .fxacts{gap:0}
+  .fview .ptabs{overflow-x:auto;scrollbar-width:none;border-bottom:0!important}
+  .fview .ptabs::-webkit-scrollbar{display:none}
+  .fview .fxbox{border-radius:0;padding:16px}
+  .fview .fxnotes:not(:empty){margin:12px 16px}
+  .fview .fxhead{padding:0 16px;margin-bottom:8px}
+  .fview .fxscroll{padding:2px 16px 24px;margin:0}
+  .fview .fxmain{gap:0}
+  .fview .fxmain>.fxcard{margin:0 16px}
+  .fxfoot{flex:none;padding:8px 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+  .fxfoot .fxtools{margin:0 -8px}
+  .fxact{display:flex;gap:8px}
+  :root[data-look] .drawer.fview .fxact .btn{flex:1 1 auto}
+  .fxbar{flex-wrap:wrap}
+}
+@media(max-width:380px){.fxgo{gap:8px;padding-left:12px}.fxrow{gap:8px;padding-right:12px}}

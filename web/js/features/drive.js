@@ -1,0 +1,66 @@
+// Dateien aus dem Google Drive des Nutzers: Liste und Inhalte laden, benennen, ändern. Die Ansichten stehen in files.js.
+import { S } from '../core/state.js?v=1.3.87';
+import { pad, toast } from '../core/util.js?v=1.3.87';
+
+export const PDF='application/pdf',DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',GDOC='application/vnd.google-apps.document',MAX=9e6;
+const call=(tool,input)=>cockpit.google('Google Docs',tool,input);
+const AUTH=/^(server_not_connected|needs_reauth)$/;
+
+/* data: {root,folders,files}. view ist die gerade offene Ansicht, sie wird nach jedem Laden neu gezeichnet. */
+export const D={data:null,at:0,err:null,view:null};
+let busy=null,seq=0;
+export const isAuth=e=>!!e&&AUTH.test(e.code);
+export function loadDrive(force){
+  if(busy&&!force)return busy;const n=++seq;
+  const p=busy=call('list_files').then(r=>{if(n!==seq)return busy;D.data=r&&Array.isArray(r.files)?r:{root:null,folders:[],files:[]};D.err=null},
+    e=>{if(n!==seq)return busy;console.warn('drive',e);D.err=e;if(isAuth(e))D.data=null}).then(()=>{if(n!==seq)return;busy=null;D.at=Date.now();if(D.view)D.view()});
+  return p}
+/* Beim Öffnen: vorhandene Liste sofort zeigen und im Hintergrund auffrischen */
+export const freshen=(ms=15000)=>{if(!D.data||Date.now()-D.at>ms)loadDrive()};
+
+/* Inhalte bleiben nur im Speicher dieser Seite, höchstens acht Dateien */
+const mem=new Map();
+export function readFile(f){
+  const k=f.id+'|'+f.modified;if(mem.has(k))return mem.get(k);
+  const p=call('read_file',{id:f.id}).then(r=>{const s=atob(r.data),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return{mime:r.mime,bytes:b}});
+  mem.set(k,p);p.catch(()=>mem.delete(k));if(mem.size>8)mem.delete(mem.keys().next().value);return p}
+export const forget=id=>{for(const k of mem.keys())if(k.startsWith(id+'|'))mem.delete(k)};
+
+/* ---------- Namen und Zuordnung ---------- */
+export const kindOf=f=>f.mime===GDOC?'doc':f.mime===PDF?'pdf':'word';
+export const KIND={doc:'Google Docs',pdf:'PDF',word:'Word'};
+export const startOf=id=>{const s=S.starts.get(id);return s&&s.v===2&&s.folder?s:null};
+const isCv=f=>/(^|[^a-z])(cv|lebenslauf|resume|résumé)([^a-z]|$)/i.test(f.name),isLetter=f=>/cover letter|anschreiben/i.test(f.name);
+const owner=id=>{for(const s of S.starts.values())if(s&&s.v===2)for(const k of['letter','cv','pdf'])if(s[k]&&s[k].id===id)return k;return''};
+export function titleOf(f){const o=owner(f.id);return o==='cv'||(!o&&isCv(f))?'CV':o||isLetter(f)?'Cover letter':f.name.replace(/\.(pdf|docx)$/i,'')}
+/* Im Explorer stehen Entwurf und PDF ohne Überschriften untereinander, daher ein genauerer Name */
+export const longTitle=(f,mine)=>{const t=titleOf(f);return t==='Cover letter'&&kindOf(f)==='doc'?t+(mine?' template':' draft'):t};
+/* Dateien einer Bewerbung. Zwei Stellen bei derselben Firma teilen sich den Ordner, fremde Dateien bleiben dann draußen. */
+export function filesOf(id){
+  const s=startOf(id);if(!s||!D.data)return[];const own=new Set(['letter','cv','pdf'].map(k=>s[k]&&s[k].id).filter(Boolean));
+  const rank=f=>[s.pdf,s.cv].findIndex(x=>x&&x.id===f.id);
+  return D.data.files.filter(f=>own.has(f.id)||(f.folder===s.folder.id&&!owner(f.id))).sort((a,b)=>((rank(a)+3)%3)-((rank(b)+3)%3)||a.name.localeCompare(b.name))}
+export const appOfFolder=d=>{let best=null;S.starts.forEach((s,id)=>{if(s&&s.v===2&&s.folder&&s.folder.id===d.id&&S.apps.has(id)&&(!best||String(s.at)>String(best.s.at)))best={s,id}});return best?S.apps.get(best.id):null};
+/* Entwurf nach dem PDF geändert? Fünf Sekunden Spielraum, weil Google beide Zeiten selbst setzt. */
+export function outdated(id,f){const s=startOf(id);if(!s||!s.pdf||s.pdf.id!==f.id||!D.data)return false;const l=D.data.files.find(x=>x.id===s.letter.id);return!!l&&new Date(l.modified)-new Date(f.modified)>5000}
+
+const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+export function when(iso,time=true){const d=new Date(iso);if(isNaN(d))return'';const n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()),k=Math.round((day(n)-day(d))/864e5);
+  const t=k===0?'Today':k===1?'Yesterday':d.getFullYear()===n.getFullYear()?DAY[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]:d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();
+  return time?t+', '+pad(d.getHours())+':'+pad(d.getMinutes()):t}
+
+/* ---------- Aktionen ---------- */
+export const say=e=>{const c=e&&e.code;return e&&e.ui||(isAuth(e)?'Google is not connected. Connect it again and retry.':c==='file_gone'?'This file is no longer in your Google Drive':c==='folder_gone'?'This folder is no longer in your Google Drive':c==='too_large'?'This file is too large to show here':'That did not work. Try again.')};
+export async function download(f,label){
+  try{const r=await readFile(f),u=URL.createObjectURL(new Blob([r.bytes],{type:r.mime})),a=document.createElement('a');a.href=u;a.download=f.name+(kindOf(f)==='doc'?'.pdf':'');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(label+' downloaded')}
+  catch(e){toast(say(e))}}
+const typeOf=x=>/\.pdf$/i.test(x.name)||x.type===PDF?PDF:/\.docx$/i.test(x.name)||x.type===DOCX?DOCX:'';
+const b64=x=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(Object.assign(new Error('read'),{ui:'The file could not be read.'}));r.readAsDataURL(x)});
+/* Datei wählen und in den Ordner legen, mit replace den Inhalt einer Datei austauschen. Gibt die Datei zurück oder null. */
+export const pick=(accept,then)=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.className='sr';i.setAttribute('aria-label','Choose a file');i.id='fxPick';const o=document.getElementById('fxPick');if(o)o.remove();i.onchange=()=>{const x=i.files[0];i.remove();if(x)then(x)};document.body.append(i);i.click()};
+export async function putFile(x,{folder,replace}){
+  const mime=typeOf(x);if(!mime){toast('Choose a PDF or Word file');return null}if(x.size>MAX){toast('The file is larger than 9 MB');return null}if(!x.size){toast('The file is empty');return null}
+  toast(replace?'Replacing the file…':'Adding the file…');
+  try{const r=await call('add_file',{folder,replace,name:x.name,mime,data:await b64(x)});if(replace)forget(replace);await loadDrive(true);toast(replace?'File replaced':'File added');return r}
+  catch(e){toast(say(e));return null}}
+export const trash=id=>call('trash_file',{id}),restore=id=>call('restore_file',{id});

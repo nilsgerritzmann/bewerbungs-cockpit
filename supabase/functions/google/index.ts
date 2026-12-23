@@ -4,6 +4,7 @@
 import { admin, cors, generate, getSecret, json, userIdFrom } from "../_shared/crypto.ts";
 import { GoogleError, gfetch, loadTokens } from "../_shared/google.ts";
 import { docs } from "../_shared/docs.ts";
+import { drive, DRIVE_TOOLS } from "../_shared/drive.ts";
 import { itemprop, itempropPlace, looksLikeJob, normJobUrl, renderedPage } from "../_shared/jobpage.ts";
 
 const CAL = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
@@ -442,7 +443,7 @@ Deno.serve(async (req) => {
     } else if (server === "Google" && tool === "disconnect") payload = await disconnect(uid);
     else if (server === "Google Calendar") payload = await calendar(uid, tool, input, tz);
     else if (server === "Gmail") payload = await gmail(uid, tool, input);
-    else if (server === "Google Docs") payload = await docs(uid, tool, input);
+    else if (server === "Google Docs") payload = await (DRIVE_TOOLS.includes(tool) ? drive : docs)(uid, tool, input);
     else if (server === "Parallel Search") payload = await web(uid, tool, input);
     else throw new GoogleError("server_not_connected", `${server} ist in dieser App nicht verfügbar.`, 404);
     return json({ payload });

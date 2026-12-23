@@ -1,16 +1,17 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { placeOf } from '../core/country.js?v=1.3.86';
-import { S } from '../core/state.js?v=1.3.86';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.86';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.86';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.86';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.86';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.86';
-import { drawJob } from './job.js?v=1.3.86';
-import { IEXT, radarSet } from './radar.js?v=1.3.86';
-import { letterPanel } from './coverletter.js?v=1.3.86';
-import { fillFailed, openManual } from './manual.js?v=1.3.86';
-import { getDb } from '../core/bridge.js?v=1.3.86';
+import { placeOf } from '../core/country.js?v=1.3.87';
+import { S } from '../core/state.js?v=1.3.87';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.87';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.87';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.87';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.87';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.87';
+import { drawJob } from './job.js?v=1.3.87';
+import { radarSet } from './radar.js?v=1.3.87';
+import { letterPanel } from './coverletter.js?v=1.3.87';
+import { docCount, showDocs } from './files.js?v=1.3.87';
+import { fillFailed, openManual } from './manual.js?v=1.3.87';
+import { getDb } from '../core/bridge.js?v=1.3.87';
 
 
 export async function save(id,patch){
@@ -106,7 +107,7 @@ export function ndLearn(a){
 export function renderDetail(){
   const a=S.apps.get(S.open);const dr=$('drawer');if(!a){closeDetail();return}dr.classList.remove('pv');dr.classList.add('dtl');
   /* panel template: header (title, chips, … menu, close), tabs, body */
-  const nEv=(a.events||[]).length,nDoc=(a.docs||[]).length,tab=S.dTab&&S.dTab.id===a.id?S.dTab.t:'ov';
+  const nEv=(a.events||[]).length,nDoc=docCount(a),tab=S.dTab&&S.dTab.id===a.id?S.dTab.t:'ov';
   const MORE='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   dr.innerHTML='<div class="dh"><div class="dht"><div class="nd-t"><h2 id="dT"></h2><span class="chip'+(a.prio==='A'?' info':'')+'">Priority '+esc(a.prio||'B')+'</span><span class="chip" id="dPh"></span></div><div class="note" id="dSub"></div><span id="dCat" hidden></span><div id="dPost"></div></div>'
   +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button><button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
@@ -118,8 +119,8 @@ export function renderDetail(){
   +(a.phase==='absage'?'':LN_SEC)
   +'<div class="nd-g2"><section class="panel ctc nd-card" id="dCt"></section><section class="panel nd-card" id="dJob"></section></div></div>'
   +'<div class="ptp" data-tp="hist"><div class="panel nd-card"><div id="dEv"></div></div><div class="note" style="margin-top:12px">Added automatically from Gmail.</div></div>'
-  +'<div class="ptp" data-tp="docs"><div class="panel nd-card"><div id="dDocs" style="display:flex;flex-direction:column;gap:8px"></div></div></div>';
-  const setTab=t=>{S.dTab={id:a.id,t};dr.querySelectorAll('[data-dt]').forEach(b=>{const on=b.dataset.dt===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});dr.querySelectorAll('.ptp').forEach(x=>x.hidden=x.dataset.tp!==t)};
+  +'<div class="ptp" data-tp="docs"><div id="dDocs" class="fxdocs"></div></div>';
+  const setTab=t=>{S.dTab={id:a.id,t};dr.querySelectorAll('[data-dt]').forEach(b=>{const on=b.dataset.dt===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});dr.querySelectorAll('.ptp').forEach(x=>x.hidden=x.dataset.tp!==t);if(t==='docs')showDocs(a)};
   dr.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>setTab(b.dataset.dt));setTab(tab);
   {const mb=$('dMore'),mn=$('dMenu');mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
     dr.addEventListener('click',e=>{if(!mn.hidden&&!e.target.closest('.pmw')){mn.hidden=true;mb.setAttribute('aria-expanded','false')}})}
@@ -137,9 +138,6 @@ export function renderDetail(){
   if(!(a.rounds||[]).length)rl.innerHTML='<span class="note">No rounds yet. Add them once you know the process.</span>';
   const ev=$('dEv');if((a.events||[]).length){const tl=document.createElement('div');tl.className='btl';(a.events||[]).forEach(e=>{const li=document.createElement('div');li.className='btli';const t=document.createElement('div');t.textContent=e.title;const w=document.createElement('div');w.className='note';w.textContent=fmtD(e.date);li.append(t,w);tl.append(li)});ev.append(tl)}
   if(!(a.events||[]).length)ev.innerHTML='<span class="note">Nothing yet. New mails show up here automatically.</span>';
-  const dd=$('dDocs');(a.docs||[]).forEach(d=>{const u=d.assetId?'/_blob/'+d.assetId:d.url;const row=el('div','drow');const tx=el('div','drtx');tx.append(el('div','drt',d.label||'Document'));if(d.note)tx.append(el('div','note',d.note));row.append(tx);
-    if(u&&(/^https:\/\//.test(u)||u.startsWith('/_blob/'))){const l=el('a','btn sm');l.href=u;l.target='_blank';l.rel='noopener';l.innerHTML='Open '+IEXT;row.append(l)}dd.append(row)});
-  if(!(a.docs||[]).length)dd.innerHTML='<span class="note">Your cover letter, CV and PDF show up here once you start the application.</span>';
   renderStart(a);drawFail(a);
   $('dEd').onclick=()=>openManual({id:a.id});if(a.pending&&!fillFailed(a))$('dEd').hidden=true; // wird gerade befüllt
   $('dX').onclick=closeDetail;
