@@ -1,13 +1,17 @@
 // Datenadapter: bildet die bisherige Artefakt-API (db.doc / db.collection / onSnapshot) auf Supabase ab.
 // So muss der bestehende Cockpit-Code kaum geändert werden.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.79";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.80";
 
 // Coming back from the confirmation mail: do not sign in automatically, just report it
 const _h = new URLSearchParams(location.hash.replace(/^#/, ""));
-export const returned = _h.get("type") === "signup" ? "confirmed" : (_h.get("error_code") || _h.get("error") ? "expired" : "");
+// Coming back from the reset mail: the tokens stay in memory only, nobody is signed in before the new password is saved
+const _rec = _h.get("type") === "recovery" && _h.get("access_token") ? { access_token: _h.get("access_token"), refresh_token: _h.get("refresh_token") || "" } : null;
+export const returned = _rec ? "recovery" : _h.get("type") === "signup" ? "confirmed" : (_h.get("error_code") || _h.get("error") ? "expired" : "");
 if (returned) history.replaceState(null, "", location.pathname + location.search);
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { detectSessionInUrl: !returned } });
+
+const appUrl = () => location.origin + location.pathname.replace(/[^/]*$/, "");
 
 const snapDoc = (row, id) => ({
   id,
@@ -88,8 +92,28 @@ export const db = { doc: docRef, collection: collectionRef };
 // ---- Login -------------------------------------------------------------
 export const auth = {
   session: async () => (await supabase.auth.getSession()).data.session,
-  signUp: (email, password) => supabase.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname.replace(/[^/]*$/, "") } }),
+  signUp: (email, password) => supabase.auth.signUp({ email, password, options: { emailRedirectTo: appUrl() } }),
   signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
   signOut: () => supabase.auth.signOut(),
+  requestReset: (email) => supabase.auth.resetPasswordForEmail(email, { redirectTo: appUrl() }),
+  // Opens the session of the reset link in a client of its own, so an account already signed in here is not touched.
+  // Returns null if the link no longer works.
+  async openReset() {
+    const tmp = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "password-reset" } });
+    const { data, error } = await tmp.auth.setSession(_rec);
+    if (error || !data.session) return null;
+    return {
+      email: data.user?.email || "",
+      save: async (password) => (await tmp.auth.updateUser({ password })).error,
+      // hands the session over to the app, false if that fails and the person has to sign in
+      async signIn() {
+        const { data: d } = await tmp.auth.getSession();
+        if (!d.session) return false;
+        await supabase.auth.signOut({ scope: "local" }); // other tabs with another account reload
+        const { error: e } = await supabase.auth.setSession({ access_token: d.session.access_token, refresh_token: d.session.refresh_token });
+        return !e;
+      },
+    };
+  },
   onChange: (f) => supabase.auth.onAuthStateChange((_e, s) => f(s)),
 };

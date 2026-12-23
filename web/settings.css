@@ -69,6 +69,9 @@ html.signed-out body { background: var(--bg, #EEF2FC); }
 .lgmsg { min-height: 18px; }
 .lgswap { margin: 0; font-size: 15px; color: var(--mute); }
 .lglink { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--blue); cursor: pointer; }
+.lgforgot { align-self: flex-start; font-size: 15px; }
+.lgforgot[hidden] { display: none; }
+.lgform .fld[readonly] { color: var(--mute); }
 .lglink:hover { text-decoration: underline; }
 .lgside { background: var(--blueBg); padding: 48px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
 .lgprev { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 16px; display: flex; flex-direction: column; gap: 12px; }

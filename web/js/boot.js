@@ -1,14 +1,14 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.79";
-import { S } from "./core/state.js?v=1.3.79";
-import { user } from "./core/user.js?v=1.3.79";
-import { VERSION } from "./version.js?v=1.3.79";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.79";
-import { slideShow } from "./slides.js?v=1.3.79";
-import { sample, saveKey } from "./gemini.js?v=1.3.79";
-import { openSettings } from "./settings.js?v=1.3.79";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.79";
-import { startIntroTour } from "./tour.js?v=1.3.79";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.80";
+import { S } from "./core/state.js?v=1.3.80";
+import { user } from "./core/user.js?v=1.3.80";
+import { VERSION } from "./version.js?v=1.3.80";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.80";
+import { slideShow } from "./slides.js?v=1.3.80";
+import { sample, saveKey } from "./gemini.js?v=1.3.80";
+import { openSettings } from "./settings.js?v=1.3.80";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.80";
+import { startIntroTour } from "./tour.js?v=1.3.80";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -46,11 +46,22 @@ const chip = (txt, cls) => el("span", "chip" + (cls ? " " + cls : ""), txt);
 
 // before the assistant button, so the shared rule `.scrim.on ~ .fab` hides it
 const mount = (n) => { const fab = document.getElementById("fab"); if (fab && fab.parentNode === document.body) document.body.insertBefore(n, fab); else document.body.append(n); };
-let started = false, overlay = null;
+let started = false, overlay = null, resetting = returned === "recovery";
 
 // ---------- Sign in ----------
 // A page of its own, the cockpit stays hidden until someone is signed in (html.signed-out, see settings.css).
-function showLogin(note) {
+// Modes: "in" sign in, "up" create account, "forgot" ask for the reset mail, "new" set the new password (reset = auth.openReset())
+const LOGIN = {
+  in: { title: "Welcome back", lead: "Sign in to continue", go: "Sign in", swapTxt: "New here?", swap: "Create an account", to: "up" },
+  up: { title: "Create your account", lead: "Your data is only visible to you", go: "Create account", swapTxt: "Already have an account?", swap: "Sign in", to: "in" },
+  forgot: { title: "Reset your password", lead: "Enter your email and we send you a link", go: "Send link", swapTxt: "", swap: "Back to sign in", to: "in" },
+  new: { title: "Set a new password", lead: "Then you are signed in right away", go: "Save password", swapTxt: "", swap: "Back to sign in", to: "in" },
+};
+const MIN_PW = 8;
+const RESET_ERR = { same_password: "Choose a password you have not used before", over_email_send_rate_limit: "Too many emails right now. Try again in a few minutes", over_request_rate_limit: "Too many attempts. Try again in a few minutes", session_not_found: "This link no longer works. Request a new one", session_expired: "This link no longer works. Request a new one", bad_jwt: "This link no longer works. Request a new one" };
+const resetErr = (e) => RESET_ERR[e.code] || (e.name === "AuthRetryableFetchError" ? "No connection. Try again" : e.message);
+
+function showLogin(note, reset) {
   overlay?.remove();
   document.documentElement.classList.add("signed-out");
   overlay = el("div", "lg ds-pop"); overlay.id = "loginPage";
@@ -60,27 +71,54 @@ function showLogin(note) {
   const form = el("form", "lgform"); form.setAttribute("aria-label", "Sign in");
   const brand = el("div", "lgbrand"); const logo = el("img"); logo.src = "icons/logo.svg"; logo.alt = ""; logo.width = logo.height = 32; brand.append(logo, el("span", null, "Application Tracker"));
   const title = el("h1", "lgtitle"), lead = el("p", "note");
-  const email = input("email", "you@example.com", "email"), pw = input("password", "", "current-password");
-  email.required = pw.required = true;
+  const email = input("email", "you@example.com", "email"), pw = input("password", "", "current-password"), pw2 = input("password", "", "new-password");
+  email.required = true;
+  const emailF = field("Email", email), pwF = field("Password", pw), pw2F = field("Repeat password", pw2);
+  const forgot = el("button", "lglink lgforgot", "Forgot password?"); forgot.type = "button";
   const msg = msgNode(); msg.classList.add("lgmsg");
   const go = el("button", "btn pri lgbtn"); go.type = "submit";
   const swap = el("p", "lgswap"); const swapTxt = el("span"); const swapB = el("button", "lglink"); swapB.type = "button"; swap.append(swapTxt, document.createTextNode(" "), swapB);
-  form.append(brand, title, lead, field("Email", email), field("Password", pw), go, msg, swap);
+  form.append(brand, title, lead, emailF, pwF, pw2F, forgot, go, msg, swap);
   let mode = "in";
-  const paint = () => {
-    const up = mode === "up";
-    title.textContent = up ? "Create your account" : "Welcome back";
-    lead.textContent = up ? "Your data is only visible to you" : "Sign in to continue";
-    pw.placeholder = up ? "At least 8 characters" : ""; pw.autocomplete = up ? "new-password" : "current-password";
-    go.textContent = up ? "Create account" : "Sign in";
-    swapTxt.textContent = up ? "Already have an account?" : "New here?"; swapB.textContent = up ? "Sign in" : "Create an account";
-    setMsg(msg, null, "");
+  const setMode = (m) => {
+    mode = m; const t = LOGIN[m], fresh = m === "up" || m === "new";
+    title.textContent = t.title; lead.textContent = t.lead; go.textContent = t.go;
+    swapTxt.textContent = t.swapTxt; swapB.textContent = t.swap;
+    pwF.hidden = m === "forgot"; pw2F.hidden = m !== "new"; forgot.hidden = m !== "in";
+    pw.required = !pwF.hidden; pw2.required = !pw2F.hidden; pw.value = pw2.value = "";
+    pwF.querySelector(".stfl").textContent = m === "new" ? "New password" : "Password";
+    pw.placeholder = fresh ? "At least 8 characters" : ""; pw.autocomplete = fresh ? "new-password" : "current-password";
+    // in "new" the email only shows whose password it is, and lets password managers store the pair
+    email.readOnly = m === "new"; if (m === "new") email.value = reset.email;
+    go.disabled = false; setMsg(msg, null, "");
   };
-  paint(); if (note) setMsg(msg, /confirmed/i.test(note) ? true : null, note);
-  swapB.onclick = () => { mode = mode === "in" ? "up" : "in"; paint(); email.focus(); };
+  setMode(reset ? "new" : "in"); if (note) setMsg(msg, /confirmed|saved/i.test(note) ? true : null, note);
+  swapB.onclick = () => { if (mode === "new") { location.reload(); return; } setMode(LOGIN[mode].to); email.focus(); };
+  forgot.onclick = () => { setMode("forgot"); email.focus(); };
+
+  const sendLink = async () => {
+    const { error } = await auth.requestReset(email.value.trim());
+    if (mode !== "forgot") return;
+    go.disabled = false;
+    if (error) { setMsg(msg, false, resetErr(error)); return; }
+    // same answer whether or not the account exists
+    go.textContent = "Send again";
+    setMsg(msg, true, "If this email has an account, a link is on its way. Check your spam folder too");
+  };
+  const savePw = async () => {
+    const error = await reset.save(pw.value);
+    if (mode !== "new") return;
+    if (error) { go.disabled = false; setMsg(msg, false, resetErr(error)); return; }
+    resetting = false; // from here on a session may start the app
+    if (await reset.signIn().catch(() => false)) say("Your new password is saved"); else showLogin("Your new password is saved. Please sign in");
+  };
   form.onsubmit = async (e) => {
     e.preventDefault(); if (!form.reportValidity()) return;
+    if (mode === "new" && pw.value.length < MIN_PW) { setMsg(msg, false, "Use at least 8 characters"); pw.focus(); return; }
+    if (mode === "new" && pw.value !== pw2.value) { setMsg(msg, false, "The passwords do not match"); pw2.focus(); return; }
     go.disabled = true; setMsg(msg, null, "One moment");
+    if (mode === "forgot") return sendLink();
+    if (mode === "new") return savePw();
     const up = mode === "up";
     const { data, error } = await (up ? auth.signUp : auth.signIn)(email.value.trim(), pw.value);
     go.disabled = false;
@@ -92,7 +130,7 @@ function showLogin(note) {
   const side = el("aside", "lgside");
   side.append(...slideShow());
 
-  card.append(form, side); overlay.append(card); document.body.append(overlay); email.focus();
+  card.append(form, side); overlay.append(card); document.body.append(overlay); (reset ? pw : email).focus();
 }
 
 // ---------- Start after sign in ----------
@@ -103,8 +141,21 @@ function start() {
   C.resolveDb({ doc: db.doc, collection: db.collection });
 }
 
-auth.onChange((s) => { if (s) start(); else if (started) location.reload(); });
-auth.session().then(async (s) => { if (s && returned) { try { await auth.signOut(); } catch {} s = null; } return s; }).then((s) => (s ? start() : showLogin(returned === "confirmed" ? "Email confirmed. Please sign in" : returned === "expired" ? "This link has expired. Sign in, or create the account again" : "")));
+const LINK_DEAD = "This link no longer works. Request a new one with Forgot password, or create the account again";
+auth.onChange((s) => { if (resetting) return; if (s) start(); else if (started) location.reload(); });
+async function boot() {
+  if (returned === "recovery") {
+    const reset = await auth.openReset().catch(() => null);
+    if (reset) return showLogin("", reset);
+    resetting = false; // dead link: carry on as usual, an account already signed in stays signed in
+    const s = await auth.session();
+    return s ? start() : showLogin(LINK_DEAD);
+  }
+  let s = await auth.session();
+  if (s && returned) { try { await auth.signOut(); } catch {} s = null; }
+  if (s) start(); else showLogin(returned === "confirmed" ? "Email confirmed. Please sign in" : returned === "expired" ? LINK_DEAD : "");
+}
+boot();
 
 // ---------- Profile and setup ----------
 let step = 0, form = { name: "", city: "", text: "" }, st = { key: null }, ov = null;
