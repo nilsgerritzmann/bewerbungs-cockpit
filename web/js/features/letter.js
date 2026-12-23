@@ -52,9 +52,9 @@ export function letterPrompt(st,o){
   +'p1 welche Stelle, ab wann, wo. Stelle, Firma und Ort anpassen. Nennt der alte Brief einen Starttermin, bleibt er stehen. Sonst nur einen aus Profil oder Anzeige nennen.\n'
   +'p2 Stärken. Alle Stationen, Projekte und Belege des alten Briefs behalten und die Sätze möglichst wörtlich übernehmen. Nur Reihenfolge und Betonung an die Anforderungen der Anzeige anpassen.\n'
   +'p3 warum diese Stelle und warum der Bewerber dazu passt. Neu schreiben. Nenne ein bis zwei konkrete Aufgaben aus der Anzeige und verbinde sie mit Belegen aus altem Brief oder Profil.\n'
-  +'p4 warum dieses Unternehmen und warum der Bewerber dazu passt. Neu schreiben. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern dieses Absatzes.':'Greife eine Sache auf, die die Anzeige über das Unternehmen sagt, und verbinde sie mit der Arbeitsweise oder Erfahrung aus dem alten Brief. Zwei schlichte Sätze aus Sicht des Bewerbers, keine reine Beschreibung der Firma.')+'\n'
+  +'p4 warum dieses Unternehmen und warum der Bewerber dazu passt. Neu schreiben. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern dieses Absatzes. Übernimm ihn nicht nur als einen Satz, sondern führe ihn mit zwei bis drei weiteren Sätzen aus, die etwas Konkretes aus der Anzeige über das Unternehmen aufgreifen und mit Erfahrung oder Arbeitsweise aus dem alten Brief verbinden.':'Greife eine Sache auf, die die Anzeige über das Unternehmen sagt, und verbinde sie mit der Arbeitsweise oder Erfahrung aus dem alten Brief. Zwei schlichte Sätze aus Sicht des Bewerbers, keine reine Beschreibung der Firma.')+'\n'
   +'p5 kurzer, einfacher Abschluss, etwa dass sich der Bewerber über ein persönliches Gespräch freut. Vom alten Schluss nur ändern, was zur alten Stelle gehört.\n\n'
-  +'Regeln\n1. Erfinde nichts. Erfahrungen, Abschlüsse, Zahlen, Kenntnisse und Motive nur aus altem Brief, Profil oder dem eigenen Grund. Was die Anzeige verlangt und dort nicht belegt ist, lässt du weg.\n'
+  +'Regeln\n1. Erfinde nichts. Erfahrungen, Abschlüsse, Zahlen, Kenntnisse und Motive nur aus altem Brief, Profil oder dem eigenen Grund. Was die Anzeige verlangt und dort nicht belegt ist, lässt du weg. Steht etwa Excel oder SAP nur in der Anzeige, schreibst du nie, dass der Bewerber es kann.\n'
   +'2. Die alte Firma, die alte Stelle und alles, was nur zu ihnen gehört, kommt nicht mehr vor. Eine frühere Firma darf nur als Station im Werdegang bleiben. Persönliche Gründe für die alte Firma oder ihren Ort, etwa Kunde zu sein oder aus der Gegend zu stammen, gelten für die neue nicht und fallen weg.\n'
   +'3. Gib zu jeder Nummer in eckigen Klammern unter Text genau einen Eintrag, mit genau dieser Nummer als n, hier '+st.body.map(p=>p.n).join(', ')+'. Hat der alte Brief weniger Absätze als p1 bis p5, trenne zusätzliche Absätze innerhalb eines Eintrags mit einer Leerzeile. Hat er mehr, gib überzählige Nummern mit leerem Text zurück.\n'
   +'4. Jeder Absatz ist etwa so lang wie der alte Absatz an seiner Stelle. Zusammen höchstens '+Math.max(1500,st.body.reduce((n,p)=>n+p.text.length,0))+' Zeichen, damit der Brief auf seine Seite passt. Keine Anrede und keine Grußformel. Keine Gedankenstriche, keine Doppelpunkte, keine Floskeln.\n'
@@ -68,6 +68,7 @@ export function letterPrompt(st,o){
 
 export function parseAnswer(text){const m=String(text||'').match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
 
+const TOOLS=/\b(excel|vba|power ?bi|power ?point|power query|tableau|qlik|sap|datev|python|sql|matlab|stata|spss|salesforce|jira|figma|lucanet|oracle|navision|hubspot|alteryx|looker)\b/gi;
 const nums=t=>(String(t).match(/\d+(?:[.,]\d+)*/g)||[]).map(x=>x.replace(/[.,]+$/,''));
 const has=(t,w)=>!!w&&w.length>2&&new RegExp('(^|[^\\p{L}\\d])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\p{L}\\d])','iu').test(t);
 const core=c=>one(c).replace(/\s+(gmbh|ag|se|kg|kgaa|inc\.?|ltd\.?|llc|co\.?|&|e\.?v\.?|mbh|ohg|plc|holding|deutschland|germany|eg|group|gruppe)(?=\s|$)/gi,'').trim();
@@ -106,5 +107,7 @@ export function buildEdits(st,ans,o){
   const was=st.body.reduce((n,p)=>n+p.text.length,0);if(all.length>was*1.08&&was>1500)warn.push('The letter got longer, check that it still fits on one page');
   const src=new Set(nums([st.body.map(p=>p.text).join(' '),o.profile,o.posting,o.why,o.position,o.location,o.company].join(' ')));
   const odd=[...new Set(nums(all))].filter(n=>!src.has(n));if(odd.length)warn.push('Check '+(odd.length>1?'these numbers':'this number')+', not found in your documents, '+odd.slice(0,4).join(', '));
+  const own=[...st.body.map(p=>p.text),o.profile,o.why].join(' '),tool=(all.match(TOOLS)||[]).filter((t,i,l)=>l.findIndex(x=>x.toLowerCase()===t.toLowerCase())===i&&!has(own,t));
+  if(tool.length)warn.push('Check '+tool.slice(0,4).join(', ')+', not found in your old letter or profile');
   if(!o.why)warn.push(o.posting?'You gave no reason for this company, check the paragraph about it':'The job ad was not available, check the paragraphs on the job and the company');
   return{edits,changes,warn,address:from==='posting'?addr:null}}

@@ -100,3 +100,7 @@ test("Ohne eigenen Grund weist die App auf den Absatz zum Unternehmen hin", () =
 test("Grußformel mit Unterschrift als Bild wird erkannt", () => {
   const p = paras(); p[25].plain = false; assert.equal(p[25].text, "Mit freundlichen Grüßen"); assert.equal(structure(p).closing.n, 25);
 });
+test("Warnt bei Programmen, die nur in der Anzeige stehen", () => {
+  const x = ans(); x.paragraphs[2].text += " Meine Kenntnisse in SAP und Excel helfen dabei.";
+  const w = buildEdits(structure(paras()), x, { ...O, posting: "Kenntnisse in SAP und Excel" }).warn.join(" | "); assert.match(w, /Check SAP, not found/); // Excel steht im alten Brief
+});
