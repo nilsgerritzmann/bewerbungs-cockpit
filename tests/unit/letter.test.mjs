@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addressLines, buildEdits, contactName, fileName, greetLine, letterPrompt, personIn, personOf, pickAddress, roleOf, setDate, structure, subjectLine, toTarget } from "../../web/js/features/letter.js";
+import { addressLines, buildEdits, contactName, fileName, greetLine, letterPrompt, contactText, personIn, personOf, pickAddress, roleOf, setDate, structure, subjectLine, toTarget } from "../../web/js/features/letter.js";
 
 const T = ["Max Muster", "Hauptstraße 1", "48143 Münster", "", "Siemens AG", "Frau Weber", "Werkstraße 5", "80333 München", "", "Münster, 3. November 2026", "", "Bewerbung als Trainee Finance", "", "Sehr geehrte Frau Weber,", "",
   "hiermit bewerbe ich mich als Trainee Finance bei Siemens in München ab April 2027.", "", "In drei Praktika habe ich 12 Berichte mit Excel gebaut und Abläufe vereinfacht. Dabei habe ich gelernt, genau zu arbeiten.", "", "Die Stelle reizt mich, weil ich Zahlen und Technik verbinde.", "", "Siemens finde ich spannend, weil ich Industrie mag.", "", "Über ein persönliches Gespräch freue ich mich.", "", "Mit freundlichen Grüßen", "Max Muster"];
@@ -168,4 +168,9 @@ test("Kontaktperson steht nur in der Anzeige", () => {
   assert.equal(personIn(j("Benefits", "Personal contact with Max Mustermann Stiftung")), "");
   assert.equal(personIn(j("Benefits", "Sports")), ""); assert.equal(personIn(null), "");
   assert.equal(personIn(j("Contact", "REMONDIS Recycling", "Sabine Weber"), "REMONDIS"), "Sabine Weber");
+  const r = j("Contact", "REMONDIS GmbH & Co. KG, Region West", "Kevin Muster", "Your contact to our recruiting team: 0151 0001234", "bewerbungen@firma.de");
+  assert.equal(personIn(r, "REMONDIS"), "Kevin Muster"); assert.equal(personOf(r.sections[1].items.join(", ")), "Kevin Muster");
+  assert.equal(contactText(r, "REMONDIS"), "Kevin Muster, Your contact to our recruiting team: 0151 0001234, bewerbungen@firma.de");
+  assert.equal(contactText(j("Contact", "Recruiting Team", "jobs@firma.de"), "Firma"), "Recruiting Team, jobs@firma.de"); assert.equal(contactText(null), "");
+  assert.equal(contactText(j("Contact", "Anna Weber, HR"), "Firma"), "Anna Weber, HR"); assert.equal(contactText(j("Contact", "Ms. Anna Weber (Recruiter) // a@b.de"), "Firma"), "Frau Anna Weber, Recruiter, a@b.de");
 });

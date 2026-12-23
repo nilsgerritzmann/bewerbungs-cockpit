@@ -31,7 +31,8 @@ export function setDate(text,iso,lang){
 /* Person aus einem freien Kontakttext lesen, ohne KI. Liefert "Frau Sabine Weber" oder "Sabine Weber", sonst ''.
    Reihenfolge: Name mit Anrede, Name nach "Ansprechpartnerin" oder "Contact person", Teil des Textes, der nur aus einem Namen besteht. */
 const TITLE='(?:(?:Prof|Dr)\\.?(?:[ ]?(?:med|rer|nat|pol|jur|phil|oec|Ing|h|c)\\.)*[ ]+)*',NAMEW="\\p{Lu}[\\p{L}'’]+(?:-\\p{Lu}[\\p{L}'’]+)*",PART='(?:von|van|de|der|den|zu|zur|vom|di|da|del|el|al)[ ]',NAMEN='(?:'+PART+'){0,2}'+NAMEW+'(?:[ ](?:\\p{Lu}\\.[ ])?(?:'+PART+'){0,2}'+NAMEW+'){0,3}';
-const NOTNAME=/^(team|hr|human|resources?|recruit\p{L}*|recruiting-\p{L}+|abteilung|department|bereich|karriere\p{L}*|careers?|personal\p{L}*|talent\p{L}*|acquisition|people|manager\p{L}*|partner\p{L}*|business|leit\p{L}*|head|lead|director|consultant|referent\p{L}*|sachbearbeiter\p{L}*|ansprech\p{L}*|kontakt\p{L}*|contacts?|person|tel\p{L}*|phone|mobil\p{L}*|fax|e-?mail\p{L}*|mail|fragen|questions?|bei|bitte|please|for|if|you|your|ihre?|unser\p{L}*|our|the|and|und|oder|or|frau|herrn?|mrs?|ms|bewerb\p{L}*|application\p{L}*|apply|job\p{L}*|stelle\p{L}*|gmbh|ag|se|kg|co|group|gruppe|holding|deutschland|germany|damen|herren|sir|madam|further|more|additional|information\p{L}*|we|wir|sie|du|dein\p{L}*|zentrale|standort|shared|service\p{L}*|center|office|marketing|finance|controlling|vertrieb|sales|at|in|is|ist|will|can|gerne?|jetzt|now|online)$/iu;
+const NOTNAME=/^(team|hr|human|resources?|recruit\p{L}*|recruiting-\p{L}+|abteilung|department|bereich|karriere\p{L}*|careers?|personal\p{L}*|talent\p{L}*|acquisition|people|manager\p{L}*|partner\p{L}*|business|leit\p{L}*|head|lead|director|consultant|referent\p{L}*|sachbearbeiter\p{L}*|ansprech\p{L}*|kontakt\p{L}*|contacts?|person|tel\p{L}*|phone|mobil\p{L}*|fax|e-?mail\p{L}*|mail|fragen|questions?|bei|bitte|please|for|if|you|your|ihre?|unser\p{L}*|our|the|and|und|oder|or|frau|herrn?|mrs?|ms|bewerb\p{L}*|application\p{L}*|apply|job\p{L}*|stelle\p{L}*|gmbh|ag|se|kg|co|group|gruppe|holding|deutschland|germany|damen|herren|sir|madam|further|more|additional|information\p{L}*|we|wir|sie|du|dein\p{L}*|zentrale|standort|shared|service\p{L}*|center|office|marketing|finance|controlling|vertrieb|sales|at|in|is|ist|will|can|gerne?|jetzt|now|online|region\p{L}*|niederlassung|gebiet|bezirk|stadt|city|nord|süd|ost|west|mitte|north|south|east|central|\p{L}*(?:straße|strasse|str|platz|allee))$/iu;
+const COMPANY=/(?<!\p{L})(gmbh|ag|se|kg|kgaa|ohg|mbh|e\.?\s?v\.|ltd|inc|llc|plc)(?!\p{L})/iu;
 const fem=/ansprechpartnerin|kontaktperson\s+(?:ist\s+)?frau|recruiterin|referentin|managerin|leiterin/i;
 /* Kürzt am ersten Wort, das kein Name sein kann ("Weber Recruiting") */
 const cutName=n=>{const w=n.split(' '),out=[];for(const x of w){if(NOTNAME.test(x))break;out.push(x)}while(out.length&&/^\p{Ll}/u.test(out[out.length-1]))out.pop();return out.slice(0,5).join(' ')};
@@ -41,19 +42,28 @@ export function personOf(text){
   for(const m of t.matchAll(new RegExp('(?<![\\p{L}/])(Frau|Herrn?|Mrs|Ms|Miss|Mr)\\.?[ ]+('+TITLE+')('+NAMEN+')','gu'))){const n=cutName(m[3]);if(n)return(/^(Frau|Mrs|Ms|Miss)$/.test(m[1])?'Frau ':'Herr ')+one(m[2]+n)}
   const lab=[...t.matchAll(new RegExp('(?<!\\p{L})(?:ansprechpartner(?:in)?|ansprechperson|kontaktperson|kontakt|contact person|contact partner|(?:your )?contact|recruiter(?:in)?)(?!\\p{L})[ ]*(?:is|ist|:|-|–|\\n)?[ :\\n]*('+TITLE+')('+NAMEN+')','giu'))];
   for(const m of lab){if(!/^\p{Lu}/u.test(m[2]))continue;const n=cutName(m[2]);if(words(n)>1)return(/ansprechpartnerin|recruiterin/i.test(m[0])?'Frau ':'')+one(m[1]+n)}
-  for(const x of t.split(/[,;|()\n•·:]|\/\/|\s[-–—]\s/)){const p=x.replace(/[.\s]+$/,'').trim();
+  /* Ein loser Name zählt nicht in Zeilen, die eine Firma nennen */
+  const loose=t.split('\n').filter((l,i,a)=>a.length<2||!COMPANY.test(l)).join('\n');
+  for(const x of loose.split(/[,;|()\n•·:]|\/\/|\s[-–—]\s/)){const p=x.replace(/[.\s]+$/,'').trim();
     if(new RegExp('^'+TITLE+NAMEN+'$','u').test(p)&&words(p)>1&&words(p)<5&&!p.split(' ').some(w=>NOTNAME.test(w)))return(fem.test(t)&&!/ansprechpartner(?!in)|recruiter(?!in)/i.test(t)?'Frau ':'')+p}
   return''}
 /* Kontaktperson aus der gespeicherten Anzeige. Außerhalb der Kontaktabschnitte zählt nur eine Zeile, die selbst von Kontakt oder Fragen spricht. */
 export function personIn(job,company){
   if(!job||job.missing||!Array.isArray(job.sections))return'';
-  const firm=core(company),read=t=>personOf(firm.length>2?t.split(firm).join(', '):t); // der Firmenname ist keine Person
+  const firm=core(company),read=t=>personOf(firm.length>2?t.split('\n').filter((l,i,a)=>a.length<2||!l.includes(firm)).join('\n').split(firm).join(', '):t); // der Firmenname ist keine Person
   const near=/kontakt|ansprech|contact|erreichen|additional information|weitere information|sonstige/i,line=/ansprech|kontakt|contact|fragen|questions|recruiter/i;
   for(const s of job.sections)if(near.test(s.head||'')){const p=read((s.items||[]).join('\n'));if(p)return p}
   for(const x of [job.intro,...job.sections.flatMap(s=>near.test(s.head||'')?[]:s.items||[])])for(const l of String(x||'').split(/\n|(?<=[a-zß]{3}[.!?])\s+(?=\p{Lu})/u))if(line.test(l)&&l.length<400){
     /* Im Fließtext nur mit Anrede oder nach "Ansprechpartner", ein loser Name könnte alles sein */
     const p=read(l);if(p&&(/^(Frau|Herr) /.test(p)||/ansprechp|kontaktperson|contact (person|partner)|recruiter/i.test(l)))return p}
   return''}
+/* Text für das Kontaktfeld der Stelle: die Person steht vorn, ihre Zeile und die der Firma fallen weg */
+export function contactText(job,company){
+  const s=((job&&job.sections)||[]).find(s=>/kontakt|ansprech|contact|erreichen/i.test(s.head||'')),items=(s&&s.items||[]).map(one).filter(Boolean),p=personIn(job,company);
+  if(!p)return items.join(', ');
+  const bare=p.replace(/^(Frau|Herr) /,''),firm=core(company);
+  /* Aus der Zeile mit dem Namen bleibt, was dahinter steht, etwa Funktion und Mail */
+  return[p,...items.map(x=>x.includes(bare)?x.split(bare).slice(1).join(' ').replace(/^[\s,;|()\/·•.:–-]+/,'').replace(/\)?\s*\/\/\s*/g,', ').trim():COMPANY.test(x)||firm.length>2&&x.includes(firm)?'':x).filter(x=>x&&x.length<120)].join(', ')}
 /* Anrede aus dem Ansprechpartner. Ohne Frau oder Herr wird das Geschlecht nicht geraten. */
 export function greetLine(contact,lang){
   const n=personOf(contact),m=n.match(/^(Frau|Herr) (.+)$/);

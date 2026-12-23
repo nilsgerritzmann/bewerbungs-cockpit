@@ -1,17 +1,17 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.96';
-import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.96';
-import { mcpCall } from './assistant.js?v=1.3.96';
-import { rsJSON } from './research.js?v=1.3.96';
-import { renderDetail, save } from './detail.js?v=1.3.96';
-import { renderAll } from './dashboard.js?v=1.3.96';
-import { el } from '../core/ui.js?v=1.3.96';
-import { personIn } from './letter.js?v=1.3.96';
-import { openManual } from './manual.js?v=1.3.96';
-import { IEXT } from './radar.js?v=1.3.96';
-import { getSample } from '../core/bridge.js?v=1.3.96';
-import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.96';
-import { foreignParts, isForeign } from '../core/lang.js?v=1.3.96';
+import { S } from '../core/state.js?v=1.3.97';
+import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.97';
+import { mcpCall } from './assistant.js?v=1.3.97';
+import { rsJSON } from './research.js?v=1.3.97';
+import { renderDetail, save } from './detail.js?v=1.3.97';
+import { renderAll } from './dashboard.js?v=1.3.97';
+import { el } from '../core/ui.js?v=1.3.97';
+import { contactText } from './letter.js?v=1.3.97';
+import { openManual } from './manual.js?v=1.3.97';
+import { IEXT } from './radar.js?v=1.3.97';
+import { getSample } from '../core/bridge.js?v=1.3.97';
+import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.97';
+import { foreignParts, isForeign } from '../core/lang.js?v=1.3.97';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */
@@ -27,7 +27,6 @@ const jsonTry=t=>{try{return rsJSON(t)||{}}catch(e){return{}}};
 const cl=(x,n)=>String(x||'').replace(/\s+/g,' ').trim().slice(0,n);
 /* Kategorie aus dem Titel, ohne KI. null, wenn der Titel nichts eindeutig sagt. */
 export const catOf=t=>/werkstudent|working student/i.test(t)?'Werkstudent':/trainee/i.test(t)?'Trainee':/inhouse.?consult|interne beratung/i.test(t)?'Inhouse Consulting':/consult|beratung/i.test(t)?'Consulting':null;
-const kontaktOf=secs=>((secs||[]).find(s=>/kontakt|ansprech|contact|erreichen/i.test(s.head))||{items:[]}).items.join(', ');
 function secsOf(o){return(Array.isArray(o&&o.sections)?o.sections:[]).map(s=>({head:String(s&&s.head||'').trim().slice(0,80),items:(Array.isArray(s&&s.items)?s.items:[]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,40)})).filter(s=>s.items.length).slice(0,10)}
 /* Die gespeicherte Anzeige ist immer Englisch. Direkt gelesene Anzeigen kommen in der Originalsprache an: Erkannt wird das ohne KI,
    und nur die nicht englischen Teile gehen in einen einzigen kleinen Aufruf. Der Stellentitel bleibt, wie er in der Anzeige steht.
@@ -105,7 +104,7 @@ export async function fillPending(id){
       let o2={};if(!cl(st.company,80)||!cl(st.location,120)){try{const sm=[st.title,st.intro,...st.sections.map(s=>s.head+': '+s.items.slice(0,2).join(' '))].join('\n').slice(0,3500);const r=await sample(FILL_P+'Link '+u+'\n\nText der Seite\n'+sm,{modelTier:'quick',cache:false});o2=jsonTry(r.text)}catch(e){o2={}}}
       if(!cl(st.company,80)&&cl(o2.company,80))st.company=o2.company;if(!cl(st.location,120)&&cl(o2.location,120))st.location=o2.location;
       const title=cl(st.title,160),company=cl(st.company,80).replace(/\s+(SE|AG|GmbH|KGaA|Co\. KG|mbH|Inc\.?|Ltd\.?|S\.A\.)$/i,'');
-      const kontakt=kontaktOf(st.sections)||personIn(st,st.company);const cat=catOf(title);
+      const kontakt=contactText(st,st.company);const cat=catOf(title);
       const job={title,location:cl(st.location,120),intro:String(st.intro||'').slice(0,1500),sections:st.sections,src:u,at:new Date().toISOString()};
       const patch={pending:false,position:title||'Position not found, open the link',job:markEn(job)};
       if(company){patch.company=company;patch.tab=company}
@@ -131,7 +130,7 @@ export async function fillPending(id){
     if(cl(o.location,120))patch.location=cl(o.location,120);
     if(position)patch.country=normCountry(o.country)||countryFrom(o.location);
     const cat=catOf(position)||(CATSOK.includes(o.category)?o.category:null);if(cat)patch.category=cat;
-    const contact=cl(o.contact,200)||cl(kontaktOf(secs),200)||personIn({sections:secs},company);if(contact&&!a.contact)patch.contact=contact;
+    const contact=cl(o.contact,200)||cl(contactText({sections:secs},company),200);if(contact&&!a.contact)patch.contact=contact;
     if(secs.length)patch.job=markEn(aiEn({title:position,location:cl(o.location,120),intro:String(o.intro||'').trim().slice(0,1500),sections:secs,src:u,at:new Date().toISOString()}));
     await save(id,patch);
     toast(position?'Filled in: '+(company||a.company)+', '+position+' ('+tAI+' s read)':'Could not fill in: '+why);
