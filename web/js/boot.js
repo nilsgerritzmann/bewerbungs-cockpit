@@ -1,14 +1,14 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.88";
-import { S } from "./core/state.js?v=1.3.88";
-import { user } from "./core/user.js?v=1.3.88";
-import { VERSION } from "./version.js?v=1.3.88";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.88";
-import { slideShow } from "./slides.js?v=1.3.88";
-import { sample, saveKey } from "./gemini.js?v=1.3.88";
-import { openSettings } from "./settings.js?v=1.3.88";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.88";
-import { startIntroTour } from "./tour.js?v=1.3.88";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.89";
+import { S } from "./core/state.js?v=1.3.89";
+import { user } from "./core/user.js?v=1.3.89";
+import { VERSION } from "./version.js?v=1.3.89";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.89";
+import { slideShow } from "./slides.js?v=1.3.89";
+import { sample, saveKey } from "./gemini.js?v=1.3.89";
+import { openSettings } from "./settings.js?v=1.3.89";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.89";
+import { startIntroTour } from "./tour.js?v=1.3.89";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

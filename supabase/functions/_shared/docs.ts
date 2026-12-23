@@ -1,7 +1,7 @@
 // Bewerbungsordner im Google Drive des Nutzers. Berechtigung drive.file: Die App sieht nur Dateien, die sie selbst angelegt hat.
 import { GoogleError, accessToken, gfetch } from "./google.ts";
 import { type Para, editRequests, paragraphs } from "./doctext.ts";
-import { LEVELS, fitRequests, pageCount } from "./onepage.ts";
+import { LEVELS, fitRequests, pageCount, signatureRequests } from "./onepage.ts";
 
 const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
@@ -46,6 +46,9 @@ async function onePage(uid: string, docId: string): Promise<{ bytes: Uint8Array;
     if (!r.ok) throw new GoogleError("tool_error", "Das PDF konnte nicht erstellt werden (" + r.status + ").", 502);
     return new Uint8Array(await r.arrayBuffer());
   };
+  const change = (requests: any[]) => gfetch(uid, `${DOCS}/${docId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests }) });
+  try { const r = signatureRequests(await gfetch(uid, `${DOCS}/${docId}`)); if (r.length) await change(r); }
+  catch (e) { console.error("signature", e instanceof Error ? e.message : e); } // dann bleibt das Bild, wo es war
   let bytes = await pdf(), pages = pageCount(bytes), level = 0;
   if (!pages || pages < 2) return { bytes, pages, level };
   try {
@@ -53,7 +56,7 @@ async function onePage(uid: string, docId: string): Promise<{ bytes: Uint8Array;
     while (pages && pages > 1 && level < LEVELS) {
       const requests = fitRequests(d, ++level);
       if (!requests.length) continue;
-      await gfetch(uid, `${DOCS}/${docId}:batchUpdate`, { method: "POST", body: JSON.stringify({ requests }) });
+      await change(requests);
       bytes = await pdf(); pages = pageCount(bytes);
     }
   } catch (e) { console.error("one page", level, e instanceof Error ? e.message : e); } // dann bleibt das letzte PDF, die App zeigt die Seitenzahl

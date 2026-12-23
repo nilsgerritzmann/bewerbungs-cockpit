@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fitRequests, pageCount } from "../../supabase/functions/_shared/onepage.ts";
+import { fitRequests, pageCount, signatureRequests } from "../../supabase/functions/_shared/onepage.ts";
 
 const para = (a, t, x = {}) => ({ startIndex: a, endIndex: a + t.length + 1, paragraph: { elements: [{ startIndex: a, endIndex: a + t.length + 1, textRun: { content: t + "\n", textStyle: x.size ? { fontSize: { magnitude: x.size } } : {} } }], paragraphStyle: { spaceAbove: { magnitude: 12 } }, ...x.p } });
 // wie die Vorlage von Nils: Brief in einer Tabelle, dahinter eine leere Zeile
@@ -25,4 +25,17 @@ test("Schrift schrumpft erst zuletzt und nie unter 9,5", () => {
   const size = (d, l) => fitRequests(d, l).filter((x) => x.updateTextStyle && x.updateTextStyle.range.startIndex < 17).map((x) => x.updateTextStyle.textStyle.fontSize.magnitude);
   assert.deepEqual(size(doc(), 3), []); assert.deepEqual(size(doc(), 4), [10.5, 10.5]); assert.deepEqual(size(doc(), 5), [10, 10]);
   const small = doc(); small.namedStyles.styles[0].textStyle.fontSize.magnitude = 9.5; assert.deepEqual(size(small, 5), []);
+});
+
+// Gruß mit schwebendem Bild, leere Zeile, Name in einer Tabelle, leere Zeile
+const signed = (blank = "") => ({ ...doc(), positionedObjects: { sig: { positionedObjectProperties: { embeddedObject: { size: { height: { magnitude: 36 }, width: { magnitude: 66 } }, imageProperties: { contentUri: "https://x/sig" } } } } },
+  body: { content: [para(1, "Text"), para(6, "Gruß", { p: { positionedObjectIds: ["sig"] } }), para(11, blank), para(40, "Name"), para(45, "")] } });
+test("Schwebende Unterschrift kommt in die leere Zeile vor dem Namen", () => {
+  const r = signatureRequests(signed());
+  assert.equal(r[0].insertInlineImage.location.index, 11); assert.equal(r[0].insertInlineImage.objectSize.width.magnitude, 66); assert.equal(r[2].deletePositionedObject.objectId, "sig");
+  assert.deepEqual(signatureRequests(signed("Text")), []); assert.deepEqual(signatureRequests(doc()), []);
+});
+test("Beim Verkleinern bleiben Gruß, Unterschrift und Name unberührt", () => {
+  const at = fitRequests(signed(), 5).map((x) => (x.updateTextStyle || x.updateParagraphStyle)?.range.startIndex).filter((x) => x);
+  assert.deepEqual([...new Set(at)].sort((a, b) => a - b), [1, 45]);
 });
