@@ -87,6 +87,9 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
     }
   };
   let last: Response | null = null;
+  // Welche Fehlantwort am Ende zählt: Limit vor Überlastung vor abgeschaltetem Modell. Sonst verdeckt ein 404 die Überlastung und niemand versucht es noch einmal.
+  const rank = (s: number) => s === 429 ? 3 : s >= 500 ? 2 : 1;
+  const keep = (r: Response) => { if (!last || rank(r.status) > rank(last.status)) last = r; };
   let limited = false; // nach 429 das Ausweichmodell nicht für alle merken: Kontingente gelten je Nutzer
   for (let k = 0; k < chain.length; k++) {
     const i = (preferred[tier] + k) % chain.length, left = until - Date.now();
@@ -98,15 +101,16 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
       if (/thinking/i.test(msg)) r = await send(chain[i], body, ms);
     }
     // Für neue Nutzer abgeschaltetes Modell (kommt als 400/403, nicht 404): wie nicht verfügbar behandeln, ein früheres 429 bleibt die Antwort
-    if ((r.status === 400 || r.status === 403) && /no longer available|not found|is not supported/i.test(await r.clone().text())) { if (!last || last.status !== 429) last = r; continue; }
+    if ((r.status === 400 || r.status === 403) && /no longer available|not found|is not supported/i.test(await r.clone().text())) { keep(r); continue; }
     // 429 = Kontingent dieses Modells leer (Free-Tier zählt je Modell, Google-Suche gibt es dort nicht für jedes Modell): nächstes Modell
     if (r.status !== 404 && r.status !== 503 && r.status !== 500 && r.status !== 504 && r.status !== 429) { if (!limited) preferred[tier] = i; return r; } // 404 = Modell nicht verfügbar, 503 = überlastet: nächstes Modell
     if (r.status === 429 || r.status === 504) limited = true;
-    if (!last || last.status !== 429) last = r;
+    keep(r);
   }
-  if (last && (last.status === 503 || last.status === 500) && !retried && (!until || until - Date.now() > 20000)) { // alle überlastet: kurz warten, einmal neu
+  const end = last as Response | null; // TypeScript sieht die Zuweisung in keep nicht
+  if (end && (end.status === 503 || end.status === 500) && !retried && (!until || until - Date.now() > 20000)) { // alle überlastet: kurz warten, einmal neu
     await new Promise((res) => setTimeout(res, 1200));
     return generate(apiKey, body, tierIn, true, until);
   }
-  return last!;
+  return end!;
 }
