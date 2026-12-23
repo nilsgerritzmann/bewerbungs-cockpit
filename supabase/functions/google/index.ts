@@ -5,7 +5,7 @@ import { admin, cors, generate, getSecret, json, userIdFrom } from "../_shared/c
 import { GoogleError, gfetch, loadTokens } from "../_shared/google.ts";
 import { docs } from "../_shared/docs.ts";
 import { drive, DRIVE_TOOLS } from "../_shared/drive.ts";
-import { itemprop, itempropPlace, looksLikeJob, normJobUrl, renderedPage } from "../_shared/jobpage.ts";
+import { type Job, decode, itemprop, itempropPlace, jobFrom, ldJob, looksLikeJob, normJobUrl, renderedPage, sectionsFrom, wholeJob } from "../_shared/jobpage.ts";
 
 const CAL = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const GM = "https://gmail.googleapis.com/gmail/v1/users/me";
@@ -152,45 +152,10 @@ function okUrl(u: string) {
     return true;
   } catch { return false; }
 }
-function decode(s: string) {
-  return s.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/\s+/g, " ").trim();
-}
+const pageText = (html: string) => decode(html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " "));
 function htmlText(html: string) {
   const ld = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join(" ");
-  const body = decode(html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " "));
-  return (ld + " " + body).trim();
-}
-// Anzeige-HTML in Einleitung und Abschnitte (Überschrift + Stichpunkte) zerlegen, ohne KI
-function sectionsFrom(html: string) {
-  if (/&lt;(p|ul|li|h\d|b|strong)\b/i.test(html) && !/<(p|ul|li|h\d)\b/i.test(html)) html = html.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-  const h = html.replace(/<\/?(div|span|ul|ol|section|article|font|a|table|tbody|tr|td)\b[^>]*>/gi, "\n");
-  const out: { head: string; items: string[] }[] = []; const intro: string[] = []; let cur: { head: string; items: string[] } | null = null;
-  const re = /<(h[1-6]|p|li)\b[^>]*>([\s\S]*?)<\/\1>/gi; let m: RegExpExecArray | null;
-  while ((m = re.exec(h))) {
-    const tag = m[1].toLowerCase(), inner = m[2], txt = decode(inner); if (!txt) continue;
-    const bold = /^\s*<(b|strong)\b[^>]*>[\s\S]*<\/\1>\s*(<br\s*\/?>)?\s*$/i.test(inner);
-    if (tag[0] === "h" || (tag === "p" && txt.length <= 80 && (bold || /:$/.test(txt)))) { cur = { head: txt.replace(/:$/, ""), items: [] }; out.push(cur); }
-    else if (cur) cur.items.push(txt); else intro.push(txt);
-  }
-  return { intro: intro.join("\n\n").slice(0, 1500), sections: out.filter((s) => s.items.length).slice(0, 10).map((s) => ({ head: s.head.slice(0, 80), items: s.items.slice(0, 40).map((x) => x.slice(0, 600)) })) };
-}
-type Job = { title: string; location: string; country?: string; company: string; intro: string; sections: { head: string; items: string[] }[] };
-function jobFrom(title: string, location: string, company: string, html: string, country: unknown = ""): Job | undefined {
-  const s = sectionsFrom(html);
-  return s.sections.length ? { title: decode(title || "").slice(0, 160), location: decode(location || "").slice(0, 120), country: typeof country === "string" ? decode(country).slice(0, 120) : "", company: decode(company || "").slice(0, 80), ...s } : undefined;
-}
-function ldJob(html: string): { job?: Job; text: string } {
-  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
-    try {
-      const walk = (x: any): any => Array.isArray(x) ? x.map(walk).find(Boolean) : x && typeof x === "object" ? (String(x["@type"]).includes("JobPosting") ? x : walk(x["@graph"] ?? [])) : undefined;
-      const j = walk(JSON.parse(m[1])); if (!j?.description) continue;
-      const loc = [].concat(j.jobLocation ?? []).map((l: any) => [l?.address?.addressLocality, l?.address?.addressCountry?.name ?? l?.address?.addressCountry].filter((v: any) => typeof v === "string").join(", ")).filter(Boolean).join("; ");
-      const land = [...new Set([].concat(j.jobLocation ?? []).map((l: any) => l?.address?.addressCountry?.name ?? l?.address?.addressCountry).filter((v: any) => typeof v === "string" && v))].join("; ");
-      return { job: jobFrom(j.title, loc, j.hiringOrganization?.name, String(j.description), land), text: decode(String(j.description)) };
-    } catch { /* nächster Block */ }
-  }
-  return { text: "" };
+  return (ld + " " + pageText(html)).trim();
 }
 // Schema.org Microdata (itemprop), z.B. BASF: Anzeige im HTML statt als JSON
 function microJob(html: string): Job | undefined {
@@ -223,7 +188,7 @@ async function oracleJob(u: string, html: string): Promise<{ text: string; job?:
     const desc = String(p.ExternalDescriptionStr ?? "");
     const body = (extra && !sectionsFrom(desc).sections.length ? part("Job description", desc) : desc) + extra + part("About the company", p.CorporateDescriptionStr);
     const company = decode(html.match(/property="og:site_name"\s+content="([^"]*)"/i)?.[1] ?? "").replace(/\s+(careers?|jobs|karriere)$/i, "");
-    return { text: decode([company, p.Title, p.PrimaryLocation, body].filter(Boolean).join(" \n ")), job: jobFrom(p.Title, p.PrimaryLocation, company, body, p.PrimaryLocationCountry), why: "oracle 200" };
+    return { text: decode([company, p.Title, p.PrimaryLocation, body].filter(Boolean).join(" \n ")), job: wholeJob(p.Title, p.PrimaryLocation, company, body, p.PrimaryLocationCountry), why: "oracle 200" };
   } catch (e) { return { text: "", why: `oracle error ${String((e as Error)?.message ?? e).slice(0, 60)}` }; }
 }
 async function directRead(u: string): Promise<{ text: string; job?: Job; why?: string }> {
@@ -236,7 +201,7 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
       if (r.ok) {
         const j = await r.json(); const p = j?.jobPostingInfo ?? {};
         const text = decode([p.title, p.location, p.jobDescription].filter(Boolean).join(" \n "));
-        if (text.length > 300) return { text, job: jobFrom(p.title, p.location, j?.hiringOrganization?.name, String(p.jobDescription ?? ""), p.country?.descriptor) };
+        if (text.length > 300) return { text, job: wholeJob(p.title, p.location, j?.hiringOrganization?.name, String(p.jobDescription ?? ""), p.country?.descriptor) };
       }
     } catch (e) { why.push(`workday error ${String((e as Error)?.message ?? e).slice(0, 60)}`); }
   }
@@ -248,6 +213,9 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
       const ora = await oracleJob(u, html);
       if (ora) { why.push(ora.why); if (ora.job || ora.text.length > 300) return { text: ora.text.slice(0, 18000), job: ora.job, why: why.join(", ") }; }
       const ld = ldJob(html); if (!ld.job) ld.job = microJob(html); const text = htmlText(html);
+      // Enthalten die Strukturdaten nur einen Teil der Anzeige, die Seite aber mehr, liest die KI den Seitentext.
+      const partial = !!ld.text && !looksLikeJob(ld.text) && looksLikeJob(pageText(html));
+      if (partial) { ld.job = undefined; ld.text = ""; why.push("jobposting incomplete"); }
       why.push(`text ${text.length}`, ld.job ? "jobposting" : "no jobposting");
       if (text.length > 600 || ld.job) return { text: (ld.text.length > 300 ? ld.text : text).slice(0, 18000), job: ld.job, why: why.join(", ") };
     }
