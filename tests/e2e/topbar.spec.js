@@ -13,6 +13,8 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844], [430, 932], [
   test(`eine Zeile ohne Überlauf bei ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const errors = await open(page);
+    // Die App nimmt die Systemschrift (SF, Segoe, Roboto). Linux-Runner fallen auf eine deutlich breitere zurück, deshalb hier eine mit Arial-Maßen.
+    await page.addStyleTag({ content: '.top, .top * { font-family: Arial, "Liberation Sans", sans-serif !important }' });
     const inside = () => page.evaluate(() => {
       const t = document.querySelector(".top").getBoundingClientRect();
       const items = [...document.querySelectorAll(".top h1, #sum, #archBtn, #mode, .acts0 > .btn, #pracBtn")].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = e.matches("h1") ? r.getBoundingClientRect() : e.getBoundingClientRect(); return { id: e.id || e.tagName, l: b.left, r: b.right, m: (b.top + b.bottom) / 2 }; }).sort((a, b) => a.l - b.l);
