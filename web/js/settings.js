@@ -1,13 +1,13 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.107";
-import { S } from "./core/state.js?v=1.3.107";
-import { saveKey, manage } from "./gemini.js?v=1.3.107";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.107";
-import { VERSION, RELEASED } from "./version.js?v=1.3.107";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.107";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.107";
-import { startIntroTour } from "./tour.js?v=1.3.107";
+import { supabase, auth } from "./db.js?v=1.3.108";
+import { S } from "./core/state.js?v=1.3.108";
+import { saveKey, manage } from "./gemini.js?v=1.3.108";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.108";
+import { VERSION, RELEASED } from "./version.js?v=1.3.108";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.108";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.108";
+import { startIntroTour } from "./tour.js?v=1.3.108";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -43,7 +43,7 @@ const msgNode = () => { const m = el("span", "note stmsg"); m.setAttribute("role
 const say = (m, ok, text) => { m.textContent = text; m.dataset.state = ok === null ? "" : ok ? "ok" : "err"; };
 // A button that only fires after it is held down: fills while held, cancels when released early
 function holdBtn(label, onDone, ms = 1500) {
-  const b = el("button", "btn hold"); b.type = "button";
+  const b = el("button", "btn sm acb hold"); b.type = "button";
   const t = el("span", "holdt", label); b.append(t);
   let raf = 0, t0 = 0, on = false;
   const stop = (reset) => { on = false; cancelAnimationFrame(raf); b.style.setProperty("--p", "0%"); t.textContent = label; b.classList.remove("holding"); if (reset) b.blur(); };
@@ -146,7 +146,7 @@ export async function openSettings(tab = "profile") {
 
   // ---- panel: AI key
   {
-    const chip = el("span", "chip"); const rm = btn("Remove");
+    const chip = el("span", "chip"); const rm = btn("Remove", "sm");
     const keyRow = row("Gemini key", null, chip, rm);
     const subNote = el("div", "note"); keyRow.querySelector(".strt").append(subNote);
     const key = input("", "AIza…", "password"); key.autocomplete = "off";
@@ -207,8 +207,8 @@ export async function openSettings(tab = "profile") {
   // ---- panel: Account
   {
     const since = session?.user?.created_at ? fmtDate(session.user.created_at) : "";
-    const out = btn("Sign out"); out.onclick = () => auth.signOut();
-    const exp = btn("Export"); exp.onclick = () => exportData();
+    const out = btn("Sign out", "sm acb"); out.onclick = () => auth.signOut();
+    const exp = btn("Export", "sm acb"); exp.onclick = () => exportData();
     const delD = holdBtn("Hold to delete data", () => confirmView("data"));
     const delA = holdBtn("Hold to delete account", () => confirmView("account"));
     const node = el("div", "ptp stbody");
@@ -227,7 +227,7 @@ export async function openSettings(tab = "profile") {
     const logo = el("img", "stlogo"); logo.src = "icons/logo.svg"; logo.alt = ""; logo.width = logo.height = 48;
     const id = el("div", "stid"); const nm = el("div", "stt", "Application Tracker"); id.append(nm, el("div", "note", "Version " + VERSION));
     const head = el("div", "strow stabout"); head.append(logo, id);
-    const reload = btn("Reload");
+    const reload = btn("Reload", "sm");
     reload.onclick = async () => {
       reload.disabled = true;
       try {
@@ -243,8 +243,8 @@ export async function openSettings(tab = "profile") {
       } catch {}
       location.reload();
     };
-    const pv = el("a", "btn", "Open"); pv.href = "privacy.html"; pv.target = "_blank"; pv.rel = "noopener";
-    const tour = btn("Start");
+    const pv = el("a", "btn sm", "Open"); pv.href = "privacy.html"; pv.target = "_blank"; pv.rel = "noopener";
+    const tour = btn("Start", "sm");
     tour.onclick = () => { closeSettings(); setTimeout(startIntroTour, 300); };
     const node = el("div", "ptp stbody");
     node.append(section("App", list(head, row("Released", null, el("span", "stval", fmtDate(RELEASED))), row("Intro tour", "Five short steps through the cockpit", tour), row("Privacy", "What the app stores and who processes it", pv), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
