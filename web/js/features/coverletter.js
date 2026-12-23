@@ -1,20 +1,20 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.100';
-import { toast, today } from '../core/util.js?v=1.3.100';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.100';
-import { user } from '../core/user.js?v=1.3.100';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.100';
-import { getSample } from '../core/bridge.js?v=1.3.100';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.100';
-import { openSettings } from '../settings.js?v=1.3.100';
-import { LIB, fileRows, library } from './basefiles.js?v=1.3.100';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.100';
-import { moveApp } from './drag.js?v=1.3.100';
-import { renderAll } from './dashboard.js?v=1.3.100';
-import { openViewer } from './files.js?v=1.3.100';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.100';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, structure, toTarget } from './letter.js?v=1.3.100';
+import { S } from '../core/state.js?v=1.3.101';
+import { toast, today } from '../core/util.js?v=1.3.101';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.101';
+import { user } from '../core/user.js?v=1.3.101';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.101';
+import { getSample } from '../core/bridge.js?v=1.3.101';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.101';
+import { openSettings } from '../settings.js?v=1.3.101';
+import { LIB, fileRows, library } from './basefiles.js?v=1.3.101';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.101';
+import { moveApp } from './drag.js?v=1.3.101';
+import { renderAll } from './dashboard.js?v=1.3.101';
+import { openViewer } from './files.js?v=1.3.101';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.101';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, structure, toTarget } from './letter.js?v=1.3.101';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
