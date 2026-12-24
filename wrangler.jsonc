@@ -1,0 +1,6 @@
+// Cloudflare hosting: only static files from the folder that scripts/build-site.sh creates, no server code.
+{
+  "name": "application-tracker",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site" }
+}
