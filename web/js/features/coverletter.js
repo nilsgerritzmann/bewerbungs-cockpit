@@ -1,22 +1,22 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.111';
-import { toast, today } from '../core/util.js?v=1.3.111';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.111';
-import { user } from '../core/user.js?v=1.3.111';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.111';
-import { getSample } from '../core/bridge.js?v=1.3.111';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.111';
-import { openSettings } from '../settings.js?v=1.3.111';
-import { LIB, fileRows, library } from './basefiles.js?v=1.3.111';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.111';
-import { moveApp } from './drag.js?v=1.3.111';
-import { renderAll } from './dashboard.js?v=1.3.111';
-import { openViewer } from './files.js?v=1.3.111';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.111';
-import { compose } from './letteragent.js?v=1.3.111';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.111';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, structure, toTarget } from './letter.js?v=1.3.111';
+import { S } from '../core/state.js?v=1.3.112';
+import { toast, today } from '../core/util.js?v=1.3.112';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.112';
+import { user } from '../core/user.js?v=1.3.112';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.112';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.112';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.112';
+import { openSettings } from '../settings.js?v=1.3.112';
+import { LIB, fileRows, library } from './basefiles.js?v=1.3.112';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.112';
+import { moveApp } from './drag.js?v=1.3.112';
+import { renderAll } from './dashboard.js?v=1.3.112';
+import { openViewer } from './files.js?v=1.3.112';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.112';
+import { compose } from './letteragent.js?v=1.3.112';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.112';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, structure, toTarget } from './letter.js?v=1.3.112';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
@@ -45,7 +45,8 @@ function reason(id,e,opts){
     :c==='no_letter'?['Your cover letter is no longer in your Google Drive',['Choose file',()=>setup(id)]]
     :c==='letter_gone'?['This cover letter is no longer in your Google Drive',['Start again',()=>go(id,{fresh:true})]]
     :c==='no_gemini_key'?['Your Gemini key is missing',['Settings',()=>{closeDetail();openSettings('ai');const u=ui(id);u.act={label:'Try again',fn:()=>go(id,opts)};paint(id)}]]
-    :c==='rate_limited'?['Your free Gemini limit is used up for now',retry]
+    :c==='ai_limit'?[e.message,retry]
+    :c==='rate_limited'?['The Gemini limit is reached for now',retry]
     :c==='changed'?['The letter was edited while it was being written',retry]
     :/^gemini_5/.test(c)?['Gemini is not responding',retry]
     :[e&&e.ui||'That did not work',retry];
@@ -93,7 +94,7 @@ const TOOLONG='The letter is longer than one page, shorten it in Google Docs';
 async function write(id,wish){
   const a=S.apps.get(id),s=st(id),d=await docs('read_letter',{id:s.letter.id}),sx=structure(d.paras||[]);
   if(!sx)throw uiErr('The app could not read this letter');
-  const sample=await getSample();if(!sample)throw coded('no_gemini_key');
+  const sample=tagged(await getSample(),{kind:'letter',job:id});if(!sample)throw coded('no_gemini_key');
   /* Steht im Feld kein Name, kennt ihn oft die gespeicherte Anzeige */
   const person=personOf(s.contact)?'':personIn(a.job,a.company);
   const o={name:user.full,profile:user.profil,company:a.company,position:a.position,location:a.location,contact:person||s.contact,contactFound:!!person,why:s.why,address:s.address,posting:a.job&&!a.job.missing?jobPlain(a.job):'',date:today,again:s.status!=='copied',wish};

@@ -1,17 +1,17 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.111';
-import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.111';
-import { mcpCall } from './assistant.js?v=1.3.111';
-import { rsJSON } from './research.js?v=1.3.111';
-import { renderDetail, save } from './detail.js?v=1.3.111';
-import { renderAll } from './dashboard.js?v=1.3.111';
-import { el } from '../core/ui.js?v=1.3.111';
-import { contactText } from './letter.js?v=1.3.111';
-import { openManual } from './manual.js?v=1.3.111';
-import { IEXT } from './radar.js?v=1.3.111';
-import { getSample } from '../core/bridge.js?v=1.3.111';
-import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.111';
-import { foreignParts, isForeign } from '../core/lang.js?v=1.3.111';
+import { S } from '../core/state.js?v=1.3.112';
+import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.112';
+import { mcpCall } from './assistant.js?v=1.3.112';
+import { rsJSON } from './research.js?v=1.3.112';
+import { renderDetail, save } from './detail.js?v=1.3.112';
+import { renderAll } from './dashboard.js?v=1.3.112';
+import { el } from '../core/ui.js?v=1.3.112';
+import { contactText } from './letter.js?v=1.3.112';
+import { openManual } from './manual.js?v=1.3.112';
+import { IEXT } from './radar.js?v=1.3.112';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.112';
+import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.112';
+import { foreignParts, isForeign } from '../core/lang.js?v=1.3.112';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */
@@ -48,7 +48,7 @@ const langOf=x=>(String(x||'').toLowerCase().match(/^[a-z]{2}/)||[''])[0];
 /* Übersetzt die gespeicherte Anzeige einer Stelle. Klappt es nicht (Limit erreicht), bleibt das Original stehen. */
 export async function jobTranslate(id){
   const a=S.apps.get(id);if(!a||!needsEn(a.job)||S.trBusy.has(id)||S.jobBusy.has(id))return false;S.trBusy.add(id);S.trTried.add(id);if(S.open===id)renderDetail();
-  try{const sample=await getSample();if(!sample)throw new Error('Add your Gemini key in the settings');
+  try{const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample)throw new Error('Add your Gemini key in the settings');
     const from=a.job,job=await toEnglish(sample,from),cur=S.apps.get(id);
     if(!cur||(cur.job&&cur.job.at!==from.at))return false; // inzwischen neu geladen oder gelöscht
     cur.job=job;await save(id,{job});return true}
@@ -63,7 +63,7 @@ async function jobStructured(u){
 async function aiJob(sample,u,prompt,tx,head){
   S.srcForeign=tx.length>=300&&isForeign(tx); // für den Vermerk, dass die Anzeige übersetzt ist
   if(tx.length>=300){const r=await sample(prompt+head+'Text der Seite\n'+tx.slice(0,14000),{modelTier:'quick',json:true,cache:false});return jsonTry(r.text)}
-  try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],lang:'en',objective:prompt+head+'Lies die Anzeige unter dem Link.'});const x=((r&&r.results)||[])[0];return jsonTry(x?String(x.full_content||(x.excerpts||[]).join('\n')):'')}
+  try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],lang:'en',objective:prompt+head+'Lies die Anzeige unter dem Link.',use:sample.use});const x=((r&&r.results)||[])[0];return jsonTry(x?String(x.full_content||(x.excerpts||[]).join('\n')):'')}
   catch(e){S.readWhy=String(e&&e.message||e).slice(0,140);if(e&&e.code==='rate_limited')throw e;return{}}
 }
 /* Liest die Anzeige per KI. Ergibt der direkt gelesene Text keine Anzeige, etwa weil das Portal sie erst per JavaScript nachlädt, wird die Seite einmal wie im Browser geladen und erneut gelesen. */
@@ -85,7 +85,7 @@ async function jobFetch(sample,a){
   const secs=secsOf(o);if(!secs.length)return{missing:true,reason:'Die Anzeige ließ sich nicht lesen',src:u};
   return inEn(sample,aiEn({title:cl(o.title,160),location:cl(o.location,120),intro:String(o.intro||'').trim().slice(0,1500),sections:secs,src:u,at:new Date().toISOString()}))}
 export async function jobLoadApp(id){const a=S.apps.get(id);if(!a||S.jobBusy.has(id))return;S.jobBusy.add(id);S.jobTried.add(id);if(S.open===id)renderDetail();
-  try{const sample=await getSample();if(!sample)throw new Error('Add your Gemini key in the settings');
+  try{const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample)throw new Error('Add your Gemini key in the settings');
     const job=await jobFetch(sample,a);const cur=S.apps.get(id);
     // Eine schon gespeicherte Anzeige geht durch einen Fehlversuch nicht verloren, von Hand Eingetragenes auch nicht durch ein spätes Ergebnis
     if(cur&&cur.job&&Array.isArray(cur.job.sections)&&(job.missing||cur.job.manual))throw new Error('kept the saved description');
@@ -96,7 +96,7 @@ async function fillEn(id,job){const cur=S.apps.get(id);if(!job||!job.toEn||!cur)
 export async function fillPending(id){
   const a=S.apps.get(id);if(!a||!a.pending||S.fillBusy.has(id)||S.fillTried.has(id))return;S.fillBusy.add(id);S.fillTried.add(id);S.jobTried.add(id);
   try{
-    const sample=await getSample();if(!sample){S.fillStuck.add(id);renderAll();toast('Add your Gemini key in the settings to fill in jobs automatically');return}
+    const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample){S.fillStuck.add(id);renderAll();toast('Add your Gemini key in the settings to fill in jobs automatically');return}
     const u=String(a.link||'').trim().replace(/^http:\/\//i,'https://');
     const okU=/^https:\/\/[^\s]+$/.test(u);
     const t0=Date.now();const st=okU?await jobStructured(u):null;const tRead=((Date.now()-t0)/1000).toFixed(1);

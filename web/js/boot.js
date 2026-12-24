@@ -1,15 +1,15 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.111";
-import { S } from "./core/state.js?v=1.3.111";
-import { user } from "./core/user.js?v=1.3.111";
-import { VERSION } from "./version.js?v=1.3.111";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.111";
-import { slideShow } from "./slides.js?v=1.3.111";
-import { sample, saveKey } from "./gemini.js?v=1.3.111";
-import { openSettings } from "./settings.js?v=1.3.111";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.111";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.111";
-import { startIntroTour } from "./tour.js?v=1.3.111";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.112";
+import { S } from "./core/state.js?v=1.3.112";
+import { user } from "./core/user.js?v=1.3.112";
+import { VERSION } from "./version.js?v=1.3.112";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.112";
+import { slideShow } from "./slides.js?v=1.3.112";
+import { sample, saveKey, aiIncluded } from "./gemini.js?v=1.3.112";
+import { openSettings } from "./settings.js?v=1.3.112";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.112";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.112";
+import { startIntroTour } from "./tour.js?v=1.3.112";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -236,6 +236,11 @@ async function renderOnb() {
     name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value); text.oninput = () => (form.text = text.value);
     body.append(card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters"), field("CV and profile", text, "Used for hints, cover letters and interview prep. Stays in your private area")));
     next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save the profile"); next.disabled = false; } };
+  } else if (step === 1 && await aiIncluded()) {
+    if (my !== renderOnb.n) return;
+    title = "AI is included"; STEPS[1] = "AI";
+    body.append(el("p", "stlead", "The assistant, cover letters and interview prep work right away. Nothing to set up."));
+    next.onclick = () => openOnb(2);
   } else if (step === 1) {
     st.key = (await keyStatus()).gemini_key;
     if (my !== renderOnb.n) return;
@@ -279,10 +284,10 @@ async function renderOnb() {
     next.onclick = () => openOnb(3);
   } else {
     title = "All set";
-    const ks = (await keyStatus()).gemini_key; gs = await googleStatus().catch(() => ({}));
+    const inc = await aiIncluded(), ks = inc || (await keyStatus()).gemini_key; gs = await googleStatus().catch(() => ({}));
     if (my !== renderOnb.n) return;
     const r = ([n, v, skip]) => row(n, null, v ? chip("Done", "ok") : chip(skip || "Skipped"));
-    body.append(list(...[["Profile", !!form.name || !!S.profile?.name], ["AI key", !!ks], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail], ["Google Docs", !!gs.docs]].map(r)));
+    body.append(list(...[["Profile", !!form.name || !!S.profile?.name], [inc ? "AI" : "AI key", !!ks], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail], ["Google Docs", !!gs.docs]].map(r)));
     if (!ks) body.append(el("p", "note stlead", "Without an AI key the assistant and hints stay off. Add it any time in the settings."));
     // the tour is offered, not forced: people who start it themselves finish it far more often
     body.append(el("p", "note stlead", "Want a quick look around? Five short steps show you where everything is."));

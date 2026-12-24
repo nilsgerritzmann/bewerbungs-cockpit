@@ -81,7 +81,7 @@ export function googlePrivacy() {
   const d = el("details", "stdet"), ul = el("ul", "stsl");
   [
     "The app and its assistant ask Gmail only for mails that name a company on your board or speak of an application. Other mails are not loaded.",
-    "The text of these mails goes to Gemini with your own key, to sum them up and suggest the next step.",
+    "The text of these mails goes to Gemini, to sum them up and suggest the next step.",
     "The app never sends mails. Drafts wait in Gmail until you send them.",
     "Google has no smaller permission for Gmail, so its screen speaks of all your mails, and with drafts also of sending. The limits above are built into the app.",
     "Without Gmail everything else works. You then move jobs forward yourself.",

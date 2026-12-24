@@ -1,20 +1,23 @@
-// Proxy zu Gemini. Der Browser schickt nur sein Login-Token, der Key des Nutzers bleibt serverseitig.
-// Body: { model?: string, body: <generateContent-Anfrage> }
-import { cors, json, userIdFrom, getSecret, generate } from "../_shared/crypto.ts";
+// Proxy zu Gemini. Der Browser schickt nur sein Login-Token, der Key bleibt serverseitig.
+// Body: { tier?: string, body: <generateContent-Anfrage> } oder { status: true }
+import { cors, json, userIdFrom } from "../_shared/crypto.ts";
+import { AiError, askGemini, askKey, centralActive } from "../_shared/ai.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const uid = await userIdFrom(req);
   if (!uid) return json({ error: "not_signed_in" }, 401);
 
-  const { body, tier } = await req.json().catch(() => ({}));
+  const { body, tier, status, use } = await req.json().catch(() => ({}));
+  if (status) return json({ included: await centralActive(uid) });
   if (typeof body !== "object" || !body) return json({ error: "bad_request" }, 400);
 
-  const apiKey = await getSecret(uid, "gemini_key");
-  if (!apiKey) return json({ error: "no_gemini_key" }, 412);
+  let k;
+  try { k = await askKey(uid); }
+  catch (e) { if (e instanceof AiError) return json({ error: e.code, message: e.message }, e.status); throw e; }
 
   const t0 = Date.now();
-  const r = await generate(apiKey, body, tier, 0, Date.now() + 85000);
+  const r = await askGemini(uid, k, body, tier, { source: "app", ...use }, Date.now() + 85000);
   const text = await r.text();
   // Diagnose ohne Inhalte: Dauer, Status und Namen der aufgerufenen Werkzeuge
   let calls = "", finish = "", out = 0;

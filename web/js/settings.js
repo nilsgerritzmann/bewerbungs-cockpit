@@ -1,15 +1,15 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.111";
-import { S } from "./core/state.js?v=1.3.111";
-import { saveKey, manage } from "./gemini.js?v=1.3.111";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.111";
-import { feedbackAdmin, listFeedback, markFeedback, openFeedback, ownFeedback } from "./feedback.js?v=1.3.111";
-import { VERSION, RELEASED } from "./version.js?v=1.3.111";
-import { mailLog } from "./features/maillog.js?v=1.3.111";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.111";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.111";
-import { startIntroTour } from "./tour.js?v=1.3.111";
+import { supabase, auth } from "./db.js?v=1.3.112";
+import { S } from "./core/state.js?v=1.3.112";
+import { saveKey, manage, aiIncluded } from "./gemini.js?v=1.3.112";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.112";
+import { feedbackAdmin, listFeedback, markFeedback, openFeedback, ownFeedback } from "./feedback.js?v=1.3.112";
+import { VERSION, RELEASED } from "./version.js?v=1.3.112";
+import { mailLog } from "./features/maillog.js?v=1.3.112";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.112";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.112";
+import { startIntroTour } from "./tour.js?v=1.3.112";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -91,7 +91,7 @@ export async function openSettings(tab = "profile") {
   if (ui) return;
   ui = {};
   const session = await auth.session();
-  const [conns, g0] = await Promise.all([connections().catch(() => ({})), googleStatus().catch(() => ({}))]);
+  const [conns, g0, included] = await Promise.all([connections().catch(() => ({})), googleStatus().catch(() => ({})), aiIncluded()]);
   const state = { email: session?.user?.email || "", key: conns.gemini_key || null, g: g0 || {} };
   const p = (typeof S !== "undefined" && S.profile) || {};
   const sr = p.search || {};
@@ -125,7 +125,7 @@ export async function openSettings(tab = "profile") {
   dh.append(dht, dha);
 
   // ---- tabs
-  const TABS = [["profile", "Profile"], ["ai", "AI key"], ["google", "Google"], ["account", "Account"], ["about", "About"]];
+  const TABS = [["profile", "Profile"], ["ai", included ? "AI" : "AI key"], ["google", "Google"], ["account", "Account"], ["about", "About"]];
   const tabs = el("div", "ptabs"); tabs.setAttribute("role", "tablist");
   const tabBtns = {};
   for (const [id, name] of TABS) { const b = el("button", null, name); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.t = id; tabs.append(b); tabBtns[id] = b; }
@@ -160,7 +160,13 @@ export async function openSettings(tab = "profile") {
   }
 
   // ---- panel: AI key
-  {
+  if (included) {
+    // the app brings its own key, there is nothing to set up
+    const chip = el("span", "chip ok", "Included");
+    const node = el("div", "ptp stbody");
+    node.append(section("Gemini", list(row("AI is included", "Nothing to set up", chip))));
+    panels.ai = { node, foot: foot(msgNode()) };
+  } else {
     const chip = el("span", "chip"); const rm = btn("Remove", "sm");
     const keyRow = row("Gemini key", null, chip, rm);
     const subNote = el("div", "note"); keyRow.querySelector(".strt").append(subNote);

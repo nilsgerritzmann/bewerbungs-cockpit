@@ -1,12 +1,12 @@
 // Story-Katalog, Fragen und Antworten. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.111';
-import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.111';
-import { ASSISTANT_ON, asSend, asToggle, h4 } from './assistant.js?v=1.3.111';
-import { blankState, closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.111';
-import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.111';
-import { rsJSON } from './research.js?v=1.3.111';
-import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.111';
-import { getDb, getSample } from '../core/bridge.js?v=1.3.111';
+import { S } from '../core/state.js?v=1.3.112';
+import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.112';
+import { ASSISTANT_ON, asSend, asToggle, h4 } from './assistant.js?v=1.3.112';
+import { blankState, closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.112';
+import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.112';
+import { rsJSON } from './research.js?v=1.3.112';
+import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.112';
+import { getDb, getSample, tagged } from '../core/bridge.js?v=1.3.112';
 
 
 /* Interviewvorbereitung, Schritt 6: Thema und Übersicht. Beide lesen und schreiben dieselben Daten in prep.plan.topics, gefunden über cat.
@@ -247,7 +247,7 @@ export async function answerFeedback(appId,idx,cat,key,redraw){
   const put=fn=>topicSave(appId,idx,cat,c=>{const l=(c.fb||[]).filter(x=>x&&x.q!==key);const n=fn(fb);c.fb=n?[...l,n]:l});
   if(!text){if(fb.fbFor||(fb.points||[]).length||(fb.marks||[]).length)await put(()=>null);return}
   const fk=h4(text);if(fb.fbFor===fk)return;
-  const sample=await getSample();if(!sample)return;
+  const sample=tagged(await getSample(),{kind:'training'});if(!sample)return;
   const bk=appId+'#'+idx+'#'+cat+'#'+key;S.fbBusy.add(bk);redraw&&redraw();
   try{
     const C=((a.rounds[idx].prep||{}).briefing||{}).company||{};

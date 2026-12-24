@@ -1,7 +1,7 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
-// Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.111";
-import { renewSession, supabase } from "./db.js?v=1.3.111";
+// Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App oder dem Nutzer.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.112";
+import { renewSession, supabase } from "./db.js?v=1.3.112";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -35,7 +35,7 @@ function toContents(input) {
   }));
 }
 
-async function call(body, signal, tier) {
+async function call(body, signal, tier, use) {
   for (let attempt = 0; ; attempt++) {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
@@ -44,14 +44,15 @@ async function call(body, signal, tier) {
     const r = await fetch(`${SUPABASE_URL}/functions/v1/gemini`, {
       method: "POST", signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
-      body: JSON.stringify({ tier, body }),
+      body: JSON.stringify({ tier, body, use }),
     });
     if (r.ok) return r.json();
     const j = await r.json().catch(() => ({}));
     if (r.status === 412 || j.error === "no_gemini_key") throw err("no_gemini_key", "Hinterlege zuerst deinen Gemini-Key (Zahnrad oben).");
     if (r.status === 401 && !attempt && await renewSession()) continue;
     if (r.status === 401) throw err("not_signed_in", "Bitte melde dich erneut an.");
-    if (r.status === 429) throw err("rate_limited", "Das Gratis-Limit deines Gemini-Keys ist gerade erreicht. Versuche es gleich noch einmal.");
+    if (j.error === "ai_limit") throw err("ai_limit", j.message);
+    if (r.status === 429) throw err("rate_limited", "Das Gemini-Limit ist gerade erreicht. Versuche es gleich noch einmal.");
     if ((r.status === 503 || r.status === 500) && attempt < 2 && Date.now() - t0 < 20000) { await new Promise((res) => setTimeout(res, 1200 * (attempt + 1))); continue; }
     throw err("gemini_" + r.status, j.error?.message || j.error || "Gemini-Fehler " + r.status);
   }
@@ -70,7 +71,7 @@ export async function sample(input, opts = {}) {
     if (tools.length) body.tools = [{ functionDeclarations: declarations(tools) }];
     if (tools.length && opts.maxSteps && step === max - 1) body.toolConfig = { functionCallingConfig: { mode: "NONE" } }; // letzter Schritt: antworten statt weiter nachlesen
     if (opts.json) body.generationConfig = { responseMimeType: "application/json" }; // Gemini liefert dann gültiges JSON
-    const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : ["text", "review"].includes(opts.modelTier) ? opts.modelTier : "default");
+    const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : ["text", "review"].includes(opts.modelTier) ? opts.modelTier : "default", opts.use);
     const parts = resp.candidates?.[0]?.content?.parts || [];
     const calls = parts.filter((p) => p.functionCall);
     const t = textOf(resp);
@@ -105,6 +106,19 @@ export async function saveKey(apiKey) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw err(j.error || "failed", j.error === "key_rejected" ? "Google hat den Key abgelehnt. Prüfe, ob er vollständig kopiert ist." : "Der Key konnte nicht gespeichert werden.");
   return true;
+}
+
+/** Bringt die App den KI-Schlüssel selbst mit? Bei Fehlern und älteren Servern nein. */
+export async function aiIncluded() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/gemini`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ status: true }),
+    });
+    return r.ok && (await r.json()).included === true;
+  } catch { return false; }
 }
 
 export async function manage(action) {

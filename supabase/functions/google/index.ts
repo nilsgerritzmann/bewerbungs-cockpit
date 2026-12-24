@@ -1,7 +1,8 @@
 // Proxy für Gmail, Google Kalender und Websuche. Bildet die bisherigen Connector-Aufrufe
 // (Gmail, Google Calendar, Parallel Search) nach, damit der Cockpit-Code unverändert bleibt.
 // Body: { server, tool, input, tz }  →  { payload } oder { error, message }
-import { admin, cors, generate, getSecret, json, userIdFrom } from "../_shared/crypto.ts";
+import { admin, cors, json, userIdFrom } from "../_shared/crypto.ts";
+import { AiError, askGemini, askKey, type Use } from "../_shared/ai.ts";
 import { GoogleError, dropTokens, gfetch, loadTokens } from "../_shared/google.ts";
 import { granted } from "../_shared/scopes.ts";
 import { docs } from "../_shared/docs.ts";
@@ -127,11 +128,16 @@ async function gmail(uid: string, tool: string, i: any) {
   throw new GoogleError("tool_error", "Unbekanntes Gmail-Werkzeug: " + tool);
 }
 
-// ---------- Websuche über Gemini (mit dem Key des Nutzers) ----------
-async function gemini(uid: string, prompt: string, tool: Record<string, unknown>, tier = "fast") {
-  const key = await getSecret(uid, "gemini_key");
-  if (!key) throw new GoogleError("no_gemini_key", "Für die Websuche brauchst du deinen Gemini-Key (Einstellungen).", 412);
-  const r = await generate(key, { contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] }, tier);
+// ---------- Websuche über Gemini ----------
+async function gemini(uid: string, prompt: string, tool: Record<string, unknown>, tier = "fast", use?: Use) {
+  const k = await askKey(uid).catch((e) => {
+    if (e instanceof AiError && e.code === "no_gemini_key") throw new GoogleError("no_gemini_key", "Für die Websuche brauchst du deinen Gemini-Key (Einstellungen).", 412);
+    throw e instanceof AiError ? new GoogleError(e.code, e.message, e.status) : e;
+  });
+  // Google-Suche kostet mit einem bezahlten Schlüssel extra und das Briefing ist damit nie erprobt. Deshalb aus, bis GEMINI_SEARCH=1 gesetzt ist.
+  // Die App liest dann wie bisher selbst die Seiten.
+  if (k.central && "google_search" in tool && Deno.env.get("GEMINI_SEARCH") !== "1") throw new GoogleError("tool_error", "Google-Suche ist ausgeschaltet", 400);
+  const r = await askGemini(uid, k, { contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] }, tier, { ...use, source: "google_search" in tool ? "search" : "read" });
   const j = await r.json().catch(() => ({}));
   if (r.status === 429) { console.log("gemini 429", JSON.stringify(j?.error ?? {}).slice(0, 600)); throw new GoogleError("rate_limited", "Gemini-Limit erreicht. Versuche es gleich noch einmal.", 429); }
   if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Gemini-Fehler " + r.status, 400);
@@ -324,10 +330,10 @@ async function web(uid: string, tool: string, i: any) {
     if (rest.length && i.raw !== "only" && i.raw !== "render") {
       const ask = `Aufgabe: ${i.objective ?? "Fasse den Inhalt zusammen."}\nAntworte sachlich ${i.lang === "en" ? "auf Englisch" : "auf Deutsch"}, gib bei Stellenanzeigen Aufgaben, Anforderungen und Angebot vollständig wieder.`;
       let text = "";
-      try { text = (await gemini(uid, `Lies diese Seiten:\n${rest.join("\n")}\n\n${ask}`, { url_context: {} }, "fast")).text; }
+      try { text = (await gemini(uid, `Lies diese Seiten:\n${rest.join("\n")}\n\n${ask}`, { url_context: {} }, "fast", i.use)).text; }
       catch (e) { // Reserve: über die Websuche
-        if (e instanceof GoogleError && e.code === "no_gemini_key") throw e;
-        try { text = (await gemini(uid, `Finde und lies diese Seite im Web:\n${rest.join("\n")}\n\n${ask}`, { google_search: {} }, "default")).text; }
+        if (e instanceof GoogleError && (e.code === "no_gemini_key" || e.code === "ai_limit")) throw e;
+        try { text = (await gemini(uid, `Finde und lies diese Seite im Web:\n${rest.join("\n")}\n\n${ask}`, { google_search: {} }, "default", i.use)).text; }
         catch { throw e; }
       }
       for (const u of rest) results.push({ url: u, title: "", excerpts: [text], full_content: text });
@@ -372,7 +378,7 @@ async function web(uid: string, tool: string, i: any) {
   }
   if (tool === "web_research" && Array.isArray(i.urls)) { // Seiten lesen statt suchen: Gemini öffnet die Adressen selbst (url_context geht auch mit Free-Keys)
     const urls: string[] = i.urls.filter((u: unknown) => typeof u === "string" && okUrl(u as string)).slice(0, 20);
-    const { text, urlMeta } = await gemini(uid, `Lies diese Seiten\n${urls.join("\n")}\n\n${String(i.input ?? "")}`, { url_context: {} }, i.tier === "default" ? "default" : "fast");
+    const { text, urlMeta } = await gemini(uid, `Lies diese Seiten\n${urls.join("\n")}\n\n${String(i.input ?? "")}`, { url_context: {} }, i.tier === "default" ? "default" : "fast", i.use);
     // Gemini meldet die Adressen leicht verändert zurück (www, Schrägstrich, Kodierung): über einen Schlüssel aus Host und Pfad zuordnen
     const key = (u: string) => { try { const x = new URL(decodeURI(String(u))); return x.hostname.replace(/^www\./, "").toLowerCase() + decodeURIComponent(x.pathname).replace(/\/+$/, "").toLowerCase(); } catch { return String(u); } };
     const meta = (urlMeta as any[]).map((m) => ({ k: key(m.retrievedUrl ?? m.retrieved_url ?? ""), s: m.urlRetrievalStatus ?? m.url_retrieval_status ?? "" }));
@@ -380,7 +386,7 @@ async function web(uid: string, tool: string, i: any) {
     return { answer: text, results: urls.map((u) => ({ url: u, status: st.get(key(u)) ?? "" })), queries: [], meta: meta.length };
   }
   if (tool === "web_research") {
-    const { text, meta } = await gemini(uid, String(i.input ?? ""), { google_search: {} }, i.tier === "default" ? "default" : "fast");
+    const { text, meta } = await gemini(uid, String(i.input ?? ""), { google_search: {} }, i.tier === "default" ? "default" : "fast", i.use);
     let results = sources(text, meta);
     // Google liefert Umleitungsadressen. resolve holt die echten Adressen, ohne Gemini, damit die App Quellen prüfen kann.
     if (i.resolve) results = await Promise.all(results.map(async (r: any) => ({ ...r, url: r.url ? await resolveUri(r.url) : "" })));

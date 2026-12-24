@@ -1,0 +1,56 @@
+// Jeder Gemini-Aufruf läuft hier durch: Schlüssel wählen, Monatsgrenzen prüfen, Verbrauch mitschreiben.
+// Zentraler Schlüssel: Secret GEMINI_API_KEY. Er gilt erst, wenn auch die Tabelle ai_usage da ist (Migration 0005),
+// sonst gäbe es weder Zähler noch Grenze. Bis dahin läuft alles wie bisher mit dem Schlüssel des Nutzers.
+// Grenzen in US-Dollar je Kalendermonat: AI_USER_LIMIT_USD (Standard 10), AI_TOTAL_LIMIT_USD (Standard 50).
+import { admin, generate, getSecret } from "./crypto.ts";
+import { costUsd, overLimit, tokens } from "./usage.ts";
+
+const limit = (name: string, fallback: number) => { const n = Number(Deno.env.get(name) || NaN); return Number.isFinite(n) && n >= 0 ? n : fallback; };
+
+export class AiError extends Error {
+  constructor(public code: string, message: string, public status: number) { super(message); }
+}
+
+/** Wofür der Aufruf war: source vom Server, kind und job (Stelle) von der App. */
+export type Use = { source?: string; kind?: string; job?: string };
+
+async function spent(uid: string): Promise<{ user: number; total: number } | null> {
+  const { data, error } = await admin().rpc("ai_spend", { p_user: uid });
+  if (error) return null;
+  const r = Array.isArray(data) ? data[0] : data;
+  return { user: Number(r?.user_usd) || 0, total: Number(r?.total_usd) || 0 };
+}
+
+/** Ist der zentrale Schlüssel aktiv? Dann muss niemand einen eigenen eintragen. */
+export async function centralActive(uid: string): Promise<boolean> {
+  return !!Deno.env.get("GEMINI_API_KEY") && !!(await spent(uid));
+}
+
+export async function askKey(uid: string): Promise<{ key: string; central: boolean }> {
+  const central = Deno.env.get("GEMINI_API_KEY");
+  if (central) {
+    const s = await spent(uid);
+    if (s) {
+      const over = overLimit(s, { user: limit("AI_USER_LIMIT_USD", 10), total: limit("AI_TOTAL_LIMIT_USD", 50) });
+      if (over) throw new AiError("ai_limit", over === "user" ? "Your AI limit for this month is used up" : "The app's AI budget for this month is used up", 402);
+      return { key: central, central: true };
+    }
+    console.log("central key inactive, ai_spend failed (migration 0005 missing?)");
+  }
+  const own = await getSecret(uid, "gemini_key");
+  if (!own) throw new AiError("no_gemini_key", "no_gemini_key", 412);
+  return { key: own, central: false };
+}
+
+/** generate() mit Zählung. Gespeichert werden nur Zahlen, keine Inhalte. Ein Fehler beim Zählen hält die Antwort nicht auf. */
+export async function askGemini(uid: string, k: { key: string; central: boolean }, body: unknown, tier: string | undefined, use: Use, until = 0): Promise<Response> {
+  const r = await generate(k.key, body, tier, 0, until);
+  if (!r.ok) return r;
+  const text = await r.text();
+  try {
+    const j = JSON.parse(text), t = tokens(j.usageMetadata), model = String(j.modelVersion ?? "");
+    const { error } = await admin().from("ai_usage").insert({ user_id: uid, source: String(use.source ?? "").slice(0, 20), kind: String(use.kind ?? "").slice(0, 20), job_id: String(use.job ?? "").slice(0, 60), tier: tier ?? "default", model, central: k.central, input_tokens: t.input, output_tokens: t.output, cost_usd: costUsd(model, j.usageMetadata) });
+    if (error) console.log("ai_usage insert failed", error.code ?? "", error.message);
+  } catch (e) { console.log("ai_usage failed", String((e as Error)?.message ?? e).slice(0, 120)); }
+  return new Response(text, { status: r.status });
+}
