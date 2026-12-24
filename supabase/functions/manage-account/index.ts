@@ -29,6 +29,7 @@ Deno.serve(async (req) => {
     } else if (action === "delete_data") {
       await revokeGoogle();
       await wipe("documents");
+      await wipe("feedback").catch((e) => { if (!/feedback/.test(e.message)) throw e; }); // Tabelle fehlt, solange 0004 nicht ausgeführt ist
       await wipe("user_secrets");
     } else if (action === "delete_account") {
       await revokeGoogle();

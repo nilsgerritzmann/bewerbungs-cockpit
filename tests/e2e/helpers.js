@@ -14,7 +14,7 @@ export const APPS = {
 };
 
 /** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */
-export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null } = {}) {
+export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null } = {}) {
   const calls = [];
   const sets = []; // Schreibzugriffe über upsert auf documents: { path, data }
   const patches = []; // Schreibzugriffe über doc_update: { path, patch }
@@ -54,6 +54,16 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
       const text = await gemini(route.request().postDataJSON());
       if (text && typeof text === "object" && text.parts) return json({ candidates: [{ content: { role: "model", parts: text.parts } }] });
       return text === undefined ? json({ error: "mocked_off" }, 503) : json({ candidates: [{ content: { parts: [{ text }] } }] });
+    }
+    // feedback: { admin, rows, fail }. Without it the table does not exist yet.
+    if (url.pathname === "/rest/v1/rpc/is_app_admin") return feedback ? json(!!feedback.admin) : json({ code: "PGRST202", message: "not found" }, 404);
+    if (url.pathname === "/rest/v1/feedback" && feedback) {
+      const m = route.request().method(); const rows = (feedback.rows ??= []);
+      if (feedback.fail) return json({ code: feedback.fail, message: "denied" }, 403);
+      if (m === "POST") { (feedback.sent ??= []).push(route.request().postDataJSON()); return route.fulfill({ status: 201, body: "" }); }
+      if (m === "PATCH") { const r = rows.find((x) => "eq." + x.id === url.searchParams.get("id")); Object.assign(r, route.request().postDataJSON()); return route.fulfill({ status: 204, body: "" }); }
+      if (m === "HEAD") return route.fulfill({ status: 200, headers: { "content-range": "*/" + rows.filter((r) => !r.done).length, "access-control-expose-headers": "content-range" }, body: "" });
+      return json(rows);
     }
     if (url.pathname.startsWith("/auth/v1/")) return json({ ...fakeSession().user, session: fakeSession() });
     return json({ error: "mocked_off" }, 503); // Edge Functions (Gemini, Google) laufen im Test nie

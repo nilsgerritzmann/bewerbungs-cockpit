@@ -1,13 +1,14 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.108";
-import { S } from "./core/state.js?v=1.3.108";
-import { saveKey, manage } from "./gemini.js?v=1.3.108";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.108";
-import { VERSION, RELEASED } from "./version.js?v=1.3.108";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.108";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.108";
-import { startIntroTour } from "./tour.js?v=1.3.108";
+import { supabase, auth } from "./db.js?v=1.3.109";
+import { S } from "./core/state.js?v=1.3.109";
+import { saveKey, manage } from "./gemini.js?v=1.3.109";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.109";
+import { feedbackAdmin, listFeedback, markFeedback, openFeedback, ownFeedback } from "./feedback.js?v=1.3.109";
+import { VERSION, RELEASED } from "./version.js?v=1.3.109";
+import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.109";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.109";
+import { startIntroTour } from "./tour.js?v=1.3.109";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -156,7 +157,7 @@ export async function openSettings(tab = "profile") {
     const paint = () => {
       const has = !!state.key;
       chip.textContent = has ? "Saved" : "Missing"; chip.className = "chip " + (has ? "ok" : "warn");
-      subNote.textContent = has ? "Saved " + fmtDate(state.key) + ", stored encrypted" : "Needed for hints and cover letters";
+      subNote.textContent = has ? "Saved " + fmtDate(state.key) + ", stored encrypted" : "Needed for the assistant, hints and cover letters";
       rm.hidden = !has; paintFacts();
     };
     paint();
@@ -236,7 +237,7 @@ export async function openSettings(tab = "profile") {
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
           ...["base", "nd", "ds", "files", "overrides"].map((n) => "css/" + n + ".css"),
-          ...["app", "boot", "db", "gemini", "google", "gguide", "slides", "settings", "tour", "version"].map((n) => "js/" + n + ".js"),
+          ...["app", "boot", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "tour", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
           ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "manual", "math", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
@@ -248,6 +249,14 @@ export async function openSettings(tab = "profile") {
     tour.onclick = () => { closeSettings(); setTimeout(startIntroTour, 300); };
     const node = el("div", "ptp stbody");
     node.append(section("App", list(head, row("Released", null, el("span", "stval", fmtDate(RELEASED))), row("Intro tour", "Five short steps through the cockpit", tour), row("Privacy", "What the app stores and who processes it", pv), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
+    // only the account of the app owner gets this section
+    feedbackAdmin().then(async (yes) => {
+      if (!yes) return;
+      const chip = el("span", "chip"); chip.hidden = true; const go = btn("Open", "sm");
+      const paint = () => openFeedback().then((n) => { chip.textContent = n + " open"; chip.className = "chip" + (n ? " warn" : ""); chip.hidden = false; }).catch(() => {});
+      go.onclick = () => feedbackView(paint);
+      node.append(section("For you", list(row("User wishes", "What people sent you from the assistant", chip, go)))); paint();
+    });
     panels.about = { node, foot: null };
   }
 
@@ -262,28 +271,54 @@ export async function openSettings(tab = "profile") {
   tabs.onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) show(b.dataset.t); };
   paintFacts(); paintMenu(); show(tab);
 
+  // ---- a page of its own inside the pop-up, returns the way back to the tabs
+  const subView = (title, note, body, f) => {
+    const keep = [...drawer.childNodes];
+    const back = el("button", "rback", "Settings"); back.type = "button";
+    const x = el("button", "ib"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.append(X());
+    const bc = el("div", "phbc"); const nav = el("nav"); const cs = el("span", null, title); cs.style.color = "var(--ink)"; nav.append(back, el("span", null, "›"), cs); bc.append(nav, x);
+    const ht = el("div", "dht"); ht.append(el("h2", null, title), el("div", "note", note));
+    const head = el("div", "dh ph"); head.append(bc, ht);
+    const restore = () => drawer.replaceChildren(...keep);
+    back.onclick = restore; x.onclick = closeSettings;
+    drawer.replaceChildren(...[head, body, f].filter(Boolean)); drawer.scrollTop = 0;
+    return { restore, back };
+  };
+
+  // ---- wishes of all users, only for the app owner
+  const feedbackView = async (onChange) => {
+    const body = el("div", "ptp stbody"); const state = el("p", "note stlead", "Loading"); body.append(state);
+    subView("User wishes", "Newest first, done ones at the end", body).back.focus();
+    let rows;
+    try { rows = await listFeedback(); } catch { state.textContent = "Could not load the wishes, try again"; return; }
+    if (!rows.length) { state.textContent = "No wishes yet. They show up here as soon as someone sends one from the assistant."; return; }
+    const line = (r) => {
+      const n = el("div", "strow fbrow"); const tx = el("div", "strt");
+      const b = btn("", "sm"); const reply = el("a", "btn sm", "Reply"); reply.href = "mailto:" + encodeURIComponent(r.email) + "?subject=" + encodeURIComponent("Your wish for the Application Tracker");
+      const end = el("div", "stend"); if (r.email) end.append(reply); end.append(b);
+      tx.append(el("div", "fbt", r.text), el("div", "note", [r.email || "No email", fmtDate(r.created_at), r.version && "Version " + r.version].filter(Boolean).join(" · ")));
+      const paint = () => { b.textContent = r.done ? "Reopen" : "Mark done"; n.classList.toggle("fbdone", r.done); };
+      b.onclick = async () => { b.disabled = true; try { await markFeedback(r.id, !r.done); r.done = !r.done; paint(); onChange(); } catch { flash("Could not save, try again"); } b.disabled = false; };
+      paint(); n.append(tx, end); return n;
+    };
+    body.replaceChildren(list(...rows.map(line)));
+  };
+
   // ---- confirm views (delete)
   const confirmView = (kind) => {
     const cfg = kind === "account"
       ? { title: "Delete account", action: "delete_account", done: "Account deleted, reloading", text: "This deletes your account and everything in it: applications, stories, notes, your Gemini key and the Google connection. You cannot sign in with it again.", btn: "Delete account" }
       : { title: "Delete my data", action: "delete_data", done: "Data deleted, reloading", text: "This deletes your applications, stories, notes, your Gemini key and the Google connection. Your account and login stay.", btn: "Delete my data" };
-    const keep = [...drawer.childNodes];
-    const back = el("button", "rback", "Settings"); back.type = "button";
-    const x = el("button", "ib"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.append(X());
-    const bc = el("div", "phbc"); const nav = el("nav"); const cs = el("span", null, cfg.title); cs.style.color = "var(--ink)"; nav.append(back, el("span", null, "›"), cs); bc.append(nav, x);
-    const ht = el("div", "dht"); ht.append(el("h2", null, cfg.title), el("div", "note", "This cannot be undone"));
-    const head = el("div", "dh ph"); head.append(bc, ht);
     const body = el("div", "ptp stbody"); body.append(card(el("p", "stp", cfg.text), el("p", "note", "You held the button. Confirm once more to delete.")));
     const msg = msgNode(); const cancel = btn("Cancel"); const go = btn(cfg.btn, "stdanger");
     const f = foot(msg, cancel, go); msg.textContent = "Export your data first if you want a copy";
-    const restore = () => drawer.replaceChildren(...keep);
-    back.onclick = cancel.onclick = restore; x.onclick = closeSettings;
+    cancel.onclick = subView(cfg.title, "This cannot be undone", body, f).restore;
     go.onclick = async () => {
       go.disabled = cancel.disabled = true; say(msg, null, "Deleting");
       try { await manage(cfg.action); say(msg, true, cfg.done); setTimeout(async () => { if (cfg.action === "delete_account") await auth.signOut().catch(() => {}); location.reload(); }, 900); }
       catch (e) { say(msg, false, e.message || "Could not delete"); cancel.disabled = false; go.disabled = false; }
     };
-    drawer.replaceChildren(head, body, f); drawer.scrollTop = 0; cancel.focus();
+    cancel.focus();
   };
 
   // ---- menu actions
@@ -295,8 +330,10 @@ export async function openSettings(tab = "profile") {
     flash("Exporting");
     try {
       const all = []; for (let from = 0; ; from += 1000) { const { data, error } = await supabase.from("documents").select("path,data").range(from, from + 999); if (error) throw error; all.push(...data); if (data.length < 1000) break; }
+      const docs = all.length;
+      if (await feedbackAdmin() !== null) for (const r of await ownFeedback(session.user.id)) all.push({ path: "feedback", data: r });
       const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: "application/json" })); a.download = "cockpit-export-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.append(a); a.click(); a.remove();
-      flash(all.length + " documents exported");
+      flash(docs + " documents exported");
     } catch { flash("Export failed"); }
   };
 

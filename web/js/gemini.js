@@ -1,7 +1,7 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.108";
-import { renewSession, supabase } from "./db.js?v=1.3.108";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.109";
+import { renewSession, supabase } from "./db.js?v=1.3.109";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -64,9 +64,11 @@ export async function sample(input, opts = {}) {
   const tools = opts.tools || [];
   const byName = new Map(tools.map((t) => [t.name, t]));
   let text = "";
-  for (let step = 0; step < MAX_STEPS; step++) {
+  const max = Math.min(opts.maxSteps || MAX_STEPS, MAX_STEPS);
+  for (let step = 0; step < max; step++) {
     const body = { contents };
     if (tools.length) body.tools = [{ functionDeclarations: declarations(tools) }];
+    if (tools.length && opts.maxSteps && step === max - 1) body.toolConfig = { functionCallingConfig: { mode: "NONE" } }; // letzter Schritt: antworten statt weiter nachlesen
     if (opts.json) body.generationConfig = { responseMimeType: "application/json" }; // Gemini liefert dann gültiges JSON
     const resp = await call(body, opts.signal, tools.length || opts.modelTier === "quick" ? "fast" : ["text", "review"].includes(opts.modelTier) ? opts.modelTier : "default");
     const parts = resp.candidates?.[0]?.content?.parts || [];

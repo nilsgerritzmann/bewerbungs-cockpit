@@ -189,3 +189,9 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 .ds-pop .ggrisk { display: flex; flex-direction: column; gap: 6px; background: #f9e3e1; color: #8c1d18; border-radius: 8px; padding: 8px; }
 .ds-pop .ggurl { font-weight: 700; text-decoration: underline; border-radius: 4px; overflow-wrap: anywhere; }
 .ds-pop .ggboxes { display: flex; flex-direction: column; gap: 6px; padding: 4px; margin: 0 -4px 4px; border-radius: 6px; }
+
+/* Wishes of all users, only the app owner sees them */
+.ds-pop .fbrow { align-items: flex-start; }
+.ds-pop .fbt { font-size: 15px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ds-pop .fbdone .fbt { color: var(--mute); }
+@media (max-width: 560px) { .ds-pop .fbrow .strt { flex: 1 0 100%; } }
