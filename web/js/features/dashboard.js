@@ -1,12 +1,12 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.122';
-import { S } from '../core/state.js?v=1.3.122';
-import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.122';
-import { evList, evTime, kind } from './calendar.js?v=1.3.122';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.122';
-import { closePop, openPop } from '../core/ui.js?v=1.3.122';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.122';
-import { renderDetail } from './detail.js?v=1.3.122';
+import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.123';
+import { S } from '../core/state.js?v=1.3.123';
+import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.123';
+import { evList, evTime, kind } from './calendar.js?v=1.3.123';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.123';
+import { closePop, openPop } from '../core/ui.js?v=1.3.123';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.123';
+import { renderDetail } from './detail.js?v=1.3.123';
 
 export const WEND=(()=>{const e=new Date(now);e.setDate(e.getDate()+8);e.setHours(0,0,0,0);return e})();
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
