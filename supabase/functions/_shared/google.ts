@@ -1,10 +1,14 @@
 // Google-Anbindung: signierter OAuth-State, Tokens (verschlüsselt gespeichert), Aufrufe an Google-APIs.
 import { admin, getSecret, putSecret } from "./crypto.ts";
 
+// Adressen der App, jeweils mit der Testversion unter test/. Neue trägt scripts/set-domain.sh ein.
+const SITES = [
+  "https://nilsgerritzmann.github.io/bewerbungs-cockpit/",
+];
+
 // Hierhin darf nach dem Login zurückgeleitet werden. Weitere über die Umgebungsvariable EXTRA_RETURN_URLS (kommagetrennt).
 export function allowedReturn(url: string): boolean {
-  const live = "https://nilsgerritzmann.github.io/bewerbungs-cockpit/";
-  const base = [live, live + "test/", "http://localhost:5173/"];
+  const base = [...SITES.flatMap((s) => [s, s + "test/"]), "http://localhost:5173/"];
   const extra = (Deno.env.get("EXTRA_RETURN_URLS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   try { const u = new URL(url); const clean = u.origin + u.pathname; return [...base, ...extra].some((b) => clean === b || clean === b + "index.html"); }
   catch { return false; }

@@ -18,6 +18,17 @@ Was auf `test` liegt, geht zusammen live. Eilige Reparaturen dürfen direkt auf 
 - Getrennt: Oberfläche, Anmeldung im Browser, Server-Funktionen (Kopien mit der Endung `-test`).
 - Gemeinsam: Datenbank, Konten, Secrets und `google-auth-callback`. SQL-Änderungen wirken sofort für alle, deshalb nur ergänzen, nie umbauen oder löschen, solange die Live-Version das Alte braucht.
 
+## Umzug auf die eigene Domain (Cloudflare)
+`.github/workflows/cloudflare.yml` lädt dieselbe Seite zu Cloudflare hoch, sobald die Repo-Secrets `CLOUDFLARE_API_TOKEN` und `CLOUDFLARE_ACCOUNT_ID` gesetzt sind.
+1. Domain in Cloudflare aktiv haben (Nameserver zeigen auf Cloudflare).
+2. `scripts/set-domain.sh <domain>`, dann Version, commit und push auf `main` und `test`. Ab dann laufen alte und neue Adresse nebeneinander.
+3. Supabase, Authentication, URL Configuration: Site URL `https://<domain>/`, Redirect URLs zusätzlich `https://<domain>/` und `https://<domain>/test/`. Ist das Secret `ALLOWED_ORIGIN` gesetzt, anpassen.
+4. Google Cloud, Branding: Startseite, Datenschutzlink und autorisierte Domain ändern. Die Weiterleitungs-URI bleibt.
+5. Auf der neuen Adresse Anmeldung, Google und Passwort-Reset prüfen.
+6. `scripts/set-domain.sh --redirect`, commit und push auf `main` und `test`. Die alte Adresse leitet dann nur noch weiter. Rückweg: `scripts/redirect-to.txt` löschen.
+
+`.github/workflows/uptime.yml` ruft die Adresse aus `scripts/site-url.txt` regelmäßig auf und öffnet bei einem Ausfall ein Issue.
+
 ## Adminseite
 `…/admin.html` zeigt Konten, Nutzung, KI-Kosten, Fehler und Wünsche. Zugriff hat nur, wer in `app_admins` steht und sich in zwei Schritten angemeldet hat. Beides prüft die Datenbank (`supabase/migrations/0006_admin.sql`, Test in `supabase/tests/admin_test.sql`).
 - Zahlen kommen aus `admin_data`: KI-Läufe aus `ai_usage`, Funktionen und Fehler aus den Tageszählern `app_events` (gefüllt von `web/js/track.js`, nie mit Inhalten).

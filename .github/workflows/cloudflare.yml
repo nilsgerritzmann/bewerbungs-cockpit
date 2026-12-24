@@ -33,6 +33,7 @@ jobs:
           path: test
       - if: steps.ready.outputs.yes
         run: |
-          test/scripts/build-site.sh live/web test/web site
-          cp test/wrangler.jsonc .
+          live/scripts/build-site.sh live/web test/web site
+          # until the first release to main only the test branch has the settings
+          cp live/wrangler.jsonc . 2>/dev/null || cp test/wrangler.jsonc .
           npx --yes wrangler@4.177.0 deploy
