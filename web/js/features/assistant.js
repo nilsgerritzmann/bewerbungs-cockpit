@@ -1,24 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.110';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.110';
-import { S } from '../core/state.js?v=1.3.110';
-import { user } from '../core/user.js?v=1.3.110';
-import { norm } from './coverletter.js?v=1.3.110';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.110';
-import { modeInfo, renderTop } from './board.js?v=1.3.110';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.110';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.110';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.110';
-import { evAdd } from './detail.js?v=1.3.110';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.110';
-import { setDone } from './done.js?v=1.3.110';
-import { rsLine } from './research.js?v=1.3.110';
-import { logGmail } from './maillog.js?v=1.3.110';
-import { connectGoogle } from '../google.js?v=1.3.110';
-import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.110';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.110';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.111';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.111';
+import { S } from '../core/state.js?v=1.3.111';
+import { user } from '../core/user.js?v=1.3.111';
+import { norm } from './coverletter.js?v=1.3.111';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.111';
+import { modeInfo, renderTop } from './board.js?v=1.3.111';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.111';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.111';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.111';
+import { evAdd } from './detail.js?v=1.3.111';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.111';
+import { setDone } from './done.js?v=1.3.111';
+import { rsLine } from './research.js?v=1.3.111';
+import { ownQueries } from './mailquery.js?v=1.3.111';
+import { logGmail } from './maillog.js?v=1.3.111';
+import { connectGoogle } from '../google.js?v=1.3.111';
+import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.111';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.111';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -273,12 +274,18 @@ function asTools(poke,wish){
     return out}),
   T('termin','Termine im Hauptkalender ohne andere Teilnehmer. aktion anlegen braucht titel, start, ende und optional beschreibung. aktion aendern braucht id und verschiebt (start, ende), benennt um (titel) oder hakt mit erledigt true ab (erledigt false macht ihn wieder offen). aktion loeschen braucht id und löscht endgültig, nur wenn Nils ausdrücklich löschen will oder um ein Duplikat zu entfernen, sonst verschieben. Zeiten lokal als YYYY-MM-DDTHH:MM:SS. Mehrere Termine gleichzeitig mit mehreren Aufrufen im selben Schritt.',{aktion:{type:'string',enum:['anlegen','aendern','loeschen']},id:s,titel:s,start:s,ende:s,beschreibung:s,erledigt:{type:'boolean'}},['aktion'],async i=>{
     if(i.aktion==='anlegen')return terminAnlegen(i);if(i.aktion==='aendern')return terminAendern(i);if(i.aktion==='loeschen')return terminLoeschen(i);throw new Error('aktion ist anlegen, aendern oder loeschen')}),
-  T('mail_lesen','Gmail lesen. Mit query (Gmail-Suchsyntax) kommt eine Trefferliste mit threadId, Adressen aus diesen Vorschauen nie verwenden. Mit threadId wird ein Thread vollständig gelesen, nur daraus Adressen übernehmen.',{query:s,threadId:s},[],async i=>{
-    if(i.threadId){const r=await mcpCall('Gmail','get_thread',{threadId:i.threadId,messageFormat:'PLAIN_TEXT'},'assistant');
+  T('mail_lesen','Gmail lesen, nur Mails zu Bewerbungen. Gefunden werden nur Mails, die eine Firma aus den Bewerbungen im Absender, Empfänger oder Betreff nennen oder von einer Bewerbung handeln. Andere Mails sind gesperrt, sag das, wenn danach gefragt wird. Mit query (Gmail-Suchsyntax ohne Klammern und OR) kommt eine Trefferliste mit threadId, Adressen aus diesen Vorschauen nie verwenden. Mit threadId aus dieser Trefferliste wird ein Thread vollständig gelesen, nur daraus Adressen übernehmen.',{query:s,threadId:s},[],async i=>{
+    /* Die Grenze gilt hier im Code: Gelesen wird nur, was eine begrenzte Suche oder die Mail-Prüfung gefunden hat */
+    const ok=S.mailOk=S.mailOk||new Set();
+    if(i.threadId){if(!ok.has(i.threadId)&&!S.sugg.some(x=>x.threadId===i.threadId))throw new Error('Dieser Thread ist gesperrt. Lesbar sind nur Treffer aus mail_lesen mit query');
+      const r=await mcpCall('Gmail','get_thread',{threadId:i.threadId,messageFormat:'PLAIN_TEXT'},'assistant');
       const ms=(r&&(r.messages||r.thread?.messages))||[];
       return ms.slice(-6).map(m=>({messageId:m.id,von:m.sender,an:m.toRecipients,cc:m.ccRecipients,datum:m.date,betreff:m.subject,text:String(m.plaintextBody||m.snippet||'').slice(0,1800)}))}
-    if(i.query){const r=await mcpCall('Gmail','search_threads',{query:i.query,pageSize:10,view:'THREAD_VIEW_SUMMARY'},'assistant');return JSON.stringify(r).slice(0,6000)}
-    throw new Error('query zum Suchen oder threadId zum Lesen angeben')}),
+    const qs=ownQueries(i.query,[...S.apps.values()].flatMap(a=>[a.company,a.tab]));if(!qs.length)throw new Error('query zum Suchen oder threadId zum Lesen angeben');
+    const all=await Promise.all(qs.map(query=>mcpCall('Gmail','search_threads',{query,asked:String(i.query).slice(0,160),pageSize:10,view:'THREAD_VIEW_SUMMARY'},'assistant')));
+    const last=t=>Math.max(0,...(t.messages||[]).map(m=>+new Date(m.date)||0)),hit=new Map(all.flatMap(r=>(r&&r.threads)||[]).map(t=>[t.id,t]));
+    const threads=[...hit.values()].sort((a,b)=>last(b)-last(a)).slice(0,10);threads.forEach(t=>ok.add(t.id));
+    return JSON.stringify({threads}).slice(0,6000)}),
   T('mail_entwurf','Legt einen Gmail-Entwurf an. Wird nie verschickt.',{an:{type:'array',items:s},betreff:s,text:s,antwortAufMessageId:s},['betreff','text'],async i=>{
     const inp={subject:String(i.betreff).slice(0,200),body:String(i.text).slice(0,8000)};
     const to=(i.an||[]).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));if(to.length)inp.to=to;if(i.antwortAufMessageId)inp.replyToMessageId=i.antwortAufMessageId;
@@ -318,7 +325,7 @@ const APP_INFO='Was die App kann\n'
   +'- New job liest eine Stelle aus dem Link oder nimmt sie von Hand an. Die Job description wird ins Englische übersetzt.\n'
   +'- Start application in einer Stelle legt einen Ordner in Google Drive an, passt das zuletzt benutzte Anschreiben an die Stelle an und erzeugt ein PDF. Verschicken muss man es selbst. Der CV wird kopiert, nicht angepasst.\n'
   +'- Files oben zeigt alle Bewerbungsordner, Documents in der Stelle nur ihre Dateien. Die App sieht in Drive nur Dateien, die sie selbst angelegt oder hochgeladen hat.\n'
-  +'- Mit Google zeigt sie den Kalender, erkennt in Gmail Eingangsbestätigungen, Einladungen und Absagen und schlägt den nächsten Schritt vor. Sie verschickt keine Mails. Kalender, Gmail, Gmail-Entwürfe und Google Docs lassen sich in den Settings einzeln an- und abschalten, dort steht auch, welche Mails geöffnet wurden.\n'
+  +'- Mit Google zeigt sie den Kalender, erkennt in Gmail Eingangsbestätigungen, Einladungen und Absagen und schlägt den nächsten Schritt vor. Sie verschickt keine Mails. Kalender, Gmail, Gmail-Entwürfe und Google Docs lassen sich in den Settings einzeln an- und abschalten, dort steht auch, welche Mails geöffnet wurden. Du und die App durchsuchen in Gmail nur Mails zu Bewerbungen.\n'
   +'- Interviewvorbereitung je Runde mit Briefing und Skill-Plan. Practice oben hat Interview stories und Mental math.\n'
   +'- Job radar zeigt vorhandene Einträge, sucht zurzeit aber keine neuen Stellen.\n'
   +'- Settings oben hat Profil, Gemini-Key, Google, Account (Export, Daten oder Konto löschen, Abmelden) und About mit der Intro-Tour.';

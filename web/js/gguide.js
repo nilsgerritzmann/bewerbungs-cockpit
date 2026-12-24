@@ -44,7 +44,7 @@ export const missingText = (list) => names(list) + (list.length > 1 ? " are" : "
 /** What each service does, for the list with the switches. */
 const GOOGLE_ITEMS = [
   ["calendar", "Calendar", "Shows your day and saves the changes you make here. Only calendars you own"],
-  ["gmail", "Gmail", "Finds replies to your applications. The assistant can search all your mails, but only if you ask it to. Never sends, changes or deletes mails"],
+  ["gmail", "Gmail", "Finds mails about your applications and skips all others. Never sends, changes or deletes mails"],
   ["drafts", "Gmail drafts", "Lets the assistant save drafts. The app asks when you first need it"],
   ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application. Sees only its own files"],
 ];
@@ -80,9 +80,8 @@ export function googlePicker(status, onChange) {
 export function googlePrivacy() {
   const d = el("details", "stdet"), ul = el("ul", "stsl");
   [
-    "The automatic check asks Gmail only for mails that name a company on your board or confirm an application. Other mails are not loaded.",
+    "The app and its assistant ask Gmail only for mails that name a company on your board or speak of an application. Other mails are not loaded.",
     "The text of these mails goes to Gemini with your own key, to sum them up and suggest the next step.",
-    "If you ask the assistant about your mails, it can search your whole mailbox. It shows up in the list of opened mails.",
     "The app never sends mails. Drafts wait in Gmail until you send them.",
     "Google has no smaller permission for Gmail, so its screen speaks of all your mails, and with drafts also of sending. The limits above are built into the app.",
     "Without Gmail everything else works. You then move jobs forward yourself.",

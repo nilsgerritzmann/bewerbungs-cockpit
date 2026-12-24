@@ -1,16 +1,16 @@
 // Mail-Scan und Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.110';
-import { S } from '../core/state.js?v=1.3.110';
-import { anorm, coKeys } from './calendar.js?v=1.3.110';
-import { inboxQueries } from './mailquery.js?v=1.3.110';
-import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.110';
-import { PLAN_CATS } from './plan.js?v=1.3.110';
-import { renderAll, renderSugg } from './dashboard.js?v=1.3.110';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.110';
-import { getDb, getSample } from '../core/bridge.js?v=1.3.110';
-import { confKind, confMatch } from './mailconf.js?v=1.3.110';
-import { addRound } from './prep.js?v=1.3.110';
-import { evAdd, ndLearn } from './detail.js?v=1.3.110';
+import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.111';
+import { S } from '../core/state.js?v=1.3.111';
+import { anorm, coKeys } from './calendar.js?v=1.3.111';
+import { APP_WORDS, inboxQueries } from './mailquery.js?v=1.3.111';
+import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.111';
+import { PLAN_CATS } from './plan.js?v=1.3.111';
+import { renderAll, renderSugg } from './dashboard.js?v=1.3.111';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.111';
+import { getDb, getSample } from '../core/bridge.js?v=1.3.111';
+import { confKind, confMatch } from './mailconf.js?v=1.3.111';
+import { addRound } from './prep.js?v=1.3.111';
+import { evAdd, ndLearn } from './detail.js?v=1.3.111';
 
 /* Mail scan, at most every two hours: asks Gmail only for mails of the last 7 days that name a company on the board (mailquery.js), other mails are never loaded. Mails that belong to an application become suggestions. Already seen mails are remembered in meta/mailSeen. */
 const MAIL_REJ=/absage|leider|bedauer|nicht beruecksichtigen|nicht weiter|nicht in die engere|andere kandidat|anderen bewerber|gegen (sie|dich) entschieden|fuer andere|unfortunately|regret|not moving forward|not be moving|other candidates/;
@@ -98,7 +98,7 @@ async function delSugg(id){await S.db.doc('suggestions/'+id).delete();S.sugg=S.s
 /* Eingangsbestätigungen. Die Suche nach festen Wendungen kostet kein Gemini-Kontingent und läuft deshalb öfter als die ganze Prüfung.
    Sie schaut auch in den Gmail-Reiter Benachrichtigungen, dort landen die meisten automatischen Bestätigungen. */
 const CONF_GAP=5*60e3,CONF_KEY='cockpit-conf-last',CONF_N=15;let confLast=0;
-const CONF_Q='newer_than:7d -in:sent -in:drafts -category:promotions {'+['ihre bewerbung','deine bewerbung','eure bewerbung','ihrer bewerbung','deiner bewerbung','eingangsbestätigung','bewerbungseingang','erfolgreich beworben','your application','for applying','application received','application submitted','successfully applied'].map(x=>'"'+x+'"').join(' ')+'}';
+const CONF_Q='newer_than:7d -in:sent -in:drafts -category:promotions '+APP_WORDS;
 function confDue(){let t=0;try{t=+localStorage.getItem(CONF_KEY)||0}catch(e){}return Date.now()-Math.max(t,confLast)>=CONF_GAP}
 const PRE=['merkliste','anschreiben'],WAIT='Waiting for a reply',CONF_EV='Application confirmed by mail';
 const posOf=a=>{const t=String(a.position||a.role||'');return/^(Not found|Position not found)/.test(t)?'':t};

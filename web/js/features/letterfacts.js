@@ -1,5 +1,5 @@
 // Material für den Agenten: Text des CV aus Google Drive und Fakten über das Unternehmen aus der Suche. Bleibt nur im Speicher dieser Seite.
-import { pdfText } from './pdfview.js?v=1.3.110';
+import { pdfText } from './pdfview.js?v=1.3.111';
 
 const cache=new Map(),PDF='application/pdf';
 /* word/document.xml aus einer Word-Datei holen, ohne Bibliothek */

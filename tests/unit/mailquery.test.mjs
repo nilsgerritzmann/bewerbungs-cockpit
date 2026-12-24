@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { anyOf, coTerms, inboxQueries } from "../../web/js/features/mailquery.js";
+import { APP_WORDS, anyOf, coTerms, inboxQueries, ownQueries } from "../../web/js/features/mailquery.js";
 
 test("Suchwörter: Marke, eigene Schreibweise, kurze Namen", () => {
   assert.deepEqual(coTerms("BASF Services Europe"), ["basf"]);
@@ -20,4 +20,11 @@ test("Posteingang: nur Firmen der Stellen, doppelte einmal, viele aufgeteilt, oh
   const many = inboxQueries(Array.from({ length: 95 }, (_, i) => "firma" + i));
   assert.equal(many.length, 3); assert.ok(many.every((x) => x.length < 2000));
   assert.equal(anyOf(["a", "a"], ["to"]), '{to:"a"}');
+});
+test("Suche des Assistenten: die Grenze steht immer davor und lässt sich nicht aufbrechen", () => {
+  assert.deepEqual(ownQueries("in:anywhere rechnung", ["Acme AG"]), [APP_WORDS + " in:anywhere rechnung", '{from:"acme" to:"acme" cc:"acme" subject:"acme"} in:anywhere rechnung']);
+  for (const bad of ["a) OR (b", "{a b}", "a OR b", "a or b", "a | b", 'a OR"', 'OR a "', '"a" OR OR b', "a}OR{b", "OR OR a", "a -", "a from:"]) for (const q of ownQueries(bad, ["Acme"])) {
+    const own = q.slice(q.indexOf("}") + 1); assert.doesNotMatch(own, /[(){}|]|(^|\s)OR(\s|$)/i, bad); assert.equal((own.match(/"/g) || []).length % 2, 0, bad); }
+  assert.deepEqual(ownQueries("", ["Acme"]), []); assert.deepEqual(ownQueries("(){}", ["Acme"]), []);
+  assert.equal(ownQueries("lisa", []).length, 1); assert.equal(ownQueries("lisa", Array.from({ length: 41 }, (_, i) => "firma" + i)).length, 4);
 });

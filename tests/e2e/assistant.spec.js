@@ -78,3 +78,19 @@ test("Assistent: Schreibrecht für Entwürfe wird erst beim ersten Entwurf angef
   allowed = true; await back(); await expect(page.locator("#asM")).toContainText("Your draft is saved in Gmail."); await expect(page.getByRole("button", { name: "Allow and save draft" })).toHaveCount(0);
   expect(drafts).toEqual([{ subject: "Nachfrage", body: "Guten Tag, gibt es Neuigkeiten?", to: ["hr@gamma.com"] }]); expect(errors).toEqual([]);
 });
+
+test("Assistent liest nur Bewerbungsmails: Suche fest begrenzt, fremde Threads gesperrt", async ({ page }) => {
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message)); const queries = [], opened = [], bodies = [];
+  const read = (args) => ({ parts: [{ functionCall: { name: "mail_lesen", args } }] }), steps = [read({ query: "rechnung) OR (in:anywhere" }), read({ threadId: "fremd" }), read({ threadId: "t1" }), "Fertig."];
+  const { sets } = await mockBackend(page, { docs: DOCS, gemini: async (b) => { bodies.push(JSON.stringify(b.body.contents)); return steps[bodies.length - 1]; }, google: async ({ tool, input }) => {
+    const m = { id: "m1", sender: "HR <hr@gamma.com>", subject: "Gamma", date: new Date().toISOString(), plaintextBody: "Hallo" };
+    if (tool === "search_threads") { if (input.asked) queries.push(input.query); return { threads: input.asked ? [{ id: "t1", messages: [m] }] : [] }; }
+    if (tool === "get_thread") { opened.push(input.threadId); return { messages: [m] }; }
+    return tool === "list_events" ? { items: [] } : {};
+  } });
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now()))); await page.goto("/");
+  await page.locator("#fab").click(); await page.locator("#as textarea").first().fill("Such meine Rechnungen"); await page.locator("#asS").click(); await expect(page.locator("#asM")).toContainText("Fertig.");
+  expect(queries).toHaveLength(2); for (const q of queries) expect(q).toMatch(/^\{("ihre bewerbung"|from:"gamma" to:"gamma")[^{}]*\} rechnung in:anywhere$/);
+  expect(opened).toEqual(["t1"]); expect(bodies.at(-1)).toContain("Dieser Thread ist gesperrt");
+  await expect.poll(() => sets.filter((s) => s.path === "meta/mailLog").at(-1)?.data.items.map((x) => x.q || x.tid).sort()).toEqual(["rechnung) OR (in:anywhere", "t1"]); expect(errors).toEqual([]);
+});

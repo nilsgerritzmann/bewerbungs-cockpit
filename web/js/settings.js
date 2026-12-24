@@ -1,15 +1,15 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.110";
-import { S } from "./core/state.js?v=1.3.110";
-import { saveKey, manage } from "./gemini.js?v=1.3.110";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.110";
-import { feedbackAdmin, listFeedback, markFeedback, openFeedback, ownFeedback } from "./feedback.js?v=1.3.110";
-import { VERSION, RELEASED } from "./version.js?v=1.3.110";
-import { mailLog } from "./features/maillog.js?v=1.3.110";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.110";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.110";
-import { startIntroTour } from "./tour.js?v=1.3.110";
+import { supabase, auth } from "./db.js?v=1.3.111";
+import { S } from "./core/state.js?v=1.3.111";
+import { saveKey, manage } from "./gemini.js?v=1.3.111";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.111";
+import { feedbackAdmin, listFeedback, markFeedback, openFeedback, ownFeedback } from "./feedback.js?v=1.3.111";
+import { VERSION, RELEASED } from "./version.js?v=1.3.111";
+import { mailLog } from "./features/maillog.js?v=1.3.111";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.111";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.111";
+import { startIntroTour } from "./tour.js?v=1.3.111";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -81,7 +81,7 @@ function logView(items) {
     : row(x.subject || "(no subject)", (x.from || "Unknown sender") + " · opened " + when(x.at) + (x.by === "assistant" ? " by the assistant" : ""))));
   const out = [list(...rows.slice(0, 5))];
   if (rows.length > 5) { const d = el("details", "stdet"); d.append(el("summary", null, "Show " + (rows.length - 5) + " more"), list(...rows.slice(5))); out.push(d); }
-  out.push(el("p", "note stlead", "Kept for 90 days, only in your account. For the regular check Gmail also returns sender, subject and a short preview of the mails it finds."));
+  out.push(el("p", "note stlead", "Kept for 90 days, only in your account. For each search Gmail also returns sender, subject and a short preview of the mails it finds."));
   return out;
 }
 
