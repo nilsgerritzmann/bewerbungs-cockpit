@@ -1,10 +1,10 @@
 // Anschreiben und CV des Nutzers, die jeder Bewerbung als Grundlage dienen: Liste, Hochladen, Zeilen für Einrichtung und Einstellungen.
-import { S } from '../core/state.js?v=1.3.119';
-import { today } from '../core/util.js?v=1.3.119';
-import { el } from '../core/ui.js?v=1.3.119';
-import { user } from '../core/user.js?v=1.3.119';
-import { fileName, structure } from './letter.js?v=1.3.119';
-import { DOCX, MAX, PDF, b64, pick, typeOf } from './drive.js?v=1.3.119';
+import { S } from '../core/state.js?v=1.3.120';
+import { today } from '../core/util.js?v=1.3.120';
+import { el } from '../core/ui.js?v=1.3.120';
+import { user } from '../core/user.js?v=1.3.120';
+import { fileName, structure } from './letter.js?v=1.3.120';
+import { DOCX, MAX, PDF, b64, pick, typeOf } from './drive.js?v=1.3.120';
 
 const docs=(tool,input)=>cockpit.google('Google Docs',tool,input);
 export const LIB=()=>S.db.doc('meta/letters');

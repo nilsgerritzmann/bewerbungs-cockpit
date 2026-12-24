@@ -21,11 +21,11 @@ const WISHES = () => [
   { id: 1, email: "a@test.invalid", text: "Jobs aus Excel importieren", version: "1.4.0", done: false, created_at: "2026-12-24T09:00:00Z" },
   { id: 2, email: "b@test.invalid", text: "<b>Dark mode</b>", version: "1.4.0", done: true, created_at: "2026-12-23T09:00:00Z" }];
 
-async function setup(page, { aal = null, isAdmin = true, factors = [], fail = false, data = DATA, central = true } = {}) {
+async function setup(page, { aal = null, isAdmin = true, mark = false, factors = [], fail = false, data = DATA, central = true } = {}) {
   const st = { calls: [], rpc: [], actions: [], wishes: WISHES(), errors: [] };
   page.on("pageerror", (e) => st.errors.push(e.message));
   await mockBackend(page, { signedIn: false });
-  if (aal) await page.addInitScript((s) => localStorage.setItem("admin-auth", JSON.stringify(s)), session(aal));
+  if (aal) await page.addInitScript((s) => localStorage.setItem("admin-auth", JSON.stringify(s)), { ...session(aal), user: { ...session(aal).user, app_metadata: { admin: mark } } });
   await page.route("**/*.supabase.co/**", async (route) => {
     const q = route.request(), u = new URL(q.url()), p = u.pathname, m = q.method(); st.calls.push(m + " " + p);
     const json = (b, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(b) });
@@ -36,7 +36,7 @@ async function setup(page, { aal = null, isAdmin = true, factors = [], fail = fa
     if (p.endsWith("/challenge")) return json({ id: "c1", type: "totp", expires_at: 9999999999 });
     if (p.endsWith("/verify")) return q.postDataJSON().code === "123456" ? json(session("aal2")) : json({ error_code: "mfa_verification_failed", msg: "Invalid TOTP code entered" }, 422);
     if (p === "/auth/v1/logout") return route.fulfill({ status: 204, body: "" });
-    if (p === "/rest/v1/rpc/is_admin_account") return json(isAdmin);
+    if (p === "/rest/v1/rpc/is_admin_account") return json(isAdmin && !st.normal);
     if (p === "/rest/v1/rpc/admin_data") { st.rpc.push(q.postDataJSON()); return st.fail ?? fail ? json({ code: "XX000", message: "kaputt" }, 500) : json(data); }
     if (p === "/functions/v1/admin") { const b = q.postDataJSON(); st.actions.push(b); return b.action === "limits" ? json({ user: 10, total: 50, central }) : st.block ? json({ error: "failed" }, 500) : json({ ok: true }); }
     if (p === "/rest/v1/feedback" && m === "PATCH") { st.wishes.find((x) => "eq." + x.id === u.searchParams.get("id")).done = q.postDataJSON().done; return route.fulfill({ status: 204, body: "" }); }
@@ -71,10 +71,21 @@ test("Spätere Anmeldung fragt nur den Code ab, vorher kommen keine Zahlen", asy
   await page.getByLabel("Six digit code").fill("123456"); await page.getByRole("button", { name: "Continue" }).click(); await expect(page.locator(".adtile")).toHaveCount(6);
 });
 
-test("Normales Konto kommt nicht hinein und wird nicht zum zweiten Schritt gebeten", async ({ page }) => {
-  const st = await setup(page, { aal: "aal1", isAdmin: false });
-  await expect(page.locator(".lgtitle")).toHaveText("No access"); expect(st.calls.some((c) => c.includes("factors"))).toBe(false);
+const APP_KEY = "sb-ntunbjyfpvtfbyzttvog-auth-token", read = (page, k) => page.evaluate((x) => JSON.parse(localStorage.getItem(x))?.user?.email ?? null, k);
+test("Normales Konto landet von der Adminseite angemeldet in der App", async ({ page }) => {
+  const st = await setup(page); await expect(page.getByRole("link", { name: "Go to the app" })).toBeVisible();
+  st.normal = true; await page.getByLabel("Email").fill("admin@test.invalid"); await page.getByLabel("Password").fill("richtig"); await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/$/); await expect(page.locator("html")).not.toHaveClass(/signed-out/); await expect(page.locator("#loginPage")).toHaveCount(0);
+  expect(await read(page, APP_KEY)).toBe("admin@test.invalid"); expect(await read(page, "admin-auth")).toBe(null);
+  expect(st.calls.some((c) => c.includes("factors"))).toBe(false); expect(st.rpc).toEqual([]);
+});
+test("Konto mit Vermerk, aber ohne Eintrag, pendelt nicht zwischen App und Adminseite", async ({ page }) => {
+  await setup(page, { aal: "aal1", isAdmin: false, mark: true }); await expect(page.locator(".lgtitle")).toHaveText("No access");
   await page.getByRole("button", { name: "Use another account" }).click(); await expect(page.locator(".lgtitle")).toHaveText("Admin sign in");
+});
+test("Aus dem zweiten Schritt führt ein Weg zurück zur Anmeldung der App", async ({ page }) => {
+  await setup(page, { aal: "aal1", mark: true, factors: [{ id: "f1", status: "verified", factor_type: "totp" }] }); await shot(page, "zurueck");
+  await page.getByRole("link", { name: "Go to the app" }).click(); await expect(page).toHaveURL(/\/$/); await expect(page.locator(".lgtitle")).toHaveText("Welcome back");
 });
 
 for (const width of [1280, 390]) test(`Alle Bereiche (${width})`, async ({ page }) => {

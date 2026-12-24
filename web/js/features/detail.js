@@ -1,18 +1,18 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { placeOf } from '../core/country.js?v=1.3.119';
-import { S } from '../core/state.js?v=1.3.119';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.119';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.119';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.119';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.119';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.119';
-import { drawJob } from './job.js?v=1.3.119';
-import { radarSet } from './radar.js?v=1.3.119';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.119';
-import { moveApp } from './drag.js?v=1.3.119';
-import { docCount, showDocs } from './files.js?v=1.3.119';
-import { fillFailed, openManual } from './manual.js?v=1.3.119';
-import { getDb } from '../core/bridge.js?v=1.3.119';
+import { placeOf } from '../core/country.js?v=1.3.120';
+import { S } from '../core/state.js?v=1.3.120';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.120';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.120';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.120';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.120';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.120';
+import { drawJob } from './job.js?v=1.3.120';
+import { radarSet } from './radar.js?v=1.3.120';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.120';
+import { moveApp } from './drag.js?v=1.3.120';
+import { docCount, showDocs } from './files.js?v=1.3.120';
+import { fillFailed, openManual } from './manual.js?v=1.3.120';
+import { getDb } from '../core/bridge.js?v=1.3.120';
 
 
 export async function save(id,patch){

@@ -1,11 +1,13 @@
 // Admin page. Only for accounts in app_admins, after a sign-in in two steps. The database checks both (see 0006_admin.sql), this page only shows.
 // It keeps its own sign-in, so the normal account can stay signed in next to it.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.119";
-import { LOGO, fnName, local } from "./stage.js?v=1.3.119";
-import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.119";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.120";
+import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.120";
+import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.120";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: local("admin-auth"), detectSessionInUrl: false } });
+// where the app keeps its sign-in, see db.js: a name of its own in the test version, the default of supabase-js in the live app
+const APP_KEY = TEST ? local("auth") : "sb-" + new URL(SUPABASE_URL).hostname.split(".")[0] + "-auth-token";
 const root = document.getElementById("admin");
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const btn = (txt, cls) => { const b = el("button", "btn" + (cls ? " " + cls : ""), txt); b.type = "button"; return b; };
@@ -37,16 +39,25 @@ function showGate({ title, lead, extra = [], fields = [], go, submit, signOut })
     };
   }
   form.append(msg);
-  if (signOut) { const o = el("button", "lglink", "Use another account"); o.type = "button"; o.onclick = leave; form.append(o); }
+  const ways = el("div", "adways");
+  if (signOut) { const o = el("button", "lglink", "Use another account"); o.type = "button"; o.onclick = leave; ways.append(o); }
+  ways.append(toApp()); form.append(ways);
   card.append(form); gate.append(card); document.body.append(gate); fields[0]?.[1].focus();
 }
 const field = (type, ac) => { const i = el("input"); i.type = type; i.autocomplete = ac; return i; };
 const codeField = () => { const i = field("text", "one-time-code"); i.inputMode = "numeric"; i.pattern = "[0-9 ]{6,7}"; i.maxLength = 7; i.placeholder = "123456"; return i; };
+// The way back to the app. In the installed app there is no address bar, so without it people would be stuck here.
+const toApp = () => { const a = el("a", "lglink", "Go to the app"); a.href = "./"; return a; };
+/** Someone signed in here with a normal account: take the session along to the app instead of turning them away. */
+function moveToApp(s) {
+  localStorage.setItem(APP_KEY, JSON.stringify(s)); localStorage.removeItem(sb.auth.storageKey);
+  location.replace("./");
+}
 async function leave() { await sb.auth.signOut({ scope: "local" }).catch(() => {}); showSignIn(); }
 
 function showSignIn() {
   const email = field("email", "email"), pw = field("password", "current-password");
-  showGate({ title: "Admin sign in", lead: "Only for the admin account", fields: [["Email", email], ["Password", pw]], go: "Sign in", submit: async () => {
+  showGate({ title: "Admin sign in", lead: "With a normal account you get to the app", fields: [["Email", email], ["Password", pw]], go: "Sign in", submit: async () => {
     const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
     if (error) return /invalid login/i.test(error.message) ? "Email or password is wrong" : error.message;
     await enter();
@@ -73,7 +84,8 @@ async function enter() {
   if (!data.session) return showSignIn();
   const { data: yes, error, status } = await sb.rpc("is_admin_account");
   if (error && status === 401) return showSignIn();
-  if (error || !yes) return showGate({ title: "No access", lead: error ? "The admin area is not set up yet or there is no connection" : "This account is not an admin account", signOut: true });
+  if (!error && !yes && !data.session.user?.app_metadata?.admin) return moveToApp(data.session); // with the mark the app would send them straight back
+  if (error || !yes) return showGate({ title: "No access", lead: error ? "The admin area cannot be reached right now, try again later" : "This account is not an admin account", signOut: true });
   const { data: level } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (level?.currentLevel !== "aal2") return showSecondStep();
   closeGate(); await dashboard();
@@ -227,7 +239,7 @@ async function refresh() {
 }
 async function dashboard() {
   const head = el("div", "adhead"), out = btn("Sign out", "sm"); out.onclick = leave;
-  head.append(logo(), el("h1", null, "Tracker Admin"), out);
+  const app = el("a", "btn sm adapp", "Open app"); app.href = "./"; head.append(logo(), el("h1", null, "Tracker Admin"), app, out);
   tabBar = el("div", "ptabs"); tabBar.setAttribute("role", "tablist");
   for (const [id, name] of TABS) { const b = el("button", null, name); b.type = "button"; b.dataset.t = id; b.setAttribute("role", "tab"); b.onclick = () => { view.tab = id; if (data) paint(); }; tabBar.append(b); }
   pane = el("div", "adpane"); pane.append(empty("Loading"));
