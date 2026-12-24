@@ -1,21 +1,21 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Vorerst abgeschaltet (Nils, 23.12.2026), weil er viele Gemini-Aufrufe braucht. Zum Einschalten auf true setzen.
 export const ASSISTANT_ON=false;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.108';
-import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.108';
-import { S } from '../core/state.js?v=1.3.108';
-import { user } from '../core/user.js?v=1.3.108';
-import { norm } from './coverletter.js?v=1.3.108';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.108';
-import { modeInfo, renderTop } from './board.js?v=1.3.108';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.108';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.108';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.108';
-import { evAdd } from './detail.js?v=1.3.108';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.108';
-import { setDone } from './done.js?v=1.3.108';
-import { rsLine } from './research.js?v=1.3.108';
-import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.108';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.109';
+import { $, PH, PHN, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.109';
+import { S } from '../core/state.js?v=1.3.109';
+import { user } from '../core/user.js?v=1.3.109';
+import { norm } from './coverletter.js?v=1.3.109';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.109';
+import { modeInfo, renderTop } from './board.js?v=1.3.109';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.109';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.109';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.109';
+import { evAdd } from './detail.js?v=1.3.109';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.109';
+import { setDone } from './done.js?v=1.3.109';
+import { rsLine } from './research.js?v=1.3.109';
+import { getDb, getMcp, getSample } from '../core/bridge.js?v=1.3.109';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
