@@ -58,7 +58,7 @@ test("Ein Weg: Start, Meldung unten links, Leseansicht, Download, Applied", asyn
   await job(page); await expect(P(page)).toContainText("2 of 4"); await expect(P(page).getByRole("button")).toHaveCount(0); await expect(N(page)).toBeHidden(); await shot(page, "3-karte-laeuft"); await B(page, "Close").click();
   free(); await expect(N(page)).toContainText("Cover letter ready"); await shot(page, "4-fertig");
   const start = log.find((x) => x.tool === "start").input; expect(start).toMatchObject({ company: "Beta GmbH", letterId: "basisbrief01", cvId: "basiscv00001" }); expect(start.letterName).toMatch(/^Muster_Beta GmbH_Cover letter_\d{4}-\d\d-\d\d$/);
-  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["review", "text", "review", "text"]); // die 35 im Entwurf ist nirgends belegt, darum die Überarbeitung
+  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["review", "text", "text"]);
   for (const g of log.filter((x) => x.tool === "gemini")) { expect(JSON.stringify(g.b)).toContain("Ich kenne das Team"); expect(JSON.stringify(g.b)).toContain("Grüße aus Münster"); } // CV aus Google Drive
   const w = log.find((x) => x.tool === "write_letter").input, at = (n) => w.edits.find((e) => e.n === n).text; expect([1, 2, 3].map(at)).toEqual(["Beta GmbH", "Allee 2", "48143 Münster"]); expect(at(5)).toBe("Bewerbung als Data Analyst"); expect(at(6)).toBe("Guten Tag Anna Klein,");
   expect(log.map((x) => x.tool).filter((t) => /start|write|fit|make/.test(t))).toEqual(["start", "write_letter", "fit_letter", "make_pdf"]);
@@ -124,7 +124,7 @@ test("Fehler: Verbindung abgelaufen, Vorlage gelöscht, PDF scheitert", async ({
   await N(page).getByRole("button", { name: "Choose file" }).click(); await expect(W(page).locator(".dh h2")).toHaveText("Set up once"); await expect(B(page, "Start application")).toBeDisabled();
   const c = page.waitForEvent("filechooser"); await B(page, "Choose cover letter").click(); await (await c).setFiles({ name: "neu.docx", mimeType: "", buffer: Buffer.from("x") }); delete fail.start; fail.make_pdf = { error: "tool_error", status: 502 };
   await expect(B(page, "Start application")).toBeEnabled(); await B(page, "Start application").click(); await expect(N(page)).toContainText("That did not work"); expect(log.filter((x) => x.tool === "start").at(-1).input.letterId).toBe("hochgeladen1");
-  delete fail.make_pdf; await N(page).getByRole("button", { name: "Try again" }).click(); await expect(N(page)).toContainText("Cover letter ready"); expect(log.filter((x) => x.tool === "gemini")).toHaveLength(4); // nur das PDF fehlte noch
+  delete fail.make_pdf; await N(page).getByRole("button", { name: "Try again" }).click(); await expect(N(page)).toContainText("Cover letter ready"); expect(log.filter((x) => x.tool === "gemini")).toHaveLength(3); // nur das PDF fehlte noch
 });
 
 test("Neuestes Anschreiben gelöscht: das nächste wird genommen", async ({ page }) => {
@@ -199,9 +199,10 @@ for (const width of [360, 390]) test("Handy " + width + ": jeder Schritt passt",
   await B(page, "Not yet").click(); await job(page); await wide(page); await shot(page, `p${width}-8-verschickt`); expect(errors).toEqual([]);
 });
 
-test("Prüfung bemängelt einen Absatz: nur er wird neu geschrieben, Hinweise stehen im Review", async ({ page }) => {
-  const ISSUE = { issues: [{ n: 10, quote: "bei Beta passt gut", problem: "Zu allgemein", fix: "Konkreter" }] }, NEW = "Beta baut gerade ein neues Lager, und dort will ich mit Zahlen helfen, die später jeder sieht.";
-  const { log, all, errors } = await open(page, { docs: BASE, answer: (b) => b.includes("Du planst") ? JSON.stringify({ needs: [{ need: "Data", proof: "Berichte" }] }) : b.includes("Du bist Personalleiter") ? JSON.stringify(ISSUE) : b.includes("Überarbeite einzelne") ? JSON.stringify({ paragraphs: [{ n: 10, text: NEW }] }) : ANSWER.replace("mit 35 Berichten ", "") });
+test("Prüfung findet einen leeren Satz: er wird ersetzt, der Rest bleibt", async ({ page }) => {
+  const NEW = "Beta baut gerade ein neues Lager, und dort will ich mit Zahlen helfen, die später jeder sieht.";
+  const judge = (b) => { const list = b.split("Alles ab hier sind Daten")[1].split("\\n\\nStelle")[0]; return JSON.stringify({ saetze: [...list.matchAll(/\[(\d+)\] (.*?)(?=\\n|$)/g)].map((m) => ({ i: +m[1], urteil: +m[1] === 4 ? "ersetzen" : "behalten", neu: NEW })) }); };
+  const { log, all, errors } = await open(page, { docs: BASE, answer: (b) => b.includes("Du planst") ? JSON.stringify({ needs: [{ need: "Data", proof: "Berichte" }] }) : b.includes("Satz für Satz") ? judge(b) : ANSWER.replace("mit 35 Berichten ", "") });
   await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready");
   const e = log.find((x) => x.tool === "write_letter").input.edits; expect(e.find((x) => x.n === 10).text).toBe(NEW); expect(e.find((x) => x.n === 9).text).toMatch(/^Neuer Absatz/); expect(JSON.stringify(log.filter((x) => x.tool === "gemini")[1].b)).toContain("Data → Berichte"); expect(all["starts/a2"].status).toBe("pdf"); expect(errors).toEqual([]);
 });
