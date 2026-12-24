@@ -41,7 +41,10 @@ jobs:
         with:
           ref: test
           path: test
-      - run: live/scripts/build-site.sh live/web test/web site
+      # after the move to the own domain this address only forwards (scripts/set-domain.sh --redirect)
+      - run: |
+          if [ -f live/scripts/redirect-to.txt ]; then live/scripts/build-redirect.sh "$(cat live/scripts/redirect-to.txt)" site
+          else live/scripts/build-site.sh live/web test/web site; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
