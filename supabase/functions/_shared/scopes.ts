@@ -2,10 +2,8 @@
 const AUTH = "https://www.googleapis.com/auth/";
 export const PARTS: Record<string, string[]> = {
   calendar: [AUTH + "calendar.events.owned"], // nur Kalender, die dem Nutzer gehören, keine abonnierten oder geteilten
-  gmail: [
-    AUTH + "gmail.readonly",
-    AUTH + "gmail.compose", // Entwürfe anlegen (die App sendet nie selbst)
-  ],
+  gmail: [AUTH + "gmail.readonly"],
+  drafts: [AUTH + "gmail.compose"], // Entwürfe anlegen, erst beim ersten Entwurf angefragt (die App sendet nie selbst)
   docs: [AUTH + "drive.file"], // nur Dateien, die die App selbst anlegt (nicht sensibel)
 };
 /** Bis 1.3.108 angefragt, galt für alle sichtbaren Kalender. Bestehende Verbindungen laufen damit weiter. */
@@ -17,7 +15,7 @@ const listOf = (scope?: string) => (scope ?? "").split(" ").filter(Boolean);
 export function granted(scope?: string) {
   const has = new Set(listOf(scope));
   const all = (part: string) => PARTS[part].every((s) => has.has(s));
-  return { calendar: all("calendar") || has.has(OLD_CALENDAR), gmail: all("gmail"), docs: all("docs"), wide: has.has(OLD_CALENDAR) };
+  return { calendar: all("calendar") || has.has(OLD_CALENDAR), gmail: all("gmail"), drafts: all("drafts"), docs: all("docs"), wide: has.has(OLD_CALENDAR) };
 }
 
 /** Was angefragt wird. add behält die Dienste, die schon verbunden sind. */

@@ -2,7 +2,7 @@
 import { test, expect } from "@playwright/test";
 import { mockBackend, APPS } from "./helpers.js";
 
-const status = (calendar, gmail, docs) => ({ connected: calendar || gmail || docs, calendar, gmail, docs });
+const status = (calendar, gmail, docs, drafts = false) => ({ connected: calendar || gmail || docs, calendar, gmail, drafts, docs });
 const open = async (page, st, { done = true, url = "/", parts = null } = {}) => {
   if (parts) await page.addInitScript((p) => sessionStorage.setItem("googleParts", JSON.stringify(p)), parts);
   await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done } }, google: (q) => (q.tool === "status" ? st : {}) });
@@ -59,7 +59,7 @@ test("Gmail abwählen fragt nur den Rest an, ganz ohne Dienst geht es nicht", as
 
 test("Altes, weites Kalenderrecht: Hinweis auf einmal neu verbinden", async ({ page }) => {
   await open(page, { ...status(true, true, true), wide: true }); await settings(page);
-  await expect(page.getByText("Reconnect once to give up the wider access")).toBeVisible();
+  await expect(page.getByText("reconnect once to give up the rest")).toBeVisible();
 });
 
 for (const width of [1440, 390]) test("Google-Tab und Einrichtung passen in die Breite, " + width, async ({ page }) => {
@@ -96,4 +96,13 @@ for (const width of [1440, 390]) test("Eigene Dateien in Einstellungen und Einri
   await expect(box.locator(".strow").nth(1)).toContainText("Mein CV.pdf"); await expect(box.getByRole("button", { name: "Replace CV" })).toBeVisible(); await box.scrollIntoViewIfNeeded(); await shot("settings");
   docs["meta/profile"].done = false; await page.goto("/?google=connected"); await expect(page.getByText("Add your latest cover letter and CV")).toBeVisible(); await expect(page.getByRole("button", { name: "Replace cover letter" })).toBeVisible(); await shot("onboarding");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("Liste der geöffneten Mails: fünf sichtbar, der Rest klappt auf, Suchen des Assistenten stehen dabei", async ({ page }) => {
+  const at = Date.now() - 36e5, items = [{ q: "from:lisa rechnung", by: "assistant", at }, ...Array.from({ length: 6 }, (_, i) => ({ tid: "t" + i, from: "Acme AG <jobs@acme.de>", subject: "Mail " + i, by: i ? "check" : "assistant", at: at - i }))];
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true }, "meta/mailLog": { items } }, google: (q) => (q.tool === "status" ? status(true, true, true) : {}) });
+  await page.goto("/"); await settings(page); const box = page.locator("#stDrawer .psec").filter({ hasText: "Mails the app opened" });
+  await expect(box.locator(".strow").first()).toContainText("Search by the assistant"); await expect(box.locator(".strow").nth(1)).toContainText("by the assistant");
+  await expect(box.locator(".strow").filter({ visible: true })).toHaveCount(5); await box.getByText("Show 2 more").click(); await expect(box.locator(".strow").filter({ visible: true })).toHaveCount(7);
+  await box.scrollIntoViewIfNeeded(); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/liste.png` });
 });

@@ -36,7 +36,7 @@ function screenAllow() {
   return m;
 }
 
-const NAMES = { calendar: "Calendar", gmail: "Gmail", docs: "Google Docs" };
+const NAMES = { calendar: "Calendar", gmail: "Gmail", drafts: "Gmail drafts", docs: "Google Docs" };
 export const googleMissing = (status, parts) => parts.filter((k) => !status[k]).map((k) => NAMES[k]);
 const names = (list) => (list.length > 1 ? list.slice(0, -1).join(", ") + " and " + list[list.length - 1] : list[0]);
 export const missingText = (list) => names(list) + (list.length > 1 ? " are" : " is") + " not connected. Connect again and tick every box at Google.";
@@ -44,7 +44,8 @@ export const missingText = (list) => names(list) + (list.length > 1 ? " are" : "
 /** What each service does, for the list with the switches. */
 const GOOGLE_ITEMS = [
   ["calendar", "Calendar", "Shows your day and saves the changes you make here. Only calendars you own"],
-  ["gmail", "Gmail", "Finds replies to your applications and saves drafts. Never sends, changes or deletes mails"],
+  ["gmail", "Gmail", "Finds replies to your applications. The assistant can search all your mails, but only if you ask it to. Never sends, changes or deletes mails"],
+  ["drafts", "Gmail drafts", "Lets the assistant save drafts. The app asks when you first need it"],
   ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application. Sees only its own files"],
 ];
 
@@ -59,7 +60,7 @@ export function googlePicker(status, onChange) {
   const keys = Object.keys(sw), any = () => keys.some((k) => st[k]);
   const parts = () => keys.filter((k) => sw[k].checked);
   const changed = () => keys.some((k) => sw[k].checked !== !!st[k]);
-  const paint = (next) => { st = next; for (const k of keys) { sw[k].checked = any() ? !!st[k] : true; } };
+  const paint = (next) => { st = next; for (const k of keys) { sw[k].checked = any() ? !!st[k] : k !== "drafts"; } };
   paint(status);
   return {
     rows, parts, paint,
@@ -70,7 +71,7 @@ export function googlePicker(status, onChange) {
       if (!p.length) return { label: "Update Google", pri: false, off: true, lead: "To remove all services, choose Disconnect Google in the menu at the top." };
       if (changed()) return { label: "Update Google", pri: true, off: false, lead: dropped.length ? "Google removes the old access and asks once more for the services that stay on." : "Google asks once more for the services that are switched on." };
       const on = keys.filter((k) => st[k]).map((k) => NAMES[k]);
-      return { label: "Reconnect Google", pri: false, off: false, lead: st.wide ? "The app now needs access only to calendars you own. Reconnect once to give up the wider access." : names(on) + (on.length > 1 ? " are" : " is") + " connected. If something stops loading, reconnect here." };
+      return { label: "Reconnect Google", pri: false, off: false, lead: st.wide ? "The app now needs less access. Switch off what you do not use and reconnect once to give up the rest." : names(on) + (on.length > 1 ? " are" : " is") + " connected. If something stops loading, reconnect here." };
     },
   };
 }
@@ -81,8 +82,9 @@ export function googlePrivacy() {
   [
     "The automatic check asks Gmail only for mails that name a company on your board or confirm an application. Other mails are not loaded.",
     "The text of these mails goes to Gemini with your own key, to sum them up and suggest the next step.",
+    "If you ask the assistant about your mails, it can search your whole mailbox. It shows up in the list of opened mails.",
     "The app never sends mails. Drafts wait in Gmail until you send them.",
-    "Google has no smaller permission for Gmail, so its screen speaks of all your mails and of sending. The limits above are built into the app.",
+    "Google has no smaller permission for Gmail, so its screen speaks of all your mails, and with drafts also of sending. The limits above are built into the app.",
     "Without Gmail everything else works. You then move jobs forward yourself.",
   ].forEach((t) => ul.append(el("li", null, t)));
   const a = el("a", null, "Privacy policy"); a.href = "privacy.html"; a.target = "_blank"; a.rel = "noopener noreferrer";

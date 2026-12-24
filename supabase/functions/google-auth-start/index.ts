@@ -1,5 +1,5 @@
 // Liefert dem angemeldeten Nutzer die Google-Anmelde-Adresse für die gewählten Dienste.
-// Body: { returnTo: "https://…/", parts: ["calendar", "gmail", "docs"], add?: true }  add nimmt einen Dienst dazu, die verbundenen bleiben.
+// Body: { returnTo: "https://…/", parts: ["calendar", "gmail", "drafts", "docs"], add?: true }  add nimmt einen Dienst dazu, die verbundenen bleiben.
 import { cors, json, userIdFrom } from "../_shared/crypto.ts";
 import { allowedReturn, dropTokens, loadTokens, redirectUri, signState } from "../_shared/google.ts";
 import { narrows, wanted } from "../_shared/scopes.ts";

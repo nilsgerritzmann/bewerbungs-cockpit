@@ -36,6 +36,8 @@ test("Mail-Prüfung: ein Gemini-Aufruf für alle neuen Mails, Vorschläge mit Fe
   expect(sets.some((s) => s.path === "meta/mailSeen" && s.data.ids.m3)).toBe(true);
   expect(await page.evaluate(() => +localStorage.getItem("cockpit-mail-last"))).toBeGreaterThan(0);
   expect(counter.search).toBe(1);
+  await expect.poll(() => sets.filter((s) => s.path === 'meta/mailLog').at(-1)?.data.items.map((x) => x.subject).sort()).toEqual(['Einladung zum Interview', 'Ihre Bewerbung bei Acme']); // nur geöffnete Mails, nicht der Newsletter
+  expect(JSON.stringify(sets.filter((s) => s.path === 'meta/mailLog'))).not.toContain('Fallstudie'); // nie der Text
   expect(counter.q).toContain('from:"acme" subject:"acme"'); // nur Mails der eigenen Firmen werden geladen
   expect(errors).toEqual([]);
 });

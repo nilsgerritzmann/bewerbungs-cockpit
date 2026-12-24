@@ -16,3 +16,11 @@ export function inboxQueries(names){
   const terms=[...new Set(names.flatMap(n=>coTerms(n)))],out=[];
   for(let i=0;i<terms.length;i+=PER)out.push('in:inbox newer_than:7d -category:promotions -category:social -category:forums -category:updates '+anyOf(terms.slice(i,i+PER),['from','subject']));
   return out}
+/* Liste der geöffneten Mails (maillog.js): höchstens 200 Einträge aus 90 Tagen */
+const KEEP=200,DAYS=90;
+const idOf=x=>x.q?'q:'+x.q:x.tid;
+/* Neueste zuerst. Dieselbe Mail oder Suche steht nur einmal da, mit dem letzten Zeitpunkt. */
+export function logMerge(old,add,now=Date.now()){
+  const seen=new Set(),out=[];
+  for(const x of [...add].reverse().concat(old)){const id=idOf(x);if(seen.has(id)||now-x.at>DAYS*864e5)continue;seen.add(id);out.push(x)}
+  return out.slice(0,KEEP)}
