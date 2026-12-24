@@ -122,7 +122,9 @@ async function gmail(uid: string, tool: string, i: any) {
       const body = btoa(String.fromCharCode(...new TextEncoder().encode(String(i.body ?? "")))).replace(/(.{76})/g, "$1\r\n");
       lines.push("Subject: " + mime(String(i.subject ?? "")), "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", body);
       const d = await gfetch(uid, `${GM}/drafts`, { method: "POST", body: JSON.stringify({ message: { raw: b64urlStr(lines.join("\r\n")), ...(threadId ? { threadId } : {}) } }) });
-      return { id: d.id, viewUrl: `https://mail.google.com/mail/u/0/#drafts?compose=${d.message?.id ?? ""}` };
+      // Mit authuser öffnet der Link das verbundene Konto, auch wenn im Browser mehrere Google-Konten angemeldet sind
+      const me = await gfetch(uid, `${GM}/profile`).catch(() => null);
+      return { id: d.id, viewUrl: `https://mail.google.com/mail/${me?.emailAddress ? "?authuser=" + encodeURIComponent(me.emailAddress) : "u/0/"}#drafts?compose=${d.message?.id ?? ""}` };
     }
   }
   throw new GoogleError("tool_error", "Unbekanntes Gmail-Werkzeug: " + tool);

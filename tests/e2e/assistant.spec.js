@@ -61,7 +61,7 @@ test("Assistent: nur schreibende Aufrufe ohne Text enden auch nach einem Aufruf"
 });
 
 test("Assistent: Schreibrecht für Entwürfe wird erst beim ersten Entwurf angefragt, danach entsteht der Entwurf von selbst", async ({ page }) => {
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message)); const drafts = []; let allowed = false;
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message)); const drafts = []; let allowed = false, cut = false;
   const docs = { ...DOCS }; const call = { functionCall: { name: "mail_entwurf", args: { an: ["hr@gamma.com"], betreff: "Nachfrage", text: "Guten Tag, gibt es Neuigkeiten?" } } };
   const { sets } = await mockBackend(page, { docs, gemini: async () => ({ parts: [{ text: "Der Entwurf liegt in Gmail." }, call] }), google: async ({ tool, input }) => {
     if (tool === "create_draft") { if (!allowed) return { __error: { error: "scope_missing", status: 412 } }; drafts.push(input); return { id: "d1", viewUrl: "https://mail.google.com/mail/u/0/#drafts" }; }
@@ -75,8 +75,21 @@ test("Assistent: Schreibrecht für Entwürfe wird erst beim ersten Entwurf angef
   const back = async () => { await page.getByRole("button", { name: "Allow and save draft" }).click(); await page.waitForURL(/google=|\/$/); };
   await expect.poll(() => sets.some((s) => s.path === "meta/chat" && s.data.msgs.some((m) => m.draft))).toBe(true); docs["meta/chat"] = sets.filter((s) => s.path === "meta/chat").at(-1).data;
   await back(); await expect(page.locator("#toast")).toContainText("Drafts are not allowed yet"); expect(body).toMatchObject({ parts: ["drafts"], add: true }); expect(drafts).toEqual([]);
-  allowed = true; await back(); await expect(page.locator("#asM")).toContainText("Your draft is saved in Gmail."); await expect(page.getByRole("button", { name: "Allow and save draft" })).toHaveCount(0);
+  // Umweg: Freigabe kommt später an anderer Stelle, nach dem Neuladen entsteht der Entwurf trotzdem
+  // Bricht die Anfrage dabei ab (Seite lädt neu, kein Netz), bleibt der Merker auch stehen
+  await page.route("**/functions/v1/google", async (r) => { if (r.request().postDataJSON().tool === "create_draft" && !cut) { cut = true; return r.abort(); } return r.fallback(); });
+  await page.reload(); await expect.poll(() => cut).toBe(true); await expect(page.locator("#toast")).not.toContainText("could not be saved"); expect(drafts).toEqual([]);
+  allowed = true; await page.reload(); await expect(page.locator("#asM")).toContainText("Your draft is saved in Gmail."); await expect(page.getByRole("button", { name: "Allow and save draft" })).toHaveCount(0);
   expect(drafts).toEqual([{ subject: "Nachfrage", body: "Guten Tag, gibt es Neuigkeiten?", to: ["hr@gamma.com"] }]); expect(errors).toEqual([]);
+});
+
+test("Assistent: ist das Schreibrecht inzwischen da, speichert der Knopf ohne Umweg über Google", async ({ page }) => {
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message)); const drafts = [];
+  const docs = { ...DOCS, "meta/chat": { msgs: [{ id: "a1", role: "assistant", text: "Your draft is ready", acts: [], at: Date.now(), draft: { subject: "Nachfrage", body: "Hallo", to: ["hr@gamma.com"] } }] } };
+  await mockBackend(page, { docs, google: async ({ tool, input }) => { if (tool === "create_draft") { drafts.push(input); return { id: "d1", viewUrl: "https://mail.google.com/mail/u/0/#drafts" }; } return tool === "list_events" ? { items: [] } : { threads: [] }; } });
+  let asked = 0; await page.route("**/google-auth-start", (r) => { asked++; return r.fulfill({ contentType: "application/json", body: "{}" }); });
+  await page.goto("/"); await page.locator("#fab").click(); await page.getByRole("button", { name: "Allow and save draft" }).click();
+  await expect(page.locator("#asM")).toContainText("Your draft is saved in Gmail."); expect(drafts).toHaveLength(1); expect(asked).toBe(0); expect(errors).toEqual([]);
 });
 
 test("Assistent liest nur Bewerbungsmails: Suche fest begrenzt, fremde Threads gesperrt", async ({ page }) => {
