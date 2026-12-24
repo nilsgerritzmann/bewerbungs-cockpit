@@ -18,6 +18,12 @@ Was auf `test` liegt, geht zusammen live. Eilige Reparaturen dürfen direkt auf 
 - Getrennt: Oberfläche, Anmeldung im Browser, Server-Funktionen (Kopien mit der Endung `-test`).
 - Gemeinsam: Datenbank, Konten, Secrets und `google-auth-callback`. SQL-Änderungen wirken sofort für alle, deshalb nur ergänzen, nie umbauen oder löschen, solange die Live-Version das Alte braucht.
 
+## Adminseite
+`…/admin.html` zeigt Konten, Nutzung, KI-Kosten, Fehler und Wünsche. Zugriff hat nur, wer in `app_admins` steht und sich in zwei Schritten angemeldet hat. Beides prüft die Datenbank (`supabase/migrations/0006_admin.sql`, Test in `supabase/tests/admin_test.sql`).
+- Zahlen kommen aus `admin_data`: KI-Läufe aus `ai_usage`, Funktionen und Fehler aus den Tageszählern `app_events` (gefüllt von `web/js/track.js`, nie mit Inhalten).
+- Sperren läuft über die Edge Function `admin` und steht danach in `admin_log`.
+- Handy mit der Authenticator-App verloren: im SQL Editor den Eintrag des Kontos in `auth.mfa_factors` löschen, dann fragt die Seite beim nächsten Anmelden neu.
+
 ## Stand
 - [x] Datenmodell mit Row-Level-Security (`supabase/migrations/`), getestet mit `supabase/tests/rls_test.sql`
 - [x] Edge Functions: `gemini` (Proxy), `save-gemini-key`, `manage-account` (Key, Daten, Konto löschen)

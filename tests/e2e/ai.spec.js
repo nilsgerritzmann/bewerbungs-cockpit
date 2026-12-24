@@ -30,5 +30,5 @@ test("an AI call for a job names the kind and the job", async ({ page }) => {
     gemini: async (b) => { seen.push(b.use); return "{}"; },
   });
   await page.goto("/");
-  await expect.poll(() => seen[0], { timeout: 10_000 }).toEqual({ kind: "job", job: "p1" });
+  await expect.poll(() => seen[0], { timeout: 10_000 }).toEqual({ kind: "job", job: "p1", run: expect.any(String) });
 });

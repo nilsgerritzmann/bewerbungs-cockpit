@@ -1,0 +1,38 @@
+/* Admin page (admin.html). Frame, buttons, fields and rows come from ds.css and settings.css. */
+#admin { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 24px; }
+#admin:empty { display: none; }
+.adhead { display: flex; align-items: center; gap: 12px; }
+.adhead img { border-radius: 22%; display: block; }
+.adhead h1 { margin: 0; flex: 1; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.01em; }
+.adpane { display: flex; flex-direction: column; gap: 24px; }
+.adtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.adtile { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.adtile b { font-size: 24px; line-height: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.adtile > span:first-child { font-size: 15px; }
+.adfil { display: flex; gap: 12px; flex-wrap: wrap; }
+#admin .adfil .fld { width: auto; min-width: 180px; max-width: 320px; padding-right: 36px; text-overflow: ellipsis; }
+.adtab { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); overflow-x: auto; }
+.adtab table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.adtab :is(th, td) { padding: 12px 16px; text-align: left; vertical-align: top; }
+.adtab th { font-size: 13px; font-weight: 600; color: var(--mute); white-space: nowrap; }
+.adtab td { border-top: 1px solid var(--line); }
+.adtab .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adtab td .note { display: block; }
+.adtab tr.sum td { font-weight: 600; }
+.adtab tr.sum .note { font-weight: 400; }
+.adtab td .btn { white-space: nowrap; }
+.adtab .mid td { vertical-align: middle; }
+.adtab .wrapw { overflow-wrap: anywhere; min-width: 200px; }
+.adtab .lglink { text-align: left; }
+.adtab .day { white-space: nowrap; }
+.adtab .btn.warn { color: var(--red); border-color: var(--red); }
+#loginPage .lgcard { grid-template-columns: minmax(0, 1fr); width: min(420px, 100%); }
+.adqr { width: 200px; height: 200px; align-self: center; background: #fff; border-radius: 16px; padding: 8px; box-sizing: border-box; }
+.adsec { font-size: 13px; overflow-wrap: anywhere; color: var(--mute); }
+@media (max-width: 760px) {
+  #admin { padding: 32px 12px 48px; }
+  .adtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  #admin .ptabs { overflow-x: auto; scrollbar-width: none; }
+  #admin .adfil .fld { flex: 1; min-width: 0; }
+  .adtab :is(th, td) { padding: 12px; }
+}

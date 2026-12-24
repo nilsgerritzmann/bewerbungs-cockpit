@@ -1,16 +1,17 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.117";
-import { S } from "./core/state.js?v=1.3.117";
-import { user } from "./core/user.js?v=1.3.117";
-import { VERSION } from "./version.js?v=1.3.117";
-import { LOGO } from "./stage.js?v=1.3.117";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.117";
-import { slideShow } from "./slides.js?v=1.3.117";
-import { sample, saveKey, aiIncluded } from "./gemini.js?v=1.3.117";
-import { openSettings } from "./settings.js?v=1.3.117";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.117";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.117";
-import { startIntroTour } from "./tour.js?v=1.3.117";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.118";
+import { S } from "./core/state.js?v=1.3.118";
+import { user } from "./core/user.js?v=1.3.118";
+import { VERSION } from "./version.js?v=1.3.118";
+import { LOGO, local } from "./stage.js?v=1.3.118";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.118";
+import { slideShow } from "./slides.js?v=1.3.118";
+import { sample, saveKey, aiIncluded } from "./gemini.js?v=1.3.118";
+import { openSettings } from "./settings.js?v=1.3.118";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.118";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.118";
+import { startTracking } from "./track.js?v=1.3.118";
+import { startIntroTour } from "./tour.js?v=1.3.118";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -136,26 +137,35 @@ function showLogin(note, reset) {
 }
 
 // ---------- Start after sign in ----------
-function start() {
-  if (started) return; started = true; overlay?.remove(); overlay = null; document.documentElement.classList.remove("signed-out");
+// The admin account has no cockpit of its own: its session moves over to admin.html
+function toAdmin(s) {
+  started = true;
+  localStorage.setItem(local("admin-auth"), JSON.stringify(s)); localStorage.removeItem(supabase.auth.storageKey);
+  location.replace("admin.html");
+}
+function start(s) {
+  if (started) return;
+  if (s?.user?.app_metadata?.admin) return toAdmin(s);
+  started = true; overlay?.remove(); overlay = null; document.documentElement.classList.remove("signed-out");
+  startTracking();
   C.sample = sample;
   C.google = callGoogle;
   C.resolveDb({ doc: db.doc, collection: db.collection });
 }
 
 const LINK_DEAD = "This link no longer works. Request a new one with Forgot password, or create the account again";
-auth.onChange((s) => { if (resetting) return; if (s) start(); else if (started) location.reload(); });
+auth.onChange((s) => { if (resetting) return; if (s) start(s); else if (started) location.reload(); });
 async function boot() {
   if (returned === "recovery") {
     const reset = await auth.openReset().catch(() => null);
     if (reset) return showLogin("", reset);
     resetting = false; // dead link: carry on as usual, an account already signed in stays signed in
     const s = await auth.session();
-    return s ? start() : showLogin(LINK_DEAD);
+    return s ? start(s) : showLogin(LINK_DEAD);
   }
   let s = await auth.session();
   if (s && returned) { try { await auth.signOut(); } catch {} s = null; }
-  if (s) start(); else showLogin(returned === "confirmed" ? "Email confirmed. Please sign in" : returned === "expired" ? LINK_DEAD : "");
+  if (s) start(s); else showLogin(returned === "confirmed" ? "Email confirmed. Please sign in" : returned === "expired" ? LINK_DEAD : "");
 }
 boot();
 

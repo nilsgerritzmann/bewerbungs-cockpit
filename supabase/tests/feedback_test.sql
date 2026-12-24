@@ -33,7 +33,7 @@ insert into t_result values ('Nach 20 Einträgen ist Schluss', pg_temp.denied($q
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated","email":"fb-b@test.invalid"}', true);
 insert into t_result select 'B sieht nichts von A', (select count(*) = 0 from public.feedback);
 
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","email":"fb-admin@test.invalid"}', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c","role":"authenticated","aal":"aal2","email":"fb-admin@test.invalid"}', true);
 insert into t_result select 'Admin sieht alles', (select count(*) >= 20 from public.feedback);
 update public.feedback set done = true where text = 'Excel import';
 insert into t_result select 'Admin kann abhaken', (select bool_and(done) from public.feedback where text = 'Excel import');

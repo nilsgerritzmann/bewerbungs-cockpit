@@ -1,14 +1,14 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { placeOf } from '../core/country.js?v=1.3.117';
-import { S } from '../core/state.js?v=1.3.117';
-import { user } from '../core/user.js?v=1.3.117';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.117';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.117';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.117';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.117';
-import { anorm, coKeys } from './calendar.js?v=1.3.117';
-import { renderAll } from './dashboard.js?v=1.3.117';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.117';
+import { placeOf } from '../core/country.js?v=1.3.118';
+import { S } from '../core/state.js?v=1.3.118';
+import { user } from '../core/user.js?v=1.3.118';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.118';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.118';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.118';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.118';
+import { anorm, coKeys } from './calendar.js?v=1.3.118';
+import { renderAll } from './dashboard.js?v=1.3.118';
+import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.118';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
@@ -326,7 +326,7 @@ function rsMsgUpd(id,p){const m=S.chat.find(x=>x.id===id);if(m)Object.assign(m,p
 const RS=S.rs=S.rs||{};
 /* Kern der Recherche: vier Teile parallel, je ein Aufruf, dann Prüfskript und höchstens ein Nachlauf. Speichert nichts. */
 async function rsRun(a,r,log,upd){
-  const b={};log.use={kind:'briefing',job:a.id};
+  const b={};log.use=newUse({kind:'briefing',job:a.id});
   const parts=['interview','process','company'];const iv=(prepOf(r).interviewers||[])[0];
   if(iv)parts.unshift('interviewer');else{b.interviewer={missing:true,reason:'Kein Interviewer bekannt',match:'unklar'};upd('interviewer','done')}
   await Promise.all(parts.map(async(p,n)=>{

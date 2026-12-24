@@ -1,16 +1,16 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.117";
-import { S } from "./core/state.js?v=1.3.117";
-import { saveKey, manage, aiIncluded } from "./gemini.js?v=1.3.117";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.117";
-import { feedbackAdmin, listFeedback, markFeedback, openFeedback, ownFeedback } from "./feedback.js?v=1.3.117";
-import { VERSION, RELEASED } from "./version.js?v=1.3.117";
-import { LOGO } from "./stage.js?v=1.3.117";
-import { mailLog } from "./features/maillog.js?v=1.3.117";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.117";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.117";
-import { startIntroTour } from "./tour.js?v=1.3.117";
+import { supabase, auth } from "./db.js?v=1.3.118";
+import { S } from "./core/state.js?v=1.3.118";
+import { saveKey, manage, aiIncluded } from "./gemini.js?v=1.3.118";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.118";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.118";
+import { VERSION, RELEASED } from "./version.js?v=1.3.118";
+import { LOGO } from "./stage.js?v=1.3.118";
+import { mailLog } from "./features/maillog.js?v=1.3.118";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.118";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.118";
+import { startIntroTour } from "./tour.js?v=1.3.118";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -255,7 +255,7 @@ export async function openSettings(tab = "profile") {
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
           ...["base", "nd", "ds", "files", "overrides"].map((n) => "css/" + n + ".css"),
-          ...["app", "boot", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "version"].map((n) => "js/" + n + ".js"),
+          ...["app", "boot", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
           ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
@@ -267,14 +267,6 @@ export async function openSettings(tab = "profile") {
     tour.onclick = () => { closeSettings(); setTimeout(startIntroTour, 300); };
     const node = el("div", "ptp stbody");
     node.append(section("App", list(head, row("Released", null, el("span", "stval", fmtDate(RELEASED))), row("Intro tour", "Five short steps through the cockpit", tour), row("Privacy", "What the app stores and who processes it", pv), row("Latest code", "Clears the cache and reloads, use it if something looks outdated", reload))));
-    // only the account of the app owner gets this section
-    feedbackAdmin().then(async (yes) => {
-      if (!yes) return;
-      const chip = el("span", "chip"); chip.hidden = true; const go = btn("Open", "sm");
-      const paint = () => openFeedback().then((n) => { chip.textContent = n + " open"; chip.className = "chip" + (n ? " warn" : ""); chip.hidden = false; }).catch(() => {});
-      go.onclick = () => feedbackView(paint);
-      node.append(section("For you", list(row("User wishes", "What people sent you from the assistant", chip, go)))); paint();
-    });
     panels.about = { node, foot: null };
   }
 
@@ -301,25 +293,6 @@ export async function openSettings(tab = "profile") {
     back.onclick = restore; x.onclick = closeSettings;
     drawer.replaceChildren(...[head, body, f].filter(Boolean)); drawer.scrollTop = 0;
     return { restore, back };
-  };
-
-  // ---- wishes of all users, only for the app owner
-  const feedbackView = async (onChange) => {
-    const body = el("div", "ptp stbody"); const state = el("p", "note stlead", "Loading"); body.append(state);
-    subView("User wishes", "Newest first, done ones at the end", body).back.focus();
-    let rows;
-    try { rows = await listFeedback(); } catch { state.textContent = "Could not load the wishes, try again"; return; }
-    if (!rows.length) { state.textContent = "No wishes yet. They show up here as soon as someone sends one from the assistant."; return; }
-    const line = (r) => {
-      const n = el("div", "strow fbrow"); const tx = el("div", "strt");
-      const b = btn("", "sm"); const reply = el("a", "btn sm", "Reply"); reply.href = "mailto:" + encodeURIComponent(r.email) + "?subject=" + encodeURIComponent("Your wish for the Application Tracker");
-      const end = el("div", "stend"); if (r.email) end.append(reply); end.append(b);
-      tx.append(el("div", "fbt", r.text), el("div", "note", [r.email || "No email", fmtDate(r.created_at), r.version && "Version " + r.version].filter(Boolean).join(" · ")));
-      const paint = () => { b.textContent = r.done ? "Reopen" : "Mark done"; n.classList.toggle("fbdone", r.done); };
-      b.onclick = async () => { b.disabled = true; try { await markFeedback(r.id, !r.done); r.done = !r.done; paint(); onChange(); } catch { flash("Could not save, try again"); } b.disabled = false; };
-      paint(); n.append(tx, end); return n;
-    };
-    body.replaceChildren(list(...rows.map(line)));
   };
 
   // ---- confirm views (delete)

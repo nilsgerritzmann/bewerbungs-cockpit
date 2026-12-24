@@ -1,22 +1,23 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.117';
-import { toast, today } from '../core/util.js?v=1.3.117';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.117';
-import { user } from '../core/user.js?v=1.3.117';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.117';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.117';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.117';
-import { openSettings } from '../settings.js?v=1.3.117';
-import { LIB, fileRows, library } from './basefiles.js?v=1.3.117';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.117';
-import { moveApp } from './drag.js?v=1.3.117';
-import { renderAll } from './dashboard.js?v=1.3.117';
-import { openViewer } from './files.js?v=1.3.117';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.117';
-import { compose } from './letteragent.js?v=1.3.117';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.117';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, structure, toTarget } from './letter.js?v=1.3.117';
+import { S } from '../core/state.js?v=1.3.118';
+import { toast, today } from '../core/util.js?v=1.3.118';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.118';
+import { user } from '../core/user.js?v=1.3.118';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.118';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.118';
+import { used } from '../track.js?v=1.3.118';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.118';
+import { openSettings } from '../settings.js?v=1.3.118';
+import { LIB, fileRows, library } from './basefiles.js?v=1.3.118';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.118';
+import { moveApp } from './drag.js?v=1.3.118';
+import { renderAll } from './dashboard.js?v=1.3.118';
+import { openViewer } from './files.js?v=1.3.118';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.118';
+import { compose } from './letteragent.js?v=1.3.118';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.118';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, structure, toTarget } from './letter.js?v=1.3.118';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
@@ -127,6 +128,7 @@ async function write(id,wish){
 /* PDF aus dem jetzigen Stand in Google Docs, ein vorhandenes wird ersetzt */
 async function pdfNow(id){
   const s=st(id),pdf=await docs('make_pdf',{id:s.letter.id,pdfId:s.pdf&&s.pdf.id}),warn=(s.warn||[]).filter(t=>t!==TOOLONG);
+  used('PDF created');
   await saveStart(id,{status:'pdf',pdf:{...pdf,at:today},warn:pdf.pages>1?[TOOLONG,...warn]:warn});
   await loadDrive(true);await saveApp(id,{docs:withDocs(S.apps.get(id),[['Cover letter PDF',pdf]])})}
 /* Heruntergeladen: Das geprüfte Anschreiben dient der nächsten Bewerbung als Grundlage, offen ist nur noch das Verschicken */

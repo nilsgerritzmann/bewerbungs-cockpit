@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.117';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.117';
-import { S } from '../core/state.js?v=1.3.117';
-import { user } from '../core/user.js?v=1.3.117';
-import { norm } from './coverletter.js?v=1.3.117';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.117';
-import { modeInfo, renderTop } from './board.js?v=1.3.117';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.117';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.117';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.117';
-import { evAdd } from './detail.js?v=1.3.117';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.117';
-import { setDone } from './done.js?v=1.3.117';
-import { rsLine } from './research.js?v=1.3.117';
-import { ownQueries } from './mailquery.js?v=1.3.117';
-import { logGmail } from './maillog.js?v=1.3.117';
-import { connectGoogle } from '../google.js?v=1.3.117';
-import { getDb, getMcp, getSample, tagged } from '../core/bridge.js?v=1.3.117';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.117';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.118';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.118';
+import { S } from '../core/state.js?v=1.3.118';
+import { user } from '../core/user.js?v=1.3.118';
+import { norm } from './coverletter.js?v=1.3.118';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.118';
+import { modeInfo, renderTop } from './board.js?v=1.3.118';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.118';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.118';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.118';
+import { evAdd } from './detail.js?v=1.3.118';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.118';
+import { setDone } from './done.js?v=1.3.118';
+import { rsLine } from './research.js?v=1.3.118';
+import { ownQueries } from './mailquery.js?v=1.3.118';
+import { logGmail } from './maillog.js?v=1.3.118';
+import { connectGoogle } from '../google.js?v=1.3.118';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.118';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.118';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -311,7 +311,7 @@ function asTools(poke,wish){
 function webShort(r,n){const rs=r&&Array.isArray(r.results)?r.results:null;if(!rs)return JSON.stringify(r).slice(0,9000);
   return JSON.stringify(rs.slice(0,6).map(x=>({url:x.url,titel:x.title,auszug:(Array.isArray(x.excerpts)?x.excerpts.join(' … '):String(x.full_content||x.excerpts||'')).replace(/\s+/g,' ').slice(0,n)}))).slice(0,10000)}
 async function webCall(tool,input){
-  try{return await mcpCall('Parallel Search',tool,{...input,use:{kind:'assistant'}})}
+  try{return await mcpCall('Parallel Search',tool,{...input,use:S.asUse||{kind:'assistant'}})}
   catch(e){const c=e&&e.code;
     if(c==='server_not_connected'||c==='server_not_found')throw new Error('Die Websuche braucht deinen Gemini-Key. Trage ihn in den Einstellungen (Zahnrad) ein.');
     if(c==='needs_reauth')throw new Error('Die Websuche ist gerade nicht erreichbar.');
@@ -375,7 +375,7 @@ export async function asSend(text,extra){
     am.status='Thinking';am.since=Date.now();renderChat();
     const wish=await Promise.race([feedbackAdmin(),new Promise(r=>setTimeout(()=>r(null),4000))])!==null;const tools=asTools(poke,wish);const pre=await asPreload(text,tools);
     const msgs=asMsgs(text+(extra?'\n\n'+extra:''),pre);
-    const r=await sample(msgs,{use:{kind:'assistant'},tools,modelTier:'default',maxSteps:4,cache:false,signal:ctrl.signal,onText:({text:t})=>{poke();if(t&&t!=='Thinking...'){am.text=t;renderChat()}}});
+    const r=await sample(msgs,{use:S.asUse=newUse({kind:'assistant'}),tools,modelTier:'default',maxSteps:4,cache:false,signal:ctrl.signal,onText:({text:t})=>{poke();if(t&&t!=='Thinking...'){am.text=t;renderChat()}}});
     am.text=am.draft?'Your draft is ready, but not in Gmail yet. Please allow the app to save drafts first.':am.fb&&(!r.text||r.text==='Done.')?'That is not in the app yet.':r.text||am.text||'Done.';
   }catch(e){
     const tail=am.acts.length?' The steps listed below are done.':'';

@@ -7,12 +7,15 @@ import { costUsd, overLimit, tokens } from "./usage.ts";
 
 const limit = (name: string, fallback: number) => { const n = Number(Deno.env.get(name) || NaN); return Number.isFinite(n) && n >= 0 ? n : fallback; };
 
+/** Monatsgrenzen für den zentralen Schlüssel in US-Dollar */
+export const limits = () => ({ user: limit("AI_USER_LIMIT_USD", 10), total: limit("AI_TOTAL_LIMIT_USD", 50) });
+
 export class AiError extends Error {
   constructor(public code: string, message: string, public status: number) { super(message); }
 }
 
 /** Wofür der Aufruf war: source vom Server, kind und job (Stelle) von der App. */
-export type Use = { source?: string; kind?: string; job?: string };
+export type Use = { source?: string; kind?: string; job?: string; run?: string }; // run: alle Aufrufe eines Vorgangs
 
 async function spent(uid: string): Promise<{ user: number; total: number } | null> {
   const { data, error } = await admin().rpc("ai_spend", { p_user: uid });
@@ -31,7 +34,7 @@ export async function askKey(uid: string): Promise<{ key: string; central: boole
   if (central) {
     const s = await spent(uid);
     if (s) {
-      const over = overLimit(s, { user: limit("AI_USER_LIMIT_USD", 10), total: limit("AI_TOTAL_LIMIT_USD", 50) });
+      const over = overLimit(s, limits());
       if (over) throw new AiError("ai_limit", over === "user" ? "Your AI limit for this month is used up" : "The app's AI budget for this month is used up", 402);
       return { key: central, central: true };
     }
@@ -49,7 +52,9 @@ export async function askGemini(uid: string, k: { key: string; central: boolean 
   const text = await r.text();
   try {
     const j = JSON.parse(text), t = tokens(j.usageMetadata), model = String(j.modelVersion ?? "");
-    const { error } = await admin().from("ai_usage").insert({ user_id: uid, source: String(use.source ?? "").slice(0, 20), kind: String(use.kind ?? "").slice(0, 20), job_id: String(use.job ?? "").slice(0, 60), tier: tier ?? "default", model, central: k.central, input_tokens: t.input, output_tokens: t.output, cost_usd: costUsd(model, j.usageMetadata) });
+    const row = { user_id: uid, source: String(use.source ?? "").slice(0, 20), kind: String(use.kind ?? "").slice(0, 20), job_id: String(use.job ?? "").slice(0, 60), tier: tier ?? "default", model, central: k.central, input_tokens: t.input, output_tokens: t.output, cost_usd: costUsd(model, j.usageMetadata) };
+    let { error } = await admin().from("ai_usage").insert({ ...row, run_id: String(use.run ?? "").slice(0, 20) });
+    if (error && /run_id/.test(error.message)) ({ error } = await admin().from("ai_usage").insert(row)); // Spalte fehlt, solange 0006 nicht ausgeführt ist
     if (error) console.log("ai_usage insert failed", error.code ?? "", error.message);
   } catch (e) { console.log("ai_usage failed", String((e as Error)?.message ?? e).slice(0, 120)); }
   return new Response(text, { status: r.status });

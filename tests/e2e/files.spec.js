@@ -12,7 +12,7 @@ test("Reload-Liste in settings.js enthält jede JS- und CSS-Datei der App", () =
   expect(m, "Liste const files nicht gefunden").toBeTruthy();
   const list = new Function("return " + m[1])();
   const actual = [...walk("web/js"), ...walk("web/css"), "web/settings.css"].filter((f) => /\.(js|css)$/.test(f)).map((f) => f.replace(/^web\//, ""));
-  const missing = actual.filter((f) => !list.includes(f));
+  const missing = actual.filter((f) => !list.includes(f) && !/^(js|css)\/admin\./.test(f)); // die Adminseite gehört nicht zur App
   expect(missing).toEqual([]);
   const stale = list.filter((f) => /\.(js|css)$/.test(f) && !fs.existsSync("web/" + f));
   expect(stale).toEqual([]);

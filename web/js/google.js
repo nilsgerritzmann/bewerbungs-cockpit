@@ -1,8 +1,10 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.117";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.117";
-import { fnName } from "./stage.js?v=1.3.117";
+import { renewSession, supabase } from "./db.js?v=1.3.118";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.118";
+import { fnName } from "./stage.js?v=1.3.118";
+import { failed } from "./track.js?v=1.3.118";
 
+const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth"];
 const err = (code, message) => Object.assign(new Error(message), { code });
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "Europe/Berlin"; } };
 
@@ -30,8 +32,11 @@ async function post(fn, body, again = false) {
 
 /** Ersatz für die früheren Connector-Aufrufe: (server, tool, input) → Ergebnis. */
 export async function callGoogle(server, tool, input) {
-  const j = await post("google", { server, tool, input: input || {}, tz: tz() });
-  return j.payload;
+  try { return (await post("google", { server, tool, input: input || {}, tz: tz() })).payload; }
+  catch (e) {
+    // not connected or switched off is no error, and the briefing expects its first search to fail (resolve)
+    throw QUIET.includes(e.code) || input?.resolve ? e : failed(server + " · " + tool, e);
+  }
 }
 
 export const googleStatus = () => callGoogle("Google", "status").catch(() => ({ connected: false, calendar: false, gmail: false, docs: false }));

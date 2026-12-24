@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { mockBackend, APPS } from "./helpers.js";
 
-// Wünsche aus dem Assistenten an Nils und die zwei Antworten, die ohne Gemini auskommen.
+// Wünsche aus dem Assistenten an Nils (die Liste dazu testet admin.spec.js) und die zwei Antworten, die ohne Gemini auskommen.
 const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const DOCS = {
   ...APPS, "meta/profile": { name: "Test Nutzer", done: true },
@@ -70,28 +70,4 @@ test("Der Assistent hört nach vier Aufrufen auf", async ({ page }) => {
   const { bodies } = await open(page, { replies: [read, read, read, "Das habe ich gefunden."] }); await ask(page, "Was gibt es Neues?");
   await expect(page.locator("#asM")).toContainText("Das habe ich gefunden.");
   expect(bodies).toHaveLength(4); expect(bodies[2].toolConfig).toBeUndefined(); expect(bodies[3].toolConfig.functionCallingConfig.mode).toBe("NONE");
-});
-
-const ROWS = () => [
-  { id: 1, email: "a@test.invalid", text: "Jobs aus Excel importieren, am besten mit allen Spalten auf einmal", version: "1.4.0", done: false, created_at: "2026-12-24T09:00:00Z" },
-  { id: 2, email: "b@test.invalid", text: "<b>Dark mode</b>", version: "1.4.0", done: true, created_at: "2026-12-23T09:00:00Z" },
-];
-for (const width of [1280, 390]) test(`Liste der Wünsche nur für den Betreiber (${width})`, async ({ page }) => {
-  const feedback = { admin: true, rows: ROWS() }; const { errors } = await open(page, { width, feedback });
-  await page.click("#setupBtn"); await page.locator("#stDrawer").getByRole("tab", { name: "About" }).click();
-  const sec = page.locator("#stDrawer .psec").filter({ hasText: "User wishes" }); await expect(sec).toContainText("1 open");
-  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/about-${width}.png` });
-  await sec.getByRole("button", { name: "Open" }).click();
-  const rows = page.locator(".fbrow"); await expect(rows).toHaveCount(2); await expect(rows.nth(1)).toContainText("<b>Dark mode</b>");
-  await expect(rows.nth(0).getByRole("link", { name: "Reply" })).toHaveAttribute("href", /^mailto:a%40test\.invalid\?subject=/);
-  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/liste-${width}.png` });
-  await rows.nth(0).getByRole("button", { name: "Mark done" }).click(); await expect(rows.nth(0).getByRole("button", { name: "Reopen" })).toBeVisible();
-  expect(feedback.rows[0].done).toBe(true);
-  await page.locator("#stDrawer .rback").click(); await expect(sec).toContainText("0 open");
-  expect(errors).toEqual([]);
-});
-
-test("Andere Konten sehen die Liste nicht", async ({ page }) => {
-  await open(page, { feedback: { rows: ROWS() } }); await page.click("#setupBtn"); await page.locator("#stDrawer").getByRole("tab", { name: "About" }).click();
-  await expect(page.locator("#stDrawer")).toContainText("Latest code"); await page.waitForTimeout(300); await expect(page.locator("#stDrawer")).not.toContainText("User wishes");
 });
