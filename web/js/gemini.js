@@ -1,8 +1,8 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App oder dem Nutzer.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.115";
-import { fnName } from "./stage.js?v=1.3.115";
-import { renewSession, supabase } from "./db.js?v=1.3.115";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.116";
+import { fnName } from "./stage.js?v=1.3.116";
+import { renewSession, supabase } from "./db.js?v=1.3.116";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 

@@ -1,7 +1,7 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.115";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.115";
-import { fnName } from "./stage.js?v=1.3.115";
+import { renewSession, supabase } from "./db.js?v=1.3.116";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.116";
+import { fnName } from "./stage.js?v=1.3.116";
 
 const err = (code, message) => Object.assign(new Error(message), { code });
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "Europe/Berlin"; } };

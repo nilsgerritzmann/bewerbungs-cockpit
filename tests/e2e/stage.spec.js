@@ -5,7 +5,7 @@ import { fakeSession, mockBackend, APPS } from "./helpers.js";
 // Serves the same files a second time under /test/, like scripts/build-site.sh does on GitHub Pages
 const underTest = (page) => page.route("**/test/**", async (route) => {
   const p = new URL(route.request().url()).pathname.replace(/^\/test\//, "") || "index.html";
-  const type = { js: "text/javascript", css: "text/css", html: "text/html", svg: "image/svg+xml", png: "image/png" }[p.split(".").pop()] || "application/octet-stream";
+  const type = { js: "text/javascript", css: "text/css", html: "text/html", svg: "image/svg+xml", webmanifest: "application/manifest+json", png: "image/png" }[p.split(".").pop()] || "application/octet-stream";
   return route.fulfill({ contentType: type, body: await readFile("web/" + p) }).catch(() => route.abort());
 });
 const testSession = (page) => page.addInitScript((s) => localStorage.setItem("test-auth", JSON.stringify(s)), fakeSession());
@@ -35,4 +35,18 @@ test("test version is marked and only calls the -test functions", async ({ page 
   await expect(page.locator("#testMark")).toHaveText("Test version");
   await expect.poll(() => calls.some((c) => c.includes("/functions/v1/"))).toBe(true);
   expect(calls.filter((c) => c.includes("/functions/v1/") && !c.endsWith("-test"))).toEqual([]);
+});
+
+test("only the test version has the orange logo and an app identity of its own", async ({ page }) => {
+  await mockBackend(page, { signedIn: false });
+  await underTest(page);
+  const look = async (url) => {
+    await page.goto(url);
+    await expect(page.locator(".lgbrand img")).toBeVisible();
+    const m = await page.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); return (await fetch(l.href)).json(); });
+    for (const i of m.icons) expect((await page.request.get("/" + i.src)).ok()).toBe(true);
+    return { logo: await page.locator(".lgbrand img").getAttribute("src"), touch: await page.locator('link[rel="apple-touch-icon"]').getAttribute("href"), title: await page.title(), name: m.name, id: m.id };
+  };
+  expect(await look("/")).toEqual({ logo: "icons/logo.svg", touch: "icons/apple-touch-icon.png", title: "Application Tracker", name: "Application Tracker", id: "./" });
+  expect(await look("/test/")).toEqual({ logo: "icons/test/logo.svg", touch: "icons/test/apple-touch-icon.png", title: "Application Tracker Test", name: "Application Tracker Test", id: "application-tracker-test" });
 });

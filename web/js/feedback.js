@@ -1,6 +1,6 @@
 // Wishes and questions that people send from the assistant to Nils. Table feedback, see supabase/migrations/0004_feedback.sql.
-import { supabase } from "./db.js?v=1.3.115";
-import { VERSION } from "./version.js?v=1.3.115";
+import { supabase } from "./db.js?v=1.3.116";
+import { VERSION } from "./version.js?v=1.3.116";
 
 const ok = ({ data, error, count }) => { if (error) throw error; return data ?? count; };
 

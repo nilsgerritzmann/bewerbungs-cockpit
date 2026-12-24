@@ -14,15 +14,17 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
+<script>/* The test version (folder /test/) installs as an app of its own, with its own name and orange icon */
+if(/\/test\/[^/]*$/.test(location.pathname)){document.title="Application Tracker Test";document.querySelector('link[rel="manifest"]').href="test.webmanifest";document.querySelector('meta[name="apple-mobile-web-app-title"]').content="Tracker Test";document.querySelectorAll('link[href^="icons/"]').forEach(function(l){l.href=l.getAttribute("href").replace("icons/","icons/test/")})}</script>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="settings.css?v=1.3.115">
+<link rel="stylesheet" href="settings.css?v=1.3.116">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=1.3.115">
-<link rel="stylesheet" href="css/nd.css?v=1.3.115">
-<link rel="stylesheet" href="css/ds.css?v=1.3.115">
-<link rel="stylesheet" href="css/files.css?v=1.3.115">
-<link rel="stylesheet" href="css/overrides.css?v=1.3.115">
+<link rel="stylesheet" href="css/base.css?v=1.3.116">
+<link rel="stylesheet" href="css/nd.css?v=1.3.116">
+<link rel="stylesheet" href="css/ds.css?v=1.3.116">
+<link rel="stylesheet" href="css/files.css?v=1.3.116">
+<link rel="stylesheet" href="css/overrides.css?v=1.3.116">
 </head>
 <body>
 <div class="wrap">
@@ -116,8 +118,8 @@
 })();
 </script>
 
-<script type="module" src="js/app.js?v=1.3.115"></script>
-<script type="module" src="js/boot.js?v=1.3.115"></script>
+<script type="module" src="js/app.js?v=1.3.116"></script>
+<script type="module" src="js/boot.js?v=1.3.116"></script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>
