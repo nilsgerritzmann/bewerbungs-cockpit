@@ -3,12 +3,14 @@ import { admin, getSecret, putSecret } from "./crypto.ts";
 
 // Hierhin darf nach dem Login zurückgeleitet werden. Weitere über die Umgebungsvariable EXTRA_RETURN_URLS (kommagetrennt).
 export function allowedReturn(url: string): boolean {
-  const base = ["https://nilsgerritzmann.github.io/bewerbungs-cockpit/", "http://localhost:5173/"];
+  const live = "https://nilsgerritzmann.github.io/bewerbungs-cockpit/";
+  const base = [live, live + "test/", "http://localhost:5173/"];
   const extra = (Deno.env.get("EXTRA_RETURN_URLS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   try { const u = new URL(url); const clean = u.origin + u.pathname; return [...base, ...extra].some((b) => clean === b || clean === b + "index.html"); }
   catch { return false; }
 }
 
+// Auch die Testversion kehrt über die Live-Funktion zurück, weil nur diese Adresse bei Google eingetragen ist.
 export const redirectUri = () => Deno.env.get("SUPABASE_URL")! + "/functions/v1/google-auth-callback";
 
 // ---- State (HMAC) ----

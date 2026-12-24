@@ -1,7 +1,8 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App oder dem Nutzer.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.114";
-import { renewSession, supabase } from "./db.js?v=1.3.114";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.115";
+import { fnName } from "./stage.js?v=1.3.115";
+import { renewSession, supabase } from "./db.js?v=1.3.115";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -41,7 +42,7 @@ async function call(body, signal, tier, use) {
     const token = data.session?.access_token;
     if (!token) throw err("not_signed_in", "Bitte melde dich an.");
     const t0 = Date.now();
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/gemini`, {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("gemini")}`, {
       method: "POST", signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
       body: JSON.stringify({ tier, body, use }),
@@ -98,7 +99,7 @@ export async function sample(input, opts = {}) {
 
 export async function saveKey(apiKey) {
   const { data } = await supabase.auth.getSession();
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/save-gemini-key`, {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("save-gemini-key")}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
     body: JSON.stringify({ apiKey }),
@@ -112,7 +113,7 @@ export async function saveKey(apiKey) {
 export async function aiIncluded() {
   try {
     const { data } = await supabase.auth.getSession();
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/gemini`, {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("gemini")}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
       body: JSON.stringify({ status: true }),
@@ -123,7 +124,7 @@ export async function aiIncluded() {
 
 export async function manage(action) {
   const { data } = await supabase.auth.getSession();
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/manage-account`, {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("manage-account")}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
     body: JSON.stringify({ action }),

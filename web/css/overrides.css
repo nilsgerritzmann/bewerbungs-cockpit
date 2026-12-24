@@ -1,0 +1,2 @@
+/* Mark of the test version (js/stage.js), sits in the free strip above the header */
+#testMark{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2000;padding:0 12px;border-radius:0 0 10px 10px;background:var(--orgBg);color:var(--orgInk);font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;pointer-events:none}

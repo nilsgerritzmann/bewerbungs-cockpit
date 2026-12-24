@@ -1,6 +1,7 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.114";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.114";
+import { renewSession, supabase } from "./db.js?v=1.3.115";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.115";
+import { fnName } from "./stage.js?v=1.3.115";
 
 const err = (code, message) => Object.assign(new Error(message), { code });
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "Europe/Berlin"; } };
@@ -9,7 +10,7 @@ async function post(fn, body, again = false) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw err("not_signed_in", "Bitte melde dich an.");
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fn}`, {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName(fn)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
     body: JSON.stringify(body),

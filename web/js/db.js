@@ -1,7 +1,8 @@
 // Datenadapter: bildet die bisherige Artefakt-API (db.doc / db.collection / onSnapshot) auf Supabase ab.
 // So muss der bestehende Cockpit-Code kaum geändert werden.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.114";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.115";
+import { TEST, local } from "./stage.js?v=1.3.115";
 
 // Coming back from the confirmation mail: do not sign in automatically, just report it
 const _h = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -9,7 +10,8 @@ const _h = new URLSearchParams(location.hash.replace(/^#/, ""));
 const _rec = _h.get("type") === "recovery" && _h.get("access_token") ? { access_token: _h.get("access_token"), refresh_token: _h.get("refresh_token") || "" } : null;
 export const returned = _rec ? "recovery" : _h.get("type") === "signup" ? "confirmed" : (_h.get("error_code") || _h.get("error") ? "expired" : "");
 if (returned) history.replaceState(null, "", location.pathname + location.search);
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { detectSessionInUrl: !returned } });
+// the live app keeps the default storage key, so nobody is signed out
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { detectSessionInUrl: !returned, ...(TEST ? { storageKey: local("auth") } : {}) } });
 
 const appUrl = () => location.origin + location.pathname.replace(/[^/]*$/, "");
 

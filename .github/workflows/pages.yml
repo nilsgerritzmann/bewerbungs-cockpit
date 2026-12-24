@@ -1,26 +1,50 @@
+# main = live app, test = test version under /test/. GitHub Pages has only one site per repo, so every deploy uploads both.
 name: Deploy to GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [main, test]
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
 jobs:
-  deploy:
+  # Pages only accepts deploys from main, so a push to test starts this workflow again there
+  from-test:
+    if: github.ref == 'refs/heads/test'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: live
+      # a missing test branch must never block the live app
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: test
+          path: test
+      - run: live/scripts/build-site.sh live/web test/web site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4

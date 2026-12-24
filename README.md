@@ -7,6 +7,17 @@ eigenen kostenlosen Key jedes Nutzers. Gmail, Kalender und Anschreiben in Google
 Die App liegt als statische Seite auf GitHub Pages (Ordner `web/`, Deployment per Action bei jedem Push auf `main`).
 Daten und Konten liegen in Supabase. Auf dem Handy: Seite öffnen, dann "Zum Home-Bildschirm" (iPhone, Safari) bzw. "App installieren" (Android, Chrome).
 
+## Testversion
+Jedes Update geht zuerst auf den Branch `test` und erscheint unter `…/bewerbungs-cockpit/test/`. Erst nach der Freigabe kommt es auf `main` und damit zu allen.
+1. `git checkout test && git merge origin/main`, Änderung einbauen, `scripts/release.sh <version>`, commit, push auf `test`.
+2. In der Testversion mit dem Testkonto prüfen. Oben steht „Test version“.
+3. Freigeben: `git checkout main && git merge --ff-only origin/test && git push`. Live bekommt genau den getesteten Stand mit derselben Nummer.
+
+Was auf `test` liegt, geht zusammen live. Eilige Reparaturen dürfen direkt auf `main`, danach `main` in `test` mergen.
+
+- Getrennt: Oberfläche, Anmeldung im Browser, Server-Funktionen (Kopien mit der Endung `-test`).
+- Gemeinsam: Datenbank, Konten, Secrets und `google-auth-callback`. SQL-Änderungen wirken sofort für alle, deshalb nur ergänzen, nie umbauen oder löschen, solange die Live-Version das Alte braucht.
+
 ## Stand
 - [x] Datenmodell mit Row-Level-Security (`supabase/migrations/`), getestet mit `supabase/tests/rls_test.sql`
 - [x] Edge Functions: `gemini` (Proxy), `save-gemini-key`, `manage-account` (Key, Daten, Konto löschen)
