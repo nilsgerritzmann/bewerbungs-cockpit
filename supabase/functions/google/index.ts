@@ -2,7 +2,8 @@
 // (Gmail, Google Calendar, Parallel Search) nach, damit der Cockpit-Code unverändert bleibt.
 // Body: { server, tool, input, tz }  →  { payload } oder { error, message }
 import { admin, cors, generate, getSecret, json, userIdFrom } from "../_shared/crypto.ts";
-import { GoogleError, gfetch, loadTokens } from "../_shared/google.ts";
+import { GoogleError, dropTokens, gfetch, loadTokens } from "../_shared/google.ts";
+import { granted } from "../_shared/scopes.ts";
 import { docs } from "../_shared/docs.ts";
 import { drive, DRIVE_TOOLS } from "../_shared/drive.ts";
 import { type Job, decode, itemprop, itempropPlace, jobFrom, ldJob, looksLikeJob, normJobUrl, renderedPage, sectionsFrom, wholeJob } from "../_shared/jobpage.ts";
@@ -390,9 +391,7 @@ async function web(uid: string, tool: string, i: any) {
 
 // ---------- Verbindung ----------
 async function disconnect(uid: string) {
-  const t = await loadTokens(uid);
-  if (t?.refresh_token) await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: t.refresh_token }) }).catch(() => {});
-  await admin().from("user_secrets").delete().eq("user_id", uid).eq("kind", "google_tokens");
+  await dropTokens(uid, await loadTokens(uid));
   return { ok: true };
 }
 
@@ -406,8 +405,7 @@ Deno.serve(async (req) => {
     let payload: unknown;
     if (server === "Google" && tool === "status") {
       const t = await loadTokens(uid);
-      const sc = (t?.scope ?? "").split(" ");
-      payload = { connected: !!t, calendar: sc.some((s) => s.endsWith("/calendar.events")), gmail: sc.some((s) => s.endsWith("/gmail.readonly")) && sc.some((s) => s.endsWith("/gmail.compose")), docs: sc.some((s) => s.endsWith("/drive.file")) };
+      payload = { connected: !!t, ...granted(t?.scope) };
     } else if (server === "Google" && tool === "disconnect") payload = await disconnect(uid);
     else if (server === "Google Calendar") payload = await calendar(uid, tool, input, tz);
     else if (server === "Gmail") payload = await gmail(uid, tool, input);

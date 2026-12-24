@@ -12,7 +12,7 @@ const MAILS = {
 const gmail = (counter) => async ({ server, tool, input }) => {
   // Zweite Suche nur nach Eingangsbestätigungen, hier ohne Treffer. Sie läuft öfter, kostet aber keine KI.
   if (server === "Gmail" && tool === "search_threads" && /for applying/.test(input.query)) { counter.conf = (counter.conf || 0) + 1; return { threads: [] }; }
-  if (server === "Gmail" && tool === "search_threads") { counter.search++; return { threads: Object.entries(MAILS).map(([id, m]) => ({ id: "t" + id, messages: [{ id, sender: m.from, subject: m.subject, snippet: m.text.slice(0, 40), date: NOW, labelIds: ["INBOX"] }] })) }; }
+  if (server === "Gmail" && tool === "search_threads") { counter.search++; counter.q = input.query; return { threads: Object.entries(MAILS).map(([id, m]) => ({ id: "t" + id, messages: [{ id, sender: m.from, subject: m.subject, snippet: m.text.slice(0, 40), date: NOW, labelIds: ["INBOX"] }] })) }; }
   if (server === "Gmail" && tool === "get_thread") { const id = input.threadId.slice(1); const m = MAILS[id]; return { messages: [{ id, sender: m.from, subject: m.subject, date: NOW, plaintextBody: m.text }] }; }
   if (tool === "list_events") return { items: [] };
   return { results: [] };
@@ -36,6 +36,7 @@ test("Mail-Prüfung: ein Gemini-Aufruf für alle neuen Mails, Vorschläge mit Fe
   expect(sets.some((s) => s.path === "meta/mailSeen" && s.data.ids.m3)).toBe(true);
   expect(await page.evaluate(() => +localStorage.getItem("cockpit-mail-last"))).toBeGreaterThan(0);
   expect(counter.search).toBe(1);
+  expect(counter.q).toContain('from:"acme" subject:"acme"'); // nur Mails der eigenen Firmen werden geladen
   expect(errors).toEqual([]);
 });
 

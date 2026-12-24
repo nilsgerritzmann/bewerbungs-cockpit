@@ -31,7 +31,7 @@ const tile=f=>{const s=el('span','fxtile'+(f&&kindOf(f)!=='doc'?' pdf':''));s.in
 function row({ic,title,meta,open,sel,end}){
   const r=el('div','fxrow'+(sel?' on':'')),b=el('button','fxgo');b.type='button';b.onclick=open;if(sel)b.setAttribute('aria-current','true');
   const t=el('span','fxtx');t.append(el('span','fxt',title),el('span','note',meta));b.append(ic,t);r.append(b,...(end||[]).filter(Boolean));return r}
-const connectBox=()=>empty('Google is not connected','Your documents are safe in your Google Drive. Connect it again to see them here',busyBtn('Connect Google','',async()=>{try{await connectGoogle()}catch(e){toast('Could not open Google. Try again.')}}));
+const connectBox=()=>empty('Google is not connected','Your documents are safe in your Google Drive. Connect it again to see them here',busyBtn('Connect Google','',async()=>{try{await connectGoogle(['docs'],true)}catch(e){toast('Could not open Google. Try again.')}}));
 const failBox=()=>empty('Your files could not be loaded','Google Drive did not answer. This usually passes after a moment',busyBtn('Try again','',()=>loadDrive(true)));
 const editLink=(f,cls,t='Edit in Google Docs',ic)=>link(t,f.url,cls,ic);
 const section=(h,files,rowOf)=>{const s=el('section','fxsec'),t=el('div','fxsh');t.append(el('h3','',h),el('span','note',count(files.length)));const c=el('div','fxcard');files.forEach(f=>c.append(rowOf(f)));s.append(t,c);return s};

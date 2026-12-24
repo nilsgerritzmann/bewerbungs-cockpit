@@ -37,31 +37,65 @@ function screenAllow() {
 }
 
 const NAMES = { calendar: "Calendar", gmail: "Gmail", docs: "Google Docs" };
-export const googleMissing = (status, parts = Object.keys(NAMES)) => parts.filter((k) => !status[k]).map((k) => NAMES[k]);
+export const googleMissing = (status, parts) => parts.filter((k) => !status[k]).map((k) => NAMES[k]);
 const names = (list) => (list.length > 1 ? list.slice(0, -1).join(", ") + " and " + list[list.length - 1] : list[0]);
 export const missingText = (list) => names(list) + (list.length > 1 ? " are" : " is") + " not connected. Connect again and tick every box at Google.";
 
-/** What each service does, for the status list. */
-export const GOOGLE_ITEMS = [
-  ["calendar", "Calendar", "Shows your day, creates and moves interview events"],
-  ["gmail", "Gmail", "Reads application mails for suggestions, creates drafts, never sends"],
-  ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application, sees only its own files"],
+/** What each service does, for the list with the switches. */
+const GOOGLE_ITEMS = [
+  ["calendar", "Calendar", "Shows your day and saves the changes you make here. Only calendars you own"],
+  ["gmail", "Gmail", "Finds replies to your applications and saves drafts. Never sends, changes or deletes mails"],
+  ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application. Sees only its own files"],
 ];
-export const googleButton = (status) => (Object.keys(NAMES).some((k) => status[k]) ? "Reconnect Google" : "Connect Google");
 
-/** Text above the connect button, depending on what is already connected. */
-export function googleLead(status) {
-  const miss = googleMissing(status);
-  if (!miss.length) return "Calendar, Gmail and Google Docs are connected. If one stops loading, reconnect here.";
-  if (miss.length === 3) return "One sign in connects Calendar, Gmail and Google Docs. You do this once.";
-  return names(miss) + (miss.length > 1 ? " are" : " is") + " still missing. Connect again and tick every box at Google.";
+/** One switch per service and one button for all of them. rows go into a list, paint(status) shows a new state. */
+export function googlePicker(status, onChange) {
+  const sw = {}; let st = status;
+  const rows = GOOGLE_ITEMS.map(([k, name, desc]) => {
+    const r = el("label", "strow"), tx = el("div", "strt"), end = el("div", "stend");
+    const i = sw[k] = el("input", "stsw"); i.type = "checkbox"; i.setAttribute("role", "switch"); i.setAttribute("aria-label", name); i.onchange = () => onChange();
+    tx.append(el("div", "stt", name), el("div", "note", desc)); end.append(i); r.append(tx, end); return r;
+  });
+  const keys = Object.keys(sw), any = () => keys.some((k) => st[k]);
+  const parts = () => keys.filter((k) => sw[k].checked);
+  const changed = () => keys.some((k) => sw[k].checked !== !!st[k]);
+  const paint = (next) => { st = next; for (const k of keys) { sw[k].checked = any() ? !!st[k] : true; } };
+  paint(status);
+  return {
+    rows, parts, paint,
+    /** label, whether the button matters now, and the text above it */
+    view() {
+      const p = parts(), dropped = keys.filter((k) => st[k] && !sw[k].checked);
+      if (!any()) return { label: "Connect Google", pri: true, off: !p.length, lead: p.length ? "Choose what you want to connect. One sign in at Google is enough." : "Switch on at least one service to connect Google." };
+      if (!p.length) return { label: "Update Google", pri: false, off: true, lead: "To remove all services, choose Disconnect Google in the menu at the top." };
+      if (changed()) return { label: "Update Google", pri: true, off: false, lead: dropped.length ? "Google removes the old access and asks once more for the services that stay on." : "Google asks once more for the services that are switched on." };
+      const on = keys.filter((k) => st[k]).map((k) => NAMES[k]);
+      return { label: "Reconnect Google", pri: false, off: false, lead: st.wide ? "The app now needs access only to calendars you own. Reconnect once to give up the wider access." : names(on) + (on.length > 1 ? " are" : " is") + " connected. If something stops loading, reconnect here." };
+    },
+  };
+}
+
+/** What the app reads and what it leaves alone, in plain words. */
+export function googlePrivacy() {
+  const d = el("details", "stdet"), ul = el("ul", "stsl");
+  [
+    "The automatic check asks Gmail only for mails that name a company on your board or confirm an application. Other mails are not loaded.",
+    "The text of these mails goes to Gemini with your own key, to sum them up and suggest the next step.",
+    "The app never sends mails. Drafts wait in Gmail until you send them.",
+    "Google has no smaller permission for Gmail, so its screen speaks of all your mails and of sending. The limits above are built into the app.",
+    "Without Gmail everything else works. You then move jobs forward yourself.",
+  ].forEach((t) => ul.append(el("li", null, t)));
+  const a = el("a", null, "Privacy policy"); a.href = "privacy.html"; a.target = "_blank"; a.rel = "noopener noreferrer";
+  const b = el("a", null, "Google account"); b.href = "https://myaccount.google.com/permissions"; b.target = "_blank"; b.rel = "noopener noreferrer";
+  const p = el("p", "note stlead"); p.append("You can also remove the app in your ", b, ". More in the ", a, ".");
+  d.append(el("summary", null, "What the app reads"), ul, p); return d;
 }
 
 export function googleGuide() {
   const wrap = el("div", "gg");
   const intro = el("p", "note", "After the click Google shows these three screens in your language. The warning is normal, Google shows it for every app it has not reviewed.");
   const grid = el("div", "ggrid");
-  [[1, screenAccount(), "Pick your account", "Use the Google account with your job mails and calendar."], [2, screenWarning(), "Click the link in the red box", "It starts with Continue to. The long address is the server of this app. The blue button goes back."], [3, screenAllow(), "Tick Calendar, Gmail and Documents", "Select all does it in one click. A service without a tick stays off. Then click Continue."]].forEach(([n, mock, h, t]) => {
+  [[1, screenAccount(), "Pick your account", "Use the Google account with your job mails and calendar."], [2, screenWarning(), "Click the link in the red box", "It starts with Continue to. The long address is the server of this app. The blue button goes back."], [3, screenAllow(), "Tick every box", "Google lists only what you switched on here. Select all does it in one click. Then click Continue."]].forEach(([n, mock, h, t]) => {
     const tile = el("div", "ggt"); const cap = el("div", "ggc"); cap.append(el("div", "ggct", h), el("div", "ggcd", t));
     tile.append(el("span", "ggn", String(n)), mock, cap); grid.append(tile);
   });

@@ -1,4 +1,6 @@
 // Kalender: Termine, Zuordnung, Verschieben. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
+import { anorm, anyOf, coKeys, coTerms } from './mailquery.js?v=1.3.108';
+export { anorm, coKeys };
 import { S } from '../core/state.js?v=1.3.108';
 import { $, esc, fmtD, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.108';
 import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.108';
@@ -19,9 +21,6 @@ export const evS=e=>evTime(e,'start')||evTime(e,'startTime'),evE=e=>evTime(e,'en
 /* Auto-check: ticks today's blocks when the work is visibly done.
    "Nachfassen: X" when a mail to X went out today, "Bewerbung: X" when X was applied to today or a mail to X went out today.
    A block Nils unticked after an auto-tick stays open. */
-export const anorm=t=>String(t||'').toLowerCase().replace(/[äöüß]/g,c=>({ä:'ae',ö:'oe',ü:'ue',ß:'ss'})[c]).normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const COSTOP=new Set(['deutsche','deutschland','germany','gmbh','group','holding','international','services','service','und','the','company','konzern','markt','digital']);
-export const coKeys=n=>anorm(n).replace(/['’]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!COSTOP.has(w));
 export function coMatch(name,hay){const ks=coKeys(name);return ks.length>0&&ks.some(k=>new RegExp('(^|[^a-z0-9])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)').test(hay))}
 function appFor(name){const n=coKeys(name);let best=null;for(const a of S.apps.values()){if(['absage'].includes(a.phase))continue;if(coMatch(name,anorm(a.company+' '+(a.tab||'')))||n.length&&coKeys(a.company).some(k=>n.includes(k))){if(!best||a.lastMove>best.lastMove)best=a}}return best}
 let autoBusy=false,autoLast=0;
@@ -33,7 +32,7 @@ export async function autoCheck(force){
   autoBusy=true;autoLast=Date.now();
   try{
     let sent=null;
-    const getSent=async()=>{if(sent)return sent;sent=[];try{const r=await mcpCall('Gmail','search_threads',{query:'in:sent after:'+today.replace(/-/g,'/'),pageSize:30,view:'THREAD_VIEW_MINIMAL'});
+    const getSent=async()=>{if(sent)return sent;sent=[];try{const r=await mcpCall('Gmail','search_threads',{query:'in:sent after:'+today.replace(/-/g,'/')+' '+anyOf(open.flatMap(e=>coTerms((/:\s*(.+)$/.exec(e.summary||'')||[])[1],true)),['to','cc','subject']),pageSize:30,view:'THREAD_VIEW_MINIMAL'});
       for(const t of (r&&r.threads)||[])for(const m of t.messages||[]){if(!/sent/i.test((m.labelIds||[]).join(' '))&&m.labelIds&&m.labelIds.length)continue;if(m.date){const d=new Date(m.date);if(!isNaN(d)&&iso(d)!==today)continue}sent.push({to:[...(m.toRecipients||[]),...(m.ccRecipients||[])].join(' '),hay:anorm([...(m.toRecipients||[]),...(m.ccRecipients||[]),m.subject||''].join(' ')),subject:m.subject||''})}}catch(x){}return sent};
     for(const e of open){
       const m=/^[^:]+:\s*(.+)$/.exec(e.summary||'');if(!m)continue;const co=m[1].trim();const fu=/^(nachfassen|follow up)/i.test(e.summary);
@@ -202,7 +201,7 @@ export function initCalendar(){S.drag=null;S.justDrag=0;
   const st=iso(monday)+'T00:00:00',en=iso(end)+'T00:00:00';
   mcp.watchTool('Google Calendar','list_events',{startTime:st,endTime:en,orderBy:'startTime',pageSize:250},ev=>{
     if(ev.type==='data'){S.calErr=null;S.events=JSON.parse(JSON.stringify(evList(ev.result.payload)||[]));renderTop();renderToday();renderStats();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
-    else{const c=ev.error.code;if(['needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(c)){S.events=[]}
-      S.calErr=c==='needs_reauth'?'Reconnect Google in the settings (gear).':c==='server_not_connected'?'Google is not connected. Connect it in the settings (gear).':c==='not_in_manifest'||c==='approval_required'?'Calendar access is not enabled for the cockpit.':'Calendar is not reachable right now.';renderToday();renderStats()}},{refetchInterval:300000});
+    else{const c=ev.error.code;if(['service_off','needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(c)){S.events=[]}
+      S.calErr=c==='service_off'?'Calendar is switched off. Connect it in the settings (gear).':c==='needs_reauth'?'Reconnect Google in the settings (gear).':c==='server_not_connected'?'Google is not connected. Connect it in the settings (gear).':c==='not_in_manifest'||c==='approval_required'?'Calendar access is not enabled for the cockpit.':'Calendar is not reachable right now.';renderToday();renderStats()}},{refetchInterval:300000});
 })();
 }

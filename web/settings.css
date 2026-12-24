@@ -18,6 +18,12 @@
 .ds-pop .stend { display: flex; align-items: center; gap: 8px; flex: none; }
 .ds-pop .stend [hidden] { display: none !important; }
 .ds-pop .chip.warn { background: var(--orgBg); color: var(--orgInk); }
+.ds-pop label.strow { cursor: pointer; }
+.ds-pop .stsw { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: var(--line2); cursor: pointer; transition: background .15s; }
+.ds-pop .stsw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s; }
+.ds-pop .stsw:checked { background: var(--blue); }
+.ds-pop .stsw:checked::after { transform: translateX(16px); }
+.ds-pop .stsw:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .ds-pop .stlead { margin: 0; color: var(--mute); }
 .ds-pop .stmsg[data-state=ok] { color: var(--grnInk); }
 .ds-pop .stmsg[data-state=err] { color: var(--red); }

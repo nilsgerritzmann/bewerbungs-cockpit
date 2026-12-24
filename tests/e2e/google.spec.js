@@ -8,25 +8,27 @@ const open = async (page, st, { done = true, url = "/", parts = null } = {}) => 
   await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done } }, google: (q) => (q.tool === "status" ? st : {}) });
   await page.goto(url);
 };
+const sw = (page, name) => page.getByRole("switch", { name, exact: true });
 const settings = async (page) => { await page.click("#setupBtn"); await page.locator("#stDrawer").getByText("Google", { exact: true }).first().click(); };
 
 test("Einstellungen: nichts verbunden zeigt die Bildanleitung offen", async ({ page }) => {
   await open(page, status(false, false, false)); await settings(page);
-  await expect(page.getByText("One sign in connects Calendar, Gmail and Google Docs")).toBeVisible();
-  await expect(page.getByText("Tick Calendar, Gmail and Documents")).toBeVisible();
+  await expect(page.getByText("Choose what you want to connect")).toBeVisible();
+  await expect(page.getByText("Tick every box", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Google", exact: true })).toBeVisible();
 });
 
-test("Einstellungen: ältere Verbindung ohne Docs weist darauf hin", async ({ page }) => {
+test("Einstellungen: nur zwei Dienste verbunden, der dritte lässt sich dazuschalten", async ({ page }) => {
   await open(page, status(true, true, false)); await settings(page);
-  await expect(page.getByText("Google Docs is still missing")).toBeVisible();
-  await expect(page.locator("#stDrawer").getByRole("button", { name: /onnect/ }).filter({ visible: true })).toHaveCount(1); // ein Knopf für alle Dienste
+  await expect(page.getByText("Calendar and Gmail are connected.")).toBeVisible(); await expect(sw(page, "Google Docs")).not.toBeChecked();
+  await sw(page, "Google Docs").check(); await expect(page.getByText("Google asks once more for the services that are switched on.")).toBeVisible();
+  await expect(page.locator("#stDrawer").getByRole("button", { name: /Google$/ }).filter({ visible: true })).toHaveCount(1); // ein Knopf für alle Dienste
 });
 
 test("Einstellungen: alles verbunden klappt die Anleitung zu", async ({ page }) => {
   await open(page, status(true, true, true)); await settings(page);
   await expect(page.getByRole("button", { name: "Reconnect Google" })).toBeVisible();
-  await expect(page.getByText("Tick Calendar, Gmail and Documents")).toBeHidden();
+  await expect(page.getByText("Tick every box", { exact: true })).toBeHidden();
 });
 
 test("Rückkehr mit fehlendem Häkchen nennt den Dienst", async ({ page }) => {
@@ -41,9 +43,38 @@ test("Rückkehr nach einem einzelnen Dienst meldet Erfolg", async ({ page }) => 
 
 test("Einrichtung: Abbruch steht einmal da, ohne Meldung über den Knöpfen", async ({ page }) => {
   await open(page, status(false, false, false), { done: false, url: "/?google=denied" });
-  await expect(page.getByText("Tick Calendar, Gmail and Documents")).toBeVisible();
+  await expect(page.getByText("Tick every box", { exact: true })).toBeVisible();
   await page.waitForTimeout(900);
   await expect(page.getByText("The Google connection was cancelled.")).toHaveCount(1);
+});
+
+test("Gmail abwählen fragt nur den Rest an, ganz ohne Dienst geht es nicht", async ({ page }) => {
+  await open(page, status(true, true, true)); await settings(page);
+  await sw(page, "Gmail").uncheck(); await expect(page.getByText("Google removes the old access")).toBeVisible();
+  await sw(page, "Calendar").uncheck(); await sw(page, "Google Docs").uncheck(); await expect(page.getByRole("button", { name: "Update Google" })).toBeDisabled();
+  await sw(page, "Calendar").check(); await sw(page, "Google Docs").check();
+  const req = page.waitForRequest("**/functions/v1/google-auth-start"); await page.getByRole("button", { name: "Update Google" }).click();
+  expect((await req).postDataJSON().parts).toEqual(["calendar", "docs"]);
+});
+
+test("Altes, weites Kalenderrecht: Hinweis auf einmal neu verbinden", async ({ page }) => {
+  await open(page, { ...status(true, true, true), wide: true }); await settings(page);
+  await expect(page.getByText("Reconnect once to give up the wider access")).toBeVisible();
+});
+
+for (const width of [1440, 390]) test("Google-Tab und Einrichtung passen in die Breite, " + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 }); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const shot = async (n) => { if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${n}-${width}.png` }); };
+  const fits = () => page.evaluate(() => [...document.querySelectorAll(".ds-pop .drawer")].every((d) => d.scrollWidth <= d.clientWidth + 1));
+  await open(page, status(true, false, true)); await settings(page); await shot("tab-teil");
+  await page.getByText("What the app reads").click(); await expect(page.getByText("The app never sends mails.")).toBeVisible(); await page.getByText("The app never sends mails.").scrollIntoViewIfNeeded(); await shot("tab-offen"); expect(await fits()).toBe(true);
+  await page.unrouteAll({ behavior: "ignoreErrors" }); await open(page, status(false, false, false), { done: false, url: "/?google=denied" });
+  await expect(sw(page, "Gmail")).toBeChecked(); await page.waitForTimeout(500); await shot("einrichtung"); expect(await fits()).toBe(true); expect(errors).toEqual([]);
+});
+
+test("Ohne Gmail und Kalender: ruhiger Hinweis statt Aufforderung zum Neuverbinden", async ({ page }) => {
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true } }, google: (q) => (q.tool === "status" ? status(false, false, true) : /Gmail|Calendar/.test(q.server) ? { __error: { error: "scope_missing", status: 412 } } : {}) });
+  await page.goto("/"); await expect(page.locator("#status")).toContainText("Gmail is switched off"); await expect(page.locator("#todayNote")).toContainText("Calendar is switched off");
 });
 
 test("Ein Klick fragt alle drei Dienste zusammen an", async ({ page }) => {

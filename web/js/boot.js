@@ -3,7 +3,7 @@ import { supabase, db, auth, returned } from "./db.js?v=1.3.108";
 import { S } from "./core/state.js?v=1.3.108";
 import { user } from "./core/user.js?v=1.3.108";
 import { VERSION } from "./version.js?v=1.3.108";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing, missingText } from "./gguide.js?v=1.3.108";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.108";
 import { slideShow } from "./slides.js?v=1.3.108";
 import { sample, saveKey } from "./gemini.js?v=1.3.108";
 import { openSettings } from "./settings.js?v=1.3.108";
@@ -265,16 +265,16 @@ async function renderOnb() {
     const lib = gs.docs ? await library().catch(() => null) : null;
     if (my !== renderOnb.n) return;
     if (googleBack === "denied" || googleBack === "error") setMsg(out, false, GOOGLE_MSG[googleBack]);
-    // one connection for all services, the list only shows what Google allowed
-    const rows = GOOGLE_ITEMS.map(([k, name, desc]) => row(name, desc, chip(gs[k] ? "Connected" : "Not connected", gs[k] ? "ok" : "")));
-    const miss = googleMissing(gs).length > 0;
-    const go = btn(googleButton(gs), miss ? "pri" : ""); go.style.alignSelf = "flex-start";
-    go.onclick = async () => { go.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle(); } catch (e) { go.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
-    body.append(el("p", "stlead", googleLead(gs)), go);
-    if (miss) body.append(card(googleGuide()));
+    // one button for all services, the switches decide what it asks Google for
+    const pick = googlePicker(gs, () => show()), lead = el("p", "stlead"), go = btn("Connect Google", "pri"); go.style.alignSelf = "flex-start";
+    const show = () => { const v = pick.view(); lead.textContent = v.lead; go.textContent = v.label; go.classList.toggle("pri", v.pri); go.disabled = v.off; };
+    go.onclick = async () => { go.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle(pick.parts()); } catch (e) { go.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
+    show();
+    body.append(lead, list(...pick.rows), go, card(googlePrivacy()));
+    if (!gs.connected) body.append(card(googleGuide()));
     // with Drive connected the two files go in right here, so the first application starts with one click
     if (lib) body.append(el("p", "stlead", "Add your latest cover letter and CV. The app adapts the letter for every application."), list(...fileRows(lib)));
-    body.append(list(...rows), el("p", "note stlead", "Google is optional. You can also connect it later in the settings."));
+    body.append(el("p", "note stlead", "Google is optional. You can also connect it later in the settings."));
     next.textContent = gs.calendar || gs.gmail || gs.docs ? "Next" : "Skip for now";
     next.onclick = () => openOnb(3);
   } else {

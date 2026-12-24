@@ -52,7 +52,7 @@ function reason(id,e,opts){
   return{err,act:{label,fn}}}
 async function connect(id){
   try{sessionStorage.setItem('letterStart',JSON.stringify({id,why:ui(id).why}))}catch(e){}
-  try{await connectGoogle()}catch(e){toast('Could not open Google. Try again')}}
+  try{await connectGoogle(['docs'],true)}catch(e){toast('Could not open Google. Try again')}}
 
 /* Merkt in diesem Tab, was er selbst schreibt. Nach dem Neuladen geht es dann sofort weiter, ein anderes Gerät wartet ab. */
 const mine=(id,on)=>{try{if(on===undefined)return sessionStorage.getItem('letterRun:'+id)==='1';on?sessionStorage.setItem('letterRun:'+id,'1'):sessionStorage.removeItem('letterRun:'+id)}catch(e){return false}};

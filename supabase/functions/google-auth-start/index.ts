@@ -1,7 +1,8 @@
-// Liefert dem angemeldeten Nutzer die Google-Anmelde-Adresse (Gmail und Kalender).
-// Body: { returnTo: "https://…/" }
+// Liefert dem angemeldeten Nutzer die Google-Anmelde-Adresse für die gewählten Dienste.
+// Body: { returnTo: "https://…/", parts: ["calendar", "gmail", "docs"], add?: true }  add nimmt einen Dienst dazu, die verbundenen bleiben.
 import { cors, json, userIdFrom } from "../_shared/crypto.ts";
-import { PARTS, allowedReturn, redirectUri, signState } from "../_shared/google.ts";
+import { allowedReturn, dropTokens, loadTokens, redirectUri, signState } from "../_shared/google.ts";
+import { narrows, wanted } from "../_shared/scopes.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -10,12 +11,14 @@ Deno.serve(async (req) => {
   const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
   if (!clientId || !Deno.env.get("GOOGLE_CLIENT_SECRET")) return json({ error: "google_not_configured", message: "Google ist auf dem Server noch nicht eingerichtet." }, 501);
 
-  const { returnTo, parts } = await req.json().catch(() => ({}));
+  const { returnTo, parts, add } = await req.json().catch(() => ({}));
   if (typeof returnTo !== "string" || !allowedReturn(returnTo)) return json({ error: "bad_return" }, 400);
 
-  const want: string[] = Array.isArray(parts) ? parts.filter((p) => p in PARTS) : [];
-  if (!want.length) return json({ error: "bad_parts" }, 400);
-  const scopes = want.flatMap((p) => PARTS[p]);
+  const old = await loadTokens(uid);
+  const scopes = wanted(parts, add === true, old?.scope);
+  if (!scopes.length) return json({ error: "bad_parts" }, 400);
+  // Fällt ein Recht weg, vorher widerrufen. Sonst stünde es im Google-Konto des Nutzers weiter als erlaubt.
+  if (add !== true && old && narrows(old.scope, scopes)) await dropTokens(uid, old);
 
   const state = await signState({ uid, returnTo });
   const url = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
@@ -25,7 +28,7 @@ Deno.serve(async (req) => {
     scope: scopes.join(" "),
     access_type: "offline",       // Refresh-Token
     prompt: "consent",            // erzwingt einen Refresh-Token auch bei erneuter Verbindung
-    include_granted_scopes: "true",
+    include_granted_scopes: "false", // das neue Token kann nur, was hier angefragt ist, keine früheren Rechte
     state,
   });
   return json({ url });

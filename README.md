@@ -39,7 +39,7 @@ Daten und Konten liegen in Supabase. Auf dem Handy: Seite öffnen, dann "Zum Hom
 
 ## Google einrichten (einmalig, Betreiber)
 1. console.cloud.google.com: Projekt anlegen, APIs „Gmail API“, „Google Calendar API“, „Google Drive API“ und „Google Docs API“ aktivieren.
-2. OAuth-Zustimmungsbildschirm: extern, Status „In Produktion“ (Testnutzer entfallen, ohne Google-Prüfung maximal 100 Nutzer, Startseite und Datenschutzlink sind Pflicht). Bereiche: `drive.file`, `gmail.readonly`, `gmail.compose`, `calendar.events`.
+2. OAuth-Zustimmungsbildschirm: extern, Status „In Produktion“ (Testnutzer entfallen, ohne Google-Prüfung maximal 100 Nutzer, Startseite und Datenschutzlink sind Pflicht). Bereiche: `drive.file`, `gmail.readonly`, `gmail.compose`, `calendar.events.owned` (Zuordnung in `supabase/functions/_shared/scopes.ts`).
 3. Zugangsdaten: OAuth-Client-ID, Typ „Webanwendung“, autorisierte Weiterleitungs-URI `https://<projekt>.supabase.co/functions/v1/google-auth-callback`.
 4. Geheimnisse setzen: `npx supabase@latest secrets set GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… --project-ref <ref>`.
 5. Deploy: `google`, `google-auth-start`, `google-auth-callback` (diese mit `--no-verify-jwt`), `manage-account`.

@@ -1,15 +1,5 @@
 // Google-Anbindung: signierter OAuth-State, Tokens (verschlüsselt gespeichert), Aufrufe an Google-APIs.
-import { getSecret, putSecret } from "./crypto.ts";
-
-// Getrennt anfragbar: Der Kalender ist ein "sensibler" Bereich (kostenlose Prüfung), Gmail ein "eingeschränkter" (Audit).
-export const PARTS: Record<string, string[]> = {
-  calendar: ["https://www.googleapis.com/auth/calendar.events"],
-  gmail: [
-    "https://www.googleapis.com/auth/gmail.readonly",
-    "https://www.googleapis.com/auth/gmail.compose", // Entwürfe anlegen (die App sendet nie selbst)
-  ],
-  docs: ["https://www.googleapis.com/auth/drive.file"], // nur Dateien, die die App selbst anlegt (nicht sensibel)
-};
+import { admin, getSecret, putSecret } from "./crypto.ts";
 
 // Hierhin darf nach dem Login zurückgeleitet werden. Weitere über die Umgebungsvariable EXTRA_RETURN_URLS (kommagetrennt).
 export function allowedReturn(url: string): boolean {
@@ -49,6 +39,12 @@ export const loadTokens = async (uid: string): Promise<Tokens | null> => {
   const s = await getSecret(uid, "google_tokens"); return s ? JSON.parse(s) : null;
 };
 export const saveTokens = (uid: string, t: Tokens) => putSecret(uid, "google_tokens", JSON.stringify(t));
+
+/** Widerruft den Zugriff bei Google und vergisst das Token. Google nimmt dabei immer alle Rechte auf einmal zurück. */
+export async function dropTokens(uid: string, t: Tokens | null) {
+  if (t?.refresh_token) await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: t.refresh_token }) }).catch(() => {});
+  await admin().from("user_secrets").delete().eq("user_id", uid).eq("kind", "google_tokens");
+}
 
 export class GoogleError extends Error {
   constructor(public code: string, message: string, public status = 400) { super(message); }

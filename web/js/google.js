@@ -19,7 +19,9 @@ async function post(fn, body, again = false) {
   if (!r.ok) {
     // Die App kennt die Codes der früheren Connectoren
     const MAP = { not_connected: "server_not_connected", google_not_configured: "server_not_connected", no_gemini_key: "server_not_connected", scope_missing: "needs_reauth" };
-    const code = MAP[j.error] || j.error || "tool_error";
+    // Gmail und Kalender kann man abwählen, das ist keine kaputte Verbindung
+    const off = j.error === "scope_missing" && (body.server === "Gmail" || body.server === "Google Calendar");
+    const code = off ? "service_off" : MAP[j.error] || j.error || "tool_error";
     throw err(code, j.message || "Google-Anfrage fehlgeschlagen (" + r.status + ")");
   }
   return j;
@@ -34,10 +36,10 @@ export async function callGoogle(server, tool, input) {
 export const googleStatus = () => callGoogle("Google", "status").catch(() => ({ connected: false, calendar: false, gmail: false, docs: false }));
 export const googleDisconnect = () => callGoogle("Google", "disconnect");
 
-/** Leitet zu Google weiter und kommt mit ?google=connected zurück. */
-export async function connectGoogle(parts = ["calendar", "gmail", "docs"]) {
+/** Leitet zu Google weiter und kommt mit ?google=connected zurück. parts ist die ganze Auswahl, mit add kommen die Dienste zu den verbundenen dazu. */
+export async function connectGoogle(parts, add = false) {
   const returnTo = location.origin + location.pathname;
-  const j = await post("google-auth-start", { returnTo, parts });
+  const j = await post("google-auth-start", { returnTo, parts, ...(add ? { add } : {}) });
   try { sessionStorage.setItem("googleParts", JSON.stringify(parts)); } catch {}
   location.assign(j.url);
 }

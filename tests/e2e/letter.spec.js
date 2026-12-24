@@ -104,7 +104,7 @@ test("Einrichtung: verbinden, Dateien prüfen und hochladen, dann starten", asyn
 test("Nicht verbunden: einmal verbinden, danach geht es dort weiter", async ({ page }) => {
   const { state } = await open(page, { connected: false, docs: BASE }); let parts; await page.route("**/google-auth-start", (r) => { parts = r.request().postDataJSON().parts; return r.fulfill({ status: 500, contentType: "application/json", body: "{}" }); });
   await page.locator("#clW").fill("Weil Daten"); await B(page, "Start application").click(); await shot(page, "einrichtung-google"); await B(page, "Connect").click();
-  await expect(page.locator("#toast")).toContainText("Could not open Google"); expect(parts).toEqual(["calendar", "gmail", "docs"]); await expect(B(page, "Connect")).toBeEnabled();
+  await expect(page.locator("#toast")).toContainText("Could not open Google"); expect(parts).toEqual(["docs"]); await expect(B(page, "Connect")).toBeEnabled();
   state.connected = true; await page.goto("/?google=connected"); await expect(W(page).locator(".dh h2")).toHaveText("Set up once"); await expect(W(page).locator(".dh .note")).toHaveText("3 of 3 done");
   await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready"); await job(page); await expect(P(page)).toContainText("Cover letter ready");
 });

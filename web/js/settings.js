@@ -5,7 +5,7 @@ import { S } from "./core/state.js?v=1.3.108";
 import { saveKey, manage } from "./gemini.js?v=1.3.108";
 import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.108";
 import { VERSION, RELEASED } from "./version.js?v=1.3.108";
-import { GOOGLE_ITEMS, googleButton, googleGuide, googleLead, googleMissing } from "./gguide.js?v=1.3.108";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.108";
 import { fileRows, library } from "./features/basefiles.js?v=1.3.108";
 import { startIntroTour } from "./tour.js?v=1.3.108";
 
@@ -180,27 +180,22 @@ export async function openSettings(tab = "profile") {
   {
     const msg = msgNode();
     const lead = el("p", "stp");
-    // one connection for all services, the list only shows what Google allowed
-    const chips = {};
-    const rowEls = GOOGLE_ITEMS.map(([k, name, desc]) => row(name, desc, (chips[k] = el("span", "chip"))));
-    const paint = () => {
-      for (const [k] of GOOGLE_ITEMS) { const on = !!state.g[k]; chips[k].textContent = on ? "Connected" : "Not connected"; chips[k].className = "chip" + (on ? " ok" : ""); }
-      lead.textContent = googleLead(state.g); go.textContent = googleButton(state.g); go.classList.toggle("pri", googleMissing(state.g).length > 0);
-      paintFacts(); paintMenu();
-    };
+    // one button for all services, the switches decide what it asks Google for
+    const pick = googlePicker(state.g, () => show());
+    const show = () => { const v = pick.view(); lead.textContent = v.lead; go.textContent = v.label; go.classList.toggle("pri", v.pri); go.disabled = v.off; };
+    const paint = () => { pick.paint(state.g); show(); paintFacts(); paintMenu(); };
     ui.googlePaint = paint;
     const note = el("p", "note stlead", "You only connect again if you change your Google password or do not use the app for six months.");
-    // Ein Klick für alles: Google zeigt dann eine einzige Anmeldung mit allen Diensten
     const go = btn("Connect Google", "pri");
-    go.onclick = async () => { go.disabled = true; say(msg, null, "Opening Google"); try { await connectGoogle(); } catch (e) { go.disabled = false; say(msg, false, e.message || "Could not start the connection"); } };
+    go.onclick = async () => { go.disabled = true; say(msg, null, "Opening Google"); try { await connectGoogle(pick.parts()); } catch (e) { go.disabled = false; say(msg, false, e.message || "Could not start the connection"); } };
     const how = el("details", "stdet"); how.append(el("summary", null, "How the Google screens look"), googleGuide());
     paint();
-    how.open = googleMissing(state.g).length > 0; // whoever still has to connect sees the steps right away
+    how.open = !state.g.connected; // whoever still has to connect sees the steps right away
     const node = el("div", "ptp stbody");
     // cover letter and CV that every application starts from, needs Google Drive
     const mine = section("Your documents"); mine.hidden = true;
     if (state.g.docs) library().then((lib) => { mine.append(list(...fileRows(lib)), el("p", "note stlead", "Every application starts from the cover letter you used last. Upload a file to start from that one instead.")); mine.hidden = false; }).catch(() => {});
-    node.append(section("Connection", card(lead, how)), section("Services", list(...rowEls), note), mine);
+    node.append(section("Services", lead, list(...pick.rows)), section("Good to know", card(googlePrivacy(), how), note), mine);
     panels.google = { node, foot: foot(msg, go) };
   }
 
@@ -238,7 +233,7 @@ export async function openSettings(tab = "profile") {
           ...["base", "nd", "ds", "files", "overrides"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "db", "gemini", "google", "gguide", "slides", "settings", "tour", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "manual", "math", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "mailquery", "manual", "math", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();
