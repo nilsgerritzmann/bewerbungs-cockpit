@@ -1,15 +1,15 @@
 // Kalender: Termine, Zuordnung, Verschieben. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { anorm, anyOf, coKeys, coTerms } from './mailquery.js?v=1.3.112';
+import { anorm, anyOf, coKeys, coTerms, shortBrand } from './mailquery.js?v=1.3.113';
 export { anorm, coKeys };
-import { S } from '../core/state.js?v=1.3.112';
-import { $, esc, fmtD, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.112';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.112';
-import { setDone } from './done.js?v=1.3.112';
-import { evAdd, save } from './detail.js?v=1.3.112';
-import { WEND, renderStats, renderToday, selDay } from './dashboard.js?v=1.3.112';
-import { renderTop } from './board.js?v=1.3.112';
-import { getDb, getMcp } from '../core/bridge.js?v=1.3.112';
-import { closePop, openPop } from '../core/ui.js?v=1.3.112';
+import { S } from '../core/state.js?v=1.3.113';
+import { $, esc, fmtD, iso, monday, now, pad, toast, today } from '../core/util.js?v=1.3.113';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.113';
+import { setDone } from './done.js?v=1.3.113';
+import { evAdd, save } from './detail.js?v=1.3.113';
+import { WEND, renderStats, renderToday, selDay } from './dashboard.js?v=1.3.113';
+import { renderTop } from './board.js?v=1.3.113';
+import { getDb, getMcp } from '../core/bridge.js?v=1.3.113';
+import { closePop, openPop } from '../core/ui.js?v=1.3.113';
 
 
 export function kind(sum){const s=(sum||'').toLowerCase();if(/pl-?300/.test(s))return'learn';if(/kopfrechn|mental math/.test(s))return'rout';if(/interview|gespräch|assessment|onlinetest|online test|telefonat|call|case/.test(s))return'meet';if(/weiterbild|lernen|power bi|sap|\bki\b|kurs|learning|course/.test(s))return'learn';if(/nachfass|follow/.test(s))return'follow';return'app'}
@@ -21,7 +21,7 @@ export const evS=e=>evTime(e,'start')||evTime(e,'startTime'),evE=e=>evTime(e,'en
 /* Auto-check: ticks today's blocks when the work is visibly done.
    "Nachfassen: X" when a mail to X went out today, "Bewerbung: X" when X was applied to today or a mail to X went out today.
    A block Nils unticked after an auto-tick stays open. */
-export function coMatch(name,hay){const ks=coKeys(name);return ks.length>0&&ks.some(k=>new RegExp('(^|[^a-z0-9])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)').test(hay))}
+export function coMatch(name,hay){const ks=[...shortBrand(name).map(anorm),...coKeys(name)];return ks.length>0&&ks.some(k=>new RegExp('(^|[^a-z0-9])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)').test(hay))}
 function appFor(name){const n=coKeys(name);let best=null;for(const a of S.apps.values()){if(['absage'].includes(a.phase))continue;if(coMatch(name,anorm(a.company+' '+(a.tab||'')))||n.length&&coKeys(a.company).some(k=>n.includes(k))){if(!best||a.lastMove>best.lastMove)best=a}}return best}
 let autoBusy=false,autoLast=0;
 export async function autoCheck(force){

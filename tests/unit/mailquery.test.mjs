@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { APP_WORDS, anyOf, coTerms, inboxQueries, ownQueries } from "../../web/js/features/mailquery.js";
+import { APP_WORDS, anyOf, coTerms, inboxQueries, mailCoMatch, ownQueries } from "../../web/js/features/mailquery.js";
 
 test("Suchwörter: Marke, eigene Schreibweise, kurze Namen", () => {
   assert.deepEqual(coTerms("BASF Services Europe"), ["basf"]);
@@ -11,6 +11,18 @@ test("Suchwörter: Marke, eigene Schreibweise, kurze Namen", () => {
   assert.deepEqual(coTerms("Acme Beta GmbH", true), ["acme", "beta"]);
   assert.deepEqual(coTerms('A" {x} in:anywhere'), ["anywhere"]); // Name kann die Suche nicht erweitern
   assert.deepEqual(coTerms(""), []); assert.deepEqual(coTerms(undefined), []);
+});
+test("Kurze Marke in langem Namen: E.ON Inhouse Consulting sucht nach E.ON, nicht nach inhouse", () => {
+  assert.deepEqual(coTerms("E.ON Inhouse Consulting"), ["eon", "e.on"]);
+  assert.deepEqual(coTerms("E.ON Inhouse Consulting", true), ["eon", "e.on", "inhouse", "consulting"]);
+  assert.deepEqual(coTerms("P&G Germany"), ["pg", "p&g"]); assert.deepEqual(coTerms("EY Parthenon"), ["ey"]);
+  assert.deepEqual(coTerms("1&1 Versatel"), ["1&1"]);
+  assert.deepEqual(coTerms("Dr. Oetker"), ["oetker"]); assert.deepEqual(coTerms("St. Gobain"), ["gobain"]);
+  const m = "E.ON Inhouse Consulting";
+  assert.ok(mailCoMatch(m, "ich e.on einladung zum interview")); assert.ok(mailCoMatch(m, "jobs@eon.com ihre bewerbung"));
+  assert.ok(!mailCoMatch(m, "rewe inhouse consulting")); assert.ok(!mailCoMatch(m, "neon.on leon")); assert.ok(!mailCoMatch("1&1 Versatel", "termin am 11 januar"));
+  assert.ok(mailCoMatch("BASF Services Europe", "jobs@basf.com x")); assert.ok(!mailCoMatch("BASF Services Europe", "europe/berlin"));
+  assert.ok(mailCoMatch("P&G", "jobs@pg.com")); assert.ok(!mailCoMatch("", "x"));
 });
 test("Posteingang: nur Firmen der Stellen, doppelte einmal, viele aufgeteilt, ohne Stellen keine Suche", () => {
   const [q, ...rest] = inboxQueries(["Acme AG", "Acme SE", undefined, "Gamma"]);
