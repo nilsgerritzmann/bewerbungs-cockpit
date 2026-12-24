@@ -72,8 +72,8 @@ export async function accessToken(uid: string): Promise<string> {
   if (t.access_token && (t.expires_at ?? 0) > Date.now() + 60_000) return t.access_token;
   const { ok, j } = await tokenRequest({ grant_type: "refresh_token", refresh_token: t.refresh_token });
   if (!ok) {
-    if (j.error === "invalid_grant") throw new GoogleError("needs_reauth", "Die Google-Verbindung ist abgelaufen. Bitte verbinde Google neu.", 412);
-    throw new GoogleError("token_error", "Google-Token konnte nicht erneuert werden: " + (j.error_description ?? j.error ?? "unbekannt"), 502);
+    if (j.error === "invalid_grant") throw new GoogleError("needs_reauth", "The Google connection has expired. Please reconnect Google", 412);
+    throw new GoogleError("token_error", "Google sign in could not be renewed: " + (j.error_description ?? j.error ?? "unknown"), 502);
   }
   await saveTokens(uid, { ...t, access_token: j.access_token, expires_at: Date.now() + (j.expires_in ?? 3600) * 1000, scope: j.scope ?? t.scope });
   return j.access_token;
@@ -85,7 +85,7 @@ export async function gfetch(uid: string, url: string, init: RequestInit = {}): 
   if (r.status === 204) return {};
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const msg = j?.error?.message ?? ("Google-Fehler " + r.status);
+    const msg = j?.error?.message ?? ("Google error " + r.status);
     if (r.status === 401) throw new GoogleError("needs_reauth", "Bitte verbinde Google neu.", 412);
     if (r.status === 403 && /scope|insufficient/i.test(msg + JSON.stringify(j))) throw new GoogleError("scope_missing", "Dafür fehlt eine Berechtigung. Verbinde den Dienst in den Einstellungen und lass alle Häkchen gesetzt.", 412);
     throw new GoogleError("tool_error", msg, r.status === 404 ? 404 : 400);

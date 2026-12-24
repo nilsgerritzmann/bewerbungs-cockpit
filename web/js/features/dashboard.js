@@ -90,9 +90,11 @@ function renderWeek(){
   $('allDay').hidden=true;
   $('todayNote').textContent=S.calErr||(loading?'Loading this week…':total+' event'+(total===1?'':'s')+' this week. Click a block to see its notes.');
 }
+/* Warum hier nichts ankommen kann, solange Gmail fehlt */
+const SG_OFF={server_not_connected:'Connect Google in the settings (gear) and replies from companies show up here.',service_off:'Gmail is switched off. Switch it on in the settings (gear) to see replies from companies here.',needs_reauth:'Reconnect Google in the settings (gear) to see replies from companies here.'};
 export function renderSugg(){
   const el=$('sugg');
-  if(!S.sugg.length){el.innerHTML='<div class="note" style="padding:6px 0">Nothing new. Gmail is checked when you open the app.</div>';return}
+  if(!S.sugg.length){el.innerHTML='<div class="note" style="padding:6px 0">'+(SG_OFF[S.goOff?'server_not_connected':S.mailOff]||'Nothing new. Gmail is checked when you open the app.')+'</div>';return}
   const sgInfo=s=>{const p=s.patch||{};const co=s.company||(s.newApp&&s.newApp.company)||'';
     const ti=s.title||(s.newApp?'New job':p.phase?'Phase: '+(PHN[p.phase]||p.phase):p.rounds?'Interview round':p.next?'Next step':'Update');
     const ac=s.action||(s.newApp?'Add job':p.rounds?'Add round':p.phase?'Move to '+(PHN[p.phase]||p.phase):'Apply');

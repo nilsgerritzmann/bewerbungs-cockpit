@@ -46,7 +46,7 @@ async function request(body, signal, tier, use) {
   for (let attempt = 0; ; attempt++) {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
-    if (!token) throw err("not_signed_in", "Bitte melde dich an.");
+    if (!token) throw err("not_signed_in", "Please sign in");
     const t0 = Date.now();
     const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("gemini")}`, {
       method: "POST", signal,
@@ -55,13 +55,13 @@ async function request(body, signal, tier, use) {
     });
     if (r.ok) return r.json();
     const j = await r.json().catch(() => ({}));
-    if (r.status === 412 || j.error === "no_gemini_key") throw err("no_gemini_key", "Hinterlege zuerst deinen Gemini-Key (Zahnrad oben).");
+    if (r.status === 412 || j.error === "no_gemini_key") throw err("no_gemini_key", "Add your Gemini key in the settings first");
     if (r.status === 401 && !attempt && await renewSession()) continue;
-    if (r.status === 401) throw err("not_signed_in", "Bitte melde dich erneut an.");
+    if (r.status === 401) throw err("not_signed_in", "Please sign in again");
     if (j.error === "ai_limit") throw err("ai_limit", j.message);
-    if (r.status === 429) throw err("rate_limited", "Das Gemini-Limit ist gerade erreicht. Versuche es gleich noch einmal.");
+    if (r.status === 429) throw err("rate_limited", "The Gemini limit is reached right now. Try again in a moment");
     if ((r.status === 503 || r.status === 500) && attempt < 2 && Date.now() - t0 < 20000) { await new Promise((res) => setTimeout(res, 1200 * (attempt + 1))); continue; }
-    throw err("gemini_" + r.status, j.error?.message || j.error || "Gemini-Fehler " + r.status);
+    throw err("gemini_" + r.status, j.error?.message || j.error || "Gemini error " + r.status);
   }
 }
 
@@ -84,7 +84,7 @@ export async function sample(input, opts = {}) {
     const t = textOf(resp);
     if (t) { text = t; opts.onText && opts.onText({ text }); }
     if (!calls.length) {
-      if (!t) throw err("empty", resp.promptFeedback?.blockReason ? "Gemini hat die Anfrage blockiert." : "Gemini hat nicht geantwortet.");
+      if (!t) throw err("empty", resp.promptFeedback?.blockReason ? "Gemini blocked this request" : "Gemini did not answer");
       return { text, model: resp.modelVersion || "" };
     }
     contents.push({ role: "model", parts });
@@ -100,7 +100,7 @@ export async function sample(input, opts = {}) {
     // Nur schreibende Aufrufe, alle ohne Fehler: kein weiterer Aufruf nur für den Schlusssatz. Was ausgeführt wurde, zeigt die Liste unter der Antwort.
     if (calls.every((p) => byName.get(p.functionCall.name) && !byName.get(p.functionCall.name).read) && results.every((x) => !String(x.functionResponse.response.result).startsWith("Fehler"))) return { text: text || "Done." };
   }
-  return { text: text || "Das hat zu viele Schritte gebraucht, ich habe abgebrochen." };
+  return { text: text || "That took too many steps, so I stopped." };
 }
 
 export async function saveKey(apiKey) {
@@ -111,7 +111,7 @@ export async function saveKey(apiKey) {
     body: JSON.stringify({ apiKey }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw err(j.error || "failed", j.error === "key_rejected" ? "Google hat den Key abgelehnt. Prüfe, ob er vollständig kopiert ist." : "Der Key konnte nicht gespeichert werden.");
+  if (!r.ok) throw err(j.error || "failed", ["key_rejected", "invalid_key"].includes(j.error) ? "Google did not accept this key. Check that you copied all of it" : "Could not save the key");
   return true;
 }
 
@@ -136,6 +136,6 @@ export async function manage(action) {
     body: JSON.stringify({ action }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw err(j.error || "failed", j.message || "Das hat nicht geklappt.");
+  if (!r.ok) throw err(j.error || "failed", j.message || "That did not work");
   return true;
 }

@@ -3,7 +3,7 @@ import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.
 import { placeOf } from '../core/country.js?v=1.3.122';
 import { S } from '../core/state.js?v=1.3.122';
 import { evTime, kind } from './calendar.js?v=1.3.122';
-import { closeDetail, scrimOn } from '../core/ui.js?v=1.3.122';
+import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.122';
 import { openDetail } from './detail.js?v=1.3.122';
 import { fillPending } from './job.js?v=1.3.122';
 import { renderToday } from './dashboard.js?v=1.3.122';
@@ -32,6 +32,15 @@ export function renderTop(){
   {const an=all.filter(a=>a.phase==='absage').length,ab=$('archBtn');ab.textContent=an+' rejected';ab.hidden=!an;if(an)$('sum').textContent+=' ·'}
 }
 
+/* Noch keine einzige Stelle: statt leerer Spalten ein Hinweis mit Zeichnung. Der Hauptknopf bleibt oben in der Leiste. */
+function blankBoard(b){
+  const add=el('button','btn','Add your first job');add.type='button';add.onclick=()=>$('newBtn').click();
+  b.textContent='';b.append(blankState('job','Looks empty here','Paste the link to a job posting and it shows up here',add))}
+
+/* Eine Woche ohne Antwort auf die Bewerbung: Zeit zum Nachfassen. Ein eigener nächster Schritt des Nutzers bleibt stehen. */
+export const quietWeek=a=>a.phase==='beworben'&&!a.pending&&(days(a.lastMove)??0)>=7;
+const nextOf=a=>quietWeek(a)&&(!a.next||a.next==='Waiting for a reply')?'Follow up?':a.next;
+
 /* Karten einer Phase in der Reihenfolge des Stapels */
 export const cardsOf=k=>[...S.apps.values()].filter(a=>a.phase===k).sort((x,y)=>(x.prio||'B').localeCompare(y.prio||'B')||(days(y.lastMove)??0)-(days(x.lastMove)??0));
 
@@ -41,6 +50,7 @@ function renderBoardMobile(){
   const b=$('board');for(const k in DIR)delete DIR[k];
   if(!S.dbReady){b.innerHTML='<div class="empty" style="min-height:120px">Loading…</div>';return}
   const all=[...S.apps.values()];const cnt=k=>all.filter(a=>a.phase===k).length;
+  if(S.appsInit&&!all.length)return blankBoard(b);
   if(!S.mTab){try{S.mTab=localStorage.getItem('cockpit-mtab')||''}catch(e){}}
   if(!S.mTab||!PHN[S.mTab]||(!cnt(S.mTab)&&S.mTab!=='merkliste'))S.mTab=MORD.find(k=>cnt(k))||'merkliste';
   const k=S.mTab;
@@ -49,7 +59,7 @@ function renderBoardMobile(){
   if(!cards.length)h+='<div class="empty" style="min-height:100px">Nothing here yet</div>';
   if(k==='absage')h+='<button type="button" class="btn" data-arch>Search rejections</button>';
   cards.forEach(a=>{const d=days(a.lastMove);const warn=!['merkliste','absage'].includes(k)&&d!=null&&d>=14;
-    const val=k==='merkliste'?placeOf(a):k==='absage'?(a.learnings||'No learnings noted yet'):(a.next||'No next step');
+    const val=k==='merkliste'?placeOf(a):k==='absage'?(a.learnings||'No learnings noted yet'):(nextOf(a)||'No next step');
     const stale=k==='absage'?'':a.postingOffline?'offline':k==='merkliste'?'':(d==null?'':d===0?'moved today':d+' d quiet');
     h+='<button type="button" class="mrow'+(a.pending&&!S.fillStuck.has(a.id)?' pend':'')+'"'+(a.pending&&!S.fillStuck.has(a.id)?' aria-busy="true" title="Filling in the details"':'')+' data-open="'+esc(a.id)+'"><span class="c">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Company name':a.company)+'</span><span class="pr p'+esc(a.prio||'B')+'">'+esc(a.prio||'B')+'</span><span class="p">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Position title goes here':(a.position||''))+'</span>'+((val||stale)?'<span class="n"><span>'+esc(val)+'</span><span class="'+(warn||(a.postingOffline&&k!=='absage')?'warn':'note')+'" style="flex:none">'+esc(stale)+'</span></span>':'')+'</button>'});
   b.innerHTML=h+'</div>';
@@ -60,6 +70,7 @@ export function renderBoard(){
   if(MOB.matches){renderBoardMobile();return}
   const b=$('board');
   if(!S.dbReady){b.innerHTML=PH.map(([k,n])=>'<div class="colm'+(k==='merkliste'?' merk':'')+'"><div class="ch"><b>'+n+'</b></div><div class="empty">Loading…</div></div>').join('');return}
+  if(S.appsInit&&!S.apps.size){for(const k in DIR)delete DIR[k];return blankBoard(b)}
   const olds={};for(const k in DIR){const oc=b.querySelector('[data-col="'+k+'"] .card');if(oc)olds[k]={el:oc,x:oc.offsetLeft,y:oc.offsetTop,w:oc.offsetWidth,h:oc.offsetHeight}}
   b.innerHTML=PH.map(([k,name])=>{
     const cards=cardsOf(k);
@@ -70,7 +81,7 @@ export function renderBoard(){
     const ord=cards.slice(i);const t=ord[0];
     const d=days(t.lastMove);const warn=k!=='merkliste'&&d!=null&&d>=14;
     const rounds=(t.rounds||[]).length?'<div class="rds">'+t.rounds.map(r=>'<span class="'+(r.state==='done'?'d':r.state==='next'?'n':'')+'" title="'+esc(r.name)+'"></span>').join('')+'</div>':'';
-    const label=k==='merkliste'?'Location':'Next step';const val=k==='merkliste'?(placeOf(t)||'–'):(t.next||'–');
+    const label=k==='merkliste'?'Location':'Next step';const val=k==='merkliste'?(placeOf(t)||'–'):(nextOf(t)||'–');
     const stale=t.postingOffline?'posting offline':k==='merkliste'?'saved':(d==null?'':d===0?'moved today':d===1?'1 day quiet':d+' days quiet');const warnT=warn||!!t.postingOffline;
     let h='<div class="'+cls+'" data-col="'+k+'"><div class="ch"><b>'+name+' <span class="cnt">'+n+'</span></b></div>';
     h+='<button class="card'+(t.pending&&!S.fillStuck.has(t.id)?' pend':'')+'"'+(t.pending&&!S.fillStuck.has(t.id)?' aria-busy="true" title="Filling in the details"':'')+' data-open="'+esc(t.id)+'"><span style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><span class="nm">'+esc(t.pending&&!S.fillStuck.has(t.id)?'Company name':t.company)+'</span><span class="pr p'+esc(t.prio||'B')+'">'+esc(t.prio||'B')+'</span></span><span class="ps">'+esc(t.pending&&!S.fillStuck.has(t.id)?'Position title goes here':t.position)+'</span>'+rounds+'<span class="nx"><small>'+label+'</small><span class="clamp">'+esc(val)+'</span></span><span class="ft"><span class="'+(warnT?'warn':'')+'">'+esc(stale)+'</span><svg class="ftgo" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button>';

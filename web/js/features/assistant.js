@@ -325,6 +325,7 @@ const APP_INFO='Was die App kann\n'
   +'- New job liest eine Stelle aus dem Link oder nimmt sie von Hand an. Die Job description wird ins Englische übersetzt.\n'
   +'- Start application in einer Stelle legt einen Ordner in Google Drive an, passt das zuletzt benutzte Anschreiben an die Stelle an und erzeugt ein PDF. Verschicken muss man es selbst. Der CV wird kopiert, nicht angepasst.\n'
   +'- Files oben zeigt alle Bewerbungsordner, Documents in der Stelle nur ihre Dateien. Die App sieht in Drive nur Dateien, die sie selbst angelegt oder hochgeladen hat.\n'
+  +'- In Applied steht nach 7 ruhigen Tagen Follow up? auf der Karte. Nachfassen muss man selbst, I followed up in der Stelle hält es fest.\n'
   +'- Mit Google zeigt sie den Kalender, erkennt in Gmail Eingangsbestätigungen, Einladungen und Absagen und schlägt den nächsten Schritt vor. Sie verschickt keine Mails. Kalender, Gmail, Gmail-Entwürfe und Google Docs lassen sich in den Settings einzeln an- und abschalten, dort steht auch, welche Mails geöffnet wurden. Du und die App durchsuchen in Gmail nur Mails zu Bewerbungen.\n'
   +'- Interviewvorbereitung je Runde mit Briefing und Skill-Plan. Practice oben hat Interview stories und Mental math.\n'
   +'- Job radar zeigt vorhandene Einträge, sucht zurzeit aber keine neuen Stellen.\n'
@@ -378,14 +379,18 @@ export async function asSend(text,extra){
     const r=await sample(msgs,{use:S.asUse=newUse({kind:'assistant'}),tools,modelTier:'default',maxSteps:4,cache:false,signal:ctrl.signal,onText:({text:t})=>{poke();if(t&&t!=='Thinking...'){am.text=t;renderChat()}}});
     am.text=am.draft?'Your draft is ready, but not in Gmail yet. Please allow the app to save drafts first.':am.fb&&(!r.text||r.text==='Done.')?'That is not in the app yet.':r.text||am.text||'Done.';
   }catch(e){
+    const c=e&&e.code,noAi=c==='no_gemini_key'||c==='not_granted'||c==='ai_limit',known=['rate_limited','connect_timeout','unavailable','not_signed_in'].includes(c);
     const tail=am.acts.length?' The steps listed below are done.':'';
     am.text=S.asTimeout?'No answer from Gemini for two minutes, so I stopped.'+tail
       :ctrl.signal.aborted?(am.text?am.text+'\n\n':'')+'Stopped.'+tail
       :e.code==='rate_limited'?'Too many requests right now, try again in a moment.'
       :e.code==='ai_limit'?e.message+'.'+tail
-      :e.code==='not_granted'||e.code==='no_gemini_key'?'Add your Gemini key via the gear icon first.'
+      :e.code==='not_granted'||e.code==='no_gemini_key'?'Add your Gemini key in the settings (gear) first.'
       :e.code==='connect_timeout'||e.code==='unavailable'?e.message
       :(e.text?e.text+'\n\n':'')+'That did not work'+(e.code?' ('+e.code+')':'')+(e.message?': '+String(e.message).slice(0,200):'.')+tail;
+    /* Ohne KI oder nach einem unerwarteten Fehler kommt die Nachricht trotzdem zu Nils, wenn der Nutzer das will */
+    if(!S.asTimeout&&!ctrl.signal.aborted&&!known&&await Promise.race([feedbackAdmin(),new Promise(r=>setTimeout(()=>r(null),4000))])!==null){
+      am.fb={text:noAi?text.slice(0,1000):text.slice(0,900)+'\n\nError '+String(c||e&&e.message||'unknown').slice(0,80)};am.text+=noAi?'\n\nIs it a question or a wish? Send it to Nils directly.':'\n\nYou can report this to Nils.'}
   }
   clearTimeout(idle);S.asTimeout=false;
   am.pending=false;delete am.status;delete am.since;if(CUR&&CUR.undos.length)S.undo.set(am.id,CUR.undos);CUR=null;S.chatBusy=false;clearInterval(S.asTick);renderChat();saveChat();setTimeout(()=>autoCheck(true),1500);

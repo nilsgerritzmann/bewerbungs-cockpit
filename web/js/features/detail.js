@@ -1,5 +1,6 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 import { placeOf } from '../core/country.js?v=1.3.122';
+import { quietWeek } from './board.js?v=1.3.122';
 import { S } from '../core/state.js?v=1.3.122';
 import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.122';
 import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.122';
@@ -177,13 +178,14 @@ export function renderStart(a){
   if(!pre&&!wait){el.hidden=true;return}
   const typing=keepTyping();el.hidden=false;el.textContent='';
   if(pre){letterPanel(a,el);typing();return}
-  const h=document.createElement('h2');h.textContent='Waiting for a reply';el.append(h);
+  const h=document.createElement('h2');const quiet=quietWeek(a);h.textContent=quiet?'Follow up?':'Waiting for a reply';el.append(h);
   const p=document.createElement('div');p.className='note';p.style.margin='4px 0 10px';el.append(p);
   const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
   const mv=(lab,patch,ev,pri,msg)=>{const b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.type='button';b.textContent=lab;
     b.onclick=async()=>{b.disabled=true;try{await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev)});toast(msg)}catch(x){b.disabled=false;toast('That did not work')}};bar.append(b)};
   const d=a.appliedAt?days(a.appliedAt):null,ago=d==null?'':d<=0?'Applied today. ':'Applied '+d+(d===1?' day':' days')+' ago. ';
-  p.textContent=ago+'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.';
+  p.textContent=ago+(quiet?'It has been quiet for '+days(a.lastMove)+' days. A short, friendly mail to your contact is fine now. ':'')+'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.';
+  if(quiet)mv('I followed up',{},'Followed up',false,'Noted, the next reminder comes in a week');
   mv('Move to Test',{phase:'test',next:'Prepare the test'},'Phase: Test',false,'Moved to Test');
   mv('Move to Interviews',{phase:'interviews',next:'Prepare the interview'},'Phase: Interviews',true,'Moved to Interviews');
   mv('Rejected',{phase:'absage',next:''},'Rejection',false,'Moved to Rejected');

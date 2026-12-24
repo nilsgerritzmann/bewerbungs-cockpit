@@ -141,8 +141,8 @@ async function gemini(uid: string, prompt: string, tool: Record<string, unknown>
   if (k.central && "google_search" in tool && Deno.env.get("GEMINI_SEARCH") !== "1") throw new GoogleError("tool_error", "Google-Suche ist ausgeschaltet", 400);
   const r = await askGemini(uid, k, { contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [tool] }, tier, { ...use, source: "google_search" in tool ? "search" : "read" });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 429) { console.log("gemini 429", JSON.stringify(j?.error ?? {}).slice(0, 600)); throw new GoogleError("rate_limited", "Gemini-Limit erreicht. Versuche es gleich noch einmal.", 429); }
-  if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Gemini-Fehler " + r.status, 400);
+  if (r.status === 429) { console.log("gemini 429", JSON.stringify(j?.error ?? {}).slice(0, 600)); throw new GoogleError("rate_limited", "The Gemini limit is reached right now. Try again in a moment", 429); }
+  if (!r.ok) throw new GoogleError("tool_error", j?.error?.message ?? "Gemini error " + r.status, 400);
   const c = j.candidates?.[0];
   return { text: (c?.content?.parts ?? []).map((p: any) => p.text ?? "").join(""), meta: c?.groundingMetadata ?? {}, urlMeta: c?.urlContextMetadata?.urlMetadata ?? c?.url_context_metadata?.url_metadata ?? [] };
 }
@@ -352,7 +352,7 @@ async function web(uid: string, tool: string, i: any) {
     const j = await r.json().catch(() => ({}));
     if (r.status === 429) throw new GoogleError("rate_limited", "Parallel-Limit erreicht.", 429);
     if (r.status === 402) throw new GoogleError("parallel_credits", "Parallel-Guthaben aufgebraucht.", 402);
-    if (!r.ok) { console.log("parallel extract", r.status, JSON.stringify(j).slice(0, 300)); throw new GoogleError("tool_error", "Parallel-Fehler " + r.status, 502); }
+    if (!r.ok) { console.log("parallel extract", r.status, JSON.stringify(j).slice(0, 300)); throw new GoogleError("tool_error", "Page reader error " + r.status, 502); }
     return { results: (j.results || []).filter((x: any) => x && /^https:\/\//.test(x.url)).map((x: any) => ({ url: x.url, title: x.title || "", text: String(x.full_content || (x.excerpts || []).join("\n")).slice(0, max), excerpts: (x.excerpts || []).map((e: unknown) => String(e).slice(0, 3000)) })), errors: (j.errors || []).map((e: any) => ({ url: e.url, type: e.error_type, status: e.http_status_code })) };
   }
   if (tool === "parallel_search") { // App-weiter Parallel-Key (Secret PARALLEL_API_KEY). Eigener Web-Index inklusive öffentlicher LinkedIn-Profile, wie in der alten App.
@@ -366,7 +366,7 @@ async function web(uid: string, tool: string, i: any) {
     const j = await r.json().catch(() => ({}));
     if (r.status === 429) throw new GoogleError("rate_limited", "Parallel-Limit erreicht.", 429);
     if (r.status === 402) throw new GoogleError("parallel_credits", "Parallel-Guthaben aufgebraucht.", 402);
-    if (!r.ok) { console.log("parallel", r.status, JSON.stringify(j).slice(0, 300)); throw new GoogleError("tool_error", "Parallel-Fehler " + r.status, 502); }
+    if (!r.ok) { console.log("parallel", r.status, JSON.stringify(j).slice(0, 300)); throw new GoogleError("tool_error", "Page reader error " + r.status, 502); }
     return { results: (j.results || []).filter((x: any) => x && /^https:\/\//.test(x.url)).map((x: any) => ({ url: x.url, title: x.title || "", date: x.publish_date || "", excerpts: (x.excerpts || []).map((e: unknown) => String(e).slice(0, 3000)) })) };
   }
   if (tool === "web_sources") {

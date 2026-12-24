@@ -6,7 +6,7 @@ import { $, esc, fmtD, iso, monday, now, pad, toast, today } from '../core/util.
 import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.122';
 import { setDone } from './done.js?v=1.3.122';
 import { evAdd, save } from './detail.js?v=1.3.122';
-import { WEND, renderStats, renderToday, selDay } from './dashboard.js?v=1.3.122';
+import { WEND, renderStats, renderSugg, renderToday, selDay } from './dashboard.js?v=1.3.122';
 import { renderTop } from './board.js?v=1.3.122';
 import { getDb, getMcp } from '../core/bridge.js?v=1.3.122';
 import { closePop, openPop } from '../core/ui.js?v=1.3.122';
@@ -200,8 +200,8 @@ export function initCalendar(){S.drag=null;S.justDrag=0;
   const end=new Date(now);end.setDate(end.getDate()+8);
   const st=iso(monday)+'T00:00:00',en=iso(end)+'T00:00:00';
   mcp.watchTool('Google Calendar','list_events',{startTime:st,endTime:en,orderBy:'startTime',pageSize:250},ev=>{
-    if(ev.type==='data'){S.calErr=null;S.events=JSON.parse(JSON.stringify(evList(ev.result.payload)||[]));renderTop();renderToday();renderStats();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
-    else{const c=ev.error.code;if(['service_off','needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(c)){S.events=[]}
+    if(ev.type==='data'){S.calErr=null;S.goOff=false;S.events=JSON.parse(JSON.stringify(evList(ev.result.payload)||[]));renderTop();renderToday();renderStats();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
+    else{const c=ev.error.code;S.goOff=c==='server_not_connected';renderSugg();if(['service_off','needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(c)){S.events=[]}
       S.calErr=c==='service_off'?'Calendar is switched off. Connect it in the settings (gear).':c==='needs_reauth'?'Reconnect Google in the settings (gear).':c==='server_not_connected'?'Google is not connected. Connect it in the settings (gear).':c==='not_in_manifest'||c==='approval_required'?'Calendar access is not enabled for the cockpit.':'Calendar is not reachable right now.';renderToday();renderStats()}},{refetchInterval:300000});
 })();
 }

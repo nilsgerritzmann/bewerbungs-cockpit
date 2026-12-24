@@ -87,7 +87,7 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
       return until ? new Response(await r.text(), { status: r.status }) : r;
     } catch (e) {
       if (!until) throw e;
-      return new Response(JSON.stringify({ error: { message: "Gemini antwortet gerade nicht." } }), { status: 504 });
+      return new Response(JSON.stringify({ error: { message: "Gemini is not answering right now" } }), { status: 504 });
     }
   };
   let last: Response | null = null;
@@ -120,5 +120,5 @@ export async function generate(apiKey: string, body: unknown, tierIn = "default"
     const again = await generate(apiKey, body, tierIn, round + 1, until, hung);
     return again;
   }
-  return end ?? new Response(JSON.stringify({ error: { message: "Gemini antwortet gerade nicht." } }), { status: 504 });
+  return end ?? new Response(JSON.stringify({ error: { message: "Gemini is not answering right now" } }), { status: 504 });
 }

@@ -172,6 +172,7 @@ boot();
 // ---------- Profile and setup ----------
 let step = 0, form = { name: "", city: "", text: "" }, st = { key: null }, ov = null;
 const STEPS = ["Profile", "AI key", "Google", "Done"];
+const skipped = new Set(); // steps left with "Skip for now" get no check
 
 function applyProfile() {
   const p = S.profile || {};
@@ -226,8 +227,8 @@ const closeOnb = () => { ov?.remove(); ov = null; };
 function stepsBar() {
   const ol = el("ol", "obsteps"); ol.setAttribute("aria-label", "Setup progress");
   STEPS.forEach((n, i) => {
-    const li = el("li", i < step ? "done" : i === step ? "cur" : ""); if (i === step) li.setAttribute("aria-current", "step");
-    const lab = el("span", "obl"); if (i < step) lab.append(checkIcon()); lab.append(document.createTextNode(n)); li.append(lab); ol.append(li);
+    const li = el("li", i < step ? (skipped.has(i) ? "" : "done") : i === step ? "cur" : ""); if (i === step) li.setAttribute("aria-current", "step");
+    const lab = el("span", "obl"); if (i < step && !skipped.has(i)) lab.append(checkIcon()); lab.append(document.createTextNode(n)); li.append(lab); ol.append(li);
   });
   return ol;
 }
@@ -275,7 +276,7 @@ async function renderOnb() {
     swap.onclick = () => { ok.hidden = true; form.hidden = false; guide.hidden = false; key.focus(); };
     paint();
     save.onclick = async () => { if (!key.value.trim()) { setMsg(out, false, "Paste a key first"); key.focus(); return; } save.disabled = true; setMsg(out, null, "Checking"); try { await saveKey(key.value.trim()); key.value = ""; st.key = true; paint(); setMsg(out, null, ""); } catch (e) { setMsg(out, false, e.message || "Could not save the key"); } save.disabled = false; };
-    next.onclick = () => openOnb(2);
+    next.onclick = () => { skipped[st.key ? "delete" : "add"](1); openOnb(2); };
   } else if (step === 2) {
     gs = await googleStatus().catch(() => ({}));
     const lib = gs.docs ? await library().catch(() => null) : null;
@@ -291,8 +292,9 @@ async function renderOnb() {
     // with Drive connected the two files go in right here, so the first application starts with one click
     if (lib) body.append(el("p", "stlead", "Add your latest cover letter and CV. The app adapts the letter for every application."), list(...fileRows(lib)));
     body.append(el("p", "note stlead", "Google is optional. You can also connect it later in the settings."));
-    next.textContent = gs.calendar || gs.gmail || gs.docs ? "Next" : "Skip for now";
-    next.onclick = () => openOnb(3);
+    const has = !!(gs.calendar || gs.gmail || gs.docs);
+    next.textContent = has ? "Next" : "Skip for now"; next.classList.toggle("pri", has); // Connect Google is the main button until then
+    next.onclick = () => { skipped[has ? "delete" : "add"](2); openOnb(3); };
   } else {
     title = "All set";
     const inc = await aiIncluded(), ks = inc || (await keyStatus()).gemini_key; gs = await googleStatus().catch(() => ({}));

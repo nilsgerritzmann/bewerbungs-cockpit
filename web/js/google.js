@@ -11,7 +11,7 @@ const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone
 async function post(fn, body, again = false) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw err("not_signed_in", "Bitte melde dich an.");
+  if (!token) throw err("not_signed_in", "Please sign in");
   const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName(fn)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
@@ -25,7 +25,7 @@ async function post(fn, body, again = false) {
     // Gmail und Kalender kann man abwählen, das ist keine kaputte Verbindung
     const off = j.error === "scope_missing" && (body.server === "Gmail" || body.server === "Google Calendar");
     const code = off ? "service_off" : MAP[j.error] || j.error || "tool_error";
-    throw err(code, j.message || "Google-Anfrage fehlgeschlagen (" + r.status + ")");
+    throw err(code, j.message || "The Google request failed (" + r.status + ")");
   }
   return j;
 }

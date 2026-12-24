@@ -64,7 +64,7 @@ async function aiJob(sample,u,prompt,tx,head){
   S.srcForeign=tx.length>=300&&isForeign(tx); // für den Vermerk, dass die Anzeige übersetzt ist
   if(tx.length>=300){const r=await sample(prompt+head+'Text der Seite\n'+tx.slice(0,14000),{modelTier:'quick',json:true,cache:false});return jsonTry(r.text)}
   try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],lang:'en',objective:prompt+head+'Lies die Anzeige unter dem Link.',use:sample.use});const x=((r&&r.results)||[])[0];return jsonTry(x?String(x.full_content||(x.excerpts||[]).join('\n')):'')}
-  catch(e){S.readWhy=String(e&&e.message||e).slice(0,140);if(e&&e.code==='rate_limited')throw e;return{}}
+  catch(e){S.readWhy=String(e&&e.message||e).slice(0,140);if(e&&e.code==='rate_limited')throw e;if(e&&e.code==='server_not_connected')throw Object.assign(e,{code:'no_gemini_key'});return{}} // ohne Google-Bezug heißt dieser Code hier nur, dass der KI-Schlüssel fehlt
 }
 /* Liest die Anzeige per KI. Ergibt der direkt gelesene Text keine Anzeige, etwa weil das Portal sie erst per JavaScript nachlädt, wird die Seite einmal wie im Browser geladen und erneut gelesen. */
 async function aiRead(sample,u,prompt,tx,head){
@@ -77,12 +77,12 @@ async function aiRead(sample,u,prompt,tx,head){
 async function inEn(sample,job){if(!needsEn(job))return job;try{return await toEnglish(sample,job)}catch(e){return markEn(job)}}
 async function jobFetch(sample,a){
   const u=String(a.link||'').trim().replace(/^http:\/\//i,'https://');
-  if(!/^https:\/\/[^\s]+$/.test(u))return{missing:true,reason:'Kein Link zur Anzeige gespeichert'};
+  if(!/^https:\/\/[^\s]+$/.test(u))return{missing:true,reason:'No link to the posting saved'};
   const st=await jobStructured(u);if(st)return inEn(sample,{title:String(st.title||'').slice(0,160),location:String(st.location||'').slice(0,120),intro:String(st.intro||'').slice(0,1500),sections:st.sections,src:u,at:new Date().toISOString()});
   const tx=String(S.lastText||'');S.lastText='';
   const o=await aiRead(sample,u,JOB_P,tx,'Stelle '+(a.position||'')+' bei '+a.company+'\n\n');
-  if(o.missing)return{missing:true,reason:'Auf der Seite steht keine Stellenbeschreibung',src:u};
-  const secs=secsOf(o);if(!secs.length)return{missing:true,reason:'Die Anzeige ließ sich nicht lesen',src:u};
+  if(o.missing)return{missing:true,reason:'The page has no job description',src:u};
+  const secs=secsOf(o);if(!secs.length)return{missing:true,reason:'The posting could not be read',src:u};
   return inEn(sample,aiEn({title:cl(o.title,160),location:cl(o.location,120),intro:String(o.intro||'').trim().slice(0,1500),sections:secs,src:u,at:new Date().toISOString()}))}
 export async function jobLoadApp(id){const a=S.apps.get(id);if(!a||S.jobBusy.has(id))return;S.jobBusy.add(id);S.jobTried.add(id);if(S.open===id)renderDetail();
   try{const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample)throw new Error('Add your Gemini key in the settings');
@@ -118,7 +118,7 @@ export async function fillPending(id){
     if(okU)toast('Direct read not possible ('+tRead+' s), asking the AI to read it');
     const tx=String(S.lastText||'');S.lastText='';
     const t1=Date.now();let o={},why='';
-    if(okU){try{o=await aiRead(sample,u,ALL_P,tx,'Link '+u+'\n\n')}catch(e){why='AI step failed: '+String(e&&e.message||e).slice(0,140)}}
+    if(okU){try{o=await aiRead(sample,u,ALL_P,tx,'Link '+u+'\n\n')}catch(e){why=e&&e.code==='no_gemini_key'?'AI key missing, add it in the settings or fill in the job manually':'AI step failed: '+String(e&&e.message||e).slice(0,140)}}
     else why='no valid link';
     const tAI=((Date.now()-t1)/1000).toFixed(1);
     const company=cl(o.company,80),position=cl(o.position,160),secs=o.missing?[]:secsOf(o);

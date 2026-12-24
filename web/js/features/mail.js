@@ -206,13 +206,13 @@ export async function mailScan(force){
       if(fb){sg.fb=fb;if(!sg.round&&(k!=='rej'||best.phase==='absage'))Object.assign(sg,{title:'Feedback',action:'Save feedback',detail:fb,text:'Feedback · '+sj,event:'Feedback by mail · '+sj,patch:{}})}
       await putSugg('mail-'+m.id,sg);n++;
     }
-    await mark();
+    await mark();S.mailOff='';
     try{localStorage.setItem(MAIL_KEY,String(Date.now()))}catch(e){}
     const hm=pad(new Date().getHours())+':'+pad(new Date().getMinutes());
     st.textContent='Mails checked at '+hm+(moved.length?' · '+moved.length+' moved to Applied':'')+(n?' · '+n+' new suggestion'+(n>1?'s':''):moved.length?'':' · nothing new');
     tell(n);
   }catch(e){
-    const c=e&&e.code;
+    const c=e&&e.code;S.mailOff=['service_off','needs_reauth','server_not_connected'].includes(c)?c:'';renderSugg();
     if(full)st.textContent=c==='service_off'?'Gmail is switched off. Add news from companies yourself.':c==='needs_reauth'?'Reconnect Google in the settings (gear).':c==='server_not_connected'?'Google is not connected. Connect it in the settings (gear).':c==='not_in_manifest'||c==='approval_required'?'Gmail access is not enabled for the cockpit.':'Mails could not be read right now.';
   }finally{mailBusy=false}
 }
