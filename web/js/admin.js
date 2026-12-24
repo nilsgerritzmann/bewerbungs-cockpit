@@ -1,8 +1,9 @@
 // Admin page. Only for accounts in app_admins, after a sign-in in two steps. The database checks both (see 0006_admin.sql), this page only shows.
 // It keeps its own sign-in, so the normal account can stay signed in next to it.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.118";
-import { LOGO, fnName, local } from "./stage.js?v=1.3.118";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.119";
+import { LOGO, fnName, local } from "./stage.js?v=1.3.119";
+import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.119";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: local("admin-auth"), detectSessionInUrl: false } });
 const root = document.getElementById("admin");
@@ -84,9 +85,9 @@ const KINDS = { letter: "Cover letter", briefing: "Interview briefing", job: "Re
 const view = { tab: "overview", period: "month", user: "" };
 const from = (p) => (p === "month" ? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)) : p ? new Date(Date.now() - p * 864e5) : null)?.toISOString() ?? null;
 async function load() {
-  const { data, error } = await sb.rpc("admin_data", { p_from: from(view.period), p_user: view.user || null });
+  const p_from = from(view.period), { data, error } = await sb.rpc("admin_data", { p_from, p_user: view.user || null });
   if (error) throw error;
-  return data;
+  return { ...data, from: p_from };
 }
 async function action(body) {
   const { data } = await sb.auth.getSession();
@@ -123,8 +124,11 @@ const filters = () => {
   f.append(select("Period", PERIODS, view.period, (v) => { view.period = v; refresh(); }), select("User", [["", "All users"], ...data.users.map((u) => [u.id, u.email || "No email"])], view.user, (v) => { view.user = v; refresh(); }));
   return f;
 };
+const days = () => fillDays(data.days, data.from?.slice(0, 10), ["usd", "runs", "errors"]);
+const period = () => PERIODS.find(([v]) => v === view.period)[1];
 const PANELS = {
   overview() {
+    const trend = fillDays(data.trend, data.trend[0].day, ["active", "accounts", "usd"]).points;
     const o = data.overview, share = o.users ? Math.round((o.started / o.users) * 100) : 0;
     const cost = !limits ? "Limit could not be loaded" : limits.central ? usd(o.month_central_usd) + " of the " + usd(limits.total) + " limit used" : "On the users' own keys, no limit active";
     return [tiles(
@@ -133,16 +137,25 @@ const PANELS = {
       tile("Got started", int(o.started), share + "% added a first job"),
       tile("Jobs", int(o.jobs), int(o.sent) + " applied"),
       tile("AI cost this month", usd(o.month_usd), cost),
-      tile("Open wishes", int(o.wishes), int(o.errors7) + " errors in 7 days"))];
+      tile("Open wishes", int(o.wishes), int(o.errors7) + " errors in 7 days")),
+      chartGrid(
+        timeChart({ title: "Active users per day", note: "Last 30 days", name: "Users", points: trend, key: "active", fmt: int, whole: true }),
+        timeChart({ title: "Accounts", note: "Total, last 30 days", name: "Accounts", points: trend, key: "accounts", fmt: int, whole: true, line: true }),
+        timeChart({ title: "AI cost per day", note: "Last 30 days, all users", name: "Cost", points: trend, key: "usd", fmt: usd }),
+        barChart({ title: "From sign up to application", note: "Accounts that got this far", fmt: int, max: o.users, rows: [["Signed up", o.users], ["Added a job", o.started], ["Used AI", o.used_ai], ["Applied", o.applied]].map(([name, value], i) => ({ name, value, sub: i && o.users ? Math.round((value / o.users) * 100) + "%" : "" })) }))];
   },
   usage() {
-    const t = data.total, per = (n, runs, f) => f(runs ? n / runs : 0) + " per run";
+    const { points, unit } = days(), t = data.total, per = (n, runs, f) => f(runs ? n / runs : 0) + " per run";
     const line = (name, x) => [name, cell(int(x.runs), x.jobs ? one(x.runs / x.jobs) + " per job" : ""), cell(int(x.calls), one(x.runs ? x.calls / x.runs : 0) + " per run"), cell(int(x.input), per(x.input, x.runs, int)), cell(int(x.output), per(x.output, x.runs, int)), cell(usd(x.usd), per(x.usd, x.runs, usd))];
     const heads = [["Workflow"], ["Runs", "num"], ["AI calls", "num"], ["Input tokens", "num"], ["Output tokens", "num"], ["Cost", "num"]];
     return [filters(),
       tiles(tile("AI cost", usd(t.usd), "Estimated from tokens and list prices"), tile("Cost per job", usd(t.jobs ? t.job_usd / t.jobs : 0), "Across " + int(t.jobs) + " jobs with AI work"), tile("Runs", int(t.runs), int(t.calls) + " AI calls")),
-      section("Workflows", data.usage.length ? table(heads, [...data.usage.map((x) => line(KINDS[x.kind] || x.kind, x)), { sum: true, cells: line("Total", { ...t, jobs: 0 }) }]) : empty("No AI use in this period.")),
-      section("Features", data.features.length ? table([["Feature"], ["Times used", "num"], ["Users", "num"]], data.features.map((x) => [x.name, int(x.n), int(x.users)])) : empty("Nothing counted in this period yet."))];
+      chartGrid(
+        timeChart({ title: "Cost per " + unit, note: period(), name: "Cost", points, key: "usd", fmt: usd }),
+        timeChart({ title: "Runs per " + unit, note: period(), name: "Runs", points, key: "runs", fmt: int, whole: true }),
+        barChart({ title: "Cost by workflow", note: period(), fmt: usd, rows: data.usage.map((x) => ({ name: KINDS[x.kind] || x.kind, value: Number(x.usd), sub: t.usd > 0 ? Math.round((x.usd / t.usd) * 100) + "%" : "" })) }),
+        barChart({ title: "Most used features", note: "Times used", fmt: int, rows: data.features.slice(0, 10).map((x) => ({ name: x.name, value: Number(x.n), sub: int(x.users) + (Number(x.users) === 1 ? " user" : " users") })) })),
+      section("Workflows in numbers", data.usage.length ? table(heads, [...data.usage.map((x) => line(KINDS[x.kind] || x.kind, x)), { sum: true, cells: line("Total", { ...t, jobs: 0 }) }]) : empty("No AI use in this period."))];
   },
   users() {
     const row = (u) => {
@@ -161,11 +174,13 @@ const PANELS = {
     };
     const note = el("p", "note stlead"); note.setAttribute("role", "status");
     if (!data.users.length) return [empty("No accounts yet.")];
-    return [table([["Account", "wrapw"], ["Signed up", "day"], ["Last active", "day"], ["Jobs", "num"], ["AI cost", "num"], ["", "num"]], data.users.map(row), "mid"), note,
+    const top = data.users.filter((u) => u.usd > 0).sort((a, b) => b.usd - a.usd).slice(0, 8);
+    return [...(top.length > 1 ? [barChart({ title: "AI cost by account", note: "All time, highest first", fmt: usd, rows: top.map((u) => ({ name: u.email || "No email", value: Number(u.usd) })) })] : []), table([["Account", "wrapw"], ["Signed up", "day"], ["Last active", "day"], ["Jobs", "num"], ["AI cost", "num"], ["", "num"]], data.users.map(row), "mid"), note,
       empty("A blocked account cannot sign in. An open session ends within an hour.")];
   },
   errors() {
-    return [filters(), data.errors.length
+    const { points, unit } = days();
+    return [filters(), timeChart({ title: "Errors per " + unit, note: period(), name: "Errors", points, key: "errors", fmt: int, whole: true, bad: true }), data.errors.length
       ? table([["Where"], ["What", "wrapw"], ["Times", "num"], ["Users", "num"], ["Last seen", "day"], ["Version"]], data.errors.map((x) => [x.name, x.detail, int(x.n), int(x.users), time(x.last_at), x.version]))
       : empty("No errors in this period.")];
   },
@@ -201,12 +216,12 @@ function paint() {
   pane.replaceChildren(...PANELS[view.tab]());
 }
 async function refresh() {
-  const my = ++turn;
-  try { const d = await load(); if (my !== turn) return; data = d; paint(); }
+  const my = ++turn; pane.classList.add("busy"); // the old numbers stay visible, but pale
+  try { const d = await load(); if (my !== turn) return; data = d; pane.classList.remove("busy"); paint(); }
   catch (e) {
     if (my !== turn) return;
     if (e?.code === "42501" || /JWT/i.test(e?.message || "")) return enter(); // signed out or second step missing
-    const again = btn("Try again"); again.style.alignSelf = "flex-start"; again.onclick = refresh;
+    pane.classList.remove("busy"); const again = btn("Try again"); again.style.alignSelf = "flex-start"; again.onclick = refresh;
     pane.replaceChildren(empty("The numbers could not be loaded."), again);
   }
 }

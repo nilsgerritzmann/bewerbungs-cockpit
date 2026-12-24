@@ -4,11 +4,14 @@ import { mockBackend, fakeSession, APPS } from "./helpers.js";
 // Adminseite (admin.html) mit nachgebauter Anmeldung in zwei Schritten, dazu das Zählen von Nutzung und Fehlern in der App.
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const session = (aal) => { const s = fakeSession(); return { ...s, access_token: [b64({ alg: "HS256", typ: "JWT" }), b64({ sub: s.user.id, aal, exp: s.expires_at, amr: [{ method: "password", timestamp: 1 }] }), "c2ln"].join("."), user: { ...s.user, email: "admin@test.invalid" } }; };
+const ago = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 const DATA = {
-  overview: { users: 12, new7: 3, active7: 7, started: 9, jobs: 48, sent: 21, month_usd: 1.2345, month_central_usd: 1.2, errors7: 4, wishes: 1 },
+  trend: Array.from({ length: 30 }, (_, i) => ({ day: ago(29 - i), accounts: 2 + Math.floor(i / 2.9), active: [0, 1, 3, 2, 5, 4, 0][i % 7], usd: [0, 0.02, 0.11, 0.05, 0.2, 0.08, 0][i % 7] })),
+  days: [{ day: ago(100), usd: 0.05, runs: 3, errors: 1 }, { day: ago(1), usd: 0.5, runs: 20, errors: 0 }, { day: ago(0), usd: 0.4, runs: 17, errors: 3 }],
+  overview: { users: 12, new7: 3, active7: 7, started: 9, used_ai: 6, applied: 4, jobs: 48, sent: 21, month_usd: 1.2345, month_central_usd: 1.2, errors7: 4, wishes: 1 },
   users: [
     { id: "00000000-0000-0000-0000-0000000000aa", email: "a@test.invalid", created_at: "2026-12-20T09:00:00Z", last_at: "2026-12-24T09:00:00Z", jobs: 8, sent: 5, usd: 0.8, blocked: false },
-    { id: "00000000-0000-0000-0000-0000000000bb", email: "eine.sehr.lange.adresse.mit.vielen.teilen@test.invalid", created_at: "2026-12-21T09:00:00Z", last_at: null, jobs: 0, sent: 0, usd: 0, blocked: true }],
+    { id: "00000000-0000-0000-0000-0000000000bb", email: "eine.sehr.lange.adresse.mit.vielen.teilen@test.invalid", created_at: "2026-12-21T09:00:00Z", last_at: null, jobs: 0, sent: 0, usd: 0.12, blocked: true }],
   usage: [{ kind: "letter", runs: 10, calls: 40, jobs: 8, users: 3, input: 400000, output: 50000, usd: 0.9 }, { kind: "mail", runs: 30, calls: 30, jobs: 0, users: 5, input: 90000, output: 6000, usd: 0.05 }],
   total: { runs: 40, calls: 70, jobs: 8, input: 490000, output: 56000, usd: 0.95, job_usd: 0.9 },
   features: [{ name: "Files", n: 14, users: 4 }],
@@ -99,11 +102,26 @@ test("Sperren braucht zwei Klicks, Entsperren einen, Fehler werden gemeldet", as
 });
 
 test("Leere Auswertung und Ladefehler", async ({ page }) => {
-  const zero = { overview: { ...DATA.overview, users: 0, started: 0 }, users: [], usage: [], features: [], errors: [], total: { runs: 0, calls: 0, jobs: 0, input: 0, output: 0, usd: 0, job_usd: 0 } };
+  const zero = { trend: DATA.trend.map((d) => ({ ...d, accounts: 0, active: 0, usd: 0 })), days: [], overview: { ...DATA.overview, users: 0, started: 0, used_ai: 0, applied: 0 }, users: [], usage: [], features: [], errors: [], total: { runs: 0, calls: 0, jobs: 0, input: 0, output: 0, usd: 0, job_usd: 0 } };
   const st = await setup(page, { aal: "aal2", data: zero, central: false }); await expect(page.locator(".adtile").nth(4)).toContainText("no limit active");
   await tab(page, "Usage"); await expect(page.locator("#admin")).toContainText("No AI use in this period."); await expect(page.locator("#admin")).not.toContainText("NaN"); await shot(page, "leer");
   await tab(page, "Users"); await expect(page.locator("#admin")).toContainText("No accounts yet."); await tab(page, "Errors"); await expect(page.locator("#admin")).toContainText("No errors in this period.");
   st.fail = true; await page.getByLabel("Period").selectOption("7"); await expect(page.locator("#admin")).toContainText("could not be loaded"); st.fail = false; await page.getByRole("button", { name: "Try again" }).click(); await expect(page.locator("#admin")).toContainText("No errors in this period.");
+});
+
+test("Diagramme zeigen die Werte bei Maus und Tastatur, lange Zeiträume je Woche", async ({ page }) => {
+  const st = await setup(page, { aal: "aal2" }), fig = (t) => page.locator(".chcard", { hasText: t });
+  await expect(page.locator(".chcard")).toHaveCount(4); expect(await page.evaluate(() => document.documentElement.scrollHeight - document.querySelector("#admin").getBoundingClientRect().bottom - scrollY)).toBeLessThan(2); await expect(fig("From sign up")).toContainText("33%");
+  const plot = fig("Active users per day").locator(".chplot"), box = await plot.boundingBox();
+  await page.mouse.move(box.x + box.width - 3, box.y + 60); await expect(plot.locator(".chtip")).toContainText(String(DATA.trend[29].active));
+  await page.mouse.move(0, 0); await expect(plot.locator(".chtip")).toBeHidden();
+  const line = fig("Total, last 30 days").locator(".chplot"); await line.focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowLeft"); await expect(line.locator(".chtip")).toContainText(String(DATA.trend[28].accounts)); await shot(page, "tooltip");
+  await expect(fig("AI cost per day").locator("table tr")).toHaveCount(31);
+  await tab(page, "Usage"); await expect(page.locator(".chcard")).toHaveCount(4); await expect(fig("Cost by workflow")).toContainText("95%");
+  await page.getByLabel("Period").selectOption(""); await expect(fig("Cost per week")).toBeVisible(); await expect(fig("Cost per week").locator("table tr")).toHaveCount(16);
+  const sum = await fig("Runs per week").locator("table td:nth-child(2)").allTextContents(); expect(sum.reduce((a, b) => a + Number(b), 0)).toBe(40); await shot(page, "woche");
+  await page.getByLabel("Period").selectOption("7"); await expect(fig("Runs per day").locator("table tr")).toHaveCount(9);
+  expect(st.errors).toEqual([]);
 });
 
 // ---------- Zählen in der App ----------

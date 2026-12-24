@@ -38,6 +38,9 @@ insert into t_result select 'Alte Aufrufe ohne run_id werden gebündelt', (selec
 insert into t_result select 'Summe je Bewerbung stimmt', (d #>> '{total,job_usd}')::numeric = 0.06 and d #>> '{total,jobs}' = '2' and d #>> '{total,runs}' = '3' from t_d;
 insert into t_result select 'Funktionen werden gezählt', d -> 'features' = '[{"n": 2, "name": "Files", "users": 1}]' from t_d;
 insert into t_result select 'Fehler werden gezählt', d #>> '{errors,0,detail}' = 'x is not defined' and jsonb_array_length(d -> 'errors') = 1 from t_d;
+insert into t_result select 'Tageswerte passen zu den Summen', (select sum((x ->> 'usd')::numeric) = 0.062 and sum((x ->> 'errors')::int) = 1 and sum((x ->> 'runs')::int) = 3 from jsonb_array_elements(d -> 'days') x) from t_d;
+insert into t_result select 'Verlauf hat 30 Tage bis heute', jsonb_array_length(d -> 'trend') = 30 and d #>> '{trend,29,day}' = (now() at time zone 'UTC')::date::text and (d #>> '{trend,29,active}')::int >= 1 and d #>> '{trend,29,accounts}' = d #>> '{overview,users}' from t_d;
+insert into t_result select 'Schritte bis zur Bewerbung', (d #>> '{overview,used_ai}')::int >= 1 and (d #>> '{overview,applied}')::int >= 1 from t_d;
 insert into t_result select 'Nutzerliste mit Zahlen, ohne Admins', exists (select 1 from jsonb_array_elements(d -> 'users') x where x ->> 'email' = 'ad-a@test.invalid' and x ->> 'jobs' = '2' and x ->> 'sent' = '1' and (x ->> 'usd')::numeric = 0.062) and d::text not like '%ad-admin@%' from t_d;
 insert into t_result select 'Keine Inhalte in der Auswertung', d::text not like '%Geheim%' from t_d;
 insert into t_result select 'Zeitraum begrenzt', public.admin_data(now() + interval '2 days') -> 'usage' = '[]';

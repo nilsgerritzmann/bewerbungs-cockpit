@@ -36,3 +36,35 @@
   #admin .adfil .fld { flex: 1; min-width: 0; }
   .adtab :is(th, td) { padding: 12px; }
 }
+
+/* Charts (js/charts.js): one colour, hairline grid, text in ink and mute */
+.chgridbox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.chcard { margin: 0; min-width: 0; background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.chhead { display: flex; flex-direction: column; gap: 2px; }
+.chtitle { font-size: 15px; font-weight: 600; }
+.chplot { position: relative; height: 168px; border-radius: 8px; touch-action: pan-y; }
+.chplot svg { display: block; }
+.chnone { display: flex; align-items: center; justify-content: center; }
+.chplot text { font-size: 13px; fill: var(--mute); font-variant-numeric: tabular-nums; }
+.chgrid { stroke: var(--line); stroke-width: 1; }
+.chcol { fill: var(--blue); }
+.bad .chcol { fill: var(--red); }
+.chcol.on { opacity: .75; }
+.chline { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.charea { fill: var(--blue); opacity: .1; }
+.chhair { stroke: var(--line2); stroke-width: 1; }
+.chdot { fill: var(--blue); stroke: var(--panel); stroke-width: 2; }
+.chtip { position: absolute; z-index: 2; transform: translateX(-50%); pointer-events: none; white-space: nowrap; background: var(--panel); border-radius: 10px; box-shadow: var(--shOver); padding: 8px 12px; display: flex; flex-direction: column; font-size: 13px; line-height: 18px; color: var(--mute); }
+.chtip[hidden] { display: none; }
+.chtip b { font-size: 15px; font-weight: 600; color: var(--ink); }
+.chbars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.chbh { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 20px; margin-bottom: 4px; }
+.chbn { min-width: 0; overflow-wrap: anywhere; }
+.chbn .note { margin-left: 8px; }
+.chbv { flex: none; font-variant-numeric: tabular-nums; }
+.chtrack { height: 8px; }
+.chbar { height: 8px; min-width: 2px; background: var(--blue); border-radius: 0 4px 4px 0; }
+.chsr { position: absolute; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.chcard { position: relative; }
+.adpane.busy { opacity: .5; }
+@media (max-width: 760px) { .chgridbox { grid-template-columns: minmax(0, 1fr); gap: 12px; } }

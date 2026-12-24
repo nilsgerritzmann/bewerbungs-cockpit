@@ -86,15 +86,28 @@ begin
     where (p_from is null or at >= p_from) and (p_user is null or user_id = p_user)
   ), ev as (
     select * from public.app_events where (p_from is null or day >= (p_from at time zone 'UTC')::date) and (p_user is null or user_id = p_user)
+  ), seen as (
+    -- an welchen Tagen (UTC) ein Konto aktiv war
+    select user_id, day from public.app_events union select user_id, (at at time zone 'UTC')::date from public.ai_usage
   )
   select jsonb_build_object(
     'overview', (select jsonb_build_object('users', count(*), 'new7', count(*) filter (where created_at > now() - interval '7 days'),
         'active7', count(*) filter (where last_at > now() - interval '7 days'), 'started', count(*) filter (where jobs > 0),
+        'used_ai', count(*) filter (where usd > 0), 'applied', count(*) filter (where sent > 0),
         'jobs', coalesce(sum(jobs), 0), 'sent', coalesce(sum(sent), 0)) from people)
       || (select jsonb_build_object('month_usd', coalesce(sum(cost_usd), 0), 'month_central_usd', coalesce(sum(cost_usd) filter (where central), 0))
         from public.ai_usage where at >= date_trunc('month', now()))
       || jsonb_build_object('errors7', (select coalesce(sum(n), 0) from public.app_events where kind = 'error' and day > current_date - 7),
         'wishes', (select count(*) from public.feedback where not done)),
+    'trend', (select jsonb_agg(jsonb_build_object('day', d::date, -- letzte 30 Tage, ohne Filter
+        'accounts', (select count(*) from people where (created_at at time zone 'UTC')::date <= d::date),
+        'active', (select count(distinct s.user_id) from seen s join people p on p.id = s.user_id where s.day = d::date),
+        'usd', (select coalesce(sum(cost_usd), 0) from public.ai_usage where at >= d at time zone 'UTC' and at < (d + interval '1 day') at time zone 'UTC')) order by d)
+        from generate_series((now() at time zone 'UTC')::date - 29, (now() at time zone 'UTC')::date::timestamp, interval '1 day') d),
+    'days', (select coalesce(jsonb_agg(to_jsonb(x) order by x.day), '[]') from ( -- nur Tage mit Einträgen, die Seite füllt die Lücken
+        select day, sum(usd) as usd, sum(runs) as runs, sum(errors) as errors from (
+          select (at at time zone 'UTC')::date as day, sum(cost_usd) as usd, count(distinct k || run) as runs, 0 as errors from ai group by 1
+          union all select day, 0, 0, sum(n) from ev where kind = 'error' group by 1) y group by day) x),
     'users', (select coalesce(jsonb_agg(to_jsonb(p) order by p.last_at desc nulls last), '[]') from people p),
     'usage', (select coalesce(jsonb_agg(to_jsonb(x) order by x.usd desc), '[]') from (
         select k as kind, count(distinct run) as runs, count(*) as calls, count(distinct job) as jobs, count(distinct user_id) as users,
