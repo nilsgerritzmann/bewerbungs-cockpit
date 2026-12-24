@@ -7,7 +7,7 @@ import { buildEdits, letterPrompt, shared, structure } from "../../web/js/featur
 const OLD = ["Ich bewerbe mich bei der Alpen AG ab März 2027 als Controller.", "Im Praktikum bei Nordlicht habe ich 12 Monatsberichte erstellt und einen Teil davon automatisiert, dadurch arbeite ich genau.", "Die Stelle passt, weil ich gern mit Daten arbeite und Ergebnisse erkläre.", "An Alpen gefällt mir die Lage und das Sortiment.", "Über ein Gespräch freue ich mich."];
 const st = structure(["Max Muster", "Alpen AG", "Bewerbung als Controller", "Sehr geehrte Damen und Herren,", ...OLD, "Mit freundlichen Grüßen", "Max Muster"].map((text, n) => ({ n, text, plain: true })));
 const O = { company: "Birkenhof", position: "Trainee Finance", location: "Bonn", posting: "Birkenhof sucht Trainees für Reporting und Planung.", profile: "", cv: "Nordlicht Handels GmbH\nPraktikant, 12 Monatsberichte in Excel", web: [{ url: "https://www.birkenhof.example/x", title: "Birkenhof", text: "Birkenhof baut ein Werk in Bonn." }], srcBody: OLD };
-const GOOD = { 4: "ich bewerbe mich als Trainee Finance bei Birkenhof in Bonn, mit Einstieg ab März 2027.", 5: "Bei Nordlicht habe ich im Praktikum 12 Monatsberichte in Excel erstellt und dabei gelernt, genau zu arbeiten und früh nachzufragen.", 6: "Mich interessiert, wie aus einem Bericht eine Planung wird und wer danach anders entscheidet als vorher.", 7: "Dass Birkenhof gerade ein Werk in Bonn baut, macht Planung hier zu etwas, das man später sehen kann.", 8: "Über ein persönliches Gespräch würde ich mich sehr freuen." };
+const GOOD = { 4: "ich bewerbe mich als Trainee Finance bei Birkenhof in Bonn, mit Einstieg ab März 2027.", 5: "Bei Nordlicht habe ich im Praktikum 12 Monatsberichte in Excel erstellt und dabei gelernt, genau zu arbeiten und früh nachzufragen.", 6: "Mich interessiert, wie aus einem Bericht eine Planung wird und wer danach anders entscheidet als vorher.", 7: "Dass Birkenhof gerade ein Werk in Bonn baut, macht Planung für mich zu etwas, das man später sehen kann.", 8: "Über ein persönliches Gespräch würde ich mich sehr freuen." };
 const paras = (t) => ({ paragraphs: Object.entries(t).map(([n, text]) => ({ n: +n, text })), address: [1], role: "" });
 const PLAN = { needs: [{ need: "Reporting", proof: "12 Berichte" }, { proof: "x" }], pull: [{ task: "Planung", reason: "Folgen sehen" }], company: [{ fact: "Baut ein Werk", link: "", src: 1 }, { fact: "Erfunden", src: 9 }], drop: ["Lage"] };
 const run = async (a, o = O) => { const calls = [], steps = []; const r = await compose({ st, o, step: (t) => steps.push(t), sample: async (p, x) => { calls.push([x.modelTier, p]); const v = a.shift(); if (v instanceof Error) throw v; return { text: typeof v === "string" ? v : JSON.stringify(v), model: a.model || "gemini-helium" }; } }); return { r, calls, steps }; };
@@ -71,3 +71,14 @@ test("Kaputte Antworten für den Plan", () => {
   assert.equal(cleanPlan(null), null); assert.equal(cleanPlan({ needs: "x", pull: [{}] }), null); assert.deepEqual(cleanPlan(PLAN, O.web).company.length, 1);
 });
 test("Ohne Plan und CV bleibt der Auftrag wie bisher aufgebaut", () => { const p = letterPrompt(st, { ...O, cv: "", plan: null }); assert.doesNotMatch(p, /Plan für den Brief|CV des Bewerbers\n/); assert.match(p, /"n":4,/); });
+test("Ein erfundener Starttermin wird durch den aus dem alten Brief ersetzt, einer aus der Anzeige bleibt", async () => {
+  const wrong = { ...GOOD, 4: "ich bewerbe mich als Trainee Finance bei Birkenhof in Bonn ab Mai 2026." };
+  assert.match((await run([PLAN, paras(wrong), judge()])).r.ans.paragraphs[0].text, /Bonn ab März 2027\./);
+  assert.match((await run([PLAN, paras(GOOD), judge({ 1: { urteil: "falsch", neu: wrong[4] } })])).r.ans.paragraphs[0].text, /März 2027/);
+  assert.match((await run([PLAN, paras(wrong), judge()], { ...O, posting: O.posting + " Start ist im Mai 2026." })).r.ans.paragraphs[0].text, /Mai 2026/);
+});
+test("Absatz über das Unternehmen braucht einen Bezug zum Bewerber", async () => {
+  const { r, calls } = await run([PLAN, paras({ ...GOOD, 7: "Birkenhof baut gerade ein Werk in Bonn." }), judge({ 4: { urteil: "ersetzen", neu: "Birkenhof baut gerade ein Werk in Bonn, dort möchte ich die Planung kennenlernen." } })]);
+  assert.match(calls[2][1], /Nennt nur Fakten/); assert.match(calls[2][1], /Unternehmen Baut ein Werk/); assert.match(r.ans.paragraphs[3].text, /möchte ich/);
+  assert.equal(applySentences(st, { ...GOOD, 7: "Das Werk in Bonn ist neu. Dort möchte ich die Planung kennenlernen." }, judge({ 5: { urteil: "streichen" } }, 6), O).text[7], "Das Werk in Bonn ist neu. Dort möchte ich die Planung kennenlernen.");
+});
