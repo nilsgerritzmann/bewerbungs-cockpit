@@ -1,5 +1,5 @@
 // Material für den Agenten: Text des CV aus Google Drive und Fakten über das Unternehmen aus der Suche. Bleibt nur im Speicher dieser Seite.
-import { pdfText } from './pdfview.js?v=1.3.127';
+import { pdfText } from './pdfview.js?v=1.3.128';
 
 const cache=new Map(),PDF='application/pdf';
 /* word/document.xml aus einer Word-Datei holen, ohne Bibliothek */
@@ -27,9 +27,9 @@ const SKIP=/(^|\.)(kununu|glassdoor|indeed|stepstone|linkedin|xing|facebook|inst
 export function pickWeb(results,company){
   const name=String(company||'').replace(/\s+(gmbh|ag|se|kg|kgaa|mbh|ohg|eg|&|co\.?|inc\.?|ltd\.?)(?=\s|$)/gi,'').trim().toLowerCase();if(name.length<2)return[];
   return(results||[]).map(r=>{let host='';try{host=new URL(r.url).hostname}catch(e){return null}
-    const text=(r.excerpts||[]).join('\n').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[ \t]+/g,' ').trim().slice(0,1200);
-    return SKIP.test(host)||text.length<80||!(r.title+' '+text).toLowerCase().includes(name)?null:{url:r.url,title:String(r.title||host).slice(0,120),text}}).filter(Boolean).slice(0,6)}
+    const text=(r.excerpts||[]).join('\n').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[ \t]+/g,' ').trim().slice(0,2000);
+    return SKIP.test(host)||text.length<80||!(r.title+' '+text).toLowerCase().includes(name)?null:{url:r.url,title:String(r.title||host).slice(0,120),text}}).filter(Boolean).slice(0,7)}
 export async function companyWeb(a){
-  try{const r=await cockpit.google('Parallel Search','parallel_search',{objective:'What the company '+a.company+' does, its business areas, ownership, strategy and current projects, as background for a job application as '+(a.position||'')+'. Prefer the company website and recent news.',queries:[a.company+' Unternehmen Geschäftsfelder Strategie',a.company+' aktuelle Projekte Investition'],maxResults:10,maxChars:14000});
+  try{const r=await cockpit.google('Parallel Search','parallel_search',{objective:'What the company '+a.company+' does, its business areas, ownership, strategy and current projects, as background for a job application as '+(a.position||'')+'. Prefer the company website and recent news.',queries:[a.company+' Unternehmen Geschäftsfelder Strategie',a.company+' aktuelle Projekte Investition',a.company+' '+(a.location||'')+' '+(a.position||'')],maxResults:12,maxChars:20000});
     return pickWeb(r&&r.results,a.company)}
   catch(e){console.warn('company',e);return[]}}

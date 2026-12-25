@@ -1,8 +1,8 @@
 // Ablauf des Anschreiben-Agenten mit nachgestellten Antworten von Gemini. Alle Namen sind erfunden.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applySentences, cleanPlan, compose, lint, sentencePrompt, sentences } from "../../web/js/features/letteragent.js";
-import { buildEdits, letterPrompt, shared, structure } from "../../web/js/features/letter.js";
+import { applyLength, applySentences, cleanPlan, compose, lengthPrompt, lint, offTarget, sentencePrompt, sentences } from "../../web/js/features/letteragent.js";
+import { buildEdits, letterPrompt, shared, structure, targets } from "../../web/js/features/letter.js";
 
 const OLD = ["Ich bewerbe mich bei der Alpen AG ab März 2027 als Controller.", "Im Praktikum bei Nordlicht habe ich 12 Monatsberichte erstellt und einen Teil davon automatisiert, dadurch arbeite ich genau.", "Die Stelle passt, weil ich gern mit Daten arbeite und Ergebnisse erkläre.", "An Alpen gefällt mir die Lage und das Sortiment.", "Über ein Gespräch freue ich mich."];
 const st = structure(["Max Muster", "Alpen AG", "Bewerbung als Controller", "Sehr geehrte Damen und Herren,", ...OLD, "Mit freundlichen Grüßen", "Max Muster"].map((text, n) => ({ n, text, plain: true })));
@@ -19,7 +19,7 @@ test("Guter Entwurf: drei Aufrufe, Plan und CV stehen im Auftrag, der Text bleib
   const { r, calls, steps } = await run([PLAN, paras(GOOD), judge()]);
   assert.deepEqual(calls.map((c) => c[0]), ["review", "text", "text"]); assert.equal(steps.length, 3); assert.deepEqual(r.issues, []); assert.deepEqual(r.ans.paragraphs.map((p) => p.text), Object.values(GOOD));
   assert.match(calls[0][1], /Werk in Bonn/); assert.match(calls[1][1], /Reporting → 12 Berichte/); assert.match(calls[1][1], /CV des Bewerbers\nNordlicht/); assert.doesNotMatch(calls[1][1], /Erfunden/);
-  assert.match(calls[2][1], /Absatz 3\n\[3\] Mich interessiert/); assert.match(calls[2][1], /CV\nNordlicht/);
+  assert.match(calls[2][1], /Absatz 3, \d+ Zeichen, soll \d+ bis \d+\n\[3\] Mich interessiert/); assert.match(calls[2][1], /CV\nNordlicht/);
   assert.deepEqual(r.notes, ["Facts about the company come from birkenhof.example, check them"]);
   const e = buildEdits(st, r.ans, { ...O, contact: "", why: "", address: [], date: "2026-12-23" }); assert.equal(e.edits.find((x) => x.n === 6).text, GOOD[6]); assert.ok(!e.warn.some((w) => /Excel|numbers/.test(w)));
 });
@@ -27,7 +27,7 @@ test("Guter Entwurf: drei Aufrufe, Plan und CV stehen im Auftrag, der Text bleib
 const LONG = { ...GOOD, 5: GOOD[5] + " Diese Zeit hat mich sehr geprägt.", 7: GOOD[7] + " Eine gute Planung ist in jedem Unternehmen wichtig. In diesem Umfeld möchte ich mich entwickeln." };
 test("Leere Sätze fallen weg oder werden ersetzt, Mängel aus dem Code gehen mit in den Aufruf", async () => {
   const { r, calls } = await run([PLAN, paras({ ...LONG, 8: "hiermit bitte ich um ein persönliches Gespräch in den nächsten Wochen." }), judge({ 3: { urteil: "streichen" }, 6: { urteil: "ersetzen", neu: "Das Werk braucht jeden Monat Berichte wie die 12, die ich bei Nordlicht gebaut habe." }, 7: { urteil: "streichen" }, 8: { urteil: "glätten", neu: "Über ein persönliches Gespräch freue ich mich sehr." } }, 8)]);
-  assert.equal(calls.length, 3); assert.match(calls[2][1], /stehen schon fest[^]*Absatz 5 Stelle „hiermit“/);
+  assert.match(calls[2][1], /stehen schon fest[^]*Absatz 5 Stelle „hiermit“/);
   const t = Object.fromEntries(r.ans.paragraphs.map((p) => [p.n, p.text])); assert.equal(t[5], GOOD[5]); assert.equal(t[7], GOOD[7] + " Das Werk braucht jeden Monat Berichte wie die 12, die ich bei Nordlicht gebaut habe."); assert.equal(t[8], "Über ein persönliches Gespräch freue ich mich sehr.");
 });
 test("Neue Sätze mit Erfundenem oder Floskeln gelten nicht", () => {
@@ -81,4 +81,27 @@ test("Absatz über das Unternehmen braucht einen Bezug zum Bewerber", async () =
   const { r, calls } = await run([PLAN, paras({ ...GOOD, 7: "Birkenhof baut gerade ein Werk in Bonn." }), judge({ 4: { urteil: "ersetzen", neu: "Birkenhof baut gerade ein Werk in Bonn, dort möchte ich die Planung kennenlernen." } })]);
   assert.match(calls[2][1], /Nennt nur Fakten/); assert.match(calls[2][1], /Unternehmen Baut ein Werk/); assert.match(r.ans.paragraphs[3].text, /möchte ich/);
   assert.equal(applySentences(st, { ...GOOD, 7: "Das Werk in Bonn ist neu. Dort möchte ich die Planung kennenlernen." }, judge({ 5: { urteil: "streichen" } }, 6), O).text[7], "Das Werk in Bonn ist neu. Dort möchte ich die Planung kennenlernen.");
+});
+/* Vorlage mit langen Absätzen: 6 und 7 sind im Entwurf zu kurz */
+const BIG = [OLD[0], OLD[1], "Mich reizt die Planung, weil ich gern sehe, was aus Zahlen wird. ".repeat(6).trim(), "An Alpen gefällt mir das Sortiment, weil ich es seit Jahren kenne. ".repeat(6).trim(), OLD[4]];
+const OL = { ...O, srcBody: BIG };
+const line = "In der Planung bei Birkenhof möchte ich lernen, wie aus zwölf Monatsberichten ein Plan wird.", proof = "Trainees für Reporting und Planung";
+const long = (n, b = proof, t = line) => ({ absatz: n, saetze: Array.from({ length: 4 }, (_, i) => ({ text: t.replace("zwölf", ["zwölf", "vielen", "einigen", "allen"][i]), beleg: b })) });
+test("Zu kurze Absätze werden auf die Länge der Vorlage gebracht, der Rest bleibt", async () => {
+  assert.deepEqual(offTarget(st, GOOD, OL).map((g) => g.n), [6, 7]); assert.deepEqual(offTarget(st, GOOD, O), []);
+  const { r, calls } = await run([PLAN, paras(GOOD), judge(), { absaetze: [long(3)] }, { absaetze: [long(4, "Birkenhof baut ein Werk in Bonn")] }], OL);
+  assert.equal(calls.length, 5); assert.match(calls[1][1], /\[6\] 3 bis 4 Sätze, 362 bis 408 Zeichen/); assert.match(calls[3][1], /Absatz 3 hat \d+ Zeichen, soll 362 bis 408/); assert.doesNotMatch(calls[4][1], /Absatz 3 hat/);
+  const t = r.ans.paragraphs.map((p) => p.text.length); assert.ok(t[2] >= 362 && t[2] <= 408 && t[3] >= 362, t.join()); assert.equal(r.ans.paragraphs[1].text, GOOD[5]); assert.ok(!r.notes.some((x) => /shorter/.test(x)));
+});
+test("Längere Absätze ohne Beleg oder mit Erfundenem gelten nicht, der Hinweis sagt, welcher kurz blieb", async () => {
+  const off = offTarget(st, GOOD, OL), f = (a) => applyLength(st, GOOD, off, { absaetze: [a] }, OL);
+  assert.equal(f(long(3, "Auszeichnung zum besten Gärtner Hamburgs")).text[6], GOOD[6]); assert.match(f(long(3, "Auszeichnung zum besten Gärtner Hamburgs")).why[6], /Beleg/);
+  assert.match(f(long(3, proof, line.replace("lernen", "in SAP lernen"))).why[6], /SAP/); assert.equal(applyLength(st, GOOD, off, null, OL).text[6], GOOD[6]);
+  const { r, calls } = await run([PLAN, paras(GOOD), judge(), "x", "x"], OL); assert.equal(calls.length, 5); assert.match(r.notes.join(), /Paragraphs 3 and 4 are shorter/); assert.match(lengthPrompt(st, GOOD, off, OL, { 6: "SAP" }), /Beim letzten Versuch: SAP/);
+});
+test("Maß für die Länge ist der hochgeladene Brief, nicht eine kürzer gewordene Kopie", () => {
+  assert.equal(targets(st, { ...O, original: BIG.join("\n") })[2].goal, BIG[2].length); assert.equal(targets(st, { ...O, original: "nur ein Absatz" })[2].goal, OLD[2].length);
+});
+test("Erfundene Wirkung im Absatz über die Stärken fällt auf", () => {
+  assert.match(lint(st, { ...GOOD, 5: "Bei Nordlicht entstand ein Bericht, der das Team um mehrere Stunden pro Woche entlastete." }, O).map((i) => i.problem).join(), /mehrere Stunden, entlastete/);
 });
