@@ -1,17 +1,17 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.139";
-import { S } from "./core/state.js?v=1.3.139";
-import { user } from "./core/user.js?v=1.3.139";
-import { VERSION } from "./version.js?v=1.3.139";
-import { LOGO, local } from "./stage.js?v=1.3.139";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.139";
-import { slideShow } from "./slides.js?v=1.3.139";
-import { sample } from "./gemini.js?v=1.3.139";
-import { openSettings } from "./settings.js?v=1.3.139";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.139";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.139";
-import { startTracking } from "./track.js?v=1.3.139";
-import { startIntroTour } from "./tour.js?v=1.3.139";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.140";
+import { S } from "./core/state.js?v=1.3.140";
+import { user } from "./core/user.js?v=1.3.140";
+import { VERSION } from "./version.js?v=1.3.140";
+import { LOGO, local } from "./stage.js?v=1.3.140";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.140";
+import { slideShow } from "./slides.js?v=1.3.140";
+import { sample } from "./gemini.js?v=1.3.140";
+import { openSettings } from "./settings.js?v=1.3.140";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.140";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.140";
+import { startTracking } from "./track.js?v=1.3.140";
+import { startIntroTour } from "./tour.js?v=1.3.140";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

@@ -1,20 +1,20 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { phaseRow } from './mobile.js?v=1.3.139';
-import { placeOf } from '../core/country.js?v=1.3.139';
-import { quietWeek } from './board.js?v=1.3.139';
-import { S } from '../core/state.js?v=1.3.139';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.139';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.139';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.139';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.139';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.139';
-import { drawJob, fillAgain } from './job.js?v=1.3.139';
-import { radarSet } from './radar.js?v=1.3.139';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.139';
-import { moveApp } from './drag.js?v=1.3.139';
-import { docCount, showDocs } from './files.js?v=1.3.139';
-import { fillFailed, openManual } from './manual.js?v=1.3.139';
-import { getDb } from '../core/bridge.js?v=1.3.139';
+import { phaseRow } from './mobile.js?v=1.3.140';
+import { placeOf } from '../core/country.js?v=1.3.140';
+import { quietWeek } from './board.js?v=1.3.140';
+import { S } from '../core/state.js?v=1.3.140';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.140';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.140';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.140';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.140';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.140';
+import { drawJob, fillAgain } from './job.js?v=1.3.140';
+import { radarSet } from './radar.js?v=1.3.140';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.140';
+import { moveApp } from './drag.js?v=1.3.140';
+import { docCount, showDocs } from './files.js?v=1.3.140';
+import { fillFailed, openManual } from './manual.js?v=1.3.140';
+import { getDb } from '../core/bridge.js?v=1.3.140';
 
 
 /* true, wenn gespeichert. Sonst steht die Meldung schon da. */
@@ -200,7 +200,7 @@ export function renderStart(a){
   mv('Rejected',{phase:'absage',next:''},'Rejection',false,'Moved to Rejected');
   el.append(bar);
 }
-export function openDetail(id){ctEdit=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.open=id;scrimOn();renderDetail();setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
+export function openDetail(id){ctEdit=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.open=id;scrimOn();renderDetail();$('drawer').scrollTop=0;setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
 
 
 /* Start: initDetail */

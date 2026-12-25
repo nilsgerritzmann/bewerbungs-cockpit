@@ -1,15 +1,15 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.139";
-import { S } from "./core/state.js?v=1.3.139";
-import { manage } from "./gemini.js?v=1.3.139";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.139";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.139";
-import { VERSION, RELEASED } from "./version.js?v=1.3.139";
-import { mailLog } from "./features/maillog.js?v=1.3.139";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.139";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.139";
-import { startIntroTour } from "./tour.js?v=1.3.139";
+import { supabase, auth } from "./db.js?v=1.3.140";
+import { S } from "./core/state.js?v=1.3.140";
+import { manage } from "./gemini.js?v=1.3.140";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.140";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.140";
+import { VERSION, RELEASED } from "./version.js?v=1.3.140";
+import { mailLog } from "./features/maillog.js?v=1.3.140";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.140";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.140";
+import { startIntroTour } from "./tour.js?v=1.3.140";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -103,7 +103,7 @@ let ui = null;
 export async function openSettings(tab = "profile") {
   if (ui) return;
   ui = {};
-  const session = await auth.session();
+  const session = await auth.session().catch(() => null); // sonst bliebe ui gesetzt und Settings gingen nie wieder auf
   const g0 = await googleStatus().catch(() => ({}));
   const state = { email: session?.user?.email || "", g: g0 || {} };
   const p = (typeof S !== "undefined" && S.profile) || {};

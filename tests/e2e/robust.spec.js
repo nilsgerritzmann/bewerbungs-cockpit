@@ -143,3 +143,12 @@ test("Kalender ohne Google: neuer Termin sagt, was fehlt", async ({ page }) => {
   await page.locator("#evPop input").fill("Call"); await page.keyboard.press("Enter");
   await expect(page.locator("#toast")).toHaveText("Connect Google Calendar in the settings to add events");
 });
+
+test("Handy: eine Stelle öffnet oben, auch nach einem gescrollten Formular", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await mockBackend(page, { docs: { ...DONE, ...APPS } });
+  await page.goto("/"); await page.locator('[data-nav="pipeline"]').click(); await page.locator("#newBtn").click(); await page.getByText("Enter manually").click();
+  await page.fill("#mC", "Neu AG"); await page.fill("#mP", "Analyst"); await page.locator("#mD").scrollIntoViewIfNeeded(); await page.locator("#mF [type=submit]").click();
+  await page.locator('[data-mtab="merkliste"]').click(); await expect(page.locator("#board")).toContainText("Neu AG"); await page.locator('[data-open="a2"]').click();
+  await expect(page.locator("#dT")).toHaveText("Beta GmbH"); expect(await page.locator("#drawer").evaluate((d) => d.scrollTop)).toBe(0);
+});
