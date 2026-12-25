@@ -3,7 +3,7 @@
 import { cors, json, admin, userIdFrom } from "../_shared/crypto.ts";
 import { askGemini, askKey } from "../_shared/ai.ts";
 import { freshJobs, openJobs } from "../_shared/jobfeed.ts";
-import { rank } from "../_shared/jobmatch.ts";
+import { rank, titleKey } from "../_shared/jobmatch.ts";
 import * as R from "../_shared/radarrules.ts";
 import { parseJson } from "../_shared/researchrules.ts";
 
@@ -26,7 +26,7 @@ async function fill(uid: string) {
   const w = R.wishes(meta["meta/profile"]);
   if (!w.roles && w.cv.length < 80) return { state: "profile", added: 0 };
 
-  const feed = await freshJobs(), old = meta["meta/radar"] ?? {}, hash = R.hashOf(w), same = old.hash === hash;
+  const feed = await freshJobs(), old = meta["meta/radar"] ?? {}, hash = R.hashOf([R.PREFS, w]), same = old.hash === hash;
   const mine = await rows(docs().like("path", "radar/%"));
   const isNew = !!feed && old.feed !== feed;
   let waiting = mine.filter((d: any) => d.path.startsWith("radar/job-") && d.data?.status === "Neu");
@@ -45,9 +45,12 @@ async function fill(uid: string) {
   const known = new Set(mine.filter((d: any) => !stale.includes(d.path)).map((d: any) => d.path.slice("radar/job-".length)));
   const skipped: string[] = same ? old.skipped ?? [] : [];
   for (const s of skipped) known.add(s);
-  const links = new Set([...mine.filter((d: any) => !stale.includes(d.path)).map((d: any) => d.data?.link), ...(await rows(db.from("documents").select("link:data->>link").eq("user_id", uid).like("path", "apps/%"))).map((a: any) => a.link)].filter(Boolean).map(R.urlKey));
+  const kept = mine.filter((d: any) => !stale.includes(d.path)).map((d: any) => ({ link: d.data?.link, title: d.data?.stelle, company: d.data?.firma }));
+  const apps = await rows(db.from("documents").select("link:data->>link,title:data->>position,company:data->>company").eq("user_id", uid).like("path", "apps/%"));
+  // Auch neu geschaltete Anzeigen erkennen, die der Nutzer unter anderer Nummer schon gesehen oder gespeichert hat
+  const had = [...kept, ...apps], links = new Set(had.map((x: any) => R.urlKey(x.link)).filter(Boolean)), titles = new Set(had.filter((x: any) => x.title && x.company).map(titleKey));
 
-  const jobs = (await openJobs()).filter((j) => !known.has(j.id) && !links.has(R.urlKey(j.url)));
+  const jobs = (await openJobs()).filter((j) => !known.has(j.id) && !links.has(R.urlKey(j.url)) && !titles.has(titleKey(j)));
   const picks = rank(jobs, prefs, { limit: room }) as R.Pick[];
   const rated = R.applyJudge(picks, picks.length ? await quiet(ask(uid, R.judgePrompt(w, picks))) : null);
   const good = rated.filter((r) => r.score >= 50), today = new Date().toISOString().slice(0, 10);

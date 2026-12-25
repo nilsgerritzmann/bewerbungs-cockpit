@@ -42,3 +42,10 @@ test("Eintrag im Radar: Wunschort zuerst, Art der Stelle", () => {
   assert.equal(d.ort, "Hamburg, Munich and 1 more"); assert.equal(d.kategorie, "Traineeprogramm"); assert.equal(d.status, "Neu");
   assert.equal(R.radarDoc({ job: job({ title: "Junior Consultant", ai_taxonomies_a: [], cities_derived: ["Deutschlandsberg"] }), score: 80, pro: "a", con: "" }, { tracks: [] }, "x").ort, "Germany");
 });
+
+test("Fachgebiete: nur bekannte bleiben, ohne Angabe leer", async () => {
+  const { cleanPrefs } = R;
+  const g = { tracks: ["consulting"], cities: [], degree: "", languages: [] };
+  assert.deepEqual(cleanPrefs({ tracks: ["consulting"], fields: ["environment", "astrology"] }, g).fields, ["environment"]);
+  assert.deepEqual(cleanPrefs({ tracks: ["consulting"] }, g).fields, []);
+});

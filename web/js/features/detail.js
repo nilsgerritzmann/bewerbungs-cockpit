@@ -1,20 +1,20 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { phaseRow } from './mobile.js?v=1.3.138';
-import { placeOf } from '../core/country.js?v=1.3.138';
-import { quietWeek } from './board.js?v=1.3.138';
-import { S } from '../core/state.js?v=1.3.138';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.138';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.138';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.138';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.138';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.138';
-import { drawJob } from './job.js?v=1.3.138';
-import { radarSet } from './radar.js?v=1.3.138';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.138';
-import { moveApp } from './drag.js?v=1.3.138';
-import { docCount, showDocs } from './files.js?v=1.3.138';
-import { fillFailed, openManual } from './manual.js?v=1.3.138';
-import { getDb } from '../core/bridge.js?v=1.3.138';
+import { phaseRow } from './mobile.js?v=1.3.139';
+import { placeOf } from '../core/country.js?v=1.3.139';
+import { quietWeek } from './board.js?v=1.3.139';
+import { S } from '../core/state.js?v=1.3.139';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.139';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.139';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.139';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.139';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.139';
+import { drawJob } from './job.js?v=1.3.139';
+import { radarSet } from './radar.js?v=1.3.139';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.139';
+import { moveApp } from './drag.js?v=1.3.139';
+import { docCount, showDocs } from './files.js?v=1.3.139';
+import { fillFailed, openManual } from './manual.js?v=1.3.139';
+import { getDb } from '../core/bridge.js?v=1.3.139';
 
 
 export async function save(id,patch){
