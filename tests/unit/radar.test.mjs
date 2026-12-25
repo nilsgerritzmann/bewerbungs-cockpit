@@ -55,3 +55,11 @@ test("Suchauftrag: gültige Menge und nicht nur Finance", () => {
   assert.equal(new Set(R.QUERY.titleSearch).size, R.QUERY.titleSearch.length);
   for (const t of ["Entwicklungsingenieur:*", "Junior Software:*", "Junior Supply Chain:*", "Junior Marketing:*", "Junior HR"]) assert.ok(R.QUERY.titleSearch.includes(t), t);
 });
+
+test("Die Suche wächst mit den gewählten Fächern, nicht mit den Kosten", () => {
+  assert.deepEqual(R.queryFor([]), R.QUERY);
+  const q = R.queryFor([["engineering"], [], ["hr", "engineering"], ["Mein Name ist Erika"]]);
+  assert.equal(q.limit, R.QUERY.limit); assert.ok(R.QUERY.titleSearch.every((t) => q.titleSearch.includes(t)));
+  assert.ok(q.titleSearch.includes("Projektingenieur:*") && q.titleSearch.includes("Recruiter:*") && !q.titleSearch.includes("Controller"));
+  assert.ok(!JSON.stringify(q).includes("Erika")); assert.equal(new Set(q.titleSearch).size, q.titleSearch.length);
+});

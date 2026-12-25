@@ -37,7 +37,7 @@ Was auf `test` liegt, geht zusammen live. Eilige Reparaturen dürfen direkt auf 
 
 ## Job radar
 
-Beim Öffnen füllt die Funktion `radar` die Vorschläge aus der gemeinsamen Tabelle `shared_jobs` (Migration 0008). Neue Stellen holt `_shared/jobfeed.ts` höchstens alle vier Tage für alle über Apify, nur die neuesten und mit Kostengrenze je Lauf. Dazu liest `_shared/boardfeed.ts` die öffentlichen Stellenlisten vieler Firmen gratis direkt (SmartRecruiters, Personio, Recruitee, Greenhouse, Lever, Ashby, softgarden). Startliste in `boardlist.ts`, neue Firmen kommen aus der Apify-Suche von selbst dazu. Nötig sind das SQL und das Secret `APIFY_TOKEN`, ohne beides zeigt der Radar nur vorhandene Einträge.
+Beim Öffnen füllt die Funktion `radar` die Vorschläge aus der gemeinsamen Tabelle `shared_jobs` (Migration 0008). Neue Stellen holt `_shared/jobfeed.ts` höchstens alle vier Tage für alle über Apify, nur die neuesten und mit Kostengrenze je Lauf. Fachrichtungen, die Nutzer gewählt haben, bekommen dabei zusätzliche Suchtitel (`queryFor`). Dazu liest `_shared/boardfeed.ts` die öffentlichen Stellenlisten vieler Firmen gratis direkt (SmartRecruiters, Personio, Recruitee, Greenhouse, Lever, Ashby, softgarden). Startliste in `boardlist.ts`, neue Firmen kommen aus der Apify-Suche von selbst dazu. Nötig sind das SQL und das Secret `APIFY_TOKEN`, ohne beides zeigt der Radar nur vorhandene Einträge.
 Beanstandet eine Firma eine Anzeige: `update shared_jobs set gone_at = now(), facts = facts || '{"blocked":true}' where url = '…';` Sie kommt dann auch bei späteren Suchen nicht wieder.
 
 ## Stand

@@ -13,6 +13,24 @@ export const QUERY = {
     "Junior Scientist", "Junior Chemi:*", "Junior Legal:*", "Junior Jurist:*", "Wirtschaftsjurist:*", "Junior Referent:*", "Junior Strategy:*", "Junior Java:*", "Junior Web:*", "Junior Full:*"],
   titleExclusionSearch: ["Filiale:*", "Filial:*", "Kaufmann", "Residenzleitung", "Pflege:*", "Intensivpflege", "Grünpflege", "Finanzvertrieb", "Area Manager", "Areamanager:*", "Tierarzt", "Möbelverkäufer", "Servicetechniker", "Mechatroniker", "Mechanic", "Fachinformatiker", "Sozialarbeiter:*", "Rooms Division", "Shift Manager", "Agenturpartner", "Industriekaufmann", "Handelsfachwirt", "Objektbetreuer:*"],
 };
+/** Zusätzliche Titel je Fachrichtung, sobald ein Nutzer sie gewählt hat. Auch ohne "Junior", weil die Quelle nur 0 bis 2 Jahre Erfahrung liefert. */
+const MORE: Record<Track, string[]> = {
+  consulting: ["Consultant", "Berater", "Business Analyst", "Strategy Analyst"],
+  finance: ["Controller", "Financial Analyst", "Audit Associate", "Tax Associate", "Risk Analyst", "Risikomanager", "Accountant"],
+  tech: ["Software Engineer", "Softwareentwickler:*", "Data Analyst", "Data Scientist", "Data Engineer", "IT Consultant", "SAP Consultant"],
+  operations: ["Supply Chain Manager", "Supply Chain Analyst", "Einkäufer:*", "Prozessmanager:*", "Produktionsplaner:*", "Logistikplaner:*"],
+  marketing: ["Marketing Manager", "Brand Manager", "Content Manager", "Produktmanager:*", "Product Manager"],
+  sales: ["Junior Sales:*", "Junior Account Manager", "Junior Key Account Manager", "Business Development Manager"],
+  hr: ["HR Manager", "HR Specialist", "Personalreferent:*", "Recruiter:*", "People Partner"],
+  engineering: ["Projektingenieur:*", "Prozessingenieur:*", "Versuchsingenieur:*", "Konstruktionsingenieur:*", "Qualitätsingenieur:*", "Bauingenieur:*", "Planungsingenieur:*", "Mechanical Engineer", "Electrical Engineer", "Process Engineer"],
+};
+/** Suchauftrag mit allem, was die Nutzer zusammen gewählt haben. Menge und Kosten bleiben gleich. Orte brauchen nichts, gesucht wird in ganz Deutschland. */
+export function queryFor(chosen: unknown[]) {
+  const want = new Set(chosen.flat());
+  return { ...QUERY, titleSearch: [...new Set([...QUERY.titleSearch, ...TRACKS.filter((t) => want.has(t)).flatMap((t) => MORE[t])])] };
+}
+/** Diese Titel sucht jeder Lauf. Nur bei ihnen heißt ein Fehlen, dass es die Stelle nicht mehr gibt. */
+export const ALWAYS = ["trainee", "graduate", "absolvent", "berufseinsteiger", "young professional"];
 /** Nur diese Felder holen wir ab. Namen von Ansprechpartnern und der volle Text bleiben bei der Quelle. */
 export const FIELDS = ["id", "title", "organization", "url", "date_posted", "date_valid_through", "cities_derived", "countries_derived", "ai_taxonomies_a", "ai_key_skills", "ai_education", "ai_job_language", "ai_experience_level", "ai_work_arrangement", "ai_requirements_summary", "ai_core_responsibilities"];
 
