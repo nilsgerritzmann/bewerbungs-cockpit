@@ -98,6 +98,14 @@ export function entryOf(p: Posting): "sure" | "maybe" | "" {
   const t = String(p.title ?? "");
   return !t || NOT.test(t) || (/senior/i.test(t) && !/junior/i.test(t)) ? "" : START.test(t) ? "sure" : p.entry && tracksOf({ id: 0, title: t, company: "" }).title.length ? "maybe" : "";
 }
+/** Firmen, die dieselben Stellen massenhaft für viele Orte schalten. Sie würden den Bestand fluten. */
+export const SKIP = ["recruitee:kbmarketinggmbh1"];
+const stem = (t: string) => cityRx.reduce((x, [, r]) => x.replace(r, " "), t.toLowerCase().replace(/\([^)]*\)/g, " ")).replace(/\b(in|bei|raum)\b/g, " ").replace(/[^\p{L}\d]+/gu, " ").trim();
+/** Höchstens vier gleiche Titel je Firma, höchstens 100 Stellen. Die Reihenfolge entscheidet, wer bleibt. */
+export function trim(list: Posting[]): Posting[] {
+  const n = new Map<string, number>();
+  return list.filter((p) => { const k = stem(p.title), c = n.get(k) ?? 0; n.set(k, c + 1); return c < 4; }).slice(0, 100);
+}
 const NAME: Record<Track, string> = { consulting: "Consulting", finance: "Finance & Accounting", tech: "Technology", operations: "Logistics", marketing: "Marketing", sales: "Sales", hr: "Human Resources", engineering: "Engineering" };
 const SKILLS = ["Excel", "PowerPoint", "Power BI", "Tableau", "SQL", "Python", "SAP", "Salesforce", "HubSpot", "DATEV", "Jira", "Java", "JavaScript", "TypeScript", "Azure", "AWS", "Figma", "Photoshop", "Google Analytics", "SEO", "Controlling", "Projektmanagement", "Project management", "Scrum", "IFRS", "HGB", "Data analysis", "Machine learning"];
 const STUDY = /studium|studienabschluss|hochschulabschluss|universit|bachelor|master'?s?\b|\bdegree\b|absolvent|graduate/i;

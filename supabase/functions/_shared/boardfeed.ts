@@ -1,7 +1,7 @@
 // Stellen gratis direkt aus den öffentlichen Listen der Firmen lesen (boardrules.ts). Jede Firma ist eine Zeile in shared_jobs_run mit source "board:<system>:<name>",
 // neue kommen von selbst dazu, sobald die bezahlte Suche eine Stelle dort findet. Die Zeile "boards" merkt den Stand der Startliste und wann zuletzt etwas Neues kam.
 import { admin } from "./crypto.ts";
-import { boardOf, detailText, entryOf, germanCities, readBoard, rowFrom } from "./boardrules.ts";
+import { type Posting, boardOf, detailText, entryOf, germanCities, readBoard, rowFrom, SKIP, trim } from "./boardrules.ts";
 import { BOARDS, LIST } from "./boardlist.ts";
 import { DAY } from "./radarrules.ts";
 
@@ -27,13 +27,17 @@ async function setup() {
   if (old?.note === LIST) return;
   must(await db.from("shared_jobs_run").upsert(BOARDS.map(row), { onConflict: "source", ignoreDuplicates: true }));
   await addBoards((must(await db.from("shared_jobs").select("url").eq("source", "fantastic").order("id", { ascending: false }).limit(1000)) as any[]).map((r) => r.url));
+  must(await db.from("shared_jobs_run").update({ next_start: new Date(0).toISOString() }).in("source", SKIP.map((n) => "board:" + n)));
   must(await db.from("shared_jobs_run").upsert({ source: "boards", note: LIST }, { onConflict: "source" }));
 }
 
 async function pull(source: string) {
   const db = admin(), board = source.slice("board:".length), now = new Date().toISOString();
-  const all = await readBoard(board, get), /* sichere Treffer zuerst, der Rest zufällig, damit jede Runde andere prüft */ hits = all.filter((p) => entryOf(p) && germanCities(p.places)).map((p) => ({ p, k: (entryOf(p) === "sure" ? 1 : 0) + Math.random() / 2 })).sort((a, b) => b.k - a.k).map((x) => x.p);
+  const all = SKIP.includes(board) ? [] : await readBoard(board, get);
   const known = new Map((must(await db.from("shared_jobs").select("source_id,gone_at,blocked:facts->>blocked,company").eq("source", source).limit(1000)) as any[]).map((r) => [r.source_id, r]));
+  // Bekannte zuerst, dann sichere Treffer, der Rest zufällig, damit jede Runde andere prüft
+  const order = (p: Posting) => (known.has(p.id) && !known.get(p.id).gone_at ? 2 : 0) + (entryOf(p) === "sure" ? 1 : 0) + Math.random() / 2;
+  const hits = trim(all.filter((p) => entryOf(p) && germanCities(p.places)).map((p) => ({ p, k: order(p) })).sort((a, b) => b.k - a.k).map((x) => x.p));
   // Ohne eigenen Firmennamen (Lever, Ashby) hilft die bezahlte Suche, sonst der Name des Boards
   const slug = board.slice(board.indexOf(":") + 1).replace(/\.jobs\.personio\..*$/, ""), name = [...known.values()][0]?.company ?? (all[0]?.company || slug.split(/[-_.]/).map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" "));
   const again = hits.filter((p) => known.has(p.id) && known.get(p.id).blocked !== "true").map((p) => p.id), fresh = hits.filter((p) => !known.has(p.id)), open = fresh.filter((p) => p.detail).slice(0, DETAILS);
@@ -67,7 +71,9 @@ export async function pullBoards() {
   const more = (must(await due()) as any[]).length > 0;
   // Erst wenn alles gelesen ist, gilt der Bestand als neu, sonst bekäme jeder Nutzer nach jeder Firma neue Vorschläge
   if (!more) must(await db.from("shared_jobs_run").update({ imported_at: now, last_run_id: "" }).eq("source", "boards").eq("last_run_id", "new"));
-  return { added, more };
+  if (more) return { added, more };
+  const open = async (kind: string) => (await db.from("shared_jobs").select("id", { count: "exact", head: true }).like("source", kind).is("gone_at", null)).count ?? 0;
+  return { added, more, pool: { direct: await open("board:%"), paid: await open("fantastic") } };
 }
 export async function boardsAt(): Promise<string> {
   const { data } = await admin().from("shared_jobs_run").select("imported_at").eq("source", "boards").maybeSingle();

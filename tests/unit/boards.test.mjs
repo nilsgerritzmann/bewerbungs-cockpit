@@ -53,3 +53,8 @@ test("SmartRecruiters liest alle Seiten, Greenhouse und Recruitee stimmen", asyn
   assert.equal(o.posted, "2026-12-01T10:00:00.000Z"); assert.deepEqual(B.germanCities(o.places), ["Hamburg"]);
   await assert.rejects(B.readBoard("quatsch:x", async () => ({})));
 });
+
+test("Massenanzeigen fluten den Bestand nicht", () => {
+  const many = ["Essen", "Köln", "Bonn", "Kiel", "Ulm", "Trier"].map((c, i) => ({ id: String(i), title: `Trainee Projektmanagement (m/w/d) in ${c}` }));
+  assert.equal(B.trim(many).length, 4); assert.equal(B.trim([...many, { id: "x", title: "Trainee Finance" }]).length, 5);
+});
