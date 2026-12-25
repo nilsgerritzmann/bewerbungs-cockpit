@@ -130,3 +130,8 @@ test("Ein Firmenfakt darf nicht stärker sein als die Quelle", () => {
   assert.match(p(t, "Die Töchter tragen nicht immer den Namen."), /Stärker als die Quelle: gar nicht/); assert.match(p("Mir fällt auf, dass die Töchter nie so heißen.", "Sie heißen nicht nie so."), /Stärker/);
   assert.doesNotMatch(p("Mir fällt auf, dass die Töchter nicht alle so heißen.", "Die Töchter tragen nicht immer den Namen."), /Stärker/);
 });
+test("Firmenregister und Branchenbücher sind keine Quelle für den Brief", async () => {
+  globalThis.window ??= {}; const { pickWeb } = await import("../../web/js/features/letterfacts.js"), text = "Birkenhof baut ein Werk in Bonn und verkauft dort Saatgut an Gärtnereien in der ganzen Region.";
+  const r = ["https://handelsregister.ai/x", "https://firmeneintrag.creditreform.de/x", "https://www.birkenhof.example/x"].map((url) => ({ url, title: "Birkenhof", excerpts: [text] }));
+  assert.deepEqual(pickWeb(r, "Birkenhof").map((x) => x.url), ["https://www.birkenhof.example/x"]);
+});

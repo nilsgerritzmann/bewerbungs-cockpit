@@ -1,5 +1,5 @@
 // Material für den Agenten: Text des CV aus Google Drive und Fakten über das Unternehmen aus der Suche. Bleibt nur im Speicher dieser Seite.
-import { pdfText } from './pdfview.js?v=1.3.136';
+import { pdfText } from './pdfview.js?v=1.3.137';
 
 const cache=new Map(),PDF='application/pdf';
 /* word/document.xml aus einer Word-Datei holen, ohne Bibliothek */
@@ -23,7 +23,7 @@ export async function cvText(cv){
   try{const r=await cockpit.google('Google Docs','read_file',{id:cv.id}),b=Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)),t=cleanCv(r.mime===PDF?await pdfText(b):await docxText(b));if(t)cache.set(cv.id,t);return t}
   catch(e){console.warn('cv',e);return''}}
 /* Öffentliche Seiten über das Unternehmen. Nur Treffer, die den Namen nennen, Jobbörsen und Bewertungen zählen nicht. */
-const SKIP=/(^|\.)(kununu|glassdoor|indeed|stepstone|linkedin|xing|facebook|instagram|youtube|tiktok|northdata|firmenwissen|companyhouse|azubiyo|ausbildung|jobware|monster|gehalt)\./i;
+const SKIP=/(^|\.)(kununu|glassdoor|indeed|stepstone|linkedin|xing|facebook|instagram|youtube|tiktok|northdata|firmenwissen|handelsregister|creditreform|firmeneintrag|unternehmensregister|bundesanzeiger|implisense|dnb|wlw|gelbeseiten|11880|companyhouse|azubiyo|ausbildung|jobware|monster|gehalt)\./i;
 export function pickWeb(results,company){
   const name=String(company||'').replace(/\s+(gmbh|ag|se|kg|kgaa|mbh|ohg|eg|&|co\.?|inc\.?|ltd\.?)(?=\s|$)/gi,'').trim().toLowerCase();if(name.length<2)return[];
   return(results||[]).map(r=>{let host='';try{host=new URL(r.url).hostname}catch(e){return null}
