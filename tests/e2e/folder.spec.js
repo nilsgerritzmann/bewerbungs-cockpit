@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
-import { mockBackend, APPS } from "./helpers.js";
+import { mockBackend, APPS, tab } from "./helpers.js";
 
 // Bewerbungsordner in der App (features/files.js, drive.js, pdfview.js): Tab Documents, PDF-Fenster, Explorer. Google Drive ist nachgestellt, die PDFs sind echt.
 const GDOC = "application/vnd.google-apps.document", PDF = "application/pdf", DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -39,7 +39,7 @@ async function boot(page, { w = world(), st, app = {}, fail = {}, gate } = {}) {
       if (b.tool === "make_folders") { w.root = w.root || DIR("wurzel000001", "Applications"); return { folders: i.companies.map((n) => { let d = w.folders.find((y) => y.name === n); if (!d) w.folders.push(d = DIR("neu" + n.replace(/\W/g, "") + "000001", n)); return { id: d.id, name: d.name, url: d.url }; }) }; }
       if (b.tool === "add_file") { if (x) { x.mime = i.mime; x.name = x.name.replace(/\.\w+$/, ".pdf"); x.modified = new Date().toISOString(); return ref(x); } const n = F("neu000000001", i.name, i.mime, i.folder, new Date().toISOString()); w.files.push(n); return ref(n); }
     } });
-  await page.goto("/"); await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible();
+  await page.goto("/"); if (page.viewportSize().width <= 700) await tab(page, "pipeline"); await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible();
   return { ...m, w, log, errors };
 }
 const openDocs = async (page) => { await page.evaluate(async () => (await import(performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.includes("/features/detail.js")))).openDetail("a2")); await page.getByRole("tab", { name: /^Documents/ }).click(); };
@@ -178,7 +178,7 @@ test("Schon verschickt: mit Links, ohne Verbindung, zurück in Cover letter", as
 });
 
 for (const [width, height] of [[1440, 900], [820, 900], [390, 844], [360, 740]]) test("Explorer legt fehlende Ordner auf einmal an, " + width, async ({ page }) => {
-  await page.setViewportSize({ width, height }); const { log, errors } = await boot(page, { app: { phase: "anschreiben" } }); await page.locator("#filesBtn").click(); await expect(page.locator(".fxnote")).toContainText("2 running applications have no folder yet"); await tidy(page); await shot(page, "missing-" + width);
+  await page.setViewportSize({ width, height }); const { log, errors } = await boot(page, { app: { phase: "anschreiben" } }); await (width < 700 ? tab(page, "files") : page.locator("#filesBtn").click()); await expect(page.locator(".fxnote")).toContainText("2 running applications have no folder yet"); await tidy(page); await shot(page, "missing-" + width);
   await page.getByRole("button", { name: "Create 2 folders" }).click(); await expect(page.locator("#toast")).toHaveText("2 folders created"); await expect(page.locator(".fxnote")).toHaveCount(0); await expect(page.locator(".fxscroll .fxt")).toHaveText(["My documents", "Acme AG", "Beta GmbH", "Gamma SE"]); await expect(page.locator(".fxscroll .chip")).toHaveText(["Applied", "Cover letter", "Interviews"]); await tidy(page); await shot(page, "made-" + width);
   expect(log.find((x) => x.tool === "make_folders").input.companies.sort()).toEqual(["Acme AG", "Gamma SE"]);
   await page.locator(".fxscroll .fxgo").nth(3).click(); await expect(page.locator(".fxempty")).toContainText("Open the application and add the files you sent"); await shot(page, "made-empty-" + width); expect(errors).toEqual([]);
@@ -191,14 +191,14 @@ test("Explorer ohne Ordner: Knopf im leeren Zustand", async ({ page }) => {
 
 for (const width of [360, 390]) test("Handy " + width + ": Ordner, PDF und Explorer", async ({ page }) => {
   await page.setViewportSize({ width, height: 844 }); const w = world(); w.letter.modified = at(1); const { errors } = await boot(page, { w }); await shot(page, "phone-home-" + width);
-  expect(await page.locator(".acts0").evaluate((e) => [...e.children].filter((c) => c.offsetWidth).every((c) => c.getBoundingClientRect().right <= innerWidth && c.getBoundingClientRect().top === e.children[0].getBoundingClientRect().top))).toBe(true);
+  expect(await page.locator(".acts0").evaluate((e, _, mid = (c) => { const r = c.getBoundingClientRect(); return (r.top + r.bottom) / 2; }) => [...e.children].filter((c) => c.offsetWidth).every((c, i, l) => c.getBoundingClientRect().right <= innerWidth && Math.abs(mid(c) - mid(l[0])) <= 1))).toBe(true);
   await openDocs(page); await expect(page.locator("#dDocs .fxrow")).toHaveCount(3); await tidy(page); await shot(page, "phone-tab-" + width);
   await page.locator("#dDocs .fxgo").first().click(); await painted(page); await expect(D(page).getByRole("tab")).toHaveText(["Cover letter", "CV", "Draft"]); await tidy(page); await shot(page, "phone-viewer-" + width);
   expect(await page.locator(".fxpage").first().evaluate((e) => e.offsetWidth)).toBe(width - 32);
   await D(page).getByRole("tab", { name: "CV" }).click(); await expect(page.locator(".fxcnt")).toHaveText("Page 1 of 2"); await B(page, "Next page").click(); await expect(page.locator(".fxcnt")).toHaveText("Page 2 of 2");
   await D(page).getByRole("tab", { name: "Draft" }).click(); await painted(page); await tidy(page); await shot(page, "phone-draft-" + width);
   await page.setViewportSize({ width: 1200, height: 844 }); await expect(page.locator(".fxside")).toBeVisible(); await page.setViewportSize({ width, height: 844 }); await expect(D(page).getByRole("tab")).toHaveCount(3);
-  await B(page, "Close").click(); await page.locator("#filesBtn").click(); await expect(page.getByRole("searchbox")).toBeVisible(); await tidy(page); await shot(page, "phone-files-" + width);
+  await expect(B(page, "Close")).toBeHidden(); await B(page, "Beta GmbH").click(); await B(page, "Close").click(); await tab(page, "files"); await expect(page.getByRole("searchbox")).toBeVisible(); await tidy(page); await shot(page, "phone-files-" + width);
   await page.locator(".fxscroll .fxgo").nth(2).click(); await expect(B(page, "Open application")).toBeVisible(); await tidy(page); await shot(page, "phone-folder-" + width);
   await page.locator(".fxscroll .fxgo").nth(1).click(); await painted(page); await tidy(page); await shot(page, "phone-file-" + width);
   await B(page, "Beta GmbH").click(); await B(page, "Files").click(); await page.getByRole("searchbox").fill("acme"); await expect(page.locator(".fxscroll .fxrow")).toHaveCount(1); expect(errors).toEqual([]);

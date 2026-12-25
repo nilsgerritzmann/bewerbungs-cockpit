@@ -1,12 +1,13 @@
 // Story-Katalog, Fragen und Antworten. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.133';
-import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.133';
-import { ASSISTANT_ON, asSend, asToggle, h4 } from './assistant.js?v=1.3.133';
-import { blankState, closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.133';
-import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.133';
-import { rsJSON } from './research.js?v=1.3.133';
-import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.133';
-import { getDb, getSample, tagged } from '../core/bridge.js?v=1.3.133';
+import { renderPractice } from './mobile.js?v=1.3.138';
+import { S } from '../core/state.js?v=1.3.138';
+import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.138';
+import { ASSISTANT_ON, asSend, asToggle, h4 } from './assistant.js?v=1.3.138';
+import { blankState, closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.138';
+import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.138';
+import { rsJSON } from './research.js?v=1.3.138';
+import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.138';
+import { getDb, getSample, tagged } from '../core/bridge.js?v=1.3.138';
 
 
 /* Interviewvorbereitung, Schritt 6: Thema und Übersicht. Beide lesen und schreiben dieselben Daten in prep.plan.topics, gefunden über cat.
@@ -519,6 +520,6 @@ S.stories=[];S.storyMeta={migrated:{}};S.storiesReady=false;S.storyView=null;
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.doc('meta/stories').onSnapshot(s=>{const d=s.data()||{};S.stories=JSON.parse(JSON.stringify(Array.isArray(d.items)?d.items:[]));S.storyMeta={migrated:JSON.parse(JSON.stringify(d.migrated||{}))};S.storiesReady=true;if(S.storyView)S.storyView();setTimeout(stMigrate,1200)},()=>{});
+  db.doc('meta/stories').onSnapshot(s=>{const d=s.data()||{};S.stories=JSON.parse(JSON.stringify(Array.isArray(d.items)?d.items:[]));S.storyMeta={migrated:JSON.parse(JSON.stringify(d.migrated||{}))};S.storiesReady=true;renderPractice();if(S.storyView)S.storyView();setTimeout(stMigrate,1200)},()=>{});
 })();
 }

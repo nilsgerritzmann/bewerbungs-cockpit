@@ -1,7 +1,7 @@
 // Counts what is used and what fails, once per day and entry. Table app_events, see supabase/migrations/0006_admin.sql.
 // Never put content in here: no companies, names, mails or server messages, only fixed labels, codes and places in the code.
-import { supabase } from "./db.js?v=1.3.133";
-import { VERSION } from "./version.js?v=1.3.133";
+import { supabase } from "./db.js?v=1.3.138";
+import { VERSION } from "./version.js?v=1.3.138";
 
 let off = false; // table not set up or no connection: stay quiet until the next visit
 async function log(kind, name, detail = "") {
@@ -28,7 +28,7 @@ export const clean = (t) => String(t ?? "").replace(/https?:\S+/g, "…").replac
 const place = (s) => (String(s || "").match(/js\/([\w/]+\.js)[^:\s)]*:(\d+)/) || []).slice(1).join(":");
 
 // What counts as using a feature: a click on these elements
-const USES = { "#newBtn": "New job", ".card[data-open]": "Job opened", "#radarBtn": "Job radar", "#storyBtn": "Interview stories", "#mathBtn": "Mental math", "#filesBtn": "Files", "#fab": "Assistant opened", "#setupBtn": "Settings" };
+const USES = { "#newBtn": "New job", ".card[data-open]": "Job opened", ".mrow[data-open]": "Job opened", "#radarBtn": "Job radar", "#storyBtn": "Interview stories", "#mathBtn": "Mental math", "#filesBtn": "Files", "#fab": "Assistant opened", "#mAs": "Assistant opened", "#setupBtn": "Settings" };
 
 export function startTracking() {
   used("App opened");

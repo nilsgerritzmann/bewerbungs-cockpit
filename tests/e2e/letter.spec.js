@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
-import { mockBackend, APPS } from "./helpers.js";
+import { mockBackend, APPS, tab } from "./helpers.js";
 
 // Start application (features/coverletter.js): Ordner, Kopien, Anpassung durch Gemini, PDF, Leseansicht, Verschicken. Google Drive ist nachgestellt.
 const PROFILE = { "meta/profile": { name: "Max Muster", done: true, text: "Praktikum Controlling" } };
@@ -39,7 +39,7 @@ async function boot(page, { docs = {}, connected = true, answer = () => ANSWER, 
   await page.addInitScript(() => { window.opened = []; window.open = (u) => { window.opened.push(u); return null; }; }); // fremde Seiten öffnet kein Test
   // Geschriebenes gilt auch beim nächsten Laden, sonst sähe ein zweiter Aufruf den alten Stand
   page.on("request", (q) => { if (q.method() !== "POST") return; const u = q.url(); if (u.includes("/rest/v1/documents")) for (const r of [].concat(q.postDataJSON())) all[r.path] = r.data; if (u.includes("/rpc/doc_update")) { const b = q.postDataJSON(); all[b.p_path] = { ...all[b.p_path], ...b.p_patch }; } });
-  await page.goto(url); await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible();
+  await page.goto(url); if (page.viewportSize().width <= 700) await tab(page, "pipeline"); await expect(page.locator("#board .card, #board .mrow").first()).toBeVisible();
   return { ...m, log, errors, state, all };
 }
 const job = async (page, id = "a2") => { await page.evaluate(async (x) => (await import(performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.includes("/features/detail.js")))).openDetail(x), id); await expect(page.locator("#stP")).toBeVisible(); };
@@ -192,7 +192,7 @@ test("Zwei Stellen gleichzeitig: beide Meldungen, Tippen bleibt ungestört", asy
 });
 
 for (const width of [360, 390]) test("Handy " + width + ": jeder Schritt passt", async ({ page }) => {
-  await page.setViewportSize({ width, height: 844 }); let free; const wait = new Promise((r) => { free = r; }); const { errors } = await open(page, { docs: BASE, gate: (b) => (b.tool === "gemini" ? wait : null) }); const fits = async () => { await expect(N(page)).toBeVisible(); await expect(page.locator("#scrim")).toBeHidden(); await page.waitForTimeout(500); const b = await N(page).boundingBox(), k = await page.locator("#fab").boundingBox(); expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(width); expect(b.y + b.height).toBeLessThanOrEqual(k.y); };
+  await page.setViewportSize({ width, height: 844 }); let free; const wait = new Promise((r) => { free = r; }); const { errors } = await open(page, { docs: BASE, gate: (b) => (b.tool === "gemini" ? wait : null) }); const fits = async () => { await expect(N(page)).toBeVisible(); await expect(page.locator("#scrim")).toBeHidden(); await page.waitForTimeout(500); const b = await N(page).boundingBox(), k = await page.locator("#mnav").boundingBox(); expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(width); expect(b.y + b.height).toBeLessThanOrEqual(k.y); };
   await wide(page); await shot(page, `p${width}-1-stelle`); await B(page, "Start application").click(); await expect(N(page)).toContainText("Matching"); await fits(); await shot(page, `p${width}-2-meldung`); free(); await expect(N(page)).toContainText("ready"); await fits(); await shot(page, `p${width}-3-fertig`);
   await job(page); await wide(page); await shot(page, `p${width}-4-karte`); await B(page, "Review").click(); await expect(page.locator(".fxcnt")).toHaveText("Page 1 of 1"); await expect(W(page).getByRole("tab")).toHaveText(["Cover letter", "CV"]); await expect(page.locator("summary")).toContainText("Check first"); await wide(page); await shot(page, `p${width}-5-review`);
   await page.locator("summary").click(); await shot(page, `p${width}-6-hinweise`); await W(page).getByRole("tab", { name: "CV" }).click(); await expect(page.locator("summary")).toHaveCount(0); await B(page, "Download and apply").click(); await expect(W(page).locator(".chip.ok")).toHaveCount(2); await wide(page); await shot(page, `p${width}-7-frage`);

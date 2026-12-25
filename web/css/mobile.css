@@ -1,0 +1,200 @@
+/* ===== Phone view, up to 700 px =====
+   Bottom bar with five pages, windows fill the screen, small dialogs come up from the bottom. Logic in js/features/mobile.js.
+   Everything outside the media query only hides the phone parts on wide screens. */
+#mnav,#mDay,#pracP,#mPh,:root[data-look] .top #mAs{display:none}
+
+@media(max-width:700px){
+  :root{--back:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 6-6 6 6 6'/%3E%3C/svg%3E");--nav:calc(64px + env(safe-area-inset-bottom));--sayB:calc(var(--nav) + 12px)}
+  :root[data-look] body,:root[data-look] body:has(#fab:not([hidden])){padding-bottom:var(--nav)}
+  .wrap{padding:0 16px 24px;gap:0}
+
+  /* ---------- Header: page title and at most two icons ---------- */
+  :root[data-look] .top{position:sticky;top:0;z-index:80;box-sizing:border-box;min-height:calc(70px + env(safe-area-inset-top));margin:0 -16px;padding:calc(18px + env(safe-area-inset-top)) 12px 8px 20px!important;border-radius:0!important;background:var(--bg)!important;box-shadow:none}
+  :root[data-look] .top h1{font-size:24px!important;line-height:30px}
+  :root[data-look] .top .acts0{gap:4px!important;align-items:center}
+  :root[data-look] .top .acts0>*{display:none}
+  :root[data-look] .top #mAs:not([hidden]),
+  :root[data-look] body[data-page=today] .top #setupBtn,
+  :root[data-look] body[data-page=pipeline] .top #newBtn{display:inline-flex;align-items:center;justify-content:center}
+  :root[data-look] body[data-page=practice] .top #mAs{display:none}
+  :root[data-look] .top .acts0 .btn.mbtn{width:44px;min-width:44px;height:44px;flex:0 0 44px}
+  :root[data-look] .top #newBtn{margin-left:4px!important}
+
+  /* ---------- Pages ---------- */
+  .lay{display:flex;flex-direction:column;gap:24px}
+  .lay>*{order:1}
+  .pSugg{order:2}
+  .pStats{order:3}
+  body:not([data-page=pipeline]) .lay>.board,
+  body:not([data-page=today]) .lay>:is(.today,.pStats,.pSugg),
+  body:not([data-page=practice]) .lay>#pracP{display:none!important}
+  :root[data-look] .lay>.panel{padding:0;background:none;box-shadow:none;border-radius:0;height:auto;min-height:0;overflow:visible}
+  .lay>.board{display:block;overflow:visible;padding:0}
+  .today>:not(#mDay){display:none!important}
+  #mDay,#pracP,#mPh{display:block}
+
+  .mlab,.pStats>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:24px 4px 8px!important}
+  .pStats>div:first-child{margin-top:0!important}
+  .mlab h2,.pStats h2,.pSugg h2{margin:0;font-size:13px!important;line-height:18px;font-weight:600;color:var(--mute)}
+  .pSugg h2{margin:0 4px 8px}
+  .mlab span,#kw{font-size:13px;color:var(--mute)}
+  .mcard{background:var(--panel);border-radius:16px;box-shadow:var(--shCard);overflow:hidden}
+  .mtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left}
+  .mtx>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mnone{padding:16px;color:var(--mute);font-size:15px}
+
+  /* Today */
+  .mwk{display:flex;align-items:center;gap:0;height:40px;padding-left:4px}
+  .mwk .note{flex:1}
+  .mdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
+  .mdays button{position:relative;height:56px;padding:0;border:0;border-radius:10px;background:none;color:var(--mute);font:inherit;font-size:13px;line-height:18px;cursor:pointer}
+  .mdays b{display:block;font-size:15px;line-height:20px;color:var(--ink)}
+  .mdays .now:not([aria-pressed]) b{color:var(--blue)}
+  .mdays [aria-pressed]{background:var(--ink);color:#fff}.mdays [aria-pressed] b{color:#fff}
+  .mdays i{position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--blue)}
+  .mdays [aria-pressed] i{background:#fff}
+  .mev{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 16px;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
+  .mev+.mev{border-top:1px solid var(--line)}
+  .mev.done .mtx b{color:var(--mute);text-decoration:line-through}
+  .mtm{flex:none;width:44px;font-size:13px;color:var(--mute);text-align:left;font-variant-numeric:tabular-nums}
+  .mbar{flex:none;width:4px;height:36px;border-radius:2px;background:currentColor!important}
+  .mbar.k-meet{color:var(--ink)}
+  .mfree{padding:8px 16px 8px 88px;font-size:13px;line-height:18px;color:var(--mute);background:var(--col2)}
+  :root[data-look] .pSugg .sgc{background:var(--panel);color:var(--ink);padding:16px}
+  #sugg>.note{padding:16px!important;background:var(--panel);border-radius:16px;box-shadow:var(--shCard);font-size:15px}
+  :root[data-look] .pStats .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;padding:16px;background:var(--panel);border-radius:16px;box-shadow:var(--shCard)}
+  :root[data-look] .pStats .st{padding:0;background:none;border-radius:0}
+
+  /* Pipeline */
+  :root[data-look] .mtabs{display:flex;border:0;align-items:center;justify-content:space-between;gap:4px;padding:4px 0;overflow:visible}
+  :root[data-look] .mtabs .ib{height:44px;width:44px;margin:0 -8px 0 0;padding:0;justify-content:center;border:0}
+  .mtabs [role=tablist]{display:flex;gap:6px;min-width:0}
+  :root[data-look] .mtabs [role=tab]{margin:0;color:var(--ink);height:40px;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:var(--panel);box-shadow:var(--shCard);font-size:15px;white-space:nowrap}
+  :root[data-look] .mtabs [role=tab][aria-selected=true]{background:var(--ink);color:#fff;font-weight:600}
+  :root[data-look] .mtabs .cnt{margin:0;padding:0;min-width:0;background:none!important;color:inherit;font-size:15px;font-weight:inherit;opacity:.75}
+  #mQ,#mSQ{width:100%;box-sizing:border-box;height:44px;margin-top:4px}
+  #mSQ{margin:0 0 8px}
+  .mtabs~.mcard:nth-child(2){margin-top:12px}#mQ+.mcard{margin-top:12px}
+  .mtabs+.mlab,#mQ+.mlab{margin-top:12px!important}
+  :root[data-look] .mrow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 16px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:inherit;text-align:left;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  :root[data-look] .mrow+.mrow{box-shadow:inset 0 1px 0 var(--line)}
+  .mrow .c{font-size:15px;line-height:21px;font-weight:600}
+  .mrow .p{font-size:13px;line-height:18px;color:var(--mute)}
+  .mrow .n{display:block;margin:0;padding:0;border:0;font-size:13px;line-height:18px;color:var(--ink)}
+  .mrow>svg{flex:none;color:var(--mute)}
+  .mrow .pr{width:24px;height:24px;padding:0;display:grid;place-items:center;border-radius:8px}
+  .mrow .me{flex:none;font-size:13px;white-space:nowrap}
+  :root[data-look] .mrow .me.chip{font-weight:600}
+  .mrow .me.o{background:var(--orgBg);color:var(--orgInk)}.mrow .me.b{background:var(--blueBg);color:var(--blueInk)}
+  .mrow.dragsrc{opacity:.4}
+  :root[data-look] .board>.blank{margin-top:24px}
+
+  /* Practice */
+  .mmath{display:flex;flex-direction:column;gap:12px;padding:16px;margin-top:4px}
+  .mmt{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  :root[data-look] .mmath .btn{height:44px;justify-content:center}
+  .madd,.madd>svg{color:var(--blue)!important}
+
+  #status:not(:empty){margin:12px 4px 0}
+
+  /* ---------- Bottom bar ---------- */
+  #mnav:not([hidden]){position:fixed;left:0;right:0;bottom:0;z-index:120;height:var(--nav);box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line)}
+  #mnav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;height:52px;padding:2px 0 0;border:0;border-radius:10px;background:none;color:var(--mute);font:inherit;font-size:13px;line-height:18px;cursor:pointer}
+  #mnav [aria-current]{color:var(--blue);font-weight:600}
+  :root[data-look] #mnav .bdg{position:absolute;top:-4px;right:auto;left:calc(50% + 3px)}
+  #mnav .bdg[hidden]{display:none}
+  .fab,:root[data-look] .fab{display:none!important}
+  .toast{bottom:calc(var(--nav) + 12px);z-index:200}
+  .pgs,body:has(#fab[hidden]) .pgs{left:16px;right:16px;width:auto;bottom:calc(var(--nav) + 12px)}
+  .dropbar{padding-bottom:0}
+  html.dragon #mnav{visibility:hidden}
+
+  /* ---------- Windows fill the screen ---------- */
+  :root .scrim{padding:0;align-items:flex-end}
+  .scrim:has(>.drawer:not(.psm))::before,.scrim:has(.mgr)::before{background:var(--bg)}
+  body:is([data-win=radar],[data-win=files]) #scrim{padding-bottom:var(--nav)}
+  :root[data-look] .drawer:not(.psm),:root[data-look] .drawer.psm:has(.mgr){width:100%;max-width:none;height:100%;max-height:none;border-radius:0;box-shadow:none;background:var(--bg);--dbg:var(--bg);padding:0 16px calc(24px + env(safe-area-inset-bottom))!important}
+  :root[data-look] .drawer:not(.psm)>.dh,:root[data-look] .drawer.psm:has(.mgr)>.dh{margin:0 -16px!important;padding:calc(18px + env(safe-area-inset-top)) 12px 8px 20px!important;gap:4px!important;background:var(--bg)!important}
+  .scrim.on .drawer:not(.psm){animation:none}
+  :root[data-look] .drawer>.dh .dha{margin:0}
+  /* the close button of a full window is a back arrow on the left */
+  :root[data-look] .drawer:not(.psm)>.dh:not(.ph):has(>.dha>button[aria-label="Close"],>button[aria-label="Close"]),:root[data-look] .drawer.psm:has(.mgr)>.dh{padding-left:8px!important}
+  :root[data-look] :is(.drawer:not(.psm),.drawer.psm:has(.mgr))>.dh:not(.ph)>.dha{display:contents!important}
+  :root[data-look] :is(.drawer:not(.psm),.drawer.psm:has(.mgr))>.dh:not(.ph)>.dht{padding-top:5px}
+  :root[data-look] :is(.drawer:not(.psm),.drawer.psm:has(.mgr))>.dh:not(.ph)>.dha>*{flex:none}
+  :is(.drawer:not(.psm),.drawer.psm:has(.mgr)) .dh button[aria-label="Close"]{order:-1;font-size:0}
+  :is(.drawer:not(.psm),.drawer.psm:has(.mgr)) .dh button[aria-label="Close"] svg{display:none}
+  :is(.drawer:not(.psm),.drawer.psm:has(.mgr)) .dh button[aria-label="Close"]::before{content:"";display:block;width:22px;height:22px;margin:auto;background:var(--ink);-webkit-mask:var(--back) center/contain no-repeat;mask:var(--back) center/contain no-repeat}
+  /* Radar and Files are pages of the bottom bar, there is nothing to close */
+  body:is([data-win=radar],[data-win=files]) #drawer button[aria-label="Close"]{display:none!important}
+  :root[data-look] body[data-win=radar] #drawer>.rhd{align-items:center!important}
+  :root[data-look] #drawer>.rhd>*{padding-top:0!important;margin:0!important;align-self:center!important}
+  :root[data-look] .drawer.fview .fxtop .dh{margin:0!important;padding:0!important}
+  :root[data-look] .drawer.fview>.dh,.fview .fxtop{margin:0!important;padding:calc(18px + env(safe-area-inset-top)) 16px 12px 20px!important}
+  /* A breadcrumb becomes one step back */
+  .phbc:has(nav>button) button[aria-label="Close"]{display:none!important}
+  .phbc nav:has(>button)>*{display:none!important}
+  .phbc nav>button:not(:has(~button)){display:inline-flex!important;align-items:center;gap:4px;min-height:40px;margin-left:-8px;color:var(--ink)!important;font-size:15px}
+  .phbc nav>button:not(:has(~button))::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:var(--back) center/contain no-repeat;mask:var(--back) center/contain no-repeat}
+
+  :root[data-look] .drawer.fview{padding:0!important}
+  :root[data-look] .drawer.fview:not(.psm)>.dh{margin:0!important}
+
+  :root[data-look] .drawer:not(.psm)>.dh:not(.ph)>button[aria-label="Close"]{margin:0!important}
+  :root[data-look] .drawer:not(.psm)>.dh:not(.ph)>h2:first-child{padding-top:5px}
+
+  /* Job */
+  :root[data-look] .dtl .nd-t .chip{display:none}
+  :root[data-look] .dtl{gap:16px!important}
+  #mPh:empty{display:none}
+  .mprog{display:flex;gap:4px;padding:0 4px}
+  .mprog i{flex:1;height:6px;border-radius:3px;background:var(--line2)}.mprog .d{background:var(--blue)}
+  .mphl{display:flex;align-items:center;justify-content:space-between;padding:0 4px;margin-top:4px}
+  .mphb{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+
+  /* Radar cards fill the page */
+  :root[data-look] body[data-win=radar] #drawer{padding-bottom:12px!important;gap:12px!important}
+  .drawer:has(.rstage) .rstage{flex:1 0 auto;margin-bottom:20px;grid-template-rows:1fr}
+  .drawer:has(.rstage) .rcard{min-height:0;padding:20px}
+  .rstage .rpost{margin-top:auto;align-self:flex-start}
+  :root[data-look] .ract3 .btn{height:48px!important;flex:1}
+
+  /* Stories: the list is the Practice page, the window shows one story */
+  .stwide .stw{display:block}.stwide .stw>.stcol{display:none}
+
+  :root[data-look] .stwide:has(.stw,.stForm)>.dh .btn{display:none}
+
+  /* Prepare: one field per line */
+  .ivr{grid-template-columns:minmax(0,1fr) auto!important}
+  .ivr>:nth-child(1){order:-2}.ivr>.ib{order:-1}.ivr>:nth-child(2),.ivr>:nth-child(3){grid-column:1/-1}
+  .ivr+.ivr{margin-top:12px}
+
+  /* Settings */
+  :root[data-look] #stDrawer{height:100%;padding:0!important}
+  :root[data-look] #stDrawer>.dh{margin:0!important}
+  :root[data-look] #stDrawer .stnav button{height:40px;padding:0 12px;border:0;border-radius:10px;box-shadow:var(--shCard);font-size:15px}
+  :root[data-look] #stDrawer>.pfoot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+
+  /* ---------- Dialogs come up from the bottom ---------- */
+  :root[data-look] .drawer.psm:not(:has(.mgr)){width:100%;max-height:92%;border-radius:24px 24px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom))!important}
+  .scrim.on .drawer.psm:not(:has(.mgr)),.msb{animation:mUp .24s cubic-bezier(.2,.8,.2,1)}
+  @keyframes mUp{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+  :root[data-look] #as{top:auto;left:0;right:0;bottom:0;width:100%;height:86dvh;border-radius:24px 24px 0 0!important;padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+  :root .ash{padding:12px 12px 8px 20px}
+  :root .ash #asX{display:inline-flex;width:40px;height:40px;align-items:center;justify-content:center}
+  .evp button[aria-label="Close"]{height:32px}
+  .evp{left:0!important;right:0;top:auto!important;bottom:0;width:100%!important;box-sizing:border-box;border-radius:24px 24px 0 0!important;padding:20px 16px calc(24px + env(safe-area-inset-bottom))!important}
+  .evp>div[style*="1.5fr"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}.evp>div[style*="1.5fr"]>:first-child{grid-column:1/-1}
+  .msheet{position:fixed;inset:0;z-index:170;display:flex;align-items:flex-end;background:rgba(30,40,80,.3)}
+  .msb{width:100%;max-height:88%;overflow:auto;box-sizing:border-box;padding:16px 16px calc(24px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--bg);outline:none}
+  .msh{display:flex;align-items:center;justify-content:space-between;padding-left:4px;margin-bottom:8px}
+  .msh h2{margin:0;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-.01em}
+  .mscard{background:var(--panel);border-radius:16px;box-shadow:var(--shCard);overflow:hidden}
+  .mitem{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+  .mitem+.mitem{border-top:1px solid var(--line)}
+  .mitem svg{color:var(--blue)}
+}
+@media(max-width:350px){
+  :root[data-look] .mtabs [role=tab]{padding:0 8px;font-size:13px}:root[data-look] .mtabs .cnt{font-size:13px}.mtabs [role=tablist]{gap:4px}
+}
+@media(prefers-reduced-motion:reduce){.msb,.scrim.on .drawer.psm:not(:has(.mgr)){animation:none!important}}

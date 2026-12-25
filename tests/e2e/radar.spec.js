@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockBackend } from "./helpers.js";
+import { mockBackend, tab } from "./helpers.js";
 
 // Job radar: beim Öffnen füllt der Server neue Stellen nach, danach wird gewischt.
 const day = new Date().toISOString().slice(0, 10);
@@ -9,7 +9,7 @@ async function open(page, { width = 1440, docs = {}, radar }) {
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width, height: width < 500 ? 844 : 900 });
   const be = await mockBackend(page, { docs: { "meta/profile": { name: "Test Nutzer", done: true }, ...docs }, radar });
-  await page.goto("/"); await page.locator("#radarBtn").click();
+  await page.goto("/"); await (width < 700 ? tab(page, "radar") : page.locator("#radarBtn").click());
   return { errors, ...be };
 }
 
@@ -21,8 +21,7 @@ for (const width of [1440, 390]) test(`Neue Stellen kommen beim Öffnen und lass
   } });
   await expect(page.getByText("Looking for jobs")).toBeVisible(); await shot(page, "suche-" + width);
   go();
-  await expect(page.locator(".rrow")).toHaveCount(2); await shot(page, "liste-" + width);
-  await page.locator("[data-rrev]").click();
+  if (width > 700) { await expect(page.locator(".rrow")).toHaveCount(2); await shot(page, "liste-" + width); await page.locator("[data-rrev]").click(); } // am Handy kommen gleich die Karten
   await expect(page.locator("#rCard")).toContainText("Your controlling internship matches the first rotation"); await expect(page.locator("#rCard .rlab.o")).toHaveText("Watch out"); await shot(page, "karte-" + width);
   await page.locator('[data-ract="save"]').click();
   await expect(page.locator("#rCard")).toContainText("Muster 2"); await page.locator('[data-ract="hide"]').click();

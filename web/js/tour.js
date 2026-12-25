@@ -2,6 +2,9 @@
 // Best practice it follows: at most five steps, progress dots, back and close on every step, short verb-first copy,
 // ends with a real action, keyboard (arrows, Enter, Escape), started by the person, replayable from Settings → Account.
 
+import { MOB } from "./features/board.js?v=1.3.138";
+import { openPage } from "./features/mobile.js?v=1.3.138";
+
 const NS = "http://www.w3.org/2000/svg";
 const svg = (w, path, sw = 2) => { const s = document.createElementNS(NS, "svg"); for (const [k, v] of [["width", w], ["height", w], ["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", sw], ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"]]) s.setAttribute(k, String(v)); s.innerHTML = path; return s; };
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -13,6 +16,15 @@ const STEPS = [
   { target: [".panel.pSugg"], title: "Replies from companies", text: "With Google connected, the app finds company emails in Gmail and suggests what to do with that job. You confirm with one click.", side: "top" },
   { target: ["#radarBtn", "#pracBtn", "#filesBtn", "#setupBtn"], title: "Tools up here", text: "Job radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings has your profile and Google.", side: "bottom" },
   { target: ["#newBtn"], title: "Add your first job", text: "Paste the link to a job posting and the app fills in company, role and details. No link? Type them in yourself.", side: "bottom", action: "Add first job" },
+];
+
+// Phone: the parts sit on several pages, so each step opens its page first (features/mobile.js)
+const PHONE = [
+  { ...STEPS[0], page: "pipeline", text: "Every job you save shows up here, sorted by phase. Tap a job to see details and the next step." },
+  { ...STEPS[1], page: "today", text: "With Google connected, your calendar shows up here. Tap an event to mark it done or move it." },
+  { ...STEPS[2], page: "today", text: STEPS[2].text.replace("one click", "one tap") },
+  { target: ["#mnav"], page: "today", title: "Everything else", text: "Radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings sits at the top of Today." },
+  { ...STEPS[4], page: "pipeline" },
 ];
 
 const PAD = 8, GAP = 14, EDGE = 16;
@@ -32,7 +44,7 @@ export function startTour({ onAction } = {}) {
   if (root) return;
   const before = document.activeElement;
   let i = 0, raf = 0;
-  const steps = STEPS.filter((s) => targetRect(s));
+  const steps = MOB.matches ? PHONE : STEPS.filter((s) => targetRect(s));
   if (!steps.length) return;
 
   root = el("div", "tour");
@@ -84,7 +96,7 @@ export function startTour({ onAction } = {}) {
   const loop = () => { place(); raf = requestAnimationFrame(loop); };
 
   const show = (n) => {
-    i = n; const st = steps[i]; const last = i === steps.length - 1;
+    i = n; const st = steps[i]; if (st.page) openPage(st.page); const last = i === steps.length - 1;
     count.textContent = `Step ${i + 1} of ${steps.length}`;
     title.textContent = st.title; body.textContent = st.text;
     back.hidden = i === 0;

@@ -1,15 +1,15 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.133";
-import { S } from "./core/state.js?v=1.3.133";
-import { manage } from "./gemini.js?v=1.3.133";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.133";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.133";
-import { VERSION, RELEASED } from "./version.js?v=1.3.133";
-import { mailLog } from "./features/maillog.js?v=1.3.133";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.133";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.133";
-import { startIntroTour } from "./tour.js?v=1.3.133";
+import { supabase, auth } from "./db.js?v=1.3.138";
+import { S } from "./core/state.js?v=1.3.138";
+import { manage } from "./gemini.js?v=1.3.138";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.138";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.138";
+import { VERSION, RELEASED } from "./version.js?v=1.3.138";
+import { mailLog } from "./features/maillog.js?v=1.3.138";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.138";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.138";
+import { startIntroTour } from "./tour.js?v=1.3.138";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -237,10 +237,10 @@ export async function openSettings(tab = "profile") {
         for (const k of await caches?.keys?.() || []) await caches.delete(k);
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
-          ...["base", "nd", "ds", "files", "overrides"].map((n) => "css/" + n + ".css"),
+          ...["base", "nd", "ds", "files", "overrides", "mobile"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();

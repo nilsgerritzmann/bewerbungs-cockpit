@@ -1,22 +1,24 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.133';
-import { S } from '../core/state.js?v=1.3.133';
-import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.133';
-import { evList, evTime, kind } from './calendar.js?v=1.3.133';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.133';
-import { closePop, openPop } from '../core/ui.js?v=1.3.133';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.133';
-import { renderDetail } from './detail.js?v=1.3.133';
+import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.138';
+import { S } from '../core/state.js?v=1.3.138';
+import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.138';
+import { evList, evTime, kind } from './calendar.js?v=1.3.138';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.138';
+import { closePop, openPop } from '../core/ui.js?v=1.3.138';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.138';
+import { renderDay } from './mobile.js?v=1.3.138';
+import { renderDetail } from './detail.js?v=1.3.138';
 
 export const WEND=(()=>{const e=new Date(now);e.setDate(e.getDate()+8);e.setHours(0,0,0,0);return e})();
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
-function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}
+export function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}
 async function loadDay(ds){if(S.dayLoading.has(ds))return;S.dayLoading.add(ds);
   try{const n=new Date(ds+'T00:00:00');n.setDate(n.getDate()+1);const r=await mcpCall('Google Calendar','list_events',{startTime:ds+'T00:00:00',endTime:iso(n)+'T00:00:00',orderBy:'startTime',pageSize:100});S.dayCache.set(ds,JSON.parse(JSON.stringify(evList(r)||[])));S.dayErr.delete(ds)}
   catch(e){S.dayCache.set(ds,[]);S.dayErr.set(ds,'This day could not be loaded.')}
   S.dayLoading.delete(ds);renderToday()}
 export function renderToday(){
   if((S.drag&&S.drag.moved)||S.mk)return;
+  if(MOB.matches){renderDay();return}
   if(S.wk){renderWeek();return}
   const t0=selDay(),t1=new Date(t0);t1.setDate(t1.getDate()+1);const isT=iso(t0)===today;
   const src=dayEvents(t0);
