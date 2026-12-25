@@ -418,7 +418,7 @@ export async function startResearch(appId,idx){
   const a=S.apps.get(appId);const r=a&&a.rounds&&a.rounds[idx];if(!r)return;
   const key=appId+'#'+idx;if(RS[key])return toast('Research is already running');
   const sample=await Promise.race([getSample(),new Promise(ok=>setTimeout(()=>ok(null),15000))]);
-  if(!sample)return toast('Add your Gemini key in the settings to start the research');
+  if(!sample)return toast('AI is not available right now. Try again later');
   const log=rsLog();RS[key]=log;
   const setRound=patch=>prepUpdate(appId,idx,p=>({...p,...patch}));
   const mid=uid();const t0=Date.now();

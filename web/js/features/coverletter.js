@@ -8,7 +8,6 @@ import { evAdd, renderStart, save } from './detail.js?v=1.3.130';
 import { getSample, tagged } from '../core/bridge.js?v=1.3.130';
 import { used } from '../track.js?v=1.3.130';
 import { connectGoogle, googleStatus } from '../google.js?v=1.3.130';
-import { openSettings } from '../settings.js?v=1.3.130';
 import { LIB, fileRows, library } from './basefiles.js?v=1.3.130';
 import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.130';
 import { moveApp } from './drag.js?v=1.3.130';
@@ -45,7 +44,7 @@ function reason(id,e,opts){
   const [err,[label,fn]]=isAuth(e)?['Google is not connected',['Connect',()=>connect(id)]]
     :c==='no_letter'?['Your cover letter is no longer in your Google Drive',['Choose file',()=>setup(id)]]
     :c==='letter_gone'?['This cover letter is no longer in your Google Drive',['Start again',()=>go(id,{fresh:true})]]
-    :c==='no_gemini_key'?['Your Gemini key is missing',['Settings',()=>{closeDetail();openSettings('ai');const u=ui(id);u.act={label:'Try again',fn:()=>go(id,opts)};paint(id)}]]
+    :c==='no_gemini_key'?['AI is not available right now',retry]
     :c==='ai_limit'?[e.message,retry]
     :c==='rate_limited'?['The Gemini limit is reached for now',retry]
     :c==='changed'?['The letter was edited while it was being written',retry]

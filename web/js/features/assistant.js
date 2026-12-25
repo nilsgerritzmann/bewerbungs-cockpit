@@ -372,7 +372,7 @@ export async function asSend(text,extra){
   try{
     const sample=await Promise.race([getSample(),new Promise(r=>setTimeout(()=>r('timeout'),15000))]);
     if(sample==='timeout')throw Object.assign(new Error('Gemini is not connected yet.'),{code:'connect_timeout'});
-    if(!sample)throw Object.assign(new Error('The assistant is not ready yet. Sign in and add your Gemini key via the gear icon.'),{code:'unavailable'});
+    if(!sample)throw Object.assign(new Error('The assistant is not ready yet. Reload the page and try again.'),{code:'unavailable'});
     am.status='Thinking';am.since=Date.now();renderChat();
     const wish=await Promise.race([feedbackAdmin(),new Promise(r=>setTimeout(()=>r(null),4000))])!==null;const tools=asTools(poke,wish);const pre=await asPreload(text,tools);
     const msgs=asMsgs(text+(extra?'\n\n'+extra:''),pre);
@@ -385,7 +385,7 @@ export async function asSend(text,extra){
       :ctrl.signal.aborted?(am.text?am.text+'\n\n':'')+'Stopped.'+tail
       :e.code==='rate_limited'?'Too many requests right now, try again in a moment.'
       :e.code==='ai_limit'?e.message+'.'+tail
-      :e.code==='not_granted'||e.code==='no_gemini_key'?'Add your Gemini key in the settings (gear) first.'
+      :e.code==='not_granted'||e.code==='no_gemini_key'?'AI is not available right now. Try again later.'
       :e.code==='connect_timeout'||e.code==='unavailable'?e.message
       :(e.text?e.text+'\n\n':'')+'That did not work'+(e.code?' ('+e.code+')':'')+(e.message?': '+String(e.message).slice(0,200):'.')+tail;
     /* Ohne KI oder nach einem unerwarteten Fehler kommt die Nachricht trotzdem zu Nils, wenn der Nutzer das will */

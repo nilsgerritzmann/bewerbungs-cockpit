@@ -14,7 +14,7 @@ export const APPS = {
 };
 
 /** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */
-export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, included = false, radar = null } = {}) {
+export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null } = {}) {
   const calls = [];
   const sets = []; // Schreibzugriffe über upsert auf documents: { path, data }
   const patches = []; // Schreibzugriffe über doc_update: { path, patch }
@@ -51,7 +51,6 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
       return payload === undefined ? json({ error: "tool_error", message: "mocked_off" }, 503) : json({ payload });
     }
     if (url.pathname === "/functions/v1/radar" && radar) { const r = await radar(docs); return r.error ? json(r, r.status || 500) : json(r); } // radar darf docs ergänzen wie der Server
-    if (url.pathname === "/functions/v1/gemini" && route.request().postDataJSON()?.status) return json({ included });
     if (url.pathname === "/functions/v1/gemini" && gemini) {
       const text = await gemini(route.request().postDataJSON());
       if (text && typeof text === "object" && text.parts) return json({ candidates: [{ content: { role: "model", parts: text.parts } }] });

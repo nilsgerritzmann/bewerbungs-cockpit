@@ -1,5 +1,5 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
-// Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App oder dem Nutzer.
+// Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.130";
 import { fnName } from "./stage.js?v=1.3.130";
 import { renewSession, supabase } from "./db.js?v=1.3.130";
@@ -55,7 +55,7 @@ async function request(body, signal, tier, use) {
     });
     if (r.ok) return r.json();
     const j = await r.json().catch(() => ({}));
-    if (r.status === 412 || j.error === "no_gemini_key") throw err("no_gemini_key", "Add your Gemini key in the settings first");
+    if (r.status === 412 || j.error === "no_gemini_key") throw err("no_gemini_key", "AI is not available right now. Try again later");
     if (r.status === 401 && !attempt && await renewSession()) continue;
     if (r.status === 401) throw err("not_signed_in", "Please sign in again");
     if (j.error === "ai_limit") throw err("ai_limit", j.message);
@@ -101,31 +101,6 @@ export async function sample(input, opts = {}) {
     if (calls.every((p) => byName.get(p.functionCall.name) && !byName.get(p.functionCall.name).read) && results.every((x) => !String(x.functionResponse.response.result).startsWith("Fehler"))) return { text: text || "Done." };
   }
   return { text: text || "That took too many steps, so I stopped." };
-}
-
-export async function saveKey(apiKey) {
-  const { data } = await supabase.auth.getSession();
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("save-gemini-key")}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
-    body: JSON.stringify({ apiKey }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw err(j.error || "failed", ["key_rejected", "invalid_key"].includes(j.error) ? "Google did not accept this key. Check that you copied all of it" : "Could not save the key");
-  return true;
-}
-
-/** Bringt die App den KI-Schlüssel selbst mit? Bei Fehlern und älteren Servern nein. */
-export async function aiIncluded() {
-  try {
-    const { data } = await supabase.auth.getSession();
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("gemini")}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
-      body: JSON.stringify({ status: true }),
-    });
-    return r.ok && (await r.json()).included === true;
-  } catch { return false; }
 }
 
 export async function manage(action) {
