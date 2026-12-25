@@ -2,9 +2,9 @@
 // Ohne Deno und Netz, damit die Tests es laden können. In die Aufträge kommen nur Firma, Stellenart und Land, nie etwas vom Nutzer.
 // Die Aufträge entsprechen RS_TASK in web/js/features/research.js, das weiter für Interviewer und schwache Treffer läuft.
 
-export const VERSION = 2; // erhöhen, wenn alte Einträge nicht mehr gut genug sind, sie werden dann neu recherchiert
+export const VERSION = 3; // erhöhen, wenn alte Einträge nicht mehr gut genug sind, sie werden dann neu recherchiert
 export const DAY = 86400000;
-export const TTL = { process: 90, company: 90, news: 7, fewNews: 2, thin: 14 }; // Tage, thin für dünne Ergebnisse
+export const TTL = { process: 90, company: 90, news: 7, fewNews: 2, thin: 14, retry: 1 }; // Tage. thin: kaum etwas zu finden, retry: es fehlt nicht viel, bald noch einmal, die Funde zählen zusammen
 
 export type Topic = { company: string; track: string; trackKey: string; country: string };
 
@@ -175,7 +175,9 @@ export function cleanProcess(iv: any, pr: any): Process {
     process: { overview: typeof pr?.overview === "string" ? pr.overview : "", challenge: typeof pr?.challenge === "string" ? pr.challenge : "", stages: src(pr?.stages).filter((x) => !NOTALK.test(String(x.label ?? ""))).map(checked), criteria: src(pr?.criteria).map(checked), method: src(pr?.method), facts: src(pr?.facts) },
   };
 }
-export const goodProcess = (d: Process | null | undefined): boolean => !!d && list(d.interview?.questions).length >= 8 && list(d.process?.stages).length >= 3;
+export const processGaps = (d: Process | null | undefined): string[] => [list(d?.interview?.questions).length < 8 && "interview", list(d?.process?.stages).length < 3 && "process"].filter(Boolean) as string[];
+export const goodProcess = (d: Process | null | undefined): boolean => !!d && !processGaps(d).length;
+export const SECOND_LOOK = "\n\nIm ersten Durchgang kam zu wenig heraus. Geh jede Notiz und jeden Suchtreffer einzeln durch und übernimm alles, was belegt ist, jede genannte Frage einzeln und jeden Teil des Gesprächs vom Einstieg bis zu den Rückfragen. Erfinde weiterhin nichts.";
 
 const words = (t: unknown) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const uniq = (l: any[], key: (x: any) => string) => { const s = new Set<string>(); return l.filter((x) => { const k = key(x); return !k || s.has(k) ? false : (s.add(k), true); }); };

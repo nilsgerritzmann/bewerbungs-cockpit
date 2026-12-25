@@ -66,8 +66,15 @@ const asker = (uid: string, use: Use): Ask => async (prompt) => {
 async function runProcess(web: Web, ask: Ask, t: R.Topic) {
   const g = await gather(web, "process", t, []);
   if (!g.sources.length) return null;
-  const [iv, pr] = await Promise.all(["interview", "process"].map((p) => quiet(ask(R.evalPrompt(p, t, g.notes, g.snippets, today())), null)));
-  return iv || pr ? { data: R.cleanProcess(R.ground(iv ?? {}, g.sources), R.ground(pr ?? {}, g.sources)), sources: g.sources } : null;
+  const run = async (parts: string[], hint: string) => {
+    const [iv, pr] = await Promise.all(["interview", "process"].map((p) => (parts.includes(p) ? quiet(ask(R.evalPrompt(p, t, g.notes, g.snippets, today()) + hint), null) : null)));
+    return R.cleanProcess(R.ground(iv ?? {}, g.sources), R.ground(pr ?? {}, g.sources));
+  };
+  let data = await run(["interview", "process"], "");
+  // Eine Lücke bekommt einen zweiten Blick auf dasselbe Material, bevor der Lauf als zu dünn gilt
+  const gaps = R.processGaps(data);
+  if (gaps.length) data = R.mergeProcess(data, await run(gaps, R.SECOND_LOOK));
+  return { data, sources: g.sources };
 }
 async function runCompany(web: Web, ask: Ask, t: R.Topic, kind: "company" | "news") {
   const wiki = kind === "company" ? (await quiet(web.wiki(t.company), [])).filter((u) => R.wikiFits(u, t.company)) : [];
@@ -101,8 +108,9 @@ export async function shared(uid: string, i: any, web: Web) {
     console.log(`shared process ${id} ms=${Date.now() - t0} questions=${n?.data.interview.questions.length ?? 0} stages=${n?.data.process.stages.length ?? 0} sources=${n?.sources.length ?? 0}`);
     if (!n) return { process: old?.ok ? out(await keep(old), true) : null, thin: !old?.ok };
     const data = R.mergeProcess(old?.data, n.data), ok = R.goodProcess(data);
-    const row = await store("process", id, data, [...n.sources, ...(old?.sources ?? [])], ok, ok ? R.TTL.process : R.TTL.thin);
-    return ok ? { process: out(row, false) } : { process: null, thin: true };
+    const row = await store("process", id, data, [...n.sources, ...(old?.sources ?? [])], ok, ok ? R.TTL.process : data.interview.questions.length >= 3 ? R.TTL.retry : R.TTL.thin);
+    if (!ok) console.log(`shared process ${id} thin, questions=${data.interview.questions.length} stages=${data.process.stages.length}`);
+    return ok ? { process: out(row, false) } : { process: null, thin: true, have: [data.interview.questions.length, data.process.stages.length, n.sources.length] };
   }
 
   let { company, news } = have, ran = false;
