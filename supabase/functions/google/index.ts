@@ -420,10 +420,13 @@ Deno.serve(async (req) => {
     else if (server === "Gmail") payload = await gmail(uid, tool, input);
     else if (server === "Google Docs") payload = await (DRIVE_TOOLS.includes(tool) ? drive : docs)(uid, tool, input);
     else if (server === "Parallel Search") payload = await web(uid, tool, input);
-    else if (server === "Shared research") payload = await shared(uid, input, {
-      read: (urls, prompt) => web(uid, "web_research", { urls, input: prompt, tier: "fast", use: input.use }) as any,
-      wiki: async (co) => (await Promise.all([wikiFind(co, "en"), wikiFind(co, "de")])).filter(Boolean),
-    });
+    else if (server === "Shared research") {
+      const spent = { calls: 0, input: 0, output: 0, usd: 0 }, use = { ...input?.use, tally: spent };
+      payload = { ...await shared(uid, { ...input, use }, {
+        read: (urls, prompt) => web(uid, "web_research", { urls, input: prompt, tier: "fast", use }) as any,
+        wiki: async (co) => (await Promise.all([wikiFind(co, "en"), wikiFind(co, "de")])).filter(Boolean),
+      }), spent };
+    }
     else throw new GoogleError("server_not_connected", `${server} ist in dieser App nicht verfügbar.`, 404);
     return json({ payload });
   } catch (e) {
