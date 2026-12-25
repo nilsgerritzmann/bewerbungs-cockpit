@@ -127,7 +127,7 @@ const sizeText=t=>'['+t.n+'] '+(t.count===1?'1 Satz':t.count+' bis '+(t.count+1)
 /* Klang, gilt für alle Schritte, die Sätze schreiben */
 export const VOICE='Der Brief klingt, als würde der Bewerber es einem Menschen am Tisch erzählen, höflich, aber nicht feierlich. Lies jeden Satz in Gedanken laut. Was man so nie sagen würde, schreibst du einfacher. '
   +'Verben statt Hauptwörter auf ung. Ein Satz trägt einen Gedanken. Kurze und längere Sätze wechseln sich ab. Jeder Satz knüpft an den davor an, sodass ein Gedanke entsteht und keine Liste. '
-  +'Nicht jeder Satz braucht einen Fakt und einen Bezug zum Bewerber, oft trägt ein Fakt zwei Sätze. Stapele keine Namen, Zahlen und Fachwörter, höchstens eine Zahl je Absatz außer im Absatz über die Stärken. Übernimm keine Formulierungen von der Webseite oder aus der Anzeige, sag es mit eigenen Worten. '
+  +'Nicht jeder Satz braucht einen Fakt und einen Bezug zum Bewerber, oft trägt ein Fakt zwei Sätze. Stapele keine Namen, Zahlen und Fachwörter, Übernimm nie etwas wörtlich von der Webseite oder aus der Anzeige, auch keine halben Sätze. Zahlen über die Firma, etwa Umsatz, Investitionen, Mitarbeiter, Kunden, Kilometer oder Jahreszahlen, stehen nie im Brief. Sag mit eigenen Worten, was dahintersteckt und was der Bewerber darüber denkt. '
   +'Verbinde nichts künstlich. Passt ein Fakt nur mit Mühe zum Bewerber, lass ihn weg und erzähle dafür den anderen genauer. Dieselbe Wendung und dieselbe Ortsangabe stehen in einem Absatz nur einmal, das gilt auch für neue Sätze neben denen, die bleiben. Kein Satz nach dem Muster, dass etwas ihm etwas ermöglicht, bietet oder zeigt.';
 /* Vergangenes im Perfekt, so wie man es erzählt. Nur im Deutschen. */
 export const tense=st=>st.lang==='en'?'':' Was der Bewerber getan hat, steht im Perfekt, also ich habe gebacken und nicht ich backte oder buk, auch wenn der alte Brief das Präteritum nutzt. Das gilt auch in Nebensätzen und für das, was seine Arbeit bewirkt hat. Nur war, hatte und Modalverben wie konnte dürfen im Präteritum stehen. Damit es nicht eintönig wird, teilen sich zwei Handlungen ein habe, und Sätze fangen verschieden an.';
@@ -159,6 +159,12 @@ export function parseAnswer(text){const m=String(text||'').match(/\{[\s\S]*\}/);
 
 const TOOLS=/\b(excel|vba|power ?bi|power ?point|power query|tableau|qlik|sap|datev|python|sql|matlab|stata|spss|salesforce|jira|figma|lucanet|oracle|navision|hubspot|alteryx|looker)\b/gi;
 const nums=t=>(String(t).match(/\d+(?:[.,]\d+)*/g)||[]).map(x=>x.replace(/[.,]+$/,''));
+/* Fünf oder mehr Wörter hintereinander wie in der Quelle, das ist abgeschrieben. Namen von Firma und Stelle zählen nicht. */
+export function copied(text,source,names=''){
+  const W=t=>String(t||'').toLowerCase().match(/[\p{L}\d]+/gu)||[],a=W(text),src=' '+W(source).join(' ')+' ',skip=new Set(W(names)),out=[];
+  for(let i=0;i+5<=a.length;i++){let k=5;if(!src.includes(' '+a.slice(i,i+k).join(' ')+' '))continue;while(i+k<a.length&&src.includes(' '+a.slice(i,i+k+1).join(' ')+' '))k++;
+    const l=a.slice(i,i+k);if(l.filter(w=>!skip.has(w)&&w.length>3).length>=2)out.push(l.join(' '));i+=k-1}
+  return out}
 export const has=(t,w)=>!!w&&w.length>2&&new RegExp('(^|[^\\p{L}\\d])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\p{L}\\d])','iu').test(t);
 const core=c=>one(c).replace(/\s+(gmbh|ag|se|kg|kgaa|inc\.?|ltd\.?|llc|co\.?|&|e\.?v\.?|mbh|ohg|plc|holding|deutschland|germany|eg|group|gruppe)(?=\s|$)/gi,'').trim();
 
