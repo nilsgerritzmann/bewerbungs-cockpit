@@ -58,7 +58,7 @@ test("Ein Weg: Start, Meldung unten links, Leseansicht, Download, Applied", asyn
   await job(page); await expect(P(page)).toContainText("2 of 4"); await expect(P(page).getByRole("button")).toHaveCount(0); await expect(N(page)).toBeHidden(); await shot(page, "3-karte-laeuft"); await B(page, "Close").click();
   free(); await expect(N(page)).toContainText("Cover letter ready"); await shot(page, "4-fertig");
   const start = log.find((x) => x.tool === "start").input; expect(start).toMatchObject({ company: "Beta GmbH", letterId: "basisbrief01", cvId: "basiscv00001" }); expect(start.letterName).toMatch(/^Muster_Beta GmbH_Cover letter_\d{4}-\d\d-\d\d$/);
-  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["review", "text", "text"]);
+  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["review", "text", "text", "text", "text"]); // die letzten zwei: Länge der Vorlage
   for (const g of log.filter((x) => x.tool === "gemini")) { expect(JSON.stringify(g.b)).toContain("Ich kenne das Team"); expect(JSON.stringify(g.b)).toContain("Grüße aus Münster"); } // CV aus Google Drive
   const w = log.find((x) => x.tool === "write_letter").input, at = (n) => w.edits.find((e) => e.n === n).text; expect([1, 2, 3].map(at)).toEqual(["Beta GmbH", "Allee 2", "48143 Münster"]); expect(at(5)).toBe("Bewerbung als Data Analyst"); expect(at(6)).toBe("Guten Tag Anna Klein,");
   expect(log.map((x) => x.tool).filter((t) => /start|write|fit|make/.test(t))).toEqual(["start", "write_letter", "fit_letter", "make_pdf"]);
@@ -124,7 +124,7 @@ test("Fehler: Verbindung abgelaufen, Vorlage gelöscht, PDF scheitert", async ({
   await N(page).getByRole("button", { name: "Choose file" }).click(); await expect(W(page).locator(".dh h2")).toHaveText("Set up once"); await expect(B(page, "Start application")).toBeDisabled();
   const c = page.waitForEvent("filechooser"); await B(page, "Choose cover letter").click(); await (await c).setFiles({ name: "neu.docx", mimeType: "", buffer: Buffer.from("x") }); delete fail.start; fail.make_pdf = { error: "tool_error", status: 502 };
   await expect(B(page, "Start application")).toBeEnabled(); await B(page, "Start application").click(); await expect(N(page)).toContainText("That did not work"); expect(log.filter((x) => x.tool === "start").at(-1).input.letterId).toBe("hochgeladen1");
-  delete fail.make_pdf; await N(page).getByRole("button", { name: "Try again" }).click(); await expect(N(page)).toContainText("Cover letter ready"); expect(log.filter((x) => x.tool === "gemini")).toHaveLength(3); // nur das PDF fehlte noch
+  delete fail.make_pdf; await N(page).getByRole("button", { name: "Try again" }).click(); await expect(N(page)).toContainText("Cover letter ready"); expect(log.filter((x) => x.tool === "gemini")).toHaveLength(5); // nur das PDF fehlte noch
 });
 
 test("Neuestes Anschreiben gelöscht: das nächste wird genommen", async ({ page }) => {
