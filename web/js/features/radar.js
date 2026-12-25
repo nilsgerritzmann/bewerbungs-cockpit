@@ -1,15 +1,15 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.132';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.132';
-import { norm } from './coverletter.js?v=1.3.132';
-import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.132';
-import { anorm } from './calendar.js?v=1.3.132';
-import { mcpCall } from './assistant.js?v=1.3.132';
-import { renderAll } from './dashboard.js?v=1.3.132';
-import { openDetail } from './detail.js?v=1.3.132';
-import { getDb } from '../core/bridge.js?v=1.3.132';
-import { fillRadar } from '../google.js?v=1.3.132';
-import { openSettings } from '../settings.js?v=1.3.132';
+import { S } from '../core/state.js?v=1.3.133';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.133';
+import { norm } from './coverletter.js?v=1.3.133';
+import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.133';
+import { anorm } from './calendar.js?v=1.3.133';
+import { mcpCall } from './assistant.js?v=1.3.133';
+import { renderAll } from './dashboard.js?v=1.3.133';
+import { openDetail } from './detail.js?v=1.3.133';
+import { getDb } from '../core/bridge.js?v=1.3.133';
+import { fillRadar } from '../google.js?v=1.3.133';
+import { openSettings } from '../settings.js?v=1.3.133';
 
 
 /* Job-Radar: lives in the cockpit database (collection radar). The server function radar adds new jobs when the radar is opened and when all are reviewed. */
@@ -46,7 +46,7 @@ export function radarFill(){
 function radarEmpty(){
   const b=(t,f)=>{const x=document.createElement('button');x.type='button';x.className='btn pri';x.textContent=t;x.onclick=f;return x};
   return{run:['Looking for jobs','We compare new jobs with your profile. This can take a minute'],
-    profile:['Tell us what you look for','Add your CV or the roles you want and we suggest matching jobs',b('Open profile',()=>{closeDetail();openSettings()})],
+    profile:['Tell us what you look for','Add your CV or the roles you want and we suggest matching jobs',b('Open job search',()=>{closeDetail();openSettings('jobs')})],
     off:['No suggestions yet','The search for new jobs is not switched on yet'],
     error:['Could not load new jobs','Please try again in a moment',b('Try again',radarFill)]}[S.radarFill]
     ||['All reviewed','New jobs come in about once a week']}

@@ -1,17 +1,17 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.132";
-import { S } from "./core/state.js?v=1.3.132";
-import { user } from "./core/user.js?v=1.3.132";
-import { VERSION } from "./version.js?v=1.3.132";
-import { LOGO, local } from "./stage.js?v=1.3.132";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.132";
-import { slideShow } from "./slides.js?v=1.3.132";
-import { sample } from "./gemini.js?v=1.3.132";
-import { openSettings } from "./settings.js?v=1.3.132";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.132";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.132";
-import { startTracking } from "./track.js?v=1.3.132";
-import { startIntroTour } from "./tour.js?v=1.3.132";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.133";
+import { S } from "./core/state.js?v=1.3.133";
+import { user } from "./core/user.js?v=1.3.133";
+import { VERSION } from "./version.js?v=1.3.133";
+import { LOGO, local } from "./stage.js?v=1.3.133";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.133";
+import { slideShow } from "./slides.js?v=1.3.133";
+import { sample } from "./gemini.js?v=1.3.133";
+import { openSettings } from "./settings.js?v=1.3.133";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.133";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.133";
+import { startTracking } from "./track.js?v=1.3.133";
+import { startIntroTour } from "./tour.js?v=1.3.133";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -275,7 +275,7 @@ async function renderOnb() {
     body.append(el("p", "note stlead", "Want a quick look around? Five short steps show you where everything is."));
     next.textContent = "Show me around";
     const later = btn("Not now");
-    const finish = async (tour) => { next.disabled = later.disabled = true; try { await saveProfile(true); closeOnb(); if (tour) setTimeout(startIntroTour, 350); else say("Setup finished. The tour is in Settings, About"); } catch { setMsg(out, false, "Could not save"); next.disabled = later.disabled = false; } };
+    const finish = async (tour) => { next.disabled = later.disabled = true; try { await saveProfile(true); closeOnb(); if (tour) setTimeout(startIntroTour, 350); else say("Setup finished. The tour is in Settings, Account"); } catch { setMsg(out, false, "Could not save"); next.disabled = later.disabled = false; } };
     next.onclick = () => finish(true); later.onclick = () => finish(false);
     extra = later;
   }

@@ -20,14 +20,15 @@ test("Einstellungen: nichts verbunden zeigt die Bildanleitung offen", async ({ p
 
 test("Einstellungen: nur zwei Dienste verbunden, der dritte lässt sich dazuschalten", async ({ page }) => {
   await open(page, status(true, true, false)); await settings(page);
-  await expect(page.getByText("Calendar and Gmail are connected.")).toBeVisible(); await expect(sw(page, "Google Docs")).not.toBeChecked();
+  await expect(page.locator("#stDrawer > .pfoot")).toBeHidden(); await expect(sw(page, "Google Docs")).not.toBeChecked();
   await sw(page, "Google Docs").check(); await expect(page.getByText("Google asks once more for the services that are switched on.")).toBeVisible();
   await expect(page.locator("#stDrawer").getByRole("button", { name: /Google$/ }).filter({ visible: true })).toHaveCount(1); // ein Knopf für alle Dienste
 });
 
 test("Einstellungen: alles verbunden klappt die Anleitung zu", async ({ page }) => {
   await open(page, status(true, true, true)); await settings(page);
-  await expect(page.getByRole("button", { name: "Reconnect Google" })).toBeVisible();
+  await expect(page.locator("#stDrawer > .pfoot")).toBeHidden();
+  await page.getByRole("button", { name: "More actions" }).click(); await expect(page.locator("#stDrawer .pmenu button")).toHaveText(["Reconnect Google", "Disconnect Google"]);
   await expect(page.getByText("Tick every box", { exact: true })).toBeHidden();
 });
 
@@ -101,7 +102,7 @@ for (const width of [1440, 390]) test("Eigene Dateien in Einstellungen und Einri
 test("Liste der geöffneten Mails: fünf sichtbar, der Rest klappt auf, Suchen des Assistenten stehen dabei", async ({ page }) => {
   const at = Date.now() - 36e5, items = [{ q: "from:lisa rechnung", by: "assistant", at }, ...Array.from({ length: 6 }, (_, i) => ({ tid: "t" + i, from: "Acme AG <jobs@acme.de>", subject: "Mail " + i, by: i ? "check" : "assistant", at: at - i }))];
   await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true }, "meta/mailLog": { items } }, google: (q) => (q.tool === "status" ? status(true, true, true) : {}) });
-  await page.goto("/"); await settings(page); const box = page.locator("#stDrawer .psec").filter({ hasText: "Mails the app opened" });
+  await page.goto("/"); await settings(page); await page.getByRole("button", { name: "Mails the app opened" }).click(); const box = page.locator("#stDrawer .stpanes:visible");
   await expect(box.locator(".strow").first()).toContainText("Search by the assistant"); await expect(box.locator(".strow").nth(1)).toContainText("by the assistant");
   await expect(box.locator(".strow").filter({ visible: true })).toHaveCount(5); await box.getByText("Show 2 more").click(); await expect(box.locator(".strow").filter({ visible: true })).toHaveCount(7);
   await box.scrollIntoViewIfNeeded(); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/liste.png` });

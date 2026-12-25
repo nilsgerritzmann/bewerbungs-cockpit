@@ -35,7 +35,7 @@ for (const width of [1440, 390]) test(`Neue Stellen kommen beim Öffnen und lass
 test("Ohne Angaben im Profil führt der Knopf dorthin", async ({ page }) => {
   await open(page, { radar: async () => ({ state: "profile", added: 0 }) });
   await expect(page.getByText("Tell us what you look for")).toBeVisible(); await shot(page, "profil");
-  await page.getByRole("button", { name: "Open profile" }).click();
+  await page.getByRole("button", { name: "Open job search" }).click();
   await expect(page.getByText("Target roles")).toBeVisible();
 });
 

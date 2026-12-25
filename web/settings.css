@@ -170,11 +170,69 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 .lgdot.on span { width: 24px; background: var(--blue); }
 .lgarrow:focus-visible, .lgdot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-/* Settings: small buttons at the end of a row on every tab, the four account buttons share one width */
-#stDrawer .stend .btn, :root[data-look] #stDrawer .stend .btn { box-sizing: border-box; min-width: 88px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; text-decoration: none; }
+/* ===== Settings pop-up: side bar on the left, flat rows on the right. On a phone the side bar becomes a row of chips. =====
+   Scoped to #stDrawer: the setup assistant shares the classes above and keeps its cards. */
+:root[data-look] #stDrawer { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "side head" "side body" "side foot"; width: min(800px, 100%); height: min(640px, 100%); padding: 0 !important; gap: 0 !important; overflow: hidden !important; }
+:root[data-look] #stDrawer.sub { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "body" "foot"; }
+#stDrawer .stside { grid-area: side; display: flex; flex-direction: column; min-height: 0; padding: 24px 12px 20px; background: var(--col2); }
+#stDrawer .stside h2 { margin: 0; padding: 0 12px 20px; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.01em; }
+#stDrawer .stnav { display: flex; flex-direction: column; gap: 4px; }
+#stDrawer .stnav button { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--mute); font: inherit; font-size: 15px; text-align: left; white-space: nowrap; cursor: pointer; }
+#stDrawer .stnav button:hover { background: var(--hover); color: var(--ink); }
+#stDrawer .stnav button.on { background: var(--panel); box-shadow: var(--shCard); color: var(--ink); font-weight: 600; }
+#stDrawer .stver { margin-top: auto; padding: 0 12px; font-size: 13px; color: var(--mute); }
+:root[data-look] #stDrawer > .dh { grid-area: head; position: static !important; margin: 0 !important; padding: 24px 28px 16px !important; background: transparent !important; }
+:root[data-look] #stDrawer > .dh.ph { padding: 24px 28px 8px !important; }
+#stDrawer > .dh .dha { margin-right: -8px; }
+#stDrawer .stname { display: none; }
+#stDrawer .stpanes { grid-area: body; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 4px 28px 24px; display: flex; flex-direction: column; }
+#stDrawer .stbody { gap: 12px; }
+#stDrawer textarea.fld[rows="2"] { min-height: 0; height: 64px; }
+#stDrawer .stbody > * { flex: none; }
+#stDrawer .stfill { flex: 1; }
+#stDrawer .stbody > .stgrow { flex: 1; min-height: 200px; }
+#stDrawer .stgrow .fld { flex: 1; min-height: 0; resize: none; }
+#stDrawer .stfl { font-size: 13px; font-weight: 400; color: var(--mute); }
+#stDrawer .stf { gap: 4px; }
+#stDrawer .stpair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+#stDrawer .psec { gap: 0; }
+#stDrawer .stgl { margin: 4px 0 4px; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--mute); }
+#stDrawer .stlist { background: none; border-radius: 0; box-shadow: none; }
+#stDrawer .strow { min-height: 52px; box-sizing: border-box; padding: 8px 0; flex-wrap: nowrap; }
+#stDrawer .stt { font-weight: 400; }
+#stDrawer .stsvc .strt .note { display: none; }
+#stDrawer .stgo { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+#stDrawer .stgo:first-child { border-top: 0; }
+#stDrawer .stgo:hover .stt { color: var(--blue); }
+#stDrawer .stgo > svg { flex: none; color: var(--mute); }
+#stDrawer .stgo.stred .stt { color: var(--red); }
+#stDrawer .stphone { display: none; }
+#stDrawer .stval { overflow-wrap: anywhere; text-align: right; }
+#stDrawer .stdet { margin: 0; }
+#stDrawer .stdet.stpage-only summary { display: none; }
+#stDrawer .stdet.stpage-only p { margin-top: 12px; }
+:root[data-look] #stDrawer > .pfoot { grid-area: foot; position: static; margin: 0; padding: 12px 28px 20px; background: transparent; }
+#stDrawer > .pfoot[hidden] { display: none; }
+#stDrawer .stend .btn, :root[data-look] #stDrawer .stend .btn { box-sizing: border-box; min-width: 88px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
 #stDrawer .stend .btn.acb, :root[data-look] #stDrawer .stend .btn.acb { width: 168px; }
-@media (max-width: 560px) { #stDrawer .stend .btn.acb, :root[data-look] #stDrawer .stend .btn.acb { width: 88px; } #stDrawer .stend .btn.hold, :root[data-look] #stDrawer .stend .btn.hold { width: 100%; } }
-#stDrawer .stcard .stdet { margin: -8px 0 0; }
+@media (max-width: 640px) {
+  :root[data-look] #stDrawer { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "head" "side" "body" "foot"; height: min(760px, 100%); }
+  :root[data-look] #stDrawer.sub { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "head" "body" "foot"; }
+  :root[data-look] #stDrawer > .dh, :root[data-look] #stDrawer > .dh.ph { padding: 20px 20px 12px !important; }
+  #stDrawer .stpage { display: none; }
+  #stDrawer .stname { display: inline; }
+  #stDrawer .stside { padding: 0 20px 12px; background: none; }
+  #stDrawer .stside h2, #stDrawer .stver, #stDrawer .stnav svg { display: none; }
+  #stDrawer .stnav { flex-direction: row; gap: 6px; overflow-x: auto; }
+  #stDrawer .stnav button { flex: none; height: 32px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--ink); font-size: 13px; }
+  #stDrawer .stnav button.on { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: none; }
+  #stDrawer .stpanes { padding: 4px 20px 20px; }
+  :root[data-look] #stDrawer > .pfoot { padding: 12px 20px 16px; }
+  #stDrawer .stphone { display: flex; }
+  #stDrawer .strow:has(.hold) { flex-wrap: wrap; }
+  #stDrawer .stend .btn.acb, :root[data-look] #stDrawer .stend .btn.acb { width: 88px; }
+  #stDrawer .stend .btn.hold, :root[data-look] #stDrawer .stend .btn.hold { width: 100%; }
+}
 .ds-pop .ggalert { display: flex; }
 .ds-pop .ggrisk { display: flex; flex-direction: column; gap: 6px; background: #f9e3e1; color: #8c1d18; border-radius: 8px; padding: 8px; }
 .ds-pop .ggurl { font-weight: 700; text-decoration: underline; border-radius: 4px; overflow-wrap: anywhere; }
