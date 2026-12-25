@@ -35,7 +35,7 @@ async function store(run: any) {
 
 /** Fachrichtungen, die Nutzer in den letzten 60 Tagen gewählt haben. Nur diese festen Begriffe gehen in die Suche, keine Texte und keine Nutzer. */
 async function chosen(): Promise<unknown[]> {
-  const { data, error } = await admin().from("documents").select("tracks:data->prefs->tracks").eq("path", "meta/radar").gte("data->>at", new Date(Date.now() - 60 * R.DAY).toISOString()).limit(1000);
+  const { data, error } = await admin().from("documents").select("tracks:data->prefs->tracks").eq("path", R.STATE).gte("data->>at", new Date(Date.now() - 60 * R.DAY).toISOString()).limit(1000);
   if (error) console.log("chosen tracks not read", error.message); // dann eben mit den festen Titeln
   return (data ?? []).map((d: any) => d.tracks ?? []);
 }

@@ -41,7 +41,7 @@ test("Personio: lesen, Merkmale ableiten, keine Mailadresse, Ausland weg", async
   assert.equal(r.source, "board:" + b); assert.equal(r.company, "Muster & Co GmbH"); assert.equal(r.url, "https://muster.jobs.personio.de/job/1"); assert.deepEqual(r.cities, ["Bonn"]);
   assert.deepEqual(r.facts.education, ["bachelor degree"]); assert.deepEqual(r.facts.skills, ["Excel"]); assert.match(r.facts.requirements, /^Languages: German\./); assert.ok(!JSON.stringify(r).includes("erika@"));
   assert.match(r.facts.tasks, /berätst Banken/);
-  const m = matchJob(jobOf({ id: 5, ...r }), { tracks: ["finance"], cities: ["Bonn"], degree: "master", languages: ["German", "English"] });
+  const m = matchJob(jobOf({ id: 5, ...r }), { tracks: ["cons"], cities: ["Bonn"], degree: "master", languages: ["German", "English"] });
   assert.ok(m.score >= 70, String(m.score));
   await assert.rejects(B.readBoard(b, async () => "<html></html>"), (e) => e.status === 404);
 });

@@ -1,7 +1,7 @@
 // Offene Stellen direkt aus den öffentlichen Schnittstellen der Bewerbungssysteme, ohne Kosten. Reine Regeln ohne Deno, damit die Tests sie laden können.
 // Ein Board ist die Stellenliste einer Firma, geschrieben als "system:name", z. B. "smartrecruiters:BoschGroup". Gelesen wird nur, was die Systeme dafür dokumentiert veröffentlichen.
 import { companyKey } from "./company.ts";
-import { type Track, tracksOf } from "./jobmatch.ts";
+import { type Field, fieldOf } from "./fields.ts";
 import { urlKey } from "./radarrules.ts";
 
 /** Stelle aus einer Liste. text fehlt, wenn das System ihn nur einzeln liefert, dann führt detail zur Anzeige. */
@@ -106,7 +106,7 @@ const WELCOME = /(auch|gerne?|oder|als|für) (\p{L}+ ){0,3}(berufseinsteiger|ber
 /** "sure" steht im Titel, "maybe" braucht den Beleg im Text (Studium verlangt) */
 export function entryOf(p: Posting): "sure" | "maybe" | "" {
   const t = String(p.title ?? "");
-  return !t || NOT.test(t) || (/senior/i.test(t) && !/junior/i.test(t)) ? "" : START.test(t) ? "sure" : (p.entry || (!!p.text && WELCOME.test(p.text))) && tracksOf({ id: 0, title: t, company: "" }).title.length ? "maybe" : "";
+  return !t || NOT.test(t) || (/senior/i.test(t) && !/junior/i.test(t)) ? "" : START.test(t) ? "sure" : (p.entry || (!!p.text && WELCOME.test(p.text))) && fieldOf({ title: t }).field ? "maybe" : "";
 }
 /** Firmen, die dieselben Stellen massenhaft für viele Orte schalten. Sie würden den Bestand fluten. */
 export const SKIP = ["recruitee:kbmarketinggmbh1"];
@@ -116,7 +116,12 @@ export function trim(list: Posting[]): Posting[] {
   const n = new Map<string, number>();
   return list.filter((p) => { const k = stem(p.title), c = n.get(k) ?? 0; n.set(k, c + 1); return c < 4; }).slice(0, 100);
 }
-const NAME: Record<Track, string> = { consulting: "Consulting", finance: "Finance & Accounting", tech: "Technology", operations: "Logistics", marketing: "Marketing", sales: "Sales", hr: "Human Resources", engineering: "Engineering" };
+// Thema in den Worten der bezahlten Quelle, damit beide Bestände gleich aussehen
+const NAME: Record<Field, string> = {
+  cons: "Consulting", itcons: "Consulting", control: "Finance & Accounting", audit: "Finance & Accounting", bank: "Finance & Accounting", deals: "Finance & Accounting", sales: "Sales", marketing: "Marketing", creative: "Creative & Media", logi: "Logistics", prod: "Manufacturing",
+  mech: "Engineering", elec: "Energy", build: "Construction", rnd: "Science & Research", software: "Software", itsys: "Technology", data: "Data & Analytics", strat: "Management & Leadership", pmx: "Management & Leadership", product: "Management & Leadership", hr: "Human Resources",
+  chem: "Science & Research", health: "Healthcare", env: "Environmental & Sustainability", law: "Legal", public: "Government & Public Sector", edu: "Education",
+};
 const SKILLS = ["Excel", "PowerPoint", "Power BI", "Tableau", "SQL", "Python", "SAP", "Salesforce", "HubSpot", "DATEV", "Jira", "Java", "JavaScript", "TypeScript", "Azure", "AWS", "Figma", "Photoshop", "Google Analytics", "SEO", "Controlling", "Projektmanagement", "Project management", "Scrum", "IFRS", "HGB", "Data analysis", "Machine learning"];
 const STUDY = /studium|studienabschluss|hochschulabschluss|universit|bachelor|master'?s?\b|\bdegree\b|absolvent|graduate/i;
 const section = (t: string, r: RegExp) => { const ls = t.split("\n"), i = ls.findIndex((l) => l.length < 90 && r.test(l)); return i < 0 ? "" : ls.slice(i + 1).join(" ").replace(/\S+@\S+|\+?\d[\d /()-]{7,}\d/g, "").replace(/\s+/g, " ").trim().slice(0, 400); };
@@ -129,7 +134,7 @@ export function rowFrom(board: string, p: Posting, company: string, now: string)
   const low = text.toLowerCase(), de = (low.match(/\b(und|die|der|mit|für|wir|du)\b/g) ?? []).length, en = (low.match(/\b(and|the|with|for|we|you|our)\b/g) ?? []).length, language = de + en < 10 ? "" : de > en ? "German" : "English";
   const asks = [/deutsch(kenntnis|e sprach)|deutsch und englisch|fließend\w* deutsch|verhandlungssicher\w* deutsch|deutsch (auf|in|fließend|mindestens|\(?[bc][12])|(fluent|business|native|excellent|good|strong)[\w -]{0,20} german|german (skills|language|proficiency|\(?[bc][12]|native|is required)/.test(low) && "German", /englischkenntnis|deutsch und englisch|fließend\w* englisch|englisch (auf|in|fließend|\(?[bc][12])|deutsch-? und englisch|(fluent|business|excellent|good|strong)[\w -]{0,20} english|english (skills|language|proficiency)/.test(low) && "English"].filter(Boolean).join(" and ");
   const need = section(text, /profil\b|mitbring|bringst|qualifi|anforderung|requirement|you bring|about you|your background|looking for|das hast du|überzeug/i), tasks = section(text, /aufgabe|erwartet|responsibilit|you.?ll do|what you will|your (role|mission|tasks)|deine rolle|was du (machst|tust)|tätigkeit/i);
-  const tr = (s: string) => { const x = tracksOf({ id: 0, title: s, company: "" }); return x.title; }, topics = [...new Set([...tr(p.title), ...tr(p.hint)])].slice(0, 3).map((k) => NAME[k]);
+  const topics = [...new Set([p.title, p.hint].map((s) => fieldOf({ title: s ?? "" }).field).filter((f): f is Field => !!f && f !== "rot").map((f) => NAME[f]))];
   const master = /\bmaster/i.test(text) && !/bachelor|studium|diplom/i.test(text), name = String(company || p.company || "").trim().slice(0, 200);
   if (!name) return null;
   return {

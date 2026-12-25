@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { FIELD_KEYS } from "../../supabase/functions/_shared/fields.ts";
 import * as R from "../../supabase/functions/_shared/radarrules.ts";
 
 const x = (o = {}) => ({ id: 7, title: "Trainee Controlling (m/w/d)", organization: "Muster GmbH", url: "https://www.muster.de/jobs/7/?utm_source=a&gh_jid=5", date_posted: "2026-12-20T10:00:00.123", countries_derived: ["Germany"], cities_derived: ["Munich", "Hamburg", "Berlin"], ai_taxonomies_a: ["Finance & Accounting"], ai_hiring_manager_name: "Erika Muster", description_text: "Ansprechpartnerin Erika Muster", ...o });
@@ -21,10 +22,10 @@ test("Was als offline gilt, richtet sich nach der ältesten gelieferten Stelle",
 test("Wünsche ohne KI aus Profil und CV, Unsinn der KI fällt weg", () => {
   const w = R.wishes({ text: "M.Sc. Finance, Deutsch Muttersprache, English C1", search: { roles: "Trainee Controlling, Strategy Consulting", locations: "München, Köln und remote in Germany" } });
   const g = R.guessPrefs(w);
-  assert.deepEqual(g.cities, ["München", "Köln"]); assert.equal(g.degree, "master"); assert.deepEqual(g.languages, ["German", "English"]); assert.ok(g.tracks.includes("finance") && g.tracks.includes("consulting"));
+  assert.deepEqual(g.cities, ["München", "Köln"]); assert.equal(g.degree, "master"); assert.deepEqual(g.languages, ["German", "English"]); assert.deepEqual(g.tracks, ["control", "cons"]);
   assert.deepEqual(R.guessPrefs({ ...w, cv: "English C1" }).languages, [], "nur eine Sprache genannt: nicht filtern");
-  const c = R.cleanPrefs({ tracks: ["astrology", "finance"], cities: "Bonn", degree: "phd", languages: [1, "German"] }, g);
-  assert.deepEqual([c.tracks, c.cities, c.degree, c.languages], [["finance"], g.cities, "master", ["German"]]);
+  const c = R.cleanPrefs({ tracks: ["astrology", "finance", "control"], cities: "Bonn", degree: "phd", languages: [1, "German"] }, g);
+  assert.deepEqual([c.tracks, c.cities, c.degree, c.languages], [["control"], g.cities, "master", ["German"]]);
   assert.deepEqual(R.cleanPrefs(null, g).tracks, g.tracks);
   assert.notEqual(R.hashOf(w), R.hashOf({ ...w, notes: "no audit" }));
 });
@@ -38,16 +39,17 @@ test("KI-Urteil: Gedankenstriche stören die Anzeige nicht, Ausgelassenes behäl
 });
 
 test("Eintrag im Radar: Wunschort zuerst, Art der Stelle", () => {
-  const d = R.radarDoc({ job: job(), score: 80, pro: "a", con: "b" }, { tracks: ["finance"], cities: ["Hamburg"] }, "2026-12-25");
+  const d = R.radarDoc({ job: job(), score: 80, pro: "a", con: "b" }, { tracks: ["control"], cities: ["Hamburg"] }, "2026-12-25");
   assert.equal(d.ort, "Hamburg, Munich and 1 more"); assert.equal(d.kategorie, "Traineeprogramm"); assert.equal(d.status, "Neu");
   assert.equal(R.radarDoc({ job: job({ title: "Junior Consultant", ai_taxonomies_a: [], cities_derived: ["Deutschlandsberg"] }), score: 80, pro: "a", con: "" }, { tracks: [] }, "x").ort, "Germany");
 });
 
-test("Fachgebiete: nur bekannte bleiben, ohne Angabe leer", async () => {
-  const { cleanPrefs } = R;
-  const g = { tracks: ["consulting"], cities: [], degree: "", languages: [] };
-  assert.deepEqual(cleanPrefs({ tracks: ["consulting"], fields: ["environment", "astrology"] }, g).fields, ["environment"]);
-  assert.deepEqual(cleanPrefs({ tracks: ["consulting"] }, g).fields, []);
+test("Die Auswahl des Nutzers geht vor dem, was die KI liest", () => {
+  const w = R.wishes({ search: { roles: "Finance", pick: { areas: ["eng"], fields: ["mech"], like: ["Trainee Engineering"] } } }), p = R.cleanPrefs({ tracks: ["hr"], degree: "master" }, R.guessPrefs(w));
+  assert.deepEqual([p.tracks, p.degree, p.pick.areas], [["mech"], "master", ["eng"]]);
+  assert.ok(R.judgePrompt(w, []).includes("would apply to Trainee Engineering"));
+  assert.equal(R.nothing(w), false); assert.equal(R.nothing(R.wishes({ search: { pick: {} } })), false, "gespeichert und alles offen zählt"); assert.equal(R.nothing(R.wishes({})), true); assert.equal(R.nothing(R.wishes({ search: { roles: "HR" } })), false);
+  assert.notEqual(R.hashOf(w), R.hashOf(R.wishes({ search: { roles: "Finance", pick: { areas: ["eng"] } } })));
 });
 
 test("Suchauftrag: gültige Menge und nicht nur Finance", () => {
@@ -58,8 +60,9 @@ test("Suchauftrag: gültige Menge und nicht nur Finance", () => {
 
 test("Die Suche wächst mit den gewählten Fächern, nicht mit den Kosten", () => {
   assert.deepEqual(R.queryFor([]), R.QUERY);
-  const q = R.queryFor([["engineering"], [], ["hr", "engineering"], ["Mein Name ist Erika"]]);
+  const q = R.queryFor([["mech"], [], ["hr", "mech"], ["Mein Name ist Erika"]]);
   assert.equal(q.limit, R.QUERY.limit); assert.ok(R.QUERY.titleSearch.every((t) => q.titleSearch.includes(t)));
   assert.ok(q.titleSearch.includes("Projektingenieur:*") && q.titleSearch.includes("Recruiter:*") && !q.titleSearch.includes("Controller"));
+  const all = R.queryFor(FIELD_KEYS.map((f) => [f])).titleSearch.map((t) => t.toLowerCase()); assert.equal(new Set(all).size, all.length); assert.ok(all.length > 150);
   assert.ok(!JSON.stringify(q).includes("Erika")); assert.equal(new Set(q.titleSearch).size, q.titleSearch.length);
 });

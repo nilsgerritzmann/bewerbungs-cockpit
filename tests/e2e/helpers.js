@@ -13,8 +13,16 @@ export const APPS = {
   "apps/a3": { company: "Gamma SE", role: "Trainee Finance", phase: "interviews", prio: "A", next: "Interview Wed", lastMove: new Date().toISOString().slice(0, 10), rounds: [] },
 };
 
+/** Offene Stellen in Kurzform für das Fenster "Job search": id, Titel, Firma, Orte, Fach, Einstieg, remote */
+export const POOL = {
+  jobs: [[1, "Junior Consultant", "Alpha", ["Munich"], "cons", "direct", 0], [2, "Trainee Controlling", "Beta", ["Hamburg"], "control", "trainee", 0], [3, "Trainee Audit", "Gamma", ["Frankfurt"], "audit", "trainee", 0], [4, "Junior Mechanical Engineer", "Delta", ["Garching bei München"], "mech", "direct", 0],
+    [5, "Trainee Vertrieb", "Epsilon", ["Darmstadt"], "sales", "trainee", 0], [6, "360 Trainee", "Zeta", ["Frankfurt"], "rot", "rot", 0], [7, "Junior SAP Consultant", "Eta", [], "itcons", "direct", 1], [8, "Trainee HR", "Theta", ["Berlin"], "hr", "trainee", 0]],
+  geo: [["Berlin", 52.52, 13.41, 16], ["Hamburg", 53.55, 9.99, 4], ["Munich", 48.14, 11.58, 2], ["Frankfurt", 50.12, 8.68, 5], ["Darmstadt", 49.87, 8.65, 5], ["Garching bei München", 48.25, 11.65, 2]],
+  guess: { fields: [] },
+};
+
 /** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */
-export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null } = {}) {
+export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null, pool = POOL } = {}) {
   const calls = [];
   // Geschriebenes liegt über docs, denn ohne Realtime lädt die App nach eigenen Schreibzugriffen selbst neu. null heißt gelöscht.
   const written = new Map();
@@ -59,6 +67,7 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
       return payload === undefined ? json({ error: "tool_error", message: "mocked_off" }, 503) : json({ payload });
     }
     if (url.pathname === "/functions/v1/radar" && (route.request().postData() || "").includes("boards")) return json({ added: 0, more: false });
+    if (url.pathname === "/functions/v1/radar" && (route.request().postData() || "").includes("pool")) return pool ? json(pool) : json({ error: "tool_error", message: "mocked_off" }, 503);
     if (url.pathname === "/functions/v1/radar" && radar) { const r = await radar(docs); return r.error ? json(r, r.status || 500) : json(r); } // radar darf docs ergänzen wie der Server
     if (url.pathname === "/functions/v1/gemini" && gemini) {
       const text = await gemini(route.request().postDataJSON());
