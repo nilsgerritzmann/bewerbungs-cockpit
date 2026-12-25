@@ -31,6 +31,7 @@ test("Recherche: vier Teile mit je einem Aufruf, nicht belegte Quellen fallen ra
     google: async ({ server, tool, input }) => {
       if (server === "Parallel Search" && tool === "web_research") {
         expect(input.resolve).toBe(true);
+        expect(input.input).toContain("alle Texte auf Englisch"); expect(input.input).toMatch(/in English\.$/);
         const p = partOf(input.input); parts.push(p);
         return { answer: JSON.stringify(ANS[p] || {}), queries: ["gamma " + p], results: [{ url: G }, { url: R }, { url: "https://www.handelsblatt.com/gamma-0" }] };
       }

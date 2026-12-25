@@ -127,3 +127,18 @@ test("Briefing: feste Gründe erscheinen auf Englisch, auch in alten Briefings",
   await d.getByRole("tab", { name: "Interviewer" }).click();
   await expect(d).toContainText("This part of the research did not work");
 });
+
+test("Plan erkennt den Ablauf auch in englischen Briefings", async ({ page }) => {
+  const S = "https://a.example/x", st = (label, types = []) => ({ label, minutes: 10, text: "Text", types: types.map((name) => ({ name })), src: S });
+  const q = (text, category) => ({ text, category, level: 1, sure: true, srcs: [{ url: S }] });
+  for (const last of ["Candidate questions", "Questions from the candidate", "Q&A"]) {
+    const briefing = { interview: { questions: [q("Tell me about a time", "behavioral")] }, company: {}, process: { stages: [st("Welcome and introduction"), st("Main questions", ["behavioral", "situational"]), st(last)] } };
+    const { patches } = await mockBackend(page, { docs: { ...DONE, "apps/a1": { ...JOB, rounds: [{ name: "Interview 1", state: "next", prep: { status: "done", facts: {}, interviewers: [], notes: "", briefing } }] } } });
+    await page.goto("/");
+    await expect(page.locator(".card, .mrow").first()).toBeVisible();
+    const url = await page.evaluate(() => performance.getEntriesByType("resource").map((e) => e.name).find((n) => n.includes("/features/plan.js")));
+    await page.evaluate(async (u) => (await import(u)).createPlan("a1", 0), url);
+    await expect.poll(() => patches.findLast((p) => p.patch.rounds)?.patch.rounds[0].prep.plan?.topics.map((t) => t.cat)).toEqual(["intro", "behavioral", "situational", "ownq"]);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});

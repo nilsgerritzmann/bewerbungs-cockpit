@@ -1,9 +1,9 @@
 // Skill-Plan. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { host, https, toast } from '../core/util.js?v=1.3.141';
-import { S } from '../core/state.js?v=1.3.141';
-import { grSync, hasGr, openTopic } from './stories.js?v=1.3.141';
-import { prepHead, prepOf, prepUpdate } from './prep.js?v=1.3.141';
-import { drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.141';
+import { host, https, toast } from '../core/util.js?v=1.3.142';
+import { S } from '../core/state.js?v=1.3.142';
+import { grSync, hasGr, openTopic } from './stories.js?v=1.3.142';
+import { prepHead, prepOf, prepUpdate } from './prep.js?v=1.3.142';
+import { drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.142';
 
 /* Interviewvorbereitung, Schritt 5: Skill-Plan. Reiner Code ohne Modell, gleiche Daten ergeben immer denselben Plan.
    Ergebnis: rounds[i].prep.plan = {builtAt, topics:[{cat,title,likely,start,added,clean:[{date}],asks,material,answer,feedback,log}]}. */
@@ -41,8 +41,8 @@ const STRUCT_TITLE={intro:'Introduction',behavioral:'Behavioral questions',situa
 function planStructure(b){const P=b&&b.process;if(!P||P.missing||!Array.isArray(P.stages))return null;const out=[];
   const push=(cat,st)=>{if(!out.some(x=>x.cat===cat))out.push({cat,minutes:+st.minutes||0,src:st.src||''})};
   P.stages.forEach(st=>{if(!st)return;const L=String(st.label||''),T=L+' '+String(st.text||'');
-    if(/vorstell|introduc|einstieg|kennenlern|about yourself|selbstpräsent/i.test(L)){push('intro',st);return}
-    if(/eigene fragen|deine fragen|fragen von|your questions|reverse|questions for|rückfragen|fragen des kandidaten|fragen an/i.test(L)){push('ownq',st);return}
+    if(/vorstell|introduc|welcome|opening|warm.?up|small talk|einstieg|kennenlern|about yourself|selbstpräsent/i.test(L)){push('intro',st);return}
+    if(/eigene fragen|deine fragen|fragen von|your questions|reverse|questions for|questions? from (the |you|candidate)|candidate(['’]?s)? questions|questions to the|q ?& ?a|rückfragen|fragen des kandidaten|fragen an/i.test(L)){push('ownq',st);return}
     const ty=Array.isArray(st.types)?st.types.filter(y=>y&&y.name):[];
     if(ty.length){ty.forEach(y=>{const m=STRUCT_MAP.find(([,re])=>re.test(String(y.name)));if(m)push(m[0],st)});return}
     const m=STRUCT_MAP.find(([,re])=>re.test(T));if(m&&!/assessment|vor dieser runde/i.test(L))push(m[0],st)});

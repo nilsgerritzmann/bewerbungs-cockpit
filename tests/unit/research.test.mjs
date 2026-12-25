@@ -92,3 +92,14 @@ test("Bewerbung und Tests zählen nicht als Schritt eines Gesprächs", () => {
   const l = ["Online Bewerbung", "Online Assessment", "Assessment Center", "Vorstellung", "Test", "Fragen zum Lebenslauf", "Rückfragen"].map((label) => ({ ...stage(1), label }));
   assert.deepEqual(R.cleanProcess({}, { stages: l }).process.stages.map((x) => x.label), ["Vorstellung", "Fragen zum Lebenslauf", "Rückfragen"]);
 });
+
+test("Briefing-Texte werden auf Englisch verlangt, auch hinter dem Material", () => {
+  const t = { company: "Acme", track: "Beratung", trackKey: "consulting", country: "Germany" };
+  for (const p of ["interview", "process", "company", "news"]) {
+    const s = R.evalPrompt(p, t, "Notiz", "Treffer", "2026-12-25");
+    assert.match(s, /alle Texte auf Englisch/); assert.doesNotMatch(s, /Texte auf Deutsch/);
+    assert.ok(s.endsWith("Write every text value of the JSON in English."), p);
+  }
+  assert.ok(R.SECOND_LOOK.endsWith("in English."));
+  assert.equal(R.cleanCompany({}).hq.reason, "Nothing found with a source");
+});

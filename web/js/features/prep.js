@@ -1,15 +1,15 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.141';
-import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.141';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.141';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.141';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.141';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.141';
-import { evAdd, renderDetail } from './detail.js?v=1.3.141';
-import { invExtract, mailOf } from './mail.js?v=1.3.141';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.141';
-import { RS_PARTS, startResearch } from './research.js?v=1.3.141';
-import { jobBody } from './job.js?v=1.3.141';
+import { S } from '../core/state.js?v=1.3.142';
+import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.142';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.142';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.142';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.142';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.142';
+import { evAdd, renderDetail } from './detail.js?v=1.3.142';
+import { invExtract, mailOf } from './mail.js?v=1.3.142';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.142';
+import { RS_PARTS, startResearch } from './research.js?v=1.3.142';
+import { jobBody } from './job.js?v=1.3.142';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};
@@ -335,7 +335,7 @@ export function openBriefing(appId,idx,tab0){
     if(P.seniority>=1&&P.seniority<=5){const s=el('div','note');s.append(document.createTextNode('Seniority '));const dots=el('span','bdots');for(let i=1;i<=5;i++){const d=el('i');if(i<=P.seniority)d.className='on';dots.append(d)}s.append(dots);s.style.cssText='display:flex;gap:8px;align-items:center';w.append(s)}
     const sf=el('section');sf.append(hrow('Focus topics'));if(Array.isArray(P.focus)&&P.focus.length){const c=el('div','bchips');P.focus.forEach(t=>c.append(el('span','bpill',t)));sf.append(c)}else sf.append(gone(P.focus));w.append(sf);
     const sp=el('section');sp.append(hrow('Path'));if(Array.isArray(P.path)&&P.path.length){const raw=[];const before=[];
-      const one=t=>{const m=String(t).match(/^(.*),\s*((?:seit\s+)?\d{4}-\d{2}.*)$/);return m?{t:m[1],d:m[2].replace(/ bis /,' to ').replace(/^seit /,'since ')}:{t:String(t),d:''}};
+      const one=t=>{const m=String(t).match(/^(.*),\s*((?:(?:seit|since)\s+)?\d{4}(?:-\d{2})?.*)$/);return m?{t:m[1],d:m[2].replace(/ bis /,' to ').replace(/^seit /,'since ')}:{t:String(t),d:''}};
       P.path.forEach(t=>{const m=String(t).match(/^Davor\s+(.*)$/i);if(m){m[1].split(/,\s*und\s+/).reverse().forEach(x=>before.push(one(x)))}else raw.push(one(t))});
       const yr=it=>{const m=String(it.d||'').match(/(\d{4})/);return m?+m[1]:-1};const ord=[...raw,...before.slice().reverse()].sort((x,y)=>yr(y)-yr(x));const tl=el('div','btl');ord.forEach(it=>{const li=el('div','btli');li.append(el('div','',it.t));if(it.d)li.append(el('div','note',it.d));tl.append(li)});sp.append(tl)}else sp.append(gone(P.path));w.append(sp);
         if(P.match==='sicher'&&P.matchWhy){const d=el('details');d.style.fontSize='13px';const sm=el('summary','note','How sure is the match');sm.style.cursor='pointer';d.append(sm,el('p','note',P.matchWhy));w.append(d)}
