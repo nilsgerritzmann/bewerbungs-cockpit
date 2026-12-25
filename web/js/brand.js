@@ -1,6 +1,6 @@
 // Neues Design "fjuture" (Name, Farben, Symbole). Vorerst nur in der Test-App, die Haupt-App bleibt wie sie ist.
 // Für die Haupt-App: BRAND auf true setzen, dazu in index.html data-brand, Titel, Manifest und Icons.
-import { TEST } from "./stage.js?v=1.3.146";
+import { TEST } from "./stage.js?v=1.3.147";
 
 export const BRAND = TEST;
 export const NAME = "fjuture";
