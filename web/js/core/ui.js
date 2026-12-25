@@ -1,11 +1,11 @@
 // Gemeinsame UI: Elemente, Drawer, Popover. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from './state.js?v=1.3.154';
-import { $, iso, pad, toast } from './util.js?v=1.3.154';
-import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.154';
-import { renderToday } from '../features/dashboard.js?v=1.3.154';
-import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.154';
-import { setDone } from '../features/done.js?v=1.3.154';
-import { openMath } from '../features/math.js?v=1.3.154';
+import { S } from './state.js?v=1.3.155';
+import { $, iso, pad, toast } from './util.js?v=1.3.155';
+import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.155';
+import { renderToday } from '../features/dashboard.js?v=1.3.155';
+import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.155';
+import { setDone } from '../features/done.js?v=1.3.155';
+import { openMath } from '../features/math.js?v=1.3.155';
 
 /* Gemeinsame Bausteine für die Fenster (Mail, Prepare, Briefing, Skill-Plan). Alle Texte per textContent, Links nur mit https. */
 export const el=(t,c,tx)=>{const e=document.createElement(t);if(c)e.className=c;if(tx!=null){if(c&&/(^|\s)qav(\s|$)/.test(c))rtFill(e,tx);else e.textContent=tx}return e};

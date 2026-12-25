@@ -1,16 +1,16 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.154";
-import { S } from "./core/state.js?v=1.3.154";
-import { manage } from "./gemini.js?v=1.3.154";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.154";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.154";
-import { VERSION, RELEASED } from "./version.js?v=1.3.154";
-import { mailLog } from "./features/maillog.js?v=1.3.154";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.154";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.154";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.154";
-import { startIntroTour } from "./tour.js?v=1.3.154";
+import { supabase, auth } from "./db.js?v=1.3.155";
+import { S } from "./core/state.js?v=1.3.155";
+import { manage } from "./gemini.js?v=1.3.155";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.155";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.155";
+import { VERSION, RELEASED } from "./version.js?v=1.3.155";
+import { mailLog } from "./features/maillog.js?v=1.3.155";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.155";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.155";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.155";
+import { startIntroTour } from "./tour.js?v=1.3.155";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
