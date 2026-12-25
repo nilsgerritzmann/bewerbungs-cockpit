@@ -44,8 +44,8 @@ test("Eintrag im Radar: Wunschort zuerst, Art der Stelle", () => {
 });
 
 test("Fachgebiete: nur bekannte bleiben, ohne Angabe leer", async () => {
-  const { cleanPrefs, guessPrefs } = await import("../../supabase/functions/_shared/radarrules.ts");
-  const g = guessPrefs({});
+  const { cleanPrefs } = R;
+  const g = { tracks: ["consulting"], cities: [], degree: "", languages: [] };
   assert.deepEqual(cleanPrefs({ tracks: ["consulting"], fields: ["environment", "astrology"] }, g).fields, ["environment"]);
   assert.deepEqual(cleanPrefs({ tracks: ["consulting"] }, g).fields, []);
 });
