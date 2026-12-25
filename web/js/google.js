@@ -1,8 +1,8 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.156";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.156";
-import { fnName } from "./stage.js?v=1.3.156";
-import { failed } from "./track.js?v=1.3.156";
+import { renewSession, supabase } from "./db.js?v=1.3.157";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.157";
+import { fnName } from "./stage.js?v=1.3.157";
+import { failed } from "./track.js?v=1.3.157";
 
 const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off"];
 const err = (code, message) => Object.assign(new Error(message), { code });
@@ -41,6 +41,13 @@ export async function callGoogle(server, tool, input) {
 
 /** Füllt den Job radar aus den gemeinsamen Stellen. Antwort: { state: "ok" | "profile", added }. */
 export const fillRadar = () => post("radar", {}).catch((e) => { throw QUIET.includes(e.code) ? e : failed("Job radar", e); });
+
+/** Offene Stellen in Kurzform und die Orte dazu, für das Fenster "Job search". Gilt zehn Minuten, dann wird neu geladen. */
+let pool = null, poolAt = 0;
+export function jobPool() {
+  if (!pool || Date.now() - poolAt > 6e5) { poolAt = Date.now(); pool = post("radar", { step: "pool" }); pool.catch(() => { pool = null; }); }
+  return pool;
+}
 
 /** Lässt den Server die nächsten Firmenlisten lesen, bis keine mehr fällig ist. Läuft im Hintergrund, Fehler stören niemanden. */
 export async function readBoards() { try { for (let i = 0; i < 40 && (await post("radar", { step: "boards" })).more; i++); } catch (e) { console.warn("boards", e); } }

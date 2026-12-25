@@ -1,15 +1,16 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.156";
-import { S } from "./core/state.js?v=1.3.156";
-import { manage } from "./gemini.js?v=1.3.156";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.156";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.156";
-import { VERSION, RELEASED } from "./version.js?v=1.3.156";
-import { mailLog } from "./features/maillog.js?v=1.3.156";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.156";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.156";
-import { startIntroTour } from "./tour.js?v=1.3.156";
+import { supabase, auth } from "./db.js?v=1.3.157";
+import { S } from "./core/state.js?v=1.3.157";
+import { manage } from "./gemini.js?v=1.3.157";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.157";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.157";
+import { VERSION, RELEASED } from "./version.js?v=1.3.157";
+import { mailLog } from "./features/maillog.js?v=1.3.157";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.157";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.157";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.157";
+import { startIntroTour } from "./tour.js?v=1.3.157";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -32,7 +33,6 @@ const NAV_ICONS = {
   privacy: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   account: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.2-2.2 3.2-3.5 5.5-3.5s4.3 1.3 5.5 3.5"/>',
 };
-const MODES = [["", "No preference"], ["vor Ort", "On site"], ["hybrid", "Hybrid"], ["remote", "Remote"]];
 const fmtDate = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 function btn(txt, cls) { const b = el("button", "btn" + (cls ? " " + cls : ""), txt); b.type = "button"; return b; }
@@ -178,21 +178,13 @@ export function openSettings(tab) {
   {
     const name = input(p.name, "First and last name"), city = input(p.city, "e.g. Berlin");
     const text = area(p.text, "CV as text or bullet points", 9);
-    const roles = area(sr.roles, "e.g. Trainee finance and controlling, data and analytics, business analyst", 2);
-    const inds = input(sr.industries, "e.g. Consumer goods, logistics, food");
-    const locs = input(sr.locations, "e.g. Munich, Frankfurt, remote in Germany");
-    const mode = el("select", "fld stsel"); MODES.forEach(([v, t]) => { const o = el("option", null, t); o.value = v; mode.append(o); }); mode.value = sr.mode || "";
-    const start = input(sr.start, "e.g. now, from 1 Apr");
-    const notes = area(sr.notes, "Exclusions and wishes, e.g. no pure audit, international team", 2);
-    const msgs = [];
     const saveFoot = () => {
-      const msg = msgNode(); const save = btn("Save", "pri sm"); msgs.push(msg);
+      const msg = msgNode(); const save = btn("Save", "pri sm");
       save.onclick = async () => {
-        msgs.forEach((m) => say(m, null, ""));
-        if (!name.value.trim()) { show("profile"); say(msgs[0], false, "Enter your name first"); name.focus(); return; }
+        if (!name.value.trim()) { say(msg, false, "Enter your name first"); name.focus(); return; }
         save.disabled = true; say(msg, null, "Saving");
         try {
-          await mergeProfile({ name: name.value.trim(), city: city.value.trim(), text: text.value.trim(), done: true, search: { roles: roles.value.trim(), industries: inds.value.trim(), locations: locs.value.trim(), mode: mode.value, start: start.value.trim(), notes: notes.value.trim() } });
+          await mergeProfile({ name: name.value.trim(), city: city.value.trim(), text: text.value.trim(), done: true });
           say(msg, true, "Saved"); myName = name.value.trim(); paintRoot();
         } catch { say(msg, false, "Could not save, try again"); }
         save.disabled = false;
@@ -202,10 +194,8 @@ export function openSettings(tab) {
     const you = el("div", "ptp stbody stfill");
     const cv = field("CV and profile", text); cv.classList.add("stgrow");
     you.append(pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), cv);
-    const job = el("div", "ptp stbody");
-    job.append(field("Target roles", roles), field("Industries and companies", inds), field("Locations", locs), pair(field("Work mode", mode), field("Available from", start)), field("Wishes and exclusions", notes));
     panels.profile = { node: you, foot: saveFoot() };
-    panels.jobs = { node: job, foot: saveFoot() };
+    panels.jobs = jobSearch({ search: sr, save: (search) => mergeProfile({ search }) });
   }
 
   // ---- panel: Google, until the answer is there it says so
@@ -281,8 +271,8 @@ export function openSettings(tab) {
           "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2", "icons/fj/logo.svg",
           ...["base", "nd", "ds", "files", "overrides", "mobile", "brand"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "brand", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
-          ...["bridge", "country", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
+          ...["bridge", "country", "lang", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
+          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();
@@ -327,6 +317,7 @@ export function openSettings(tab) {
     drawer.querySelectorAll(":scope > .pfoot").forEach((f) => f.remove());
     if (panels[id].foot) drawer.append(panels[id].foot);
     panes.scrollTop = 0; paintMenu();
+    if (id === "jobs" && panels.jobs.load) { const { load } = panels.jobs; panels.jobs.load = null; load(); }
   };
   tabs.onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) show(b.dataset.t); };
   const toRoot = () => { show("profile"); drawer.classList.add("root"); };

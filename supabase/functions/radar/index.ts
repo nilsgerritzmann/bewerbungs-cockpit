@@ -1,11 +1,15 @@
 // Füllt den Job radar eines Nutzers aus den gemeinsamen Stellen. Regeln sortieren vor, ein KI-Aufruf beurteilt die besten 20.
-// Mit step "boards" liest sie stattdessen die nächsten Firmenlisten, Antwort { added, more }. Mit step "count" zählt sie nur die offenen Stellen je Fachrichtung, zur Kontrolle der Suche.
+// Mit step "boards" liest sie stattdessen die nächsten Firmenlisten, Antwort { added, more }. Mit step "count" zählt sie nur die offenen Stellen je Fach, zur Kontrolle der Suche.
+// Mit step "pool" liefert sie alle offenen Stellen in Kurzform, damit das Fenster "Job search" zählen kann, was zur Auswahl passt.
 // Antwort: { state: "ok" | "profile", added, open }. Ohne Tabellen (Migration 0008) kommt shared_off, dann bleibt alles wie bisher.
 import { cors, json, admin, userIdFrom } from "../_shared/crypto.ts";
 import { askGemini, askKey } from "../_shared/ai.ts";
 import { pullBoards } from "../_shared/boardfeed.ts";
 import { freshJobs, openJobs, stillOpen } from "../_shared/jobfeed.ts";
-import { rank, titleKey, tracksOf } from "../_shared/jobmatch.ts";
+import { entryKind, fieldOf } from "../_shared/fields.ts";
+import { placeOf } from "../_shared/geo.ts";
+import { rank, realPlaces, suitable, titleKey } from "../_shared/jobmatch.ts";
+import { placeList } from "../_shared/searchrules.ts";
 import * as R from "../_shared/radarrules.ts";
 import { parseJson } from "../_shared/researchrules.ts";
 
@@ -24,11 +28,11 @@ const quiet = (p: Promise<any>) => p.catch((e) => { console.log("radar ai", Stri
 async function fill(uid: string) {
   const db = admin(), rows = async (q: any) => { const { data, error } = await q; if (error) throw error; return data ?? []; };
   const docs = () => db.from("documents").select("path,data").eq("user_id", uid);
-  const meta = Object.fromEntries((await rows(docs().in("path", ["meta/profile", "meta/radar"]))).map((d: any) => [d.path, d.data]));
+  const meta = Object.fromEntries((await rows(docs().in("path", ["meta/profile", R.STATE]))).map((d: any) => [d.path, d.data]));
   const w = R.wishes(meta["meta/profile"]);
-  if (!w.roles && w.cv.length < 80) return { state: "profile", added: 0 };
+  if (R.nothing(w)) return { state: "profile", added: 0 };
 
-  const feed = await freshJobs(), old = meta["meta/radar"] ?? {}, hash = R.hashOf([R.PREFS, w]), same = old.hash === hash;
+  const feed = await freshJobs(), old = meta[R.STATE] ?? {}, hash = R.hashOf([R.PREFS, w]), same = old.hash === hash;
   const mine = await rows(docs().like("path", "radar/%"));
   const isNew = !!feed && old.feed !== feed;
   let waiting = mine.filter((d: any) => d.path.startsWith("radar/job-") && d.data?.status === "Neu");
@@ -63,15 +67,30 @@ async function fill(uid: string) {
     if (error) throw error;
   }
   const low = rated.filter((r) => r.score < 50).map((r) => r.job.id);
-  const { error } = await db.from("documents").upsert({ user_id: uid, path: "meta/radar", data: { hash, prefs, byAi, feed, empty: !picks.length, skipped: [...skipped, ...low].slice(-1000), at: new Date().toISOString() } }, { onConflict: "user_id,path" });
+  const { error } = await db.from("documents").upsert({ user_id: uid, path: R.STATE, data: { hash, prefs, byAi, feed, empty: !picks.length, skipped: [...skipped, ...low].slice(-1000), at: new Date().toISOString() } }, { onConflict: "user_id,path" });
   if (error) throw error;
   return { state: "ok", added: good.length, open: waiting.length - stale.length + good.length };
 }
 
-/** Jede Stelle zählt einmal, bei ihrem ersten Fach */
+/** Offene Stellen in Kurzform, gleiche Anzeigen einer Firma nur einmal, dazu die Orte und was die KI schon aus dem CV gelesen hat */
+async function pool(uid: string) {
+  const { data, error } = await admin().from("documents").select("path,data").eq("user_id", uid).in("path", ["meta/profile", R.STATE]);
+  if (error) throw error;
+  const meta = Object.fromEntries((data ?? []).map((d: any) => [d.path, d.data])), w = R.wishes(meta["meta/profile"]), old = meta[R.STATE];
+  const seen = new Map<string, any[]>();
+  for (const j of await openJobs()) {
+    if (!suitable(j)) continue;
+    const k = titleKey(j), cities = realPlaces(j).map((c) => placeOf(c)?.[0] ?? c), was = seen.get(k), { field } = fieldOf(j);
+    if (was) was[3] = [...new Set([...was[3], ...cities])]; else seen.set(k, [j.id, j.title, j.company, [...new Set(cities)], field, entryKind(j.title, field), /remote/i.test(j.arrangement ?? "") ? 1 : 0]);
+  }
+  const jobs = [...seen.values()], guess = old?.hash === R.hashOf([R.PREFS, w]) ? old.prefs : R.guessPrefs(w);
+  return { jobs, geo: placeList(jobs.flatMap((j) => j[3])), guess: { fields: guess.tracks ?? [] } };
+}
+
+/** Jede Stelle zählt einmal, bei ihrem Fach */
 async function count() {
   const direct: Record<string, number> = {}, paid: Record<string, number> = {};
-  for (const j of await openJobs()) { const t = tracksOf(j), k = t.title[0] ?? t.topic[0] ?? "other", to = j.source === R.SOURCE ? paid : direct; to[k] = (to[k] ?? 0) + 1; }
+  for (const j of await openJobs()) { const k = fieldOf(j).field || "other", to = j.source === R.SOURCE ? paid : direct; to[k] = (to[k] ?? 0) + 1; }
   return { direct, paid };
 }
 
@@ -80,7 +99,7 @@ Deno.serve(async (req) => {
   const uid = await userIdFrom(req);
   if (!uid) return json({ error: "not_signed_in", message: "Please sign in" }, 401);
   const step = req.headers.get("content-type")?.includes("json") ? (await req.json().catch(() => null))?.step : "";
-  try { return json(step === "boards" ? await pullBoards() : step === "count" ? await count() : await fill(uid)); }
+  try { return json(step === "boards" ? await pullBoards() : step === "count" ? await count() : step === "pool" ? await pool(uid) : await fill(uid)); }
   catch (e) {
     if ((e as any)?.off) return json({ error: "shared_off", message: (e as Error).message }, 503);
     console.log("radar failed", String((e as Error)?.message ?? e).slice(0, 200));

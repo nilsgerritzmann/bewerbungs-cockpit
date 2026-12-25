@@ -28,9 +28,16 @@ async function store(run: any) {
   const no = new Set((blocked ?? []).map((b: any) => b.source_id)), keep = rows.filter((r) => !no.has(r.source_id));
   for (let i = 0; i < keep.length; i += 200) must(await db.from("shared_jobs").upsert(keep.slice(i, i + 200), { onConflict: "source,source_id" }));
   const since = R.goneSince(rows);
-  if (since) must(await db.from("shared_jobs").update({ gone_at: now }).eq("source", R.SOURCE).is("gone_at", null).lt("last_seen", now).gte("posted_at", since));
+  if (since) must(await db.from("shared_jobs").update({ gone_at: now }).eq("source", R.SOURCE).is("gone_at", null).lt("last_seen", now).gte("posted_at", since).or(R.ALWAYS.map((t) => `title.ilike.*${t}*`).join()));
   await addBoards(keep.map((r) => r.url)).catch((e) => console.log("boards not added", e.message));
   return keep.length;
+}
+
+/** Fachrichtungen, die Nutzer in den letzten 60 Tagen gewählt haben. Nur diese festen Begriffe gehen in die Suche, keine Texte und keine Nutzer. */
+async function chosen(): Promise<unknown[]> {
+  const { data, error } = await admin().from("documents").select("tracks:data->prefs->tracks").eq("path", R.STATE).gte("data->>at", new Date(Date.now() - 60 * R.DAY).toISOString()).limit(1000);
+  if (error) console.log("chosen tracks not read", error.message); // dann eben mit den festen Titeln
+  return (data ?? []).map((d: any) => d.tracks ?? []);
 }
 
 /** Liefert den Stand der gemeinsamen Stellen und sucht vorher neu, wenn es an der Zeit ist. Wirft nur, wenn die Tabellen fehlen. */
@@ -59,7 +66,7 @@ async function search(): Promise<string> {
     if (run?.status !== "SUCCEEDED" || run.id === s.last_run_id || at - Date.parse(run.finishedAt) > EVERY) {
       // Vor dem Start vormerken: Bricht die Funktion ab, geht es frühestens in einer Stunde weiter, und dann zuerst mit diesem Lauf
       must(await db.from("shared_jobs_run").update({ next_start: new Date(at + 3600e3).toISOString() }).eq("source", R.SOURCE));
-      run = (await api(`/actors/${ACTOR}/runs?${new URLSearchParams(START)}`, { method: "POST", body: JSON.stringify(R.QUERY) })).data;
+      run = (await api(`/actors/${ACTOR}/runs?${new URLSearchParams(START)}`, { method: "POST", body: JSON.stringify(R.queryFor(await chosen())) })).data;
       if (going(run)) return await wait(5 * 60000, "still running");
       if (run.status !== "SUCCEEDED") return await wait(RETRY, "run " + run.status);
     }

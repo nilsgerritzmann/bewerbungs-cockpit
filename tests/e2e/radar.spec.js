@@ -35,7 +35,7 @@ test("Ohne Angaben im Profil führt der Knopf dorthin", async ({ page }) => {
   await open(page, { radar: async () => ({ state: "profile", added: 0 }) });
   await expect(page.getByText("Tell us what you look for")).toBeVisible(); await shot(page, "profil");
   await page.getByRole("button", { name: "Open job search" }).click();
-  await expect(page.getByText("Target roles")).toBeVisible();
+  await expect(page.getByText("What do you want to do")).toBeVisible();
 });
 
 test("Nicht eingerichtet und Fehler: vorhandene Einträge bleiben, leere Liste sagt es", async ({ page }) => {
