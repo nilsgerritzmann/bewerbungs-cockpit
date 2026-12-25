@@ -1,17 +1,17 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.134';
-import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.134';
-import { mcpCall } from './assistant.js?v=1.3.134';
-import { rsJSON } from './research.js?v=1.3.134';
-import { renderDetail, save } from './detail.js?v=1.3.134';
-import { renderAll } from './dashboard.js?v=1.3.134';
-import { el } from '../core/ui.js?v=1.3.134';
-import { contactText } from './letter.js?v=1.3.134';
-import { openManual } from './manual.js?v=1.3.134';
-import { IEXT } from './radar.js?v=1.3.134';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.134';
-import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.134';
-import { foreignParts, isForeign } from '../core/lang.js?v=1.3.134';
+import { S } from '../core/state.js?v=1.3.138';
+import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.138';
+import { mcpCall } from './assistant.js?v=1.3.138';
+import { rsJSON } from './research.js?v=1.3.138';
+import { renderDetail, save } from './detail.js?v=1.3.138';
+import { renderAll } from './dashboard.js?v=1.3.138';
+import { el } from '../core/ui.js?v=1.3.138';
+import { contactText } from './letter.js?v=1.3.138';
+import { openManual } from './manual.js?v=1.3.138';
+import { IEXT } from './radar.js?v=1.3.138';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.138';
+import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.138';
+import { foreignParts, isForeign } from '../core/lang.js?v=1.3.138';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */
@@ -40,7 +40,7 @@ export async function toEnglish(sample,job){
   const parts=foreignParts(job),out={...job,sections:job.sections.map(s=>({head:s.head,items:[...s.items]}))};delete out.toEn;if(!parts.length)return out;
   const src={lang:''},put={};let n=0;const add=(t,f)=>{if(!String(t||'').trim())return;const k='t'+(++n);src[k]=t;put[k]=f};
   for(const p of parts){if(p==='intro')add(job.intro,v=>{out.intro=v});else{const s=out.sections[p];add(s.head,v=>{s.head=v});s.items.forEach((x,i)=>add(x,v=>{s.items[i]=v}))}}
-  const r=await sample(TR_P+JSON.stringify(src),{modelTier:'quick',json:true,cache:false}),o=jsonTry(r.text);
+  const r=await sample(TR_P+JSON.stringify(src),{modelTier:'quick',json:true,cache:false,raw:true}),o=jsonTry(r.text);
   const got=[];for(const k in put){const v=typeof o[k]==='string'?o[k].trim():'';if(v){put[k](v);got.push(v)}}
   if(got.length<n*.9||isForeign(got.join('\n')))throw new Error('translation incomplete'); // einzelne fehlende Zeilen bleiben im Original stehen
   const lang=langOf(o.lang)||out.lang;if(lang)out.lang=lang;out.en=true;return out}
@@ -62,7 +62,7 @@ async function jobStructured(u){
 /* Ein KI-Aufruf: mit gelesenem Seitentext direkt, sonst liest Gemini die Seite selbst (url_context) und antwortet gleich im JSON-Format. */
 async function aiJob(sample,u,prompt,tx,head){
   S.srcForeign=tx.length>=300&&isForeign(tx); // für den Vermerk, dass die Anzeige übersetzt ist
-  if(tx.length>=300){const r=await sample(prompt+head+'Text der Seite\n'+tx.slice(0,14000),{modelTier:'quick',json:true,cache:false});return jsonTry(r.text)}
+  if(tx.length>=300){const r=await sample(prompt+head+'Text der Seite\n'+tx.slice(0,14000),{modelTier:'quick',json:true,cache:false,raw:true});return jsonTry(r.text)}
   try{const r=await mcpCall('Parallel Search','web_fetch',{urls:[u],lang:'en',objective:prompt+head+'Lies die Anzeige unter dem Link.',use:sample.use});const x=((r&&r.results)||[])[0];return jsonTry(x?String(x.full_content||(x.excerpts||[]).join('\n')):'')}
   catch(e){S.readWhy=String(e&&e.message||e).slice(0,140);if(e&&e.code==='rate_limited')throw e;if(e&&e.code==='server_not_connected')throw Object.assign(e,{code:'no_gemini_key'});return{}} // ohne Google-Bezug heißt dieser Code hier nur, dass der KI-Schlüssel fehlt
 }
@@ -101,7 +101,7 @@ export async function fillPending(id){
     const okU=/^https:\/\/[^\s]+$/.test(u);
     const t0=Date.now();const st=okU?await jobStructured(u):null;const tRead=((Date.now()-t0)/1000).toFixed(1);
     if(st){ // schneller Weg: alles aus der Anzeige, ohne KI. Nur wenn Firma oder Ort fehlen, ein kleiner Aufruf.
-      let o2={};if(!cl(st.company,80)||!cl(st.location,120)){try{const sm=[st.title,st.intro,...st.sections.map(s=>s.head+': '+s.items.slice(0,2).join(' '))].join('\n').slice(0,3500);const r=await sample(FILL_P+'Link '+u+'\n\nText der Seite\n'+sm,{modelTier:'quick',cache:false});o2=jsonTry(r.text)}catch(e){o2={}}}
+      let o2={};if(!cl(st.company,80)||!cl(st.location,120)){try{const sm=[st.title,st.intro,...st.sections.map(s=>s.head+': '+s.items.slice(0,2).join(' '))].join('\n').slice(0,3500);const r=await sample(FILL_P+'Link '+u+'\n\nText der Seite\n'+sm,{modelTier:'quick',cache:false,raw:true});o2=jsonTry(r.text)}catch(e){o2={}}}
       if(!cl(st.company,80)&&cl(o2.company,80))st.company=o2.company;if(!cl(st.location,120)&&cl(o2.location,120))st.location=o2.location;
       const title=cl(st.title,160),company=cl(st.company,80).replace(/\s+(SE|AG|GmbH|KGaA|Co\. KG|mbH|Inc\.?|Ltd\.?|S\.A\.)$/i,'');
       const kontakt=contactText(st,st.company);const cat=catOf(title);
@@ -138,6 +138,9 @@ export async function fillPending(id){
   }catch(e){try{await save(id,{pending:false,position:'Position not found, open the link'})}catch(x){}toast('Could not fill in the job: '+String(e&&e.message||e).slice(0,140))}
   finally{S.fillBusy.delete(id)}
 }
+/* Zweiter Versuch von Hand, etwa wenn die KI beim ersten Mal nicht erreichbar war. pending löst beim nächsten Stand der Daten fillPending aus. */
+export async function fillAgain(id){S.fillTried.delete(id);S.fillStuck.delete(id);if(!await save(id,{pending:true,position:'Being filled in'}))return false;
+  const a=S.apps.get(id);if(a){Object.assign(a,{pending:true,position:'Being filled in'});renderAll()}fillPending(id);return true}
 /* Lädt die Anzeige nach, wenn sie fehlt. Nicht während eine neue Stelle befüllt wird, sonst liest die KI dieselbe Anzeige zweimal. */
 /* Steht bei einer neu gelesenen Anzeige die Übersetzung noch aus, wird sie beim Öffnen einmal nachgeholt. Ältere Anzeigen ohne toEn bleiben, wie sie sind. */
 export async function jobAuto(id){const a=S.apps.get(id);if(a&&a.job&&a.job.toEn&&!a.pending&&!S.fillBusy.has(id)&&!S.trTried.has(id)){try{await jobTranslate(id)}catch(e){}return}

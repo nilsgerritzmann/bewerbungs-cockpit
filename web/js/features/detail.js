@@ -1,24 +1,25 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { placeOf } from '../core/country.js?v=1.3.134';
-import { quietWeek } from './board.js?v=1.3.134';
-import { S } from '../core/state.js?v=1.3.134';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.134';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.134';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.134';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.134';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.134';
-import { drawJob } from './job.js?v=1.3.134';
-import { radarSet } from './radar.js?v=1.3.134';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.134';
-import { moveApp } from './drag.js?v=1.3.134';
-import { docCount, showDocs } from './files.js?v=1.3.134';
-import { fillFailed, openManual } from './manual.js?v=1.3.134';
-import { getDb } from '../core/bridge.js?v=1.3.134';
+import { placeOf } from '../core/country.js?v=1.3.138';
+import { quietWeek } from './board.js?v=1.3.138';
+import { S } from '../core/state.js?v=1.3.138';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.138';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.138';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.138';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.138';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.138';
+import { drawJob, fillAgain } from './job.js?v=1.3.138';
+import { radarSet } from './radar.js?v=1.3.138';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.138';
+import { moveApp } from './drag.js?v=1.3.138';
+import { docCount, showDocs } from './files.js?v=1.3.138';
+import { fillFailed, openManual } from './manual.js?v=1.3.138';
+import { getDb } from '../core/bridge.js?v=1.3.138';
 
 
+/* true, wenn gespeichert. Sonst steht die Meldung schon da. */
 export async function save(id,patch){
-  if(!S.db)return toast('Saving is not possible right now');
-  try{await S.db.doc('apps/'+id).update(patch)}catch(e){toast(e.code==='quota_exceeded'?'Storage full':'Could not save')}
+  if(!S.db){toast('Saving is not possible right now');return false}
+  try{await S.db.doc('apps/'+id).update(patch);return true}catch(e){toast(e.code==='quota_exceeded'?'Storage full':'Could not save');return false}
 }
 export function evAdd(a,title,reply){return[{date:today,title,reply:!!reply},...(a.events||[])].slice(0,40)}
 
@@ -26,13 +27,14 @@ export function evAdd(a,title,reply){return[{date:today,title,reply:!!reply},...
 function isIv(r){const p=r&&r.prep;return /interview|gespr/i.test(String(r&&r.name||''))||!!(p&&(p.briefing||p.plan||(p.facts&&Object.keys(p.facts).length)))}
 /* Kontakt: ein Textfeld in den Daten (Name, Rolle, Mail). Die Anzeige zerlegt ihn, bearbeitet wird der ganze Text. */
 function contactParse(t){t=String(t||'').trim();const m=t.match(/[^\s,;<>()|]+@[^\s,;<>()|]+\.[^\s,;<>()|]+/);const mail=m?m[0]:'';const rest=t.replace(mail,'').split(/\s*[,;|]\s*/).map(x=>x.replace(/^[\s<(]+|[\s>)]+$/g,'')).filter(Boolean);let name=rest[0]||'';const pr=[];{const pm=name.match(/^(.*?)\s*\(([^)]*)\)?\s*$/);if(pm&&pm[1].trim()){name=pm[1].trim();if(pm[2].trim())pr.push(pm[2].trim())}}return{mail,name,role:[...pr,...rest.slice(1)].join(', ')}}
+let ctEdit=null,redraw=false; // offenes Kontaktfeld (Stelle) und ob das Fenster gerade nur neu gezeichnet wird
 function drawContact(a){
-  const box=$('dCt');box.textContent='';let editing=false;
+  const box=$('dCt');box.textContent='';let editing=ctEdit===a.id;
   const draw=()=>{box.textContent='';
     const hd=el('div','cth');hd.append(el('span','lbl','Contact'));
     const body=el('div','ctb');
-    if(editing){const inp=el('input','fld');inp.value=a.contact||'';inp.placeholder='Name, role, email';inp.setAttribute('aria-label','Contact');let done=false;
-      const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();editing=false;if(ok&&v!==String(a.contact||'').trim())save(a.id,{contact:v});else draw()};
+    if(editing){const inp=el('input','fld');inp.id='ctIn';inp.value=a.contact||'';ctEdit=a.id;inp.placeholder='Name, role, email';inp.setAttribute('aria-label','Contact');let done=false;
+      const fin=ok=>{if(done||redraw)return;done=true;ctEdit=null;const v=inp.value.trim();editing=false;if(ok&&v!==String(a.contact||'').trim())save(a.id,{contact:v});else draw()};
       inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}};inp.onblur=()=>fin(true);body.append(inp);box.append(hd,body);inp.focus();return}
     const c=contactParse(a.contact);
     if(c.name||c.mail){const eb=el('button','ib ctedit','');eb.type='button';eb.title='Edit contact';eb.setAttribute('aria-label','Edit contact');eb.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';eb.onclick=()=>{editing=true;draw()};hd.append(eb);
@@ -69,7 +71,7 @@ function ndNext(a){
   // In Interviews ohne Runde gab es keinen Knopf, obwohl "Prepare the interview" dastand (Nils, 20.12.). Prepare legt dann Interview 1 an und öffnet das Formular.
   else if(!r&&a.phase==='interviews'&&!(a.rounds||[]).some(x=>x&&isIv(x))){
     const b=el('button','btn pri','Prepare');b.type='button';
-    b.onclick=async()=>{b.disabled=true;const rs=[...(a.rounds||[]),{name:'Interview '+((a.rounds||[]).length+1),state:'next'}];await save(a.id,{rounds:rs});
+    b.onclick=async()=>{b.disabled=true;const rs=[...(a.rounds||[]),{name:'Interview '+((a.rounds||[]).length+1),state:'next'}];if(!await save(a.id,{rounds:rs})){b.disabled=false;return}
       const cur=S.apps.get(a.id);if(cur&&!(cur.rounds||[])[rs.length-1])S.apps.set(a.id,{...cur,rounds:rs}); // sofort lokal, die Rückmeldung vom Server kommt später
       openPrep(a.id,rs.length-1)};box.append(b)}
 }
@@ -107,16 +109,19 @@ export function ndLearn(a){
     rm.onclick=()=>{const prev=a.learnings||'',id=a.id;save(id,{learnings:NF.learning.split(prev).filter(x=>x!==e.text).join('\n')});toastUndo('Learning removed',()=>save(id,{learnings:prev}))};
     row.append(tx,rm);L.append(row)});
 }
-/* Beim Neuzeichnen durch neue Daten bleibt der Cursor im Feld "Why this company" */
-const keepTyping=()=>{const f=document.activeElement;if(!f||f.id!=='clW')return()=>{};const x=f.selectionStart,y=f.selectionEnd;return()=>{const n=$('clW');if(n&&n!==document.activeElement){n.focus({preventScroll:true});n.setSelectionRange(x,y)}}};
+/* Neue Daten zeichnen das Fenster jederzeit neu. Angefangener Text bleibt dabei stehen, auch der Cursor. clW merkt sich seinen Text selbst (coverletter.js). */
+const TYPED=['rNew','lnNew','ctIn'];
+const keepTyping=id=>{const same=$('drawer').dataset.app===id,f=document.activeElement,at=f&&(f.id==='clW'||TYPED.includes(f.id))&&[f.id,f.selectionStart,f.selectionEnd],tx=same?TYPED.map(k=>[k,$(k)?.value]).filter(x=>x[1]):[];
+  return()=>{for(const[k,v]of tx)if($(k))$(k).value=v;const n=same&&at&&$(at[0]);if(n){if(n!==document.activeElement)n.focus({preventScroll:true});n.setSelectionRange(at[1],at[2])}}};
 export function renderDetail(){
-  const typing=keepTyping();
-  const a=S.apps.get(S.open);const dr=$('drawer');if(!a){closeDetail();return}dr.classList.remove('pv');dr.classList.add('dtl');
+  const a=S.apps.get(S.open);const dr=$('drawer');if(!a){closeDetail();return}
+  const typing=keepTyping(a.id);dr.classList.remove('pv');dr.classList.add('dtl');
   /* panel template: header (title, chips, … menu, close), tabs, body */
   /* Vor dem Bewerben zählt nur die Bewerbung selbst. Runden und Learnings erscheinen erst danach, außer es gibt schon welche. */
   const pre=['merkliste','anschreiben'].includes(a.phase),rounds=!pre||(a.rounds||[]).length>0,learn=!pre||!!String(a.learnings||'').trim();
   const nEv=(a.events||[]).length,nDoc=docCount(a),tab=S.dTab&&S.dTab.id===a.id?S.dTab.t:'ov';
   const MORE='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  redraw=dr.dataset.app===a.id;dr.dataset.app=a.id;
   dr.innerHTML='<div class="dh"><div class="dht"><div class="nd-t"><h2 id="dT"></h2><span class="chip'+(a.prio==='A'?' info':'')+'">Priority '+esc(a.prio||'B')+'</span><span class="chip" id="dPh"></span></div><div class="note" id="dSub"></div><span id="dCat" hidden></span><div id="dPost"></div></div>'
   +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button>'+(pre?'<button type="button" id="dAp">Mark as applied</button>':'')+'<button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
   +'<div class="ptabs" role="tablist"><button type="button" role="tab" data-dt="ov">Overview</button><button type="button" role="tab" data-dt="hist">History '+nEv+'</button><button type="button" role="tab" data-dt="docs">Documents '+nDoc+'</button></div>'
@@ -128,6 +133,7 @@ export function renderDetail(){
   +'<div class="nd-g2"><section class="panel ctc nd-card" id="dCt"></section><section class="panel nd-card" id="dJob"></section></div></div>'
   +'<div class="ptp" data-tp="hist"><div class="panel nd-card"><div id="dEv"></div></div><div class="note" style="margin-top:12px">Added automatically from Gmail.</div></div>'
   +'<div class="ptp" data-tp="docs"><div id="dDocs" class="fxdocs"></div></div>';
+  redraw=false;
   const setTab=t=>{S.dTab={id:a.id,t};dr.querySelectorAll('[data-dt]').forEach(b=>{const on=b.dataset.dt===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});dr.querySelectorAll('.ptp').forEach(x=>x.hidden=x.dataset.tp!==t);if(t==='docs')showDocs(a)};
   dr.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>setTab(b.dataset.dt));setTab(tab);
   {const mb=$('dMore'),mn=$('dMenu');mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
@@ -154,15 +160,17 @@ export function renderDetail(){
     if(!armed){armed=true;b.textContent='Click again to delete';tm=setTimeout(rest,4000);return}
     clearTimeout(tm);b.disabled=true;await removeApp(a)}}
   ndLearn(a);
-  $('lnAdd').onclick=()=>{const v=NF.learning.norm($('lnNew').value);if(!v)return $('lnNew').focus();save(a.id,{learnings:((a.learnings||'')+(a.learnings?'\n':'')+v).slice(-3000)})};
+  const add=async(f,patch)=>{const v=f.value;f.value='';if(!await save(a.id,patch)&&S.open===a.id){const n=$(f.id);if(n&&!n.value)n.value=v}};
+  $('lnAdd').onclick=()=>{const v=NF.learning.norm($('lnNew').value);if(!v)return $('lnNew').focus();add($('lnNew'),{learnings:((a.learnings||'')+(a.learnings?'\n':'')+v).slice(-3000)})};
   $('lnNew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('lnAdd').click()}};
-  $('rAdd').onclick=()=>{const v=$('rNew').value.trim()||('Interview '+((a.rounds||[]).filter(r=>/interview|gespr/i.test(r.name||'')).length+1));save(a.id,{rounds:[...(a.rounds||[]),{name:v,state:'open'}]})};
+  $('rAdd').onclick=()=>{const v=$('rNew').value.trim()||('Interview '+((a.rounds||[]).filter(r=>/interview|gespr/i.test(r.name||'')).length+1));add($('rNew'),{rounds:[...(a.rounds||[]),{name:v,state:'open'}]})};
   $('rNew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('rAdd').click()}};
 }
 /* Anzeige per Link nicht lesbar: statt einer Sackgasse direkt das Ausfüllen von Hand anbieten */
 function drawFail(a){const b=$('dFail');if(!b||!fillFailed(a))return;b.hidden=false;b.textContent='';
   const p=el('div','note','The app could not read this job ad. Open the link and copy the details over.');p.style.margin='4px 0 12px';
-  const go=el('button','btn pri','Fill in manually');go.type='button';go.onclick=()=>openManual({id:a.id});b.append(el('h2','','Details are missing'),p,go)}
+  const go=el('button','btn pri','Fill in manually');go.type='button';go.onclick=()=>openManual({id:a.id});b.append(el('h2','','Details are missing'),p,go);
+  if(/^https?:\/\//i.test(String(a.link||''))){const re=el('button','btn','Try again');re.type='button';re.style.marginLeft='8px';re.onclick=async()=>{re.disabled=true;if(!await fillAgain(a.id))re.disabled=false};b.append(re)}}
 async function removeApp(a){
   if(!S.db)return toast('Saving is not possible right now');
   try{
@@ -176,13 +184,13 @@ export function renderStart(a){
   const el=$('stP');if(!el)return;
   const pre=['merkliste','anschreiben'].includes(a.phase),wait=a.phase==='beworben';
   if(!pre&&!wait){el.hidden=true;return}
-  const typing=keepTyping();el.hidden=false;el.textContent='';
+  const typing=keepTyping(a.id);el.hidden=false;el.textContent='';
   if(pre){letterPanel(a,el);typing();return}
   const h=document.createElement('h2');const quiet=quietWeek(a);h.textContent=quiet?'Follow up?':'Waiting for a reply';el.append(h);
   const p=document.createElement('div');p.className='note';p.style.margin='4px 0 10px';el.append(p);
   const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
   const mv=(lab,patch,ev,pri,msg)=>{const b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.type='button';b.textContent=lab;
-    b.onclick=async()=>{b.disabled=true;try{await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev)});toast(msg)}catch(x){b.disabled=false;toast('That did not work')}};bar.append(b)};
+    b.onclick=async()=>{b.disabled=true;if(await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev)}))toast(msg);else b.disabled=false};bar.append(b)};
   const d=a.appliedAt?days(a.appliedAt):null,ago=d==null?'':d<=0?'Applied today. ':'Applied '+d+(d===1?' day':' days')+' ago. ';
   p.textContent=ago+(quiet?'It has been quiet for '+days(a.lastMove)+' days. A short, friendly mail to your contact is fine now. ':'')+'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.';
   if(quiet)mv('I followed up',{},'Followed up',false,'Noted, the next reminder comes in a week');
@@ -191,7 +199,7 @@ export function renderStart(a){
   mv('Rejected',{phase:'absage',next:''},'Rejection',false,'Moved to Rejected');
   el.append(bar);
 }
-export function openDetail(id){S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.open=id;scrimOn();renderDetail();setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
+export function openDetail(id){ctEdit=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.open=id;scrimOn();renderDetail();setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
 
 
 /* Start: initDetail */

@@ -1,23 +1,23 @@
 // Einstiegspunkt: ruft die Start-Funktionen der Features auf.
-import { getDb, initBridge } from './core/bridge.js?v=1.3.134';
-import { $ } from './core/util.js?v=1.3.134';
-import { S } from './core/state.js?v=1.3.134';
-import { initDashboard, renderAll } from './features/dashboard.js?v=1.3.134';
-import { fillPending, initJob, jobAuto } from './features/job.js?v=1.3.134';
-import { initMail, learnSync } from './features/mail.js?v=1.3.134';
-import { grMigrateAll, initStories, stMigrate } from './features/stories.js?v=1.3.134';
-import { initRadar } from './features/radar.js?v=1.3.134';
-import { initBoard } from './features/board.js?v=1.3.134';
-import { initDrag } from './features/drag.js?v=1.3.134';
-import { initGlobalInput, initShell } from './core/ui.js?v=1.3.134';
-import { initDone } from './features/done.js?v=1.3.134';
-import { initCalendar } from './features/calendar.js?v=1.3.134';
-import { initMath } from './features/math.js?v=1.3.134';
-import { initAssistant } from './features/assistant.js?v=1.3.134';
-import { initDetail } from './features/detail.js?v=1.3.134';
-import { countryFill } from './features/country.js?v=1.3.134';
-import { initFiles } from './features/files.js?v=1.3.134';
-import { initCoverletter } from './features/coverletter.js?v=1.3.134';
+import { getDb, initBridge } from './core/bridge.js?v=1.3.138';
+import { $ } from './core/util.js?v=1.3.138';
+import { S } from './core/state.js?v=1.3.138';
+import { initDashboard, renderAll } from './features/dashboard.js?v=1.3.138';
+import { fillPending, initJob, jobAuto } from './features/job.js?v=1.3.138';
+import { initMail, learnSync } from './features/mail.js?v=1.3.138';
+import { grMigrateAll, initStories, stMigrate } from './features/stories.js?v=1.3.138';
+import { initRadar } from './features/radar.js?v=1.3.138';
+import { initBoard } from './features/board.js?v=1.3.138';
+import { initDrag } from './features/drag.js?v=1.3.138';
+import { initGlobalInput, initShell } from './core/ui.js?v=1.3.138';
+import { initDone } from './features/done.js?v=1.3.138';
+import { initCalendar } from './features/calendar.js?v=1.3.138';
+import { initMath } from './features/math.js?v=1.3.138';
+import { initAssistant } from './features/assistant.js?v=1.3.138';
+import { initDetail } from './features/detail.js?v=1.3.138';
+import { countryFill } from './features/country.js?v=1.3.138';
+import { initFiles } from './features/files.js?v=1.3.138';
+import { initCoverletter } from './features/coverletter.js?v=1.3.138';
 window.addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t){t.textContent='Error: '+String(e.message||e.error||'').slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
 window.addEventListener('unhandledrejection',e=>{try{const t=document.getElementById('toast');const r=e.reason||{};if(t){t.textContent='Error: '+String((r.code?r.code+' ':'')+(r.message||r)).slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
 
@@ -26,8 +26,9 @@ function initData(){
   const db=await getDb();
   if(!db){$('status').textContent='Data is not available. Please sign in.';S.dbReady=true;renderAll();return}
   S.db=db;setTimeout(()=>window.initProfile&&window.initProfile(),0);
-  const timer=setTimeout(()=>{if(!S.dbReady)$('status').textContent='Data cannot be loaded right now. It appears once the connection is back.'},10000);
-  db.collection('apps').onSnapshot(snap=>{const before=S.appsInit?new Set(S.apps.keys()):null;S.apps=new Map(snap.docs.map(d=>[d.id,{...JSON.parse(JSON.stringify(d.data()||{})),id:d.id}]));if(!snap.metadata.fromCache){if(before)snap.docs.forEach(d=>{if(!before.has(d.id))setTimeout(()=>jobAuto(d.id),1500)});S.appsInit=true;snap.docs.forEach(d=>{if((d.data()||{}).pending)setTimeout(()=>fillPending(d.id),800)})}if(!snap.metadata.fromCache){S.dbReady=true;clearTimeout(timer);$('status').textContent=''}else S.dbReady=true;renderAll();if(!snap.metadata.fromCache){setTimeout(async()=>{learnSync();await grMigrateAll();stMigrate()},800);clearTimeout(S.ctT);S.ctT=setTimeout(countryFill,2500)}},err=>{clearTimeout(timer);S.dbReady=true;$('status').textContent='Applications could not be loaded.';renderAll()});
+  const DOWN='Your jobs cannot be loaded right now. They appear once the connection is back.';
+  const down=()=>{S.dataErr=true;$('status').textContent=DOWN;renderAll()},timer=setTimeout(()=>{if(!S.dbReady)down()},10000);
+  db.collection('apps').onSnapshot(snap=>{const before=S.appsInit?new Set(S.apps.keys()):null;S.apps=new Map(snap.docs.map(d=>[d.id,{...JSON.parse(JSON.stringify(d.data()||{})),id:d.id}]));if(!snap.metadata.fromCache){if(before)snap.docs.forEach(d=>{if(!before.has(d.id))setTimeout(()=>jobAuto(d.id),1500)});S.appsInit=true;snap.docs.forEach(d=>{if((d.data()||{}).pending)setTimeout(()=>fillPending(d.id),800)})}if(!snap.metadata.fromCache){S.dbReady=true;S.dataErr=false;clearTimeout(timer);if($('status').textContent===DOWN)$('status').textContent=''}else S.dbReady=true;renderAll();if(!snap.metadata.fromCache){setTimeout(async()=>{learnSync();await grMigrateAll();stMigrate()},800);clearTimeout(S.ctT);S.ctT=setTimeout(countryFill,2500)}},()=>{clearTimeout(timer);down()});
 })();
 }
 

@@ -1,9 +1,9 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.134";
-import { fnName } from "./stage.js?v=1.3.134";
-import { renewSession, supabase } from "./db.js?v=1.3.134";
-import { failed } from "./track.js?v=1.3.134";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.138";
+import { fnName } from "./stage.js?v=1.3.138";
+import { renewSession, supabase } from "./db.js?v=1.3.138";
+import { failed } from "./track.js?v=1.3.138";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -52,7 +52,7 @@ async function request(body, signal, tier, use) {
       method: "POST", signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
       body: JSON.stringify({ tier, body, use }),
-    });
+    }).catch((e) => { throw e.name === "AbortError" ? e : err("unavailable", "No connection. Try again"); });
     if (r.ok) return r.json();
     const j = await r.json().catch(() => ({}));
     if (r.status === 412 || j.error === "no_gemini_key") throw err("no_gemini_key", "AI is not available right now. Try again later");

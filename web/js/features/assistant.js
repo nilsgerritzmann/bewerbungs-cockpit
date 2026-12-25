@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.134';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.134';
-import { S } from '../core/state.js?v=1.3.134';
-import { user } from '../core/user.js?v=1.3.134';
-import { norm } from './coverletter.js?v=1.3.134';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.134';
-import { modeInfo, renderTop } from './board.js?v=1.3.134';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.134';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.134';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.134';
-import { evAdd } from './detail.js?v=1.3.134';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.134';
-import { setDone } from './done.js?v=1.3.134';
-import { rsLine } from './research.js?v=1.3.134';
-import { ownQueries } from './mailquery.js?v=1.3.134';
-import { logGmail } from './maillog.js?v=1.3.134';
-import { connectGoogle } from '../google.js?v=1.3.134';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.134';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.134';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.138';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.138';
+import { S } from '../core/state.js?v=1.3.138';
+import { user } from '../core/user.js?v=1.3.138';
+import { norm } from './coverletter.js?v=1.3.138';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.138';
+import { modeInfo, renderTop } from './board.js?v=1.3.138';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.138';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.138';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.138';
+import { evAdd } from './detail.js?v=1.3.138';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.138';
+import { setDone } from './done.js?v=1.3.138';
+import { rsLine } from './research.js?v=1.3.138';
+import { ownQueries } from './mailquery.js?v=1.3.138';
+import { logGmail } from './maillog.js?v=1.3.138';
+import { connectGoogle } from '../google.js?v=1.3.138';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.138';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.138';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -313,7 +313,7 @@ function webShort(r,n){const rs=r&&Array.isArray(r.results)?r.results:null;if(!r
 async function webCall(tool,input){
   try{return await mcpCall('Parallel Search',tool,{...input,use:S.asUse||{kind:'assistant'}})}
   catch(e){const c=e&&e.code;
-    if(c==='server_not_connected'||c==='server_not_found')throw new Error('Die Websuche braucht deinen Gemini-Key. Trage ihn in den Einstellungen (Zahnrad) ein.');
+    if(c==='server_not_connected'||c==='server_not_found')throw new Error('Die KI ist gerade nicht erreichbar, deshalb geht die Websuche nicht. Später noch einmal versuchen.');
     if(c==='needs_reauth')throw new Error('Die Websuche ist gerade nicht erreichbar.');
     if(c==='not_in_manifest'||c==='approval_required')throw new Error('Die Websuche ist nicht erlaubt.');
     throw new Error('Websuche fehlgeschlagen ('+(c||'Fehler')+'): '+String(e&&e.message||e).slice(0,200))}
@@ -328,8 +328,8 @@ const APP_INFO='Was die App kann\n'
   +'- In Applied steht nach 7 ruhigen Tagen Follow up? auf der Karte. Nachfassen muss man selbst, I followed up in der Stelle hält es fest.\n'
   +'- Mit Google zeigt sie den Kalender, erkennt in Gmail Eingangsbestätigungen, Einladungen und Absagen und schlägt den nächsten Schritt vor. Sie verschickt keine Mails. Kalender, Gmail, Gmail-Entwürfe und Google Docs lassen sich in den Settings einzeln an- und abschalten, dort steht auch, welche Mails geöffnet wurden. Du und die App durchsuchen in Gmail nur Mails zu Bewerbungen.\n'
   +'- Interviewvorbereitung je Runde mit Briefing und Skill-Plan. Practice oben hat Interview stories und Mental math.\n'
-  +'- Job radar: schlägt beim Öffnen passende Einstiegsstellen in Deutschland vor (Karriereseiten der Firmen, etwa einmal je Woche neu). Grundlage sind CV und Job search in Settings › Profile. Nutzer wischen: links ausblenden, hoch speichern, rechts später.\n'
-  +'- Settings oben hat Profil, Gemini-Key, Google, Account (Export, Daten oder Konto löschen, Abmelden) und About mit der Intro-Tour.';
+  +'- Job radar: schlägt beim Öffnen passende Einstiegsstellen in Deutschland vor (Karriereseiten der Firmen, etwa einmal je Woche neu). Grundlage sind CV und Settings › Job search. Nutzer wischen: links ausblenden, hoch speichern, rechts später.\n'
+  +'- Settings oben hat die Seiten Profile, Job search, Google und Account (Export, Daten oder Konto löschen, Abmelden, Intro-Tour). Einen eigenen KI-Schlüssel braucht niemand.';
 function asCtx(){
   const n=new Date();const m=modeInfo();
   const apps=[...S.apps.values()].sort((a,b)=>PH.findIndex(x=>x[0]===a.phase)-PH.findIndex(x=>x[0]===b.phase));

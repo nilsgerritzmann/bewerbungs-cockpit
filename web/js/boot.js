@@ -1,17 +1,17 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.134";
-import { S } from "./core/state.js?v=1.3.134";
-import { user } from "./core/user.js?v=1.3.134";
-import { VERSION } from "./version.js?v=1.3.134";
-import { LOGO, local } from "./stage.js?v=1.3.134";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.134";
-import { slideShow } from "./slides.js?v=1.3.134";
-import { sample } from "./gemini.js?v=1.3.134";
-import { openSettings } from "./settings.js?v=1.3.134";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.134";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.134";
-import { startTracking } from "./track.js?v=1.3.134";
-import { startIntroTour } from "./tour.js?v=1.3.134";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.138";
+import { S } from "./core/state.js?v=1.3.138";
+import { user } from "./core/user.js?v=1.3.138";
+import { VERSION } from "./version.js?v=1.3.138";
+import { LOGO, local } from "./stage.js?v=1.3.138";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.138";
+import { slideShow } from "./slides.js?v=1.3.138";
+import { sample } from "./gemini.js?v=1.3.138";
+import { openSettings } from "./settings.js?v=1.3.138";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.138";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.138";
+import { startTracking } from "./track.js?v=1.3.138";
+import { startIntroTour } from "./tour.js?v=1.3.138";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -61,8 +61,8 @@ const LOGIN = {
   new: { title: "Set a new password", lead: "Then you are signed in right away", go: "Save password", swapTxt: "", swap: "Back to sign in", to: "in" },
 };
 const MIN_PW = 8;
-const RESET_ERR = { same_password: "Choose a password you have not used before", over_email_send_rate_limit: "Too many emails right now. Try again in a few minutes", over_request_rate_limit: "Too many attempts. Try again in a few minutes", session_not_found: "This link no longer works. Request a new one", session_expired: "This link no longer works. Request a new one", bad_jwt: "This link no longer works. Request a new one" };
-const resetErr = (e) => RESET_ERR[e.code] || (e.name === "AuthRetryableFetchError" ? "No connection. Try again" : e.message);
+const RESET_ERR = { same_password: "Choose a password you have not used before", over_email_send_rate_limit: "Too many emails right now. Try again in a few minutes", over_request_rate_limit: "Too many attempts. Try again in a few minutes", email_not_confirmed: "Please confirm your email first. The link is in your inbox, check spam too", user_already_exists: "This email already has an account. Sign in instead", email_address_invalid: "This email address does not work. Check the spelling", weak_password: "This password is too easy to guess. Choose another one", unexpected_failure: "That did not work. Try again in a few minutes", session_not_found: "This link no longer works. Request a new one", session_expired: "This link no longer works. Request a new one", bad_jwt: "This link no longer works. Request a new one" };
+const authErr = (e) => RESET_ERR[e.code] || (e.name === "AuthRetryableFetchError" ? (navigator.onLine === false || !e.status ? "No connection. Try again" : "The server does not answer right now. Try again in a moment") : e.message);
 
 function showLogin(note, reset) {
   overlay?.remove();
@@ -103,7 +103,7 @@ function showLogin(note, reset) {
     const { error } = await auth.requestReset(email.value.trim());
     if (mode !== "forgot") return;
     go.disabled = false;
-    if (error) { setMsg(msg, false, resetErr(error)); return; }
+    if (error) { setMsg(msg, false, authErr(error)); return; }
     // same answer whether or not the account exists
     go.textContent = "Send again";
     setMsg(msg, true, "If this email has an account, a link is on its way. Check your spam folder too");
@@ -111,13 +111,13 @@ function showLogin(note, reset) {
   const savePw = async () => {
     const error = await reset.save(pw.value);
     if (mode !== "new") return;
-    if (error) { go.disabled = false; setMsg(msg, false, resetErr(error)); return; }
+    if (error) { go.disabled = false; setMsg(msg, false, authErr(error)); return; }
     resetting = false; // from here on a session may start the app
     if (await reset.signIn().catch(() => false)) say("Your new password is saved"); else showLogin("Your new password is saved. Please sign in");
   };
   form.onsubmit = async (e) => {
     e.preventDefault(); if (!form.reportValidity()) return;
-    if (mode === "new" && pw.value.length < MIN_PW) { setMsg(msg, false, "Use at least 8 characters"); pw.focus(); return; }
+    if (["new", "up"].includes(mode) && pw.value.length < MIN_PW) { setMsg(msg, false, "Use at least 8 characters"); pw.focus(); return; }
     if (mode === "new" && pw.value !== pw2.value) { setMsg(msg, false, "The passwords do not match"); pw2.focus(); return; }
     go.disabled = true; setMsg(msg, null, "One moment");
     if (mode === "forgot") return sendLink();
@@ -125,8 +125,8 @@ function showLogin(note, reset) {
     const up = mode === "up";
     const { data, error } = await (up ? auth.signUp : auth.signIn)(email.value.trim(), pw.value);
     go.disabled = false;
-    if (error) { setMsg(msg, false, /invalid login/i.test(error.message) ? "Email or password is wrong" : error.message); return; }
-    if (!data.session) setMsg(msg, true, "We sent you an email. Confirm it, then sign in"); else setMsg(msg, null, "");
+    if (error) { setMsg(msg, false, /invalid login/i.test(error.message) ? "Email or password is wrong" : authErr(error)); return; }
+    if (!data.session) setMsg(msg, true, "We sent you an email. Confirm it, then sign in. No email? Check spam, or sign in if you already have an account"); else setMsg(msg, null, "");
   };
 
   // right: the four slides that show what the tool does

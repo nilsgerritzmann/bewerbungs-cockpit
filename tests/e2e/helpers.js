@@ -16,6 +16,9 @@ export const APPS = {
 /** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */
 export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null } = {}) {
   const calls = [];
+  // Geschriebenes liegt über docs, denn ohne Realtime lädt die App nach eigenen Schreibzugriffen selbst neu. null heißt gelöscht.
+  const written = new Map();
+  const current = () => ({ ...docs, ...Object.fromEntries(written) });
   const sets = []; // Schreibzugriffe über upsert auf documents: { path, data }
   const patches = []; // Schreibzugriffe über doc_update: { path, patch }
   if (signedIn) {
@@ -27,14 +30,18 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
     const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     if (url.pathname.startsWith("/rest/v1/documents") && route.request().method() === "POST") {
       const b = route.request().postDataJSON();
-      for (const r of [].concat(b)) sets.push({ path: r.path, data: r.data });
+      for (const r of [].concat(b)) { sets.push({ path: r.path, data: r.data }); written.set(r.path, r.data); }
       return json([]);
+    }
+    if (url.pathname.startsWith("/rest/v1/documents") && route.request().method() === "DELETE") {
+      written.set(url.searchParams.get("path").slice(3), null);
+      return route.fulfill({ status: 204, body: "" });
     }
     if (url.pathname.startsWith("/rest/v1/documents")) {
       const like = url.searchParams.get("path");
       const eq = like?.startsWith("eq.") ? like.slice(3) : null;
       const pre = like?.startsWith("like.") ? like.slice(5).replace(/%$/, "") : null;
-      const rows = Object.entries(docs).filter(([p]) => (eq ? p === eq : pre ? p.startsWith(pre) : true)).map(([path, data]) => ({ path, data }));
+      const rows = Object.entries(current()).filter(([p, d]) => d && (eq ? p === eq : pre ? p.startsWith(pre) : true)).map(([path, data]) => ({ path, data }));
       const single = (route.request().headers().accept || "").includes("vnd.pgrst.object");
       return single ? (rows[0] ? json(rows[0]) : json({ message: "none" }, 406)) : json(rows);
     }
@@ -42,6 +49,7 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
     if (url.pathname.startsWith("/rest/v1/rpc/doc_update")) {
       const b = route.request().postDataJSON();
       patches.push({ path: b.p_path, patch: b.p_patch });
+      written.set(b.p_path, { ...current()[b.p_path], ...b.p_patch });
       return route.fulfill({ status: 204, body: "" });
     }
     if (url.pathname === "/functions/v1/google" && google) {

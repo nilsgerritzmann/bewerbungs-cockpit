@@ -1,8 +1,8 @@
 // Datenadapter: bildet die bisherige Artefakt-API (db.doc / db.collection / onSnapshot) auf Supabase ab.
 // So muss der bestehende Cockpit-Code kaum geändert werden.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.134";
-import { TEST, local } from "./stage.js?v=1.3.134";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.138";
+import { TEST, local } from "./stage.js?v=1.3.138";
 
 // Coming back from the confirmation mail: do not sign in automatically, just report it
 const _h = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -33,14 +33,17 @@ function docRef(path) {
     async set(obj) {
       const { error } = await supabase.from("documents").upsert({ path, data: obj }, { onConflict: "user_id,path" });
       if (error) throw error;
+      wrote(path);
     },
     async update(patch) {
       const { error } = await supabase.rpc("doc_update", { p_path: path, p_patch: patch });
       if (error) throw error;
+      wrote(path);
     },
     async delete() {
       const { error } = await supabase.from("documents").delete().eq("path", path);
       if (error) throw error;
+      wrote(path);
     },
     onSnapshot(next, fail) {
       return subscribe(
@@ -72,31 +75,51 @@ function collectionRef(name) {
 }
 
 // Erste Ladung per Abfrage, danach bei jeder Änderung neu laden (einfach und robust).
+// Änderungen meldet Realtime. Fällt das aus (Ruhezustand, Netzwechsel, gesperrte WebSockets), wird nach eigenen Schreibzugriffen
+// und bei neuer Verbindung selbst nachgeladen.
+const RETRY = 15000; // so lange bis zum nächsten Versuch, wenn das Laden ganz gescheitert ist
+const subs = new Set();
+const wrote = (path) => subs.forEach((s) => { if (!s.live() && s.matches({ path })) s.soon(); });
+addEventListener("online", () => subs.forEach((s) => s.soon()));
+
 let chanSeq = 0;
 function subscribe(_key, load, matches, next, fail) {
-  let alive = true, timer = null;
+  let alive = true, timer = null, seq = 0, down = false, joined = false;
   const run = async () => {
+    const my = ++seq, current = () => alive && my === seq; // ein neuerer Lauf löst ältere ab
     // Direkt nach der Anmeldung lehnt Supabase das neue Token manchmal kurz ab: erst nach drei weiteren Versuchen aufgeben
-    for (let i = 0; alive; i++) {
+    for (let i = 0; current(); i++) {
       let s;
       try { s = await load(); } catch (e) {
+        if (!current()) return;
         if (i < 3) { await new Promise((r) => setTimeout(r, 800 * 2 ** i)); continue; }
-        if (alive && fail) fail(e);
+        soon(RETRY);
+        if (!down && fail) fail(e);
+        down = true;
         return;
       }
-      if (alive) try { next(s); } catch (e) { if (fail) fail(e); }
+      if (!current()) return;
+      down = false;
+      try { next(s); } catch (e) { if (fail) fail(e); }
       return;
     }
   };
+  const soon = (ms = 120) => { clearTimeout(timer); timer = setTimeout(run, ms); }; // mehrere Änderungen bündeln
   run();
   const ch = supabase.channel("docs-" + (++chanSeq))
     .on("postgres_changes", { event: "*", schema: "public", table: "documents" }, (payload) => {
       const row = payload.new?.path ? payload.new : payload.old;
       if (row && row.path && !matches(row)) return;
-      clearTimeout(timer); timer = setTimeout(run, 120); // mehrere Änderungen bündeln
+      soon();
     })
-    .subscribe();
-  return () => { alive = false; clearTimeout(timer); supabase.removeChannel(ch); };
+    .subscribe((status) => {
+      if (status !== "SUBSCRIBED") return;
+      if (joined) soon(); // wieder verbunden, dazwischen kann etwas verpasst worden sein
+      joined = true;
+    });
+  const sub = { matches, soon: () => soon(), live: () => ch.state === "joined" };
+  subs.add(sub);
+  return () => { alive = false; subs.delete(sub); clearTimeout(timer); supabase.removeChannel(ch); };
 }
 
 export const db = { doc: docRef, collection: collectionRef };

@@ -1,15 +1,15 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.134';
-import { $, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.134';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.134';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.134';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.134';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.134';
-import { evAdd, renderDetail } from './detail.js?v=1.3.134';
-import { invExtract, mailOf } from './mail.js?v=1.3.134';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.134';
-import { RS_PARTS, startResearch } from './research.js?v=1.3.134';
-import { jobBody } from './job.js?v=1.3.134';
+import { S } from '../core/state.js?v=1.3.138';
+import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.138';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.138';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.138';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.138';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.138';
+import { evAdd, renderDetail } from './detail.js?v=1.3.138';
+import { invExtract, mailOf } from './mail.js?v=1.3.138';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.138';
+import { RS_PARTS, startResearch } from './research.js?v=1.3.138';
+import { jobBody } from './job.js?v=1.3.138';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};
@@ -200,7 +200,7 @@ export function openPrep(appId,idx,from){
   const foot=el('div');foot.style.cssText='display:flex;justify-content:flex-end;gap:10px;align-items:center;flex-wrap:wrap';
   const running=!!(S.rs&&S.rs[appId+'#'+idx]);const ps=prepOf(r);const bf=ps.briefing;
   const prog=rsProgress(appId,idx,()=>{if(dr.isConnected&&dr.contains(prog))openPrep(appId,idx,from)});
-  const st=el('span','note',running?'Research is running.':ps.status==='researching'?'The last research was interrupted.':bf?'Briefing from '+fmtD(ps.researchedAt||'')+' · '+((bf.interview&&Array.isArray(bf.interview.questions))?bf.interview.questions.length:0)+' questions'+(bf.log&&bf.log.gaps&&bf.log.gaps.length?' · '+bf.log.gaps.length+' gaps':''):ps.researchError&&ps.researchError!=='stopped'?'Last attempt failed · '+ps.researchError:'Takes about 3 to 6 minutes. Keep the cockpit open.');
+  const st=el('span','note',running?'Research is running.':ps.status==='researching'?'The last research was interrupted.':bf?'Briefing from '+fmtD(ps.researchedAt||'')+' · '+((bf.interview&&Array.isArray(bf.interview.questions))?bf.interview.questions.length:0)+' questions'+(bf.log&&bf.log.gaps&&bf.log.gaps.length?' · '+bf.log.gaps.length+' gaps':''):ps.researchError&&ps.researchError!=='stopped'?'Last attempt failed, '+errText(ps.researchError):'Takes about 3 to 6 minutes. Keep the cockpit open.');
   st.style.cssText='flex:1 1 200px;min-width:0';
   const go=el('button','btn pri',running?'Research running…':bf||ps.status==='researching'?'Research again':'Start deep research');go.disabled=running;if(bf&&!running){const vb=el('button','btn','View briefing');vb.onclick=async()=>{upd();await flush();openBriefing(appId,idx)};foot.append(st,vb,go)}else foot.append(st,go);
   go.onclick=async()=>{upd();if(!await flush())return;

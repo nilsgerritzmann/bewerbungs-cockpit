@@ -1,14 +1,13 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.134';
-import { S } from '../core/state.js?v=1.3.134';
-import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.134';
-import { evList, evTime, kind } from './calendar.js?v=1.3.134';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.134';
-import { closePop, openPop } from '../core/ui.js?v=1.3.134';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.134';
-import { renderDetail } from './detail.js?v=1.3.134';
+import { $, PHN, WEND, esc, iso, isoWk, monday, now, pad, tickNow, today } from '../core/util.js?v=1.3.138';
+import { S } from '../core/state.js?v=1.3.138';
+import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.138';
+import { evList, evTime, kind } from './calendar.js?v=1.3.138';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.138';
+import { closePop, openPop } from '../core/ui.js?v=1.3.138';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.138';
+import { renderDetail } from './detail.js?v=1.3.138';
 
-export const WEND=(()=>{const e=new Date(now);e.setDate(e.getDate()+8);e.setHours(0,0,0,0);return e})();
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
 function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}
 async function loadDay(ds){if(S.dayLoading.has(ds))return;S.dayLoading.add(ds);
@@ -51,8 +50,7 @@ export function renderStats(){
   const fmt=x=>(Math.round(x*10)/10).toLocaleString('en-GB');
   const st=[['Applications sent',String(sent),'Goal 4 per week',sent/4],['Replies',String(replies),'from Gmail',Math.min(1,replies/5)],['Learning',fmt(learnH)+' h',learnPlan?'of '+fmt(learnPlan)+' h planned':'nothing planned yet',learnPlan?learnH/learnPlan:0],['Mental math',kd+' / '+wdays,kd>=wdays?'every day so far':'weekdays so far',kd/wdays]];
   $('stats').innerHTML=st.map(s=>'<div class="st"><div class="note" style="font-size:13px">'+s[0]+'</div><div class="v">'+esc(s[1])+'</div><div class="bar"><i style="width:'+Math.round(Math.min(1,s[3])*100)+'%"></i></div><div class="note" style="margin-top:6px">'+esc(s[2])+'</div></div>').join('');
-  const kw=Math.ceil(((now-new Date(now.getFullYear(),0,1))/864e5+new Date(now.getFullYear(),0,1).getDay()+1)/7);
-  $('kw').textContent='Week '+kw+' · Mon to today';
+  $('kw').textContent='Week '+isoWk(now)+' · Mon to today';
 }
 
 /* Week view, shown while the calendar is expanded: Monday to Sunday of the selected week, one column per day */
@@ -61,7 +59,6 @@ function renderWeek(){
   const sel=selDay();const ws=new Date(sel);ws.setDate(ws.getDate()-((ws.getDay()+6)%7));ws.setHours(0,0,0,0);
   const WN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const ES=e=>evTime(e,'start')||evTime(e,'startTime'),EE=e=>evTime(e,'end')||evTime(e,'endTime');
-  const isoWk=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7)};
   const cols=[];let loading=false,total=0;
   for(let k=0;k<7;k++){const d=new Date(ws);d.setDate(d.getDate()+k);const d1=new Date(d);d1.setDate(d1.getDate()+1);const src=dayEvents(d);if(src===null)loading=true;
     const evs=(src||[]).map(e=>({e,s:ES(e),en:EE(e)})).filter(x=>x.s&&x.s>=d&&x.s<d1);
@@ -144,10 +141,17 @@ S.dayOff=0;S.dayCache=new Map();S.dayErr=new Map();S.dayLoading=new Set();
       set(on);S.cxBusy=false})};
   btn.onclick=toggle;
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lay.classList.contains('cx')&&!$('scrim').classList.contains('on')&&!$('evPop')&&$('as').hidden)toggle()})}
-$('dPrev').onclick=()=>{S.dayOff-=S.wk?7:1;closePop();renderToday()};$('dNext').onclick=()=>{S.dayOff+=S.wk?7:1;closePop();renderToday()};$('dToday').onclick=()=>{S.dayOff=0;closePop();renderToday()};
+/* Tage, die nicht geladen werden konnten, bekommen beim Blättern und bei neuer Verbindung einen neuen Versuch */
+const retryDays=()=>{for(const d of S.dayErr.keys())S.dayCache.delete(d);S.dayErr.clear()};
+const goDay=n=>{S.dayOff=n;retryDays();closePop();renderToday()};
+$('dPrev').onclick=()=>goDay(S.dayOff-(S.wk?7:1));$('dNext').onclick=()=>goDay(S.dayOff+(S.wk?7:1));$('dToday').onclick=()=>goDay(0);
+window.addEventListener('online',()=>{retryDays();S.calFetch&&S.calFetch();renderToday()});
 /* Move the red now line every minute */
-setInterval(()=>{if(document.hidden||S.drag)return;if((S.dayOff||0)===0)renderToday()},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!S.drag&&(S.dayOff||0)===0)renderToday()});
+let shown=today;
+const minute=()=>{if(document.hidden||S.drag)return;tickNow();
+  if(shown!==today){shown=today;S.dayCache.clear();S.dayErr.clear();S.daily.kopfrechnen=!!(S.daily.week||{})[today];S.calFetch&&S.calFetch();renderAll();return} // die App blieb über Nacht offen
+  if((S.dayOff||0)===0)renderToday()};
+setInterval(minute,60000);document.addEventListener('visibilitychange',minute);
 /* Scroll or swipe over the day panel to page through days */
-{let acc=0,lastT=0,stepT=0;document.querySelector('.today').addEventListener('wheel',e=>{if(e.ctrlKey)return;const hz=Math.abs(e.deltaX)>Math.abs(e.deltaY);const d0=hz?e.deltaX:e.deltaY;if(!d0)return;e.preventDefault();const t=performance.now();if(t-lastT>200)acc=0;lastT=t;acc+=e.deltaMode===1?d0*30:e.deltaMode===2?d0*400:d0;if(Math.abs(acc)<50||t-stepT<120)return;const d=acc>0?1:-1;acc=0;stepT=t;S.dayOff+=d*(S.wk?7:1);closePop();renderToday()},{passive:false})}
+{let acc=0,lastT=0,stepT=0;document.querySelector('.today').addEventListener('wheel',e=>{if(e.ctrlKey)return;const hz=Math.abs(e.deltaX)>Math.abs(e.deltaY);const d0=hz?e.deltaX:e.deltaY;if(!d0)return;e.preventDefault();const t=performance.now();if(t-lastT>200)acc=0;lastT=t;acc+=e.deltaMode===1?d0*30:e.deltaMode===2?d0*400:d0;if(Math.abs(acc)<50||t-stepT<120)return;const d=acc>0?1:-1;acc=0;stepT=t;goDay(S.dayOff+d*(S.wk?7:1))},{passive:false})}
 }

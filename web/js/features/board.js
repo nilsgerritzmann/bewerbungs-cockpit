@@ -1,13 +1,13 @@
 // Board: Pipeline, Kopfzeile, Archiv, Neue Stelle. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.134';
-import { placeOf } from '../core/country.js?v=1.3.134';
-import { S } from '../core/state.js?v=1.3.134';
-import { evTime, kind } from './calendar.js?v=1.3.134';
-import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.134';
-import { openDetail } from './detail.js?v=1.3.134';
-import { fillPending } from './job.js?v=1.3.134';
-import { renderToday } from './dashboard.js?v=1.3.134';
-import { openManual } from './manual.js?v=1.3.134';
+import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.138';
+import { placeOf } from '../core/country.js?v=1.3.138';
+import { S } from '../core/state.js?v=1.3.138';
+import { evTime, kind } from './calendar.js?v=1.3.138';
+import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.138';
+import { openDetail } from './detail.js?v=1.3.138';
+import { fillPending } from './job.js?v=1.3.138';
+import { renderToday } from './dashboard.js?v=1.3.138';
+import { openManual } from './manual.js?v=1.3.138';
 
 
 export function modeInfo(){
@@ -46,9 +46,10 @@ export const cardsOf=k=>[...S.apps.values()].filter(a=>a.phase===k).sort((x,y)=>
 
 export const MOB=matchMedia('(max-width: 700px)');
 const MORD=['interviews','test','anschreiben','beworben','merkliste','angebot'];
+const waitText=()=>S.dataErr?'Not loaded yet':'Loading…';
 function renderBoardMobile(){
   const b=$('board');for(const k in DIR)delete DIR[k];
-  if(!S.dbReady){b.innerHTML='<div class="empty" style="min-height:120px">Loading…</div>';return}
+  if(!S.dbReady){b.innerHTML='<div class="empty" style="min-height:120px">'+waitText()+'</div>';return}
   const all=[...S.apps.values()];const cnt=k=>all.filter(a=>a.phase===k).length;
   if(S.appsInit&&!all.length)return blankBoard(b);
   if(!S.mTab){try{S.mTab=localStorage.getItem('cockpit-mtab')||''}catch(e){}}
@@ -69,7 +70,7 @@ export function renderBoard(){
   if(S.bDrag){S.bDrag.late=true;return} // während eine Karte gezogen wird, danach neu zeichnen
   if(MOB.matches){renderBoardMobile();return}
   const b=$('board');
-  if(!S.dbReady){b.innerHTML=PH.map(([k,n])=>'<div class="colm'+(k==='merkliste'?' merk':'')+'"><div class="ch"><b>'+n+'</b></div><div class="empty">Loading…</div></div>').join('');return}
+  if(!S.dbReady){b.innerHTML=PH.map(([k,n])=>'<div class="colm'+(k==='merkliste'?' merk':'')+'"><div class="ch"><b>'+n+'</b></div><div class="empty">'+waitText()+'</div></div>').join('');return}
   if(S.appsInit&&!S.apps.size){for(const k in DIR)delete DIR[k];return blankBoard(b)}
   const olds={};for(const k in DIR){const oc=b.querySelector('[data-col="'+k+'"] .card');if(oc)olds[k]={el:oc,x:oc.offsetLeft,y:oc.offsetTop,w:oc.offsetWidth,h:oc.offsetHeight}}
   b.innerHTML=PH.map(([k,name])=>{
