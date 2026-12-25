@@ -1,8 +1,8 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.126";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.126";
-import { fnName } from "./stage.js?v=1.3.126";
-import { failed } from "./track.js?v=1.3.126";
+import { renewSession, supabase } from "./db.js?v=1.3.128";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.128";
+import { fnName } from "./stage.js?v=1.3.128";
+import { failed } from "./track.js?v=1.3.128";
 
 const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off"];
 const err = (code, message) => Object.assign(new Error(message), { code });
@@ -38,6 +38,9 @@ export async function callGoogle(server, tool, input) {
     throw QUIET.includes(e.code) || input?.resolve ? e : failed(server + " · " + tool, e);
   }
 }
+
+/** Füllt den Job radar aus den gemeinsamen Stellen. Antwort: { state: "ok" | "profile", added }. */
+export const fillRadar = () => post("radar", {}).catch((e) => { throw QUIET.includes(e.code) ? e : failed("Job radar", e); });
 
 export const googleStatus = () => callGoogle("Google", "status").catch(() => ({ connected: false, calendar: false, gmail: false, docs: false }));
 export const googleDisconnect = () => callGoogle("Google", "disconnect");

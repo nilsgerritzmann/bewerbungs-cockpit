@@ -1,9 +1,9 @@
 // Admin page. Only for accounts in app_admins, after a sign-in in two steps. The database checks both (see 0006_admin.sql), this page only shows.
 // It keeps its own sign-in, so the normal account can stay signed in next to it.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.126";
-import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.126";
-import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.126";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.128";
+import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.128";
+import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.128";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: local("admin-auth"), detectSessionInUrl: false } });
 // where the app keeps its sign-in, see db.js: a name of its own in the test version, the default of supabase-js in the live app
@@ -93,7 +93,7 @@ async function enter() {
 
 // ---------- Data ----------
 const PERIODS = [["month", "This month"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["", "All time"]];
-const KINDS = { letter: "Cover letter", briefing: "Interview briefing", job: "Read job posting", mail: "Mail check", assistant: "Assistant", training: "Interview practice", other: "Other" };
+const KINDS = { letter: "Cover letter", briefing: "Interview briefing", job: "Read job posting", mail: "Mail check", assistant: "Assistant", training: "Interview practice", radar: "Job radar", other: "Other" };
 const view = { tab: "overview", period: "month", user: "" };
 const from = (p) => (p === "month" ? new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)) : p ? new Date(Date.now() - p * 864e5) : null)?.toISOString() ?? null;
 async function load() {

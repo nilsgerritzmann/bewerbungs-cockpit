@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.126';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.126';
-import { S } from '../core/state.js?v=1.3.126';
-import { user } from '../core/user.js?v=1.3.126';
-import { norm } from './coverletter.js?v=1.3.126';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.126';
-import { modeInfo, renderTop } from './board.js?v=1.3.126';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.126';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.126';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.126';
-import { evAdd } from './detail.js?v=1.3.126';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.126';
-import { setDone } from './done.js?v=1.3.126';
-import { rsLine } from './research.js?v=1.3.126';
-import { ownQueries } from './mailquery.js?v=1.3.126';
-import { logGmail } from './maillog.js?v=1.3.126';
-import { connectGoogle } from '../google.js?v=1.3.126';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.126';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.126';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.128';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.128';
+import { S } from '../core/state.js?v=1.3.128';
+import { user } from '../core/user.js?v=1.3.128';
+import { norm } from './coverletter.js?v=1.3.128';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.128';
+import { modeInfo, renderTop } from './board.js?v=1.3.128';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.128';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.128';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.128';
+import { evAdd } from './detail.js?v=1.3.128';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.128';
+import { setDone } from './done.js?v=1.3.128';
+import { rsLine } from './research.js?v=1.3.128';
+import { ownQueries } from './mailquery.js?v=1.3.128';
+import { logGmail } from './maillog.js?v=1.3.128';
+import { connectGoogle } from '../google.js?v=1.3.128';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.128';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.128';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -328,7 +328,7 @@ const APP_INFO='Was die App kann\n'
   +'- In Applied steht nach 7 ruhigen Tagen Follow up? auf der Karte. Nachfassen muss man selbst, I followed up in der Stelle hält es fest.\n'
   +'- Mit Google zeigt sie den Kalender, erkennt in Gmail Eingangsbestätigungen, Einladungen und Absagen und schlägt den nächsten Schritt vor. Sie verschickt keine Mails. Kalender, Gmail, Gmail-Entwürfe und Google Docs lassen sich in den Settings einzeln an- und abschalten, dort steht auch, welche Mails geöffnet wurden. Du und die App durchsuchen in Gmail nur Mails zu Bewerbungen.\n'
   +'- Interviewvorbereitung je Runde mit Briefing und Skill-Plan. Practice oben hat Interview stories und Mental math.\n'
-  +'- Job radar zeigt vorhandene Einträge, sucht zurzeit aber keine neuen Stellen.\n'
+  +'- Job radar: schlägt beim Öffnen passende Einstiegsstellen in Deutschland vor (Karriereseiten der Firmen, etwa einmal je Woche neu). Grundlage sind CV und Job search in Settings › Profile. Nutzer wischen: links ausblenden, hoch speichern, rechts später.\n'
   +'- Settings oben hat Profil, Gemini-Key, Google, Account (Export, Daten oder Konto löschen, Abmelden) und About mit der Intro-Tour.';
 function asCtx(){
   const n=new Date();const m=modeInfo();

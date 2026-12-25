@@ -1,0 +1,76 @@
+// Füllt den Job radar eines Nutzers aus den gemeinsamen Stellen. Regeln sortieren vor, ein KI-Aufruf beurteilt die besten 20.
+// Antwort: { state: "ok" | "profile", added, open }. Ohne Tabellen (Migration 0008) kommt shared_off, dann bleibt alles wie bisher.
+import { cors, json, admin, userIdFrom } from "../_shared/crypto.ts";
+import { askGemini, askKey } from "../_shared/ai.ts";
+import { freshJobs, openJobs } from "../_shared/jobfeed.ts";
+import { rank } from "../_shared/jobmatch.ts";
+import * as R from "../_shared/radarrules.ts";
+import { parseJson } from "../_shared/researchrules.ts";
+
+const PILE = 20, REFILL = 10, MAX = 40; // Nachgefüllt wird auf 20, sobald höchstens 10 offen sind. Nach jeder neuen Suche kommen 10 dazu, bis 40 offen sind
+
+async function ask(uid: string, prompt: string) {
+  const k = await askKey(uid);
+  const r = await askGemini(uid, k, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }, "fast", { source: "shared", kind: "radar" }, Date.now() + 40000);
+  if (!r.ok) throw new Error("gemini " + r.status);
+  const j = await r.json();
+  return parseJson((j.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join(""));
+}
+/** Ohne Schlüssel, Kontingent oder bei Störung zählen die Regeln allein. */
+const quiet = (p: Promise<any>) => p.catch((e) => { console.log("radar ai", String(e?.code ?? e?.message ?? e).slice(0, 120)); return null; });
+
+async function fill(uid: string) {
+  const db = admin(), rows = async (q: any) => { const { data, error } = await q; if (error) throw error; return data ?? []; };
+  const docs = () => db.from("documents").select("path,data").eq("user_id", uid);
+  const meta = Object.fromEntries((await rows(docs().in("path", ["meta/profile", "meta/radar"]))).map((d: any) => [d.path, d.data]));
+  const w = R.wishes(meta["meta/profile"]);
+  if (!w.roles && w.cv.length < 80) return { state: "profile", added: 0 };
+
+  const feed = await freshJobs(), old = meta["meta/radar"] ?? {}, hash = R.hashOf(w), same = old.hash === hash;
+  const mine = await rows(docs().like("path", "radar/%"));
+  const isNew = !!feed && old.feed !== feed;
+  let waiting = mine.filter((d: any) => d.path.startsWith("radar/job-") && d.data?.status === "Neu");
+  if (isNew && waiting.length) { // Vorschläge, die es nicht mehr gibt, wandern ins Archiv
+    const gone = new Set((await rows(db.from("shared_jobs").select("id").in("id", waiting.map((d: any) => Number(d.path.slice("radar/job-".length)))).not("gone_at", "is", null))).map((r: any) => "radar/job-" + r.id));
+    for (const d of waiting) if (gone.has(d.path)) await db.from("documents").update({ data: { ...d.data, status: "Offline", online: false, statusBy: "check" } }).eq("user_id", uid).eq("path", d.path).eq("data->>status", "Neu");
+    waiting = waiting.filter((d: any) => !gone.has(d.path));
+  }
+  const room = !same ? PILE : isNew ? Math.min(MAX - waiting.length, Math.max(REFILL, PILE - waiting.length)) : waiting.length > REFILL || old.empty ? 0 : PILE - waiting.length;
+  if (room <= 0) return { state: "ok", added: 0, open: waiting.length };
+
+  let prefs = old.prefs, byAi = !!old.byAi;
+  if (!same || !byAi) { const g = R.guessPrefs(w), a = await quiet(ask(uid, R.prefsPrompt(w))); prefs = R.cleanPrefs(a, g); byAi = !!a; if (!a) prefs.languages = g.languages; }
+  // Neue Wünsche: Vorschläge, zu denen der Nutzer noch nichts gesagt hat, passen nicht mehr. Nur eigene Einträge des Radars.
+  const stale = same ? [] : waiting.map((d: any) => d.path);
+  const known = new Set(mine.filter((d: any) => !stale.includes(d.path)).map((d: any) => d.path.slice("radar/job-".length)));
+  const skipped: string[] = same ? old.skipped ?? [] : [];
+  for (const s of skipped) known.add(s);
+  const links = new Set([...mine.filter((d: any) => !stale.includes(d.path)).map((d: any) => d.data?.link), ...(await rows(db.from("documents").select("link:data->>link").eq("user_id", uid).like("path", "apps/%"))).map((a: any) => a.link)].filter(Boolean).map(R.urlKey));
+
+  const jobs = (await openJobs()).filter((j) => !known.has(j.id) && !links.has(R.urlKey(j.url)));
+  const picks = rank(jobs, prefs, { limit: room }) as R.Pick[];
+  const rated = R.applyJudge(picks, picks.length ? await quiet(ask(uid, R.judgePrompt(w, picks))) : null);
+  const good = rated.filter((r) => r.score >= 50), today = new Date().toISOString().slice(0, 10);
+
+  if (stale.length) { const { error } = await db.from("documents").delete().eq("user_id", uid).in("path", stale).eq("data->>status", "Neu"); if (error) throw error; }
+  if (good.length) {
+    const { error } = await db.from("documents").upsert(good.map((r) => ({ user_id: uid, path: "radar/job-" + r.job.id, data: R.radarDoc(r, prefs, today) })), { onConflict: "user_id,path", ignoreDuplicates: true });
+    if (error) throw error;
+  }
+  const low = rated.filter((r) => r.score < 50).map((r) => r.job.id);
+  const { error } = await db.from("documents").upsert({ user_id: uid, path: "meta/radar", data: { hash, prefs, byAi, feed, empty: !picks.length, skipped: [...skipped, ...low].slice(-1000), at: new Date().toISOString() } }, { onConflict: "user_id,path" });
+  if (error) throw error;
+  return { state: "ok", added: good.length, open: waiting.length - stale.length + good.length };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const uid = await userIdFrom(req);
+  if (!uid) return json({ error: "not_signed_in", message: "Please sign in" }, 401);
+  try { return json(await fill(uid)); }
+  catch (e) {
+    if ((e as any)?.off) return json({ error: "shared_off", message: (e as Error).message }, 503);
+    console.log("radar failed", String((e as Error)?.message ?? e).slice(0, 200));
+    return json({ error: "tool_error", message: "The job radar could not be filled" }, 500);
+  }
+});

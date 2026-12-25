@@ -1,6 +1,6 @@
 // Dateien aus dem Google Drive des Nutzers: Liste und Inhalte laden, benennen, ändern. Die Ansichten stehen in files.js.
-import { S } from '../core/state.js?v=1.3.126';
-import { pad, toast, today } from '../core/util.js?v=1.3.126';
+import { S } from '../core/state.js?v=1.3.128';
+import { pad, toast, today } from '../core/util.js?v=1.3.128';
 
 export const PDF='application/pdf',DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',GDOC='application/vnd.google-apps.document',MAX=9e6;
 const call=(tool,input)=>cockpit.google('Google Docs',tool,input);

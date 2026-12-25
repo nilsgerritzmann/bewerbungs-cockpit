@@ -1,20 +1,22 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.126';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.126';
-import { norm } from './coverletter.js?v=1.3.126';
-import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.126';
-import { anorm } from './calendar.js?v=1.3.126';
-import { mcpCall } from './assistant.js?v=1.3.126';
-import { renderAll } from './dashboard.js?v=1.3.126';
-import { openDetail } from './detail.js?v=1.3.126';
-import { getDb } from '../core/bridge.js?v=1.3.126';
+import { S } from '../core/state.js?v=1.3.128';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.128';
+import { norm } from './coverletter.js?v=1.3.128';
+import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.128';
+import { anorm } from './calendar.js?v=1.3.128';
+import { mcpCall } from './assistant.js?v=1.3.128';
+import { renderAll } from './dashboard.js?v=1.3.128';
+import { openDetail } from './detail.js?v=1.3.128';
+import { getDb } from '../core/bridge.js?v=1.3.128';
+import { fillRadar } from '../google.js?v=1.3.128';
+import { openSettings } from '../settings.js?v=1.3.128';
 
 
-/* Job-Radar: lives in the cockpit database (collection radar). New jobs come back with the planned radar rebuild, until then the list only shows existing entries. */
+/* Job-Radar: lives in the cockpit database (collection radar). The server function radar adds new jobs when the radar is opened and when all are reviewed. */
 export const mapDoc=(id,d)=>({id,stelle:d.stelle||'',firma:d.firma||'',ort:d.ort||'',score:Number(d.score)||0,kat:d.kategorie||'Sonstiges',status:d.status||'Neu',link:d.link||'',ein:d.einschaetzung||'',found:d.gefundenAm||'',quelle:d.quelle||'',vertrag:d.vertrag||'',details:d.details||'',notionUrl:d.notionUrl||'',statusBy:d.statusBy||''});
 export const radarAppId=it=>'radar-'+String(it.id).replace(/[^a-z0-9]/gi,'').slice(-10);
 const RKAT={'Traineeprogramm':'Trainee','Inhouse Consulting':'Inhouse Consulting','Finance Consulting':'Consulting','Controlling / FP&A':'Sonstige','Sonstiges':'Sonstige'};
-const RF=[['alle','All'],['Traineeprogramm','Trainee'],['Controlling / FP&A','Controlling'],['Inhouse Consulting','Inhouse'],['Finance Consulting','Consulting'],['Sonstiges','Other']];
+const RF=[['alle','All'],['Traineeprogramm','Trainee'],['Controlling / FP&A','Finance'],['Inhouse Consulting','Inhouse'],['Finance Consulting','Consulting'],['Sonstiges','Other']];
 export const shortCo=s=>{const x=String(s||'').replace(/\s*\([^)]*\)/g,'').replace(/\b(GmbH\s*&\s*Co\.?\s*KGaA|GmbH\s*&\s*Co\.?\s*KG|AG\s*&\s*Co\.?\s*KG|GmbH|AG|SE|KGaA|KG|mbH|Inc\.?|Ltd\.?|B\.V\.|N\.V\.)(?=[\s,]|$)/g,'').replace(/[\s,&]+$/,'').replace(/\s+/g,' ').trim();return x||String(s||'').trim()};
 export const cleanPos=s=>String(s||'').replace(/\s*\((?:[mwdfxi]\s*\/\s*){1,3}[mwdfxi]\)|\s*\((?:gn|all genders)\)/gi,'').replace(/\s+/g,' ').trim();
 export function inCockpit(it){
@@ -32,8 +34,24 @@ export function renderRadarBtn(){
   const n=radarOpenList().filter(r=>r.status==='Neu'&&!inCockpit(r)).length;
   const rb=$('radarN');const show=S.radarLoaded&&n;rb.textContent=n>99?'99+':n;rb.hidden=!show;const t='Job radar'+(show?', '+n+' new':'');b.title=t;b.setAttribute('aria-label',t);
 }
+/* Holt neue Stellen. Ob es etwas zu tun gibt, entscheidet der Server: gesucht wird höchstens einmal je Woche für alle, bewertet nur bei neuen Stellen, neuen Wünschen oder wenigen offenen Vorschlägen. */
+let filling=null;
+export function radarFill(){
+  return filling=filling||(async()=>{
+    S.radarFill='run';renderRadar();
+    try{const x=await fillRadar();S.radarFill=x.state==='profile'?'profile':'ok';if(x.added)await S.radarLoad()}
+    catch(e){S.radarFill=e.code==='shared_off'?'off':'error'}
+    filling=null;renderRadar()})()}
+/* Leere Liste: sagt, was als Nächstes passiert. [Titel, Satz, Knopf] */
+function radarEmpty(){
+  const b=(t,f)=>{const x=document.createElement('button');x.type='button';x.className='btn pri';x.textContent=t;x.onclick=f;return x};
+  return{run:['Looking for jobs','We compare new jobs with your profile. This can take a minute'],
+    profile:['Tell us what you look for','Add your CV or the roles you want and we suggest matching jobs',b('Open profile',()=>{closeDetail();openSettings()})],
+    off:['No suggestions yet','The search for new jobs is not switched on yet'],
+    error:['Could not load new jobs','Please try again in a moment',b('Try again',radarFill)]}[S.radarFill]
+    ||['All reviewed','New jobs come in about once a week']}
 export function openRadar(){S.open=null;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.radarOpen=true;S.radarView='list';S.radarMode='open';S.rq=null;S.rDrag=S.rFly=false;
-  if(S.radarPrev==null){try{S.radarPrev=localStorage.getItem('cockpit-radar-seen')||'';localStorage.setItem('cockpit-radar-seen',today)}catch(e){S.radarPrev=''}}scrimOn();renderRadar();setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
+  if(S.radarPrev==null){try{S.radarPrev=localStorage.getItem('cockpit-radar-seen')||'';localStorage.setItem('cockpit-radar-seen',today)}catch(e){S.radarPrev=''}}scrimOn();renderRadar();setTimeout(()=>$('drawer').focus({preventScroll:true}),0);radarFill()}
 /* Archive: only what was sorted out and is not in the cockpit. Saved jobs (In Job List) live on the bookmark list, duplicates are technical copies. */
 function radarReason(r){
   if(inCockpit(r))return null;
@@ -83,13 +101,13 @@ export function renderRadar(){
   h+='<div class="rtabs">'+RF.map(([k,n])=>{const c=k==='alle'?all.length:all.filter(r=>r.kat===k).length;return(k==='alle'||c)?'<button type="button" data-rf="'+esc(k)+'" class="'+(S.radarF===k?'on':'')+'">'+esc(n)+' <span>'+c+'</span></button>':''}).join('')+'<span style="flex:1"></span><button type="button" data-rmode="arch">Archive</button></div>';
   if(!S.radarLoaded)h+='<div class="note">Loading…</div>';
   else if(!list.length)h+=S.radarErr?'<div class="empty" style="min-height:120px">No data right now.</div>':'';
-  else h+='<div class="rlist">'+list.map(r=>{const ex=inCockpit(r);const[bg,ink]=radarTone(r.score);
+  else h+=(S.radarFill==='run'?'<div class="note" role="status">Looking for new jobs</div>':'')+'<div class="rlist">'+list.map(r=>{const ex=inCockpit(r);const[bg,ink]=radarTone(r.score);
     const meta=[shortCo(r.firma),r.ort,r.quelle].filter(Boolean).join(' · ');
     const acts=ex?'<button type="button" class="rstate" data-ro="'+esc(ex.id)+'" title="'+esc(PHN[ex.phase]||ex.phase)+' · open">✓ Saved</button>'
       :'<button type="button" class="rib" data-rh="'+esc(r.id)+'" aria-label="Hide" title="Hide">'+RICO.hide+'</button><button type="button" class="btn sm" data-rm="'+esc(r.id)+'">Save</button>';
     return '<div class="rrow'+(S.radarBusy.has(r.id)?' busy':'')+'"><button type="button" class="rmain" data-rgo="'+esc(r.id)+'"'+(ex?' disabled':'')+'><span class="rsc" style="background:'+bg+';color:'+ink+'">'+esc(Math.round(r.score))+'</span><span class="rtx"><span class="rt"><span class="rtt">'+esc(cleanPos(r.stelle)||'Untitled')+'</span>'+(radarIsNew(r)&&!ex?'<i class="rnew" title="New since your last visit"></i>':'')+'</span><span class="rm">'+esc(meta)+'</span></span></button><div class="racts">'+acts+'</div></div>'}).join('')+'</div>';
   dr.innerHTML=h;
-  if(S.radarLoaded&&!list.length&&!S.radarErr)dr.append(blankState('radar','All reviewed','New jobs are paused until the radar is rebuilt'));
+  if(S.radarLoaded&&!list.length&&!S.radarErr)dr.append(blankState('radar',...radarEmpty()));
 }
 function radarCardHTML(it,k){
   if(!it)return'';const[bg,ink]=radarTone(it.score);const[pro,con]=radarSplit(it.ein);
@@ -125,7 +143,7 @@ function renderReview(dr){
   const acts=S.rActs||0,left=S.rq.length,total=acts+left||1,later=(S.rLater||new Set()).size;
   let h='<div class="dh rhd"><button type="button" class="rback" data-rback="1">'+RICO.back+'All jobs</button><span style="flex:1"></span><span class="note" style="font-variant-numeric:tabular-nums">'+(it?left+' left'+(later?' · '+later+' later':''):'Done')+'</span><button type="button" class="rib" id="rX" aria-label="Close">'+RICO.x+'</button></div>'
     +'<div class="rbar"><i style="width:'+Math.round(acts/total*100)+'%"></i></div>';
-  if(!it){h+='<div class="rcard rdone"><div class="rok">✓</div><b>All jobs reviewed</b><div class="note">New jobs are paused until the radar is rebuilt.</div><button type="button" class="btn pri" data-rback="1" style="margin-top:8px">Back to all jobs</button></div>';dr.innerHTML=h;return}
+  if(!it){h+='<div class="rcard rdone"><div class="rok">✓</div><b>All jobs reviewed</b><div class="note">'+(S.radarFill==='run'?'Looking for new jobs':S.radarFill==='ok'?'New jobs come in about once a week':'You can close the radar now')+'</div><button type="button" class="btn pri" data-rback="1" style="margin-top:8px">Back to all jobs</button></div>';dr.innerHTML=h;return}
   const[bg,ink]=radarTone(it.score);const[pro,con]=radarSplit(it.ein);
   const chips=[it.ort,(RF.find(x=>x[0]===it.kat)||[])[1],it.quelle,it.vertrag,it.found?'found '+fmtD(it.found):''].filter(Boolean);
   h+='<div class="rstage" id="rStage"><span class="rhint l">← Hide</span><span class="rhint r">Later →</span>'+S.rq.slice(0,3).map((q,k)=>radarCardHTML(S.radar.find(r=>r.id===q),k)).reverse().join('')+'</div><div class="ract3"><button type="button" class="btn" data-ract="hide">← Hide</button><button type="button" class="btn pri" data-ract="save">↑ Save to list</button><button type="button" class="btn" data-ract="later">Later →</button></div>'
@@ -142,7 +160,7 @@ export function radarAct(kind,v){
   const id=S.rq[0];const it=S.radar.find(r=>r.id===id);if(!it)return;
   const card=$('rCard'),stage=$('rStage');
   S.rFly=true;S.rDrag=false;
-  const fin=()=>{S.rFly=false;S.rPos=[0,0];S.rq=S.rq.filter(x=>x!==id);S.rActs=(S.rActs||0)+1;S.rLater=S.rLater||new Set();if(kind==='later'){S.rq.push(id);S.rLater.add(id)}else S.rLater.delete(id);S.rPend=false;radarAdvance()};
+  const fin=()=>{S.rFly=false;S.rPos=[0,0];S.rq=S.rq.filter(x=>x!==id);S.rActs=(S.rActs||0)+1;S.rLater=S.rLater||new Set();if(kind==='later'){S.rq.push(id);S.rLater.add(id)}else S.rLater.delete(id);S.rPend=false;radarAdvance();if(!S.rq.length)radarFill()};
   if(kind==='hide'){S.radarDone.add(it.id);radarSet(it,'Nicht relevant').then(renderRadarBtn).catch(()=>{S.radarDone.delete(it.id);toast('Could not hide '+shortCo(it.firma))})}
   else if(kind==='save'){radarKeep(it)}
   if(!card||!stage)return fin();
@@ -329,9 +347,11 @@ $('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rChk
 (async()=>{
   const db=await getDb();
   if(!db){S.radarErr='The job radar is not available right now. Sign in again.';S.radarLoaded=true;renderRadarBtn();renderRadar();return}
-  db.collection('radar').onSnapshot(snap=>{
+  const show=snap=>{
     S.radarAll=snap.docs.map(d=>mapDoc(d.id,JSON.parse(JSON.stringify(d.data()||{}))));S.radar=S.radarAll.filter(r=>r.status==='Neu'||r.status==='Interessant');
     S.radarErr=null;S.radarLoaded=true;S.radarAt=Date.now();renderRadarBtn();renderRadar();
-  },()=>{S.radarErr='The job radar could not be loaded.';S.radarLoaded=true;renderRadarBtn();renderRadar()});
+  };
+  S.radarLoad=async()=>show(await db.collection('radar').get()); // nach dem Füllen sofort zeigen, die Live-Meldung kann ausbleiben
+  db.collection('radar').onSnapshot(show,()=>{S.radarErr='The job radar could not be loaded.';S.radarLoaded=true;renderRadarBtn();renderRadar()});
 })();
 }
