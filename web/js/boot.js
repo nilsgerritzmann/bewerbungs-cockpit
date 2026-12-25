@@ -6,7 +6,7 @@ import { VERSION } from "./version.js?v=1.3.147";
 import { LOGO, local } from "./stage.js?v=1.3.147";
 import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.147";
 import { slideShow } from "./slides.js?v=1.3.147";
-import { BRAND, NAME, decorate } from "./brand.js?v=1.3.147";
+import { NAME, decorate } from "./brand.js?v=1.3.147";
 import { sample } from "./gemini.js?v=1.3.147";
 import { openSettings } from "./settings.js?v=1.3.147";
 import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.147";
@@ -31,7 +31,7 @@ const setMsg = (m, ok, t) => { m.textContent = t; m.dataset.state = ok === null 
 const footer = (msg, ...btns) => { const f = el("div", "pfoot"); f.append(msg, el("span", "sp"), ...btns); return f; };
 function head(title, sub, ...actions) {
   const dh = el("div", "dh"); const dht = el("div", "dht"); const nd = el("div", "nd-t");
-  if (title === "Application Tracker") { const l = el("img", "stlogo"); l.src = LOGO; l.alt = ""; l.width = l.height = 32; nd.append(l); }
+  if (title === NAME) { const l = el("img", "stlogo"); l.src = LOGO; l.alt = ""; l.width = l.height = 32; nd.append(l); }
   nd.append(el("h2", null, title)); dht.append(nd);
   if (sub) dht.append(el("div", "note", sub));
   const dha = el("div", "dha"); dha.append(...actions); dh.append(dht, dha); return dh;
@@ -74,7 +74,7 @@ function showLogin(note, reset) {
 
   // left: form
   const form = el("form", "lgform"); form.setAttribute("aria-label", "Sign in");
-  const brand = el("div", "lgbrand"); const logo = el("img"); logo.src = LOGO; logo.alt = ""; logo.width = logo.height = 32; const nm = el("span", null, BRAND ? NAME : "Application Tracker"); if (BRAND) nm.append(el("i", "dot")); brand.append(logo, nm);
+  const brand = el("div", "lgbrand"); const logo = el("img"); logo.src = LOGO; logo.alt = ""; logo.width = logo.height = 32; const nm = el("span", null, NAME); nm.append(el("i", "dot")); brand.append(logo, nm);
   const title = el("h1", "lgtitle"), lead = el("p", "note");
   const email = input("email", "you@example.com", "email"), pw = input("password", "", "current-password"), pw2 = input("password", "", "new-password");
   email.required = true;

@@ -9,8 +9,8 @@
  "theme_color": "#14513A",
  "description": "Testversion von fjuture.",
  "icons": [
-  { "src": "icons/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
-  { "src": "icons/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
-  { "src": "icons/brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  { "src": "icons/brand/test-icon-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "icons/brand/test-icon-512.png", "sizes": "512x512", "type": "image/png" },
+  { "src": "icons/brand/test-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
  ]
 }
