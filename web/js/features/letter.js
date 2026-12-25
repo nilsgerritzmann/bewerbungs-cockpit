@@ -127,7 +127,7 @@ const sizeText=t=>'['+t.n+'] '+(t.count===1?'1 Satz':t.count+' bis '+(t.count+1)
 export const VOICE='Der Brief klingt, als würde der Bewerber es einem Menschen am Tisch erzählen, höflich, aber nicht feierlich. Lies jeden Satz in Gedanken laut. Was man so nie sagen würde, schreibst du einfacher. '
   +'Verben statt Hauptwörter auf ung. Ein Satz trägt einen Gedanken. Kurze und längere Sätze wechseln sich ab. Jeder Satz knüpft an den davor an, sodass ein Gedanke entsteht und keine Liste. '
   +'Nicht jeder Satz braucht einen Fakt und einen Bezug zum Bewerber, oft trägt ein Fakt zwei Sätze. Stapele keine Namen, Zahlen und Fachwörter, höchstens eine Zahl je Absatz außer im Absatz über die Stärken. Übernimm keine Formulierungen von der Webseite oder aus der Anzeige, sag es mit eigenen Worten. '
-  +'Verbinde nichts künstlich. Passt ein Fakt nur mit Mühe zum Bewerber, lass ihn weg und erzähle dafür den anderen genauer. Kein Satz nach dem Muster, dass etwas ihm etwas ermöglicht, bietet oder zeigt.';
+  +'Verbinde nichts künstlich. Passt ein Fakt nur mit Mühe zum Bewerber, lass ihn weg und erzähle dafür den anderen genauer. Dieselbe Wendung und dieselbe Ortsangabe stehen in einem Absatz nur einmal, das gilt auch für neue Sätze neben denen, die bleiben. Kein Satz nach dem Muster, dass etwas ihm etwas ermöglicht, bietet oder zeigt.';
 export function letterPrompt(st,o){
   const lang=st.lang==='en'?'Englisch':'Deutsch',num=l=>l.map(p=>'['+p.n+'] '+p.text.replace(/\v/g,' / ')).join('\n');
   return 'Du passt ein vorhandenes Bewerbungsanschreiben an eine neue Stelle an. Der Brief gehört zum Bewerber '+(o.name||'')+'. Schreibe auf '+lang+', im Ton, in der Satzlänge und im Stil des vorhandenen Briefs.\n\n'
