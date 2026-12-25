@@ -1,14 +1,14 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { countryOf, placeOf } from '../core/country.js?v=1.3.148';
-import { S } from '../core/state.js?v=1.3.148';
-import { user } from '../core/user.js?v=1.3.148';
-import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.148';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.148';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.148';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.148';
-import { anorm, coKeys } from './calendar.js?v=1.3.148';
-import { renderAll } from './dashboard.js?v=1.3.148';
-import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.148';
+import { countryOf, placeOf } from '../core/country.js?v=1.3.150';
+import { S } from '../core/state.js?v=1.3.150';
+import { user } from '../core/user.js?v=1.3.150';
+import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.150';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.150';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.150';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.150';
+import { anorm, coKeys } from './calendar.js?v=1.3.150';
+import { renderAll } from './dashboard.js?v=1.3.150';
+import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.150';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
