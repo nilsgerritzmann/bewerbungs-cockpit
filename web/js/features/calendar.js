@@ -1,15 +1,15 @@
 // Kalender: Termine, Zuordnung, Verschieben. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { anorm, anyOf, coKeys, coTerms, shortBrand } from './mailquery.js?v=1.3.156';
+import { anorm, anyOf, coKeys, coTerms, shortBrand } from './mailquery.js?v=1.3.157';
 export { anorm, coKeys };
-import { S } from '../core/state.js?v=1.3.156';
-import { $, WEND, esc, fmtD, iso, monday, pad, tickNow, toast, today } from '../core/util.js?v=1.3.156';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.156';
-import { setDone } from './done.js?v=1.3.156';
-import { evAdd, save } from './detail.js?v=1.3.156';
-import { renderStats, renderSugg, renderToday, selDay } from './dashboard.js?v=1.3.156';
-import { renderTop } from './board.js?v=1.3.156';
-import { getDb, getMcp } from '../core/bridge.js?v=1.3.156';
-import { closePop, openPop } from '../core/ui.js?v=1.3.156';
+import { S } from '../core/state.js?v=1.3.157';
+import { $, WEND, esc, fmtD, iso, monday, pad, tickNow, toast, today } from '../core/util.js?v=1.3.157';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.157';
+import { setDone } from './done.js?v=1.3.157';
+import { evAdd, save } from './detail.js?v=1.3.157';
+import { renderStats, renderSugg, renderToday, selDay } from './dashboard.js?v=1.3.157';
+import { renderTop } from './board.js?v=1.3.157';
+import { getDb, getMcp } from '../core/bridge.js?v=1.3.157';
+import { closePop, openPop } from '../core/ui.js?v=1.3.157';
 
 
 export function kind(sum){const s=(sum||'').toLowerCase();if(/pl-?300/.test(s))return'learn';if(/kopfrechn|mental math/.test(s))return'rout';if(/interview|gespräch|assessment|onlinetest|online test|telefonat|call|case/.test(s))return'meet';if(/weiterbild|lernen|power bi|sap|\bki\b|kurs|learning|course/.test(s))return'learn';if(/nachfass|follow/.test(s))return'follow';return'app'}

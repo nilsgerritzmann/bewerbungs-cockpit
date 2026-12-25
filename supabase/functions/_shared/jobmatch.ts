@@ -26,8 +26,8 @@ function needs(j: Job): string[] {
   return [...out];
 }
 
-// Die Ortserkennung der Quelle macht aus "Deutschland" manchmal das österreichische Deutschlandsberg
-export const realPlaces = (j: Pick<Job, "cities">) => (j.cities ?? []).filter((c) => c !== "Deutschlandsberg");
+// Die Ortserkennung der Quelle macht aus "Deutschland" manchmal das österreichische Deutschlandsberg. Ein ganzes Bundesland ist kein Ort, die Stelle gilt dann als ohne Ortsangabe
+export const realPlaces = (j: Pick<Job, "cities">) => (j.cities ?? []).filter((c) => c !== "Deutschlandsberg" && !/^DE - |^(North Rhine-Westphalia|Baden-Württemberg|Rhineland-Palatinate|Lower Saxony|Bavaria|Bayern|Hesse|Hessen|Saxony|Saxony-Anhalt|Thuringia)$/.test(c));
 const areasOf = (f: Field[]) => [...new Set(f.map(areaOf))];
 /** Wunschort selbst oder der nächste Ort im Umkreis mit Entfernung */
 function near(hit: string[], wish: PickedPlace[]): string {

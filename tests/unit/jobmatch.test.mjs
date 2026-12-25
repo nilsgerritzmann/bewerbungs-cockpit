@@ -11,7 +11,7 @@ const pick = (o) => ({ ...prefs, pick: pickOf({ pick: o }) });
 
 test("Ortsnamen auf Deutsch und Englisch sind gleich, Zusätze stören nicht", () => {
   for (const [a, b] of [["München", "Munich"], ["Köln", "Cologne"], ["Düsseldorf", "Dusseldorf"], ["Frankfurt am Main", "Frankfurt"], ["Nürnberg", "Nuremberg"], ["Freiburg im Breisgau", "Freiburg"]]) assert.equal(cityKey(a), cityKey(b), a);
-  assert.equal(placeOf("Esslingen am Neckar")?.[0], "Esslingen"); assert.equal(placeOf("Mülheim an der Ruhr")?.[0], "Mülheim"); assert.equal(placeOf("Giessen")?.[3], 5); assert.equal(placeOf("Atlantis"), undefined); assert.equal(placeOf(""), undefined);
+  assert.equal(placeOf("Esslingen am Neckar")?.[0], "Esslingen"); assert.equal(placeOf("Mülheim an der Ruhr")?.[0], "Mülheim"); assert.equal(placeOf("Giessen")?.[3], 5); assert.equal(placeOf("Voerde (Niederrhein)")?.[0], "Voerde"); assert.equal(placeOf("Atlantis"), undefined); assert.equal(placeOf(""), undefined);
   assert.ok(Math.abs(km(placeOf("München"), placeOf("Hamburg")) - 612) < 10);
 });
 
@@ -79,7 +79,7 @@ test("Auswahl: Bereich zählt ganz, einzelne Fächer engen ein, Ausschluss gewin
 test("Auswahl filtert hart: Fach, Ort mit Umkreis, Einstieg, Firma, Stelle", () => {
   const base = { areas: ["cons"], places: [{ n: "München", km: 25 }], remote: false }, m = (o, p = {}) => matchJob(job(o), pick({ ...base, ...p }));
   assert.ok(m()); assert.ok(m({ cities: ["Garching bei München"] })); assert.equal(m({ cities: ["Garching bei München"] }, { places: [{ n: "Munich", km: 0 }] }), null);
-  assert.equal(m({ cities: ["Hamburg"] }), null); assert.ok(m({ cities: ["Hamburg"] }, { places: [{ s: 4 }] })); assert.ok(m({ cities: [] }), "ohne Ortsangabe bleibt sie drin");
+  assert.equal(m({ cities: ["Hamburg"] }), null); assert.ok(m({ cities: ["Hamburg"] }, { places: [{ s: 4 }] })); assert.ok(m({ cities: [] }), "ohne Ortsangabe bleibt sie drin"); assert.ok(m({ cities: ["DE - Bayern"] })); assert.equal(m({ cities: ["Baden-Baden"] }), null, "Stadt, kein Bundesland");
   assert.equal(m({ cities: ["Hamburg"], arrangement: "Remote" }), null); assert.ok(m({ cities: ["Hamburg"], arrangement: "Remote" }, { remote: true }));
   assert.equal(m({}, { entry: ["trainee"] }), null); assert.ok(m({}, { entry: ["direct"] }));
   assert.equal(m({}, { hide: ["Muster GmbH"] }), null); assert.equal(m({}, { skip: ["1"] }), null);

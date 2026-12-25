@@ -41,7 +41,7 @@ const TITLE: [Field, RegExp][] = [
   ["control", /controll(ing|er)|\bfinanc(e|ial)\b|finanz|accounting|accountant|buchhalt|rechnungswesen|reporting/],
   ["data", /\bdata\b(?! ?cent)|\bdaten|analytics|\bai\b|\bki\b|machine learning|deep learning|\bbi\b/],
   ["logi", /projekteinkauf|supply|logisti|einkauf|einkäufer|procure|purchas|\bscm\b|warehouse|disposition|disponent|merchandise|buyer|sourcing|beschaffung/],
-  ["pmx", /projekt(?!ingenieur|ier)|project (?!engineer)|\bpmo\b|program(me)? manager/], ["product", /produkt ?manage|product (manage|owner)|- product\b/],
+  ["pmx", /projekt(?!ingenieur|ier)|project (?!engineer)|\bpmo\b|program(me)? manager/], ["product", /produkt ?manage|product ?(manage|owner)|- product\b/],
   ["prod", /produktion|production|fertigung|qualit|manufactur|industrial operations|trainee industrie|\blean\b|prozess(?!or)|process (engineer|manager|expert)|arbeitsvorbereitung|instandhaltung|(?<!people |it )operations/],
   ["elec", /elektro(?!nisch)|elektrisch|electr(ic|on)|energie|energy|fernwärme|netzanschluss|i&c|technik regional|hardware|halbleiter|semiconductor|\basic\b|\bfpga\b|photovolt|windkraft|\bpower\b(?! bi)/],
   ["software", /software|entwickler(?!.*(produkt|mechan))|developer|\bjava\b|frontend|backend|informatiker/],

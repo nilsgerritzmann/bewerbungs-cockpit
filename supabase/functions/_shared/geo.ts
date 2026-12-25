@@ -8,7 +8,7 @@ export const GEO: Place[] = RAW.split(";").map((x) => { const [n, a, o, s] = x.s
 export const plain = (s: unknown) => String(s ?? "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 // Die Quelle mischt englische und deutsche Ortsnamen
 const CITY: Record<string, string> = { munich: "muenchen", cologne: "koeln", dusseldorf: "duesseldorf", nuremberg: "nuernberg", hanover: "hannover", munster: "muenster", brunswick: "braunschweig" };
-export const cityKey = (s: unknown) => { const p = plain(s).replace(/ (am main|a m|im breisgau|am rhein|main)$/, ""); return CITY[p] ?? p; };
+export const cityKey = (s: unknown) => { const p = plain(String(s ?? "").replace(/\([^)]*\)/g, " ")).replace(/ (am main|a m|im breisgau|am rhein|main)$/, ""); return CITY[p] ?? p; };
 const short = (k: string) => k.replace(/ (am|an der|an|vor der|bei|im|in|ob der|a d|saar|weser) ?.*$/, "");
 const byKey = new Map<string, Place>();
 for (const g of GEO) { const k = cityKey(g[0]); if (!byKey.has(k)) byKey.set(k, g); }
