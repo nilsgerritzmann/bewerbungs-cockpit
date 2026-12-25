@@ -1,6 +1,6 @@
 // Kleine Meldungen unten links: Fortschritt beim Schreiben, fertig, Fehler. Der Stand liegt in S.letterUi, coverletter.js pflegt ihn.
-import { S } from '../core/state.js?v=1.3.143';
-import { el } from '../core/ui.js?v=1.3.143';
+import { S } from '../core/state.js?v=1.3.144';
+import { el } from '../core/ui.js?v=1.3.144';
 
 /* Anteil der Schritte an der Dauer. list im Lauf sagt, welche davon dran sind. */
 export const STEPS={folder:['Creating the folder',12],write:['Writing the cover letter',64],fit:['Fitting it on one page',12],pdf:['Creating the PDF',12]};

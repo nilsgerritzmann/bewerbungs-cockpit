@@ -1,15 +1,15 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.143";
-import { S } from "./core/state.js?v=1.3.143";
-import { manage } from "./gemini.js?v=1.3.143";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.143";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.143";
-import { VERSION, RELEASED } from "./version.js?v=1.3.143";
-import { mailLog } from "./features/maillog.js?v=1.3.143";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.143";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.143";
-import { startIntroTour } from "./tour.js?v=1.3.143";
+import { supabase, auth } from "./db.js?v=1.3.144";
+import { S } from "./core/state.js?v=1.3.144";
+import { manage } from "./gemini.js?v=1.3.144";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.144";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.144";
+import { VERSION, RELEASED } from "./version.js?v=1.3.144";
+import { mailLog } from "./features/maillog.js?v=1.3.144";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.144";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.144";
+import { startIntroTour } from "./tour.js?v=1.3.144";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -28,6 +28,8 @@ const NAV_ICONS = {
   profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   jobs: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   google: '<path d="M9 15l6-6M10.5 6.5l1.5-1.5a5 5 0 017 7l-1.5 1.5M13.5 17.5L12 19a5 5 0 01-7-7l1.5-1.5"/>',
+  tour: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  privacy: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   account: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.2-2.2 3.2-3.5 5.5-3.5s4.3 1.3 5.5 3.5"/>',
 };
 const MODES = [["", "No preference"], ["vor Ort", "On site"], ["hybrid", "Hybrid"], ["remote", "Remote"]];
@@ -53,6 +55,12 @@ function goRow(title, onClick, { href, cls } = {}) {
   if (href) { r.href = href; r.target = "_blank"; r.rel = "noopener"; } else { r.type = "button"; r.onclick = onClick; }
   const tx = el("span", "strt"); tx.append(el("span", "stt", title)); r.append(tx, CHEV()); return r;
 }
+/** Row of the start list on a phone: icon tile, name, state on the right. */
+function navRow(id, title, onClick, opt) {
+  const r = goRow(title, onClick, opt), tile = el("span", "sttile"), val = el("span", "stval"); tile.dataset.i = id; tile.append(icon(NAV_ICONS[id]));
+  r.prepend(tile); r.lastChild.before(val); r.val = val; return r;
+}
+const initials = (name) => name.trim().split(/\s+/).filter(Boolean).filter((_, i, a) => i === 0 || i === a.length - 1).map((w) => w[0].toUpperCase()).join("");
 const heading = (title, ...kids) => { const s = el("section", "psec"); s.append(el("h3", "stgl", title), ...kids); return s; };
 const pair = (...kids) => { const g = el("div", "stpair"); g.append(...kids); return g; };
 const msgNode = () => { const m = el("span", "note stmsg"); m.setAttribute("role", "status"); return m; };
@@ -100,7 +108,7 @@ function logView(items) {
 
 let ui = null;
 
-export function openSettings(tab = "profile") {
+export function openSettings(tab) {
   if (ui) return;
   const me = ui = {};
   // The pop-up opens at once. Sign-in data and the answer from Google arrive later and fill their own page.
@@ -131,15 +139,16 @@ export function openSettings(tab = "profile") {
   more.onclick = () => setMenu(menu.hidden);
   // the menu only holds Google actions, so it shows on the Google page and only while something is connected
   let current = "profile";
-  const paintMenu = () => { pmw.hidden = current !== "google" || !state.g.connected; if (pmw.hidden) setMenu(false); };
+  const paintMenu = () => { pmw.hidden = current !== "google" || !state.g.connected; if (pmw.hidden) setMenu(false); paintRoot(); };
 
-  // header: on a wide window the title names the page and "Settings" sits above the side bar, on a phone it says "Settings"
+  // header: the title names the page. A phone starts with the list of pages, there it says "Settings" and the arrow leads back to it
   const dh = el("div", "dh");
   const dht = el("div", "dht"); const h2 = el("h2"); const page = el("span", "stpage"); h2.append(page, el("span", "stname", "Settings")); dht.append(h2);
   const dha = el("div", "dha"); pmw.append(more, menu); dha.append(pmw, close);
-  dh.append(dht, dha);
+  const back = el("button", "ib stback"); back.type = "button"; back.setAttribute("aria-label", "Back to settings");
+  dh.append(dht, dha, back);
 
-  // ---- side bar (a row of chips on a phone)
+  // ---- side bar, only on a wide window
   const TABS = [["profile", "Profile"], ["jobs", "Job search"], ["google", "Google"], ["account", "Account"]];
   const side = el("nav", "stside"); side.setAttribute("aria-label", "Settings pages");
   const tabs = el("div", "stnav"); tabs.setAttribute("role", "tablist");
@@ -147,6 +156,22 @@ export function openSettings(tab = "profile") {
   for (const [id, name] of TABS) { const b = el("button"); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.t = id; b.append(icon(NAV_ICONS[id]), el("span", null, name)); tabs.append(b); tabBtns[id] = b; }
   const ver = el("div", "stver"); ver.append(el("div", null, "Version " + VERSION), el("div", null, fmtDate(RELEASED)));
   side.append(el("h2", null, "Settings"), tabs, ver);
+
+  // ---- start list, only on a phone
+  const root = el("div", "stroot"), rootFoot = el("p", "note stlead", "Version " + VERSION + ", " + fmtDate(RELEASED));
+  const meRow = goRow("", () => show("profile"), { cls: "stme" }), face = el("span", "stface"), mailLine = el("span", "note");
+  face.setAttribute("aria-hidden", "true"); meRow.prepend(face); meRow.querySelector(".strt").append(mailLine);
+  const gRow = navRow("google", "Google", () => show("google"));
+  root.append(list(meRow),
+    list(navRow("jobs", "Job search", () => show("jobs")), gRow, navRow("account", "Account", () => show("account"))),
+    list(navRow("tour", "Intro tour", () => runTour()), navRow("privacy", "Privacy", null, { href: "privacy.html" })), rootFoot);
+  const runTour = () => { closeSettings(); setTimeout(startIntroTour, 300); };
+  let myName = p.name || "";
+  const paintRoot = () => {
+    const name = myName;
+    meRow.querySelector(".stt").textContent = name || "Profile"; face.replaceChildren(name ? initials(name) : icon(NAV_ICONS.profile));
+    gRow.val.textContent = state.g.connected ? "Connected" : state.g.connected === undefined ? "" : "Not connected";
+  };
 
   // ---- panel: profile
   const panels = {};
@@ -168,11 +193,11 @@ export function openSettings(tab = "profile") {
         save.disabled = true; say(msg, null, "Saving");
         try {
           await mergeProfile({ name: name.value.trim(), city: city.value.trim(), text: text.value.trim(), done: true, search: { roles: roles.value.trim(), industries: inds.value.trim(), locations: locs.value.trim(), mode: mode.value, start: start.value.trim(), notes: notes.value.trim() } });
-          say(msg, true, "Saved");
+          say(msg, true, "Saved"); myName = name.value.trim(); paintRoot();
         } catch { say(msg, false, "Could not save, try again"); }
         save.disabled = false;
       };
-      return foot(msg, save);
+      const f = foot(msg, save); f.classList.add("stsave"); return f;
     };
     const you = el("div", "ptp stbody stfill");
     const cv = field("CV and profile", text); cv.classList.add("stgrow");
@@ -269,40 +294,44 @@ export function openSettings(tab = "profile") {
         el("p", "note stlead", "Press and hold the button, then confirm once more on the next screen."));
       subView("Delete data or account", "", b);
     };
-    const version = row("Version", null, el("span", "stval", VERSION + ", " + fmtDate(RELEASED))); version.classList.add("stphone");
-    const node = el("div", "ptp stbody");
+    const node = el("div", "ptp stbody stacc");
     let mail = row("Email", null, el("span", "stval", "Loading"));
     auth.session().catch(() => null).then((s) => {
       session = s;
       const next = row("Email", s?.user?.created_at ? "Member since " + fmtDate(s.user.created_at) : null, el("span", "stval", s?.user?.email || "Not signed in"));
-      mail.replaceWith(next); mail = next;
+      mail.replaceWith(next); mail = next; mailLine.textContent = s?.user?.email || "";
     });
-    node.append(list(
-      mail,
-      goRow("Sign out", () => auth.signOut()),
-      goRow("Export my data", () => exportData()),
-      goRow("Intro tour", () => { closeSettings(); setTimeout(startIntroTour, 300); }),
-      goRow("Privacy", null, { href: "privacy.html" }),
-      reload,
-      goRow("Delete data or account", deletePage, { cls: "stred" }),
-      version));
+    // one flat list on a wide window, groups on a phone where tour and privacy already stand in the start list
+    const group = (cls, ...rows) => { const l = list(...rows); l.classList.add(cls); return l; };
+    node.append(
+      group("stg1", mail),
+      group("stg4", goRow("Sign out", () => auth.signOut())),
+      group("stg2",
+        goRow("Export my data", () => exportData()),
+        goRow("Intro tour", () => runTour(), { cls: "stdesk" }),
+        goRow("Privacy", null, { href: "privacy.html", cls: "stdesk" }),
+        reload),
+      group("stg3", goRow("Delete data or account", deletePage, { cls: "stred" })));
     panels.account = { node, foot: null };
   }
 
   // ---- assemble and switch pages
   const panes = el("div", "stpanes"); panes.append(...TABS.map(([id]) => panels[id].node));
-  drawer.append(side, dh, panes);
+  drawer.append(side, dh, root, panes);
   const show = (id) => {
     if (id === "about") id = "account";
     if (!panels[id]) id = "profile";
-    current = id;
+    current = id; drawer.classList.remove("root");
     for (const [t, label] of TABS) { panels[t].node.hidden = t !== id; const on = t === id; tabBtns[t].classList.toggle("on", on); tabBtns[t].setAttribute("aria-selected", String(on)); if (on) page.textContent = label; }
     drawer.querySelectorAll(":scope > .pfoot").forEach((f) => f.remove());
     if (panels[id].foot) drawer.append(panels[id].foot);
     panes.scrollTop = 0; paintMenu();
   };
   tabs.onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) show(b.dataset.t); };
-  show(tab); loadGoogle();
+  const toRoot = () => { show("profile"); drawer.classList.add("root"); };
+  back.onclick = toRoot;
+  if (tab) show(tab); else toRoot();
+  loadGoogle();
 
   // ---- a page of its own inside the pop-up, returns the way back
   const subView = (title, note, body, f) => {
