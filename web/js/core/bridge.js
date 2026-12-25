@@ -1,5 +1,5 @@
 // Brücke zur Plattform: window.cockpit (Datenverbindung, Gemini, Google). boot.js befüllt sie nach der Anmeldung.
-import { user } from './user.js?v=1.3.147';
+import { user } from './user.js?v=1.3.148';
 
 export function getDb(){return cockpit.dbP}
 function subU(x){if(typeof x==='string')return x.replace(/Nils/g,user.name||'der Nutzer').replace(/Gerritzmann/g,user.last||'');if(Array.isArray(x))return x.map(subU);if(x&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype){const o={};for(const k in x)o[k]=subU(x[k]);return o}return x}
