@@ -72,7 +72,7 @@ function radarSplit(t){const s=String(t||'').trim();const m=s.split(/\s[−–-]
   return[s.replace(/^\+\s*/,''),''];}
 function radarFiltered(){return radarOpenList().filter(r=>S.radarF==='alle'||r.kat===S.radarF).sort((x,y)=>y.score-x.score||String(y.found).localeCompare(String(x.found)))}
 function radarPool(){return radarFiltered().filter(r=>!inCockpit(r)).map(r=>r.id)}
-function radarTone(s){return s>=85?['var(--ink)','#fff']:s>=70?['#D9DDE8','var(--ink)']:['#EEF0F5','var(--mute)']}
+function radarTone(s){return s>=85?['var(--scoreHi,var(--ink))','#fff']:s>=70?['var(--scoreMid,#D9DDE8)','var(--ink)']:['var(--scoreLo,#EEF0F5)','var(--mute)']}
 export const IEXT='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
 const RICO={dots:'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   chk:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>',
