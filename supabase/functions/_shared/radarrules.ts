@@ -1,13 +1,13 @@
 // Regeln des Job radars ohne Deno und Netz, damit die Tests sie laden können: Zeilen für shared_jobs, Wünsche aus dem Profil, KI-Aufträge, Einträge für den Nutzer.
 import { companyKey } from "./company.ts";
-import { cityKey, fromFeed, type Job, type Match, type Prefs, type Track, tracksOf } from "./jobmatch.ts";
+import { cityKey, type Field, fromFeed, type Job, type Match, type Prefs, type Track, tracksOf } from "./jobmatch.ts";
 
 export const SOURCE = "fantastic", DAY = 864e5;
 /** Suchauftrag an die Quelle. 400 neueste Stellen kosten im Gratistarif 1,10 $ und reichen etwa drei Wochen zurück. */
 export const QUERY = {
   limit: 400, locationSearch: ["Germany"], aiEmploymentTypeFilter: ["FULL_TIME"], aiExperienceLevelFilter: ["0-2"], removeAgency: true, descriptionType: "text",
   titleSearch: ["Trainee:*", "Graduate", "Junior Consultant", "Associate Consultant", "Inhouse Consultant", "Berufseinsteiger:*", "Absolvent:*"],
-  titleExclusionSearch: ["Filiale:*", "Filial:*", "Kaufmann", "Residenzleitung", "Pflege:*", "Vertrieb:*"],
+  titleExclusionSearch: ["Filiale:*", "Filial:*", "Kaufmann", "Residenzleitung", "Pflege:*", "Intensivpflege", "Grünpflege", "Finanzvertrieb", "Area Manager", "Areamanager:*", "Bauleit:*", "Tierarzt", "Möbelverkäufer", "Servicetechniker", "Mechatroniker", "Mechanic", "Fachinformatiker", "Sozialarbeiter:*", "Rooms Division", "Shift Manager", "Agenturpartner", "Industriekaufmann", "Handelsfachwirt", "Objektbetreuer:*"],
 };
 /** Nur diese Felder holen wir ab. Namen von Ansprechpartnern und der volle Text bleiben bei der Quelle. */
 export const FIELDS = ["id", "title", "organization", "url", "date_posted", "date_valid_through", "cities_derived", "countries_derived", "ai_taxonomies_a", "ai_key_skills", "ai_education", "ai_job_language", "ai_experience_level", "ai_work_arrangement", "ai_requirements_summary", "ai_core_responsibilities"];
@@ -36,6 +36,8 @@ export function goneSince(rows: { posted_at: string | null }[]): string | null {
 
 // ---------- Wünsche aus dem Profil ----------
 const TRACKS: Track[] = ["consulting", "finance", "tech", "operations", "marketing", "sales", "hr", "engineering"];
+const SPECIAL: Field[] = ["environment", "health", "science", "law", "construction", "agriculture"];
+export const PREFS = 2; // Aufbau der gelesenen Wünsche. Höher setzen, wenn die KI das Profil neu lesen soll
 export const wishes = (p: any) => {
   const s = p?.search ?? {}, t = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
   return { roles: t(s.roles, 1000), industries: t(s.industries, 500), locations: t(s.locations, 500), mode: t(s.mode, 40), notes: t(s.notes, 1000), cv: t(p?.text, 12000) };
@@ -53,8 +55,9 @@ export function guessPrefs(w: ReturnType<typeof wishes>): Prefs {
   };
 }
 export const prefsPrompt = (w: ReturnType<typeof wishes>) => `Read what a job seeker in Germany wants and what their CV says. Return only JSON:
-{"tracks":[...],"cities":[...],"degree":"bachelor"|"master"|"","languages":[...],"skills":[...],"trainee":true|false}
+{"tracks":[...],"fields":[...],"cities":[...],"degree":"bachelor"|"master"|"","languages":[...],"skills":[...],"trainee":true|false}
 tracks: which of ${TRACKS.join(", ")} fit the wanted roles, most wanted first, at most 4. tech means IT, data and software. If no roles are named, take them from the CV.
+fields: which of ${SPECIAL.join(", ")} they studied or explicitly want to work in, usually empty. Business, economics, IT and engineering are none of these.
 cities: wanted cities, German city names only. For a region list its large cities. Empty when any place in Germany is fine.
 degree: highest degree that is finished or nearly finished. languages: languages they can work in, in English, only if the CV or wishes name them.
 skills: up to 15 short professional skills in English that job ads would name, such as Excel, SAP, Financial modelling, Python.
@@ -72,7 +75,7 @@ ${w.cv}
 const strings = (v: unknown, n: number) => (Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, 40)).slice(0, n);
 export function cleanPrefs(o: any, guess: Prefs): Prefs {
   const tracks = [...new Set(strings(o?.tracks, 8))].filter((t): t is Track => TRACKS.includes(t as Track)).slice(0, 4);
-  return { tracks: tracks.length ? tracks : guess.tracks, cities: Array.isArray(o?.cities) ? strings(o.cities, 20) : guess.cities, degree: ["bachelor", "master"].includes(o?.degree) ? o.degree : guess.degree, languages: strings(o?.languages, 8), skills: strings(o?.skills, 15), trainee: typeof o?.trainee === "boolean" ? o.trainee : guess.trainee };
+  return { tracks: tracks.length ? tracks : guess.tracks, fields: strings(o?.fields, 6).filter((f): f is Field => SPECIAL.includes(f as Field)), cities: Array.isArray(o?.cities) ? strings(o.cities, 20) : guess.cities, degree: ["bachelor", "master"].includes(o?.degree) ? o.degree : guess.degree, languages: strings(o?.languages, 8), skills: strings(o?.skills, 15), trainee: typeof o?.trainee === "boolean" ? o.trainee : guess.trainee };
 }
 
 // ---------- KI-Urteil über die besten Stellen ----------
