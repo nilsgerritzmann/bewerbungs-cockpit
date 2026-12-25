@@ -9,13 +9,16 @@ test("Board aus der Adresse einer Stelle", () => {
   const e = { "https://jobs.smartrecruiters.com/BoschGroup/744-x": "smartrecruiters:BoschGroup", "https://job-boards.eu.greenhouse.io/raisin/jobs/1": "greenhouse:raisin", "https://jobs.lever.co/finn/1": "lever:finn", "https://jobs.eu.lever.co/x-y/1": "levereu:x-y",
     "https://jobs.ashbyhq.com/enpal/1": "ashby:enpal", "https://mmg.recruitee.com/o/1": "recruitee:mmg", "https://oms.jobs.personio.com/job/1": "personio:oms.jobs.personio.com", "https://www.muster.de/jobs/1": "", "https://evil.com/jobs.lever.co/x": "", "quatsch": "", "https://boards.greenhouse.io/embed/job_app": "" };
   for (const [u, b] of Object.entries(e)) assert.equal(B.boardOf(u), b, u);
-  assert.equal(new Set(BOARDS).size, BOARDS.length); assert.ok(BOARDS.every((b) => /^(smartrecruiters|greenhouse|lever|ashby|recruitee|personio):[\w.-]+$/.test(b)));
+  assert.equal(new Set(BOARDS).size, BOARDS.length); assert.ok(BOARDS.every((b) => /^(smartrecruiters|greenhouse|lever|ashby|recruitee|personio|softgarden):[\w.-]+$/.test(b)));
 });
 
 test("Nur Einstieg: Titel zählt sicher, sonst nur mit Beleg", () => {
   const k = (title, entry) => B.entryOf({ title, entry });
   for (const t of ["Trainee Finance (m/w/d)", "(Junior) Consultant", "Junior / Senior Consultant", "Absolvent Controlling", "Associate Consultant"]) assert.equal(k(t), "sure", t);
-  for (const t of ["(Senior) Consultant", "Werkstudent Junior Team", "Praktikum Consulting", "Ausbildung Kauffrau", "Junior Talent Pool", "Head of Trainee Programs", "Controller"]) assert.equal(k(t), "", t);
+  for (const t of ["(Senior) Consultant", "Werkstudent Junior Team", "Praktikum Consulting", "Quereinsteiger Labor", "Ausbildung Kauffrau", "Junior Talent Pool", "Head of Trainee Programs", "Controller"]) assert.equal(k(t), "", t);
+  const w = (title, text) => B.entryOf({ title, text }); // Die Anzeige lädt Absolventen selbst ein
+  assert.equal(w("Entwicklungsingenieur Mechatronik", "Du hast Maschinenbau studiert. Auch Berufseinsteiger sind willkommen."), "maybe"); assert.equal(w("Projektingenieur Energie", "Berufseinsteiger:innen, Absolvent:innen und erfahrene Ingenieur:innen sind willkommen"), "maybe");
+  assert.equal(w("Entwicklungsingenieur", "Fünf Jahre Erfahrung im Maschinenbau"), ""); assert.equal(w("Senior Engineer", "Auch Berufseinsteiger"), "");
   assert.equal(k("Controller", true), "maybe"); assert.equal(k("Haustechniker", true) === "sure", false);
 });
 

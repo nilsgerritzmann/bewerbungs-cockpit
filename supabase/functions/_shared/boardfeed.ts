@@ -27,6 +27,8 @@ async function setup() {
   if (old?.note === LIST) return;
   must(await db.from("shared_jobs_run").upsert(BOARDS.map(row), { onConflict: "source", ignoreDuplicates: true }));
   await addBoards((must(await db.from("shared_jobs").select("url").eq("source", "fantastic").order("id", { ascending: false }).limit(1000)) as any[]).map((r) => r.url));
+  // Bekannte Firmen gleich neu lesen, damit geänderte Auswahlregeln sofort gelten
+  must(await db.from("shared_jobs_run").update({ next_start: new Date(0).toISOString() }).like("source", "board:%").not("imported_at", "is", null));
   must(await db.from("shared_jobs_run").update({ next_start: new Date(0).toISOString() }).in("source", SKIP.map((n) => "board:" + n)));
   must(await db.from("shared_jobs_run").upsert({ source: "boards", note: LIST }, { onConflict: "source" }));
 }

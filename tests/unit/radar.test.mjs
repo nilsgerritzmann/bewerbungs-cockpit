@@ -49,3 +49,9 @@ test("Fachgebiete: nur bekannte bleiben, ohne Angabe leer", async () => {
   assert.deepEqual(cleanPrefs({ tracks: ["consulting"], fields: ["environment", "astrology"] }, g).fields, ["environment"]);
   assert.deepEqual(cleanPrefs({ tracks: ["consulting"] }, g).fields, []);
 });
+
+test("Suchauftrag: gültige Menge und nicht nur Finance", () => {
+  assert.ok(R.QUERY.limit >= 200 && R.QUERY.limit * 0.0025 + 0.1 <= 0.62, "Die Quelle verlangt mindestens 200, je Lauf sind höchstens 0,62 $ erlaubt");
+  assert.equal(new Set(R.QUERY.titleSearch).size, R.QUERY.titleSearch.length);
+  for (const t of ["Entwicklungsingenieur:*", "Junior Software:*", "Junior Supply Chain:*", "Junior Marketing:*", "Junior HR"]) assert.ok(R.QUERY.titleSearch.includes(t), t);
+});

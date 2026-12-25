@@ -99,12 +99,14 @@ export function germanCities(places: string[]): string[] | null {
   }
   return de ? [...new Set(out)].slice(0, 12) : null;
 }
-const START = /trainee|graduate|absolvent|berufseinst|direkteinst|einsteiger|young professional|\bjunior|associate consultant|entry[ -]level/i;
+const START = /trainee|graduate|absolvent|berufseinst|direkteinst|(?<!quer)einsteiger|young (professional|engineer)|berufsanfänger|nachwuchs|early career|\bjunior|associate consultant|entry[ -]level/i;
 const NOT = /werkstud|working student|praktik|\bintern(ship)?\b|ausbildung|auszubild|\bazubi|dual(es|er|en)? stud|\blead\b|head of|teamleit|abschlussarbeit|thesis|bachelorarbeit|masterarbeit|initiativ|talent ?pool|speculative|unsolicited|workshop|aushilf|minijob/i;
+// Ohne Hinweis im Titel, etwa bei "Entwicklungsingenieur": Die Anzeige lädt Absolventen selbst ein
+const WELCOME = /(auch|gerne?|oder|als|für) (\p{L}+ ){0,3}(berufseinsteiger|berufsanfänger|absolvent)|(berufseinsteiger|berufsanfänger|absolvent)[^.\n]{0,70} (willkommen|geeignet)|recent graduates?|(recent|fresh|new) graduate|graduates (are )?welcome|entry[ -]level (position|role)/iu;
 /** "sure" steht im Titel, "maybe" braucht den Beleg im Text (Studium verlangt) */
 export function entryOf(p: Posting): "sure" | "maybe" | "" {
   const t = String(p.title ?? "");
-  return !t || NOT.test(t) || (/senior/i.test(t) && !/junior/i.test(t)) ? "" : START.test(t) ? "sure" : p.entry && tracksOf({ id: 0, title: t, company: "" }).title.length ? "maybe" : "";
+  return !t || NOT.test(t) || (/senior/i.test(t) && !/junior/i.test(t)) ? "" : START.test(t) ? "sure" : (p.entry || (!!p.text && WELCOME.test(p.text))) && tracksOf({ id: 0, title: t, company: "" }).title.length ? "maybe" : "";
 }
 /** Firmen, die dieselben Stellen massenhaft für viele Orte schalten. Sie würden den Bestand fluten. */
 export const SKIP = ["recruitee:kbmarketinggmbh1"];
