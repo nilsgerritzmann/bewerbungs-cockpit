@@ -3,11 +3,14 @@ import { companyKey } from "./company.ts";
 import { cityKey, type Field, fromFeed, type Job, type Match, type Prefs, type Track, tracksOf } from "./jobmatch.ts";
 
 export const SOURCE = "fantastic", DAY = 864e5;
-/** Suchauftrag an die Quelle. Die Quelle liefert die neuesten zuerst. 170 Stellen kosten im Gratistarif 0,53 $ und reichen etwa eine halbe Woche zurück, ältere haben wir schon. */
+/** Suchauftrag an die Quelle. Die Quelle liefert die neuesten zuerst. 200 Stellen sind das Minimum der Quelle und kosten im Gratistarif 0,60 $. Alle vier Tage sind das höchstens etwa 4,70 $ im Monat, 5 $ sind frei.
+ * Die Titel decken alle Fachrichtungen für Masterabsolventen ab, nicht nur Beratung und Finance. */
 export const QUERY = {
-  limit: 170, locationSearch: ["Germany"], aiEmploymentTypeFilter: ["FULL_TIME"], aiExperienceLevelFilter: ["0-2"], removeAgency: true, descriptionType: "text",
-  titleSearch: ["Trainee:*", "Graduate", "Junior Consultant", "Associate Consultant", "Inhouse Consultant", "Berufseinsteiger:*", "Absolvent:*", "Young Professional:*", "Direkteinstieg", "Junior Controller", "Junior Analyst", "Junior Berater", "Junior Auditor", "Junior Project Manager", "Junior Projektmanager"],
-  titleExclusionSearch: ["Filiale:*", "Filial:*", "Kaufmann", "Residenzleitung", "Pflege:*", "Intensivpflege", "Grünpflege", "Finanzvertrieb", "Area Manager", "Areamanager:*", "Bauleit:*", "Tierarzt", "Möbelverkäufer", "Servicetechniker", "Mechatroniker", "Mechanic", "Fachinformatiker", "Sozialarbeiter:*", "Rooms Division", "Shift Manager", "Agenturpartner", "Industriekaufmann", "Handelsfachwirt", "Objektbetreuer:*"],
+  limit: 200, locationSearch: ["Germany"], aiEmploymentTypeFilter: ["FULL_TIME"], aiExperienceLevelFilter: ["0-2"], removeAgency: true, descriptionType: "text",
+  titleSearch: ["Trainee:*", "Graduate", "Junior Consultant", "Associate Consultant", "Inhouse Consultant", "Berufseinsteiger:*", "Absolvent:*", "Young Professional:*", "Direkteinstieg", "Junior Controller", "Junior Analyst", "Junior Berater", "Junior Auditor", "Junior Project Manager", "Junior Projektmanager",
+    "Junior Engineer", "Junior Ingenieur:*", "Junior Projektingenieur:*", "Junior Entwicklungsingenieur:*", "Entwicklungsingenieur:*", "Junior Prozessingenieur:*", "Junior Process Engineer", "Junior Quality Engineer", "Junior Electrical Engineer", "Junior Mechanical Engineer", "Junior Konstrukteur:*", "Junior Bauingenieur:*", "Junior Bauleit:*",
+    "Junior Software:*", "Junior Data:*", "Junior Developer", "Junior Business Analyst", "Junior Product Manager", "Junior Produktmanager:*", "Junior Marketing:*", "Junior HR", "Junior Personal:*", "Junior Einkäufer:*", "Junior Supply Chain:*", "Junior Logisti:*", "Junior Sustainability:*", "Junior Regulatory:*", "Junior Clinical:*"],
+  titleExclusionSearch: ["Filiale:*", "Filial:*", "Kaufmann", "Residenzleitung", "Pflege:*", "Intensivpflege", "Grünpflege", "Finanzvertrieb", "Area Manager", "Areamanager:*", "Tierarzt", "Möbelverkäufer", "Servicetechniker", "Mechatroniker", "Mechanic", "Fachinformatiker", "Sozialarbeiter:*", "Rooms Division", "Shift Manager", "Agenturpartner", "Industriekaufmann", "Handelsfachwirt", "Objektbetreuer:*"],
 };
 /** Nur diese Felder holen wir ab. Namen von Ansprechpartnern und der volle Text bleiben bei der Quelle. */
 export const FIELDS = ["id", "title", "organization", "url", "date_posted", "date_valid_through", "cities_derived", "countries_derived", "ai_taxonomies_a", "ai_key_skills", "ai_education", "ai_job_language", "ai_experience_level", "ai_work_arrangement", "ai_requirements_summary", "ai_core_responsibilities"];
@@ -26,7 +29,7 @@ export function rowOf(x: any, now: string) {
     posted_at: iso(x.date_posted), valid_until: iso(x.date_valid_through), last_seen: now, gone_at: null,
   };
 }
-export const jobOf = (r: any): Job & { url: string; tasks: string } => ({ id: String(r.id), title: r.title, company: r.company, cities: r.cities, language: r.language, level: r.level, topics: r.facts?.topics, skills: r.facts?.skills, education: r.facts?.education, arrangement: r.facts?.arrangement, requirements: r.facts?.requirements, tasks: r.facts?.tasks ?? "", url: r.url });
+export const jobOf = (r: any): Job & { url: string; tasks: string; source: string } => ({ id: String(r.id), source: r.source ?? "", title: r.title, company: r.company, cities: r.cities, language: r.language, level: r.level, topics: r.facts?.topics, skills: r.facts?.skills, education: r.facts?.education, arrangement: r.facts?.arrangement, requirements: r.facts?.requirements, tasks: r.facts?.tasks ?? "", url: r.url });
 
 /** Die Quelle liefert die neuesten zuerst. Was jünger ist als die älteste gelieferte Stelle und trotzdem fehlt, ist nicht mehr online. Einen Tag Abstand, weil Anzeigen ihr Datum ändern. */
 export function goneSince(rows: { posted_at: string | null }[]): string | null {

@@ -1,4 +1,4 @@
-// Stellen für alle Nutzer holen: höchstens zwei bezahlte Suchen je Woche, ausgelöst vom ersten Nutzer, der den Job radar öffnet. Öffnet ihn niemand, kostet es nichts.
+// Stellen für alle Nutzer holen: höchstens alle vier Tage eine bezahlte Suche, ausgelöst vom ersten Nutzer, der den Job radar öffnet. Öffnet ihn niemand, kostet es nichts.
 // Quelle: Apify-Actor fantastic-jobs/career-site-job-listing-feed. Bedingungen (developer.fantastic.jobs/terms, gelesen 25.12.2026): Zeigen im eigenen Produkt erlaubt (9.5),
 // kein Weiterverkauf als Datenbank (9.1), beanstandete Anzeigen binnen 30 Tagen entfernen (9.8).
 import { admin } from "./crypto.ts";
@@ -6,8 +6,8 @@ import { addBoards, boardsAt } from "./boardfeed.ts";
 import * as R from "./radarrules.ts";
 
 const API = Deno.env.get("APIFY_API") ?? "https://api.apify.com/v2", ACTOR = "Dn2KJLnaNC5vFGkEw";
-const START = { waitForFinish: "60", maxTotalChargeUsd: "0.55" }; // harte Kostengrenze je Lauf
-const EVERY = 3.5 * R.DAY, RETRY = R.DAY;
+const START = { waitForFinish: "60", maxTotalChargeUsd: "0.62" }; // harte Kostengrenze je Lauf
+const EVERY = 4 * R.DAY, RETRY = R.DAY;
 
 async function api(path: string, init: RequestInit = {}) {
   const r = await fetch(API + path, { ...init, headers: { "content-type": "application/json", Authorization: "Bearer " + Deno.env.get("APIFY_TOKEN") }, signal: AbortSignal.timeout(70000) });
@@ -78,7 +78,7 @@ async function search(): Promise<string> {
 export async function openJobs() {
   const db = admin(), since = (days: number) => new Date(Date.now() - days * R.DAY).toISOString(), out: any[] = [];
   const list = async (q: (from: number) => any) => { for (let i = 0; i < 4; i++) { const { data, error } = await q(i * 1000); if (error) throw error; out.push(...data ?? []); if ((data ?? []).length < 1000) return; } };
-  const base = () => db.from("shared_jobs").select("id,url,title,company,cities,language,level,facts,valid_until").is("gone_at", null).order("posted_at", { ascending: false }).order("id");
+  const base = () => db.from("shared_jobs").select("id,source,url,title,company,cities,language,level,facts,valid_until").is("gone_at", null).order("posted_at", { ascending: false }).order("id");
   await Promise.all([list((n) => base().eq("source", R.SOURCE).gte("posted_at", since(45)).range(n, n + 999)), list((n) => base().like("source", "board:%").gte("posted_at", since(180)).gte("last_seen", since(14)).range(n, n + 999))]);
   return out.filter((r) => !r.valid_until || Date.parse(r.valid_until) > Date.now() - R.DAY).map(R.jobOf);
 }

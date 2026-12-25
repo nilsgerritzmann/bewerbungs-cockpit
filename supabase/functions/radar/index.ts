@@ -1,11 +1,11 @@
 // Füllt den Job radar eines Nutzers aus den gemeinsamen Stellen. Regeln sortieren vor, ein KI-Aufruf beurteilt die besten 20.
-// Mit step "boards" liest sie stattdessen die nächsten Firmenlisten, Antwort { added, more }.
+// Mit step "boards" liest sie stattdessen die nächsten Firmenlisten, Antwort { added, more }. Mit step "count" zählt sie nur die offenen Stellen je Fachrichtung, zur Kontrolle der Suche.
 // Antwort: { state: "ok" | "profile", added, open }. Ohne Tabellen (Migration 0008) kommt shared_off, dann bleibt alles wie bisher.
 import { cors, json, admin, userIdFrom } from "../_shared/crypto.ts";
 import { askGemini, askKey } from "../_shared/ai.ts";
 import { pullBoards } from "../_shared/boardfeed.ts";
 import { freshJobs, openJobs, stillOpen } from "../_shared/jobfeed.ts";
-import { rank, titleKey } from "../_shared/jobmatch.ts";
+import { rank, titleKey, tracksOf } from "../_shared/jobmatch.ts";
 import * as R from "../_shared/radarrules.ts";
 import { parseJson } from "../_shared/researchrules.ts";
 
@@ -68,12 +68,19 @@ async function fill(uid: string) {
   return { state: "ok", added: good.length, open: waiting.length - stale.length + good.length };
 }
 
+/** Jede Stelle zählt einmal, bei ihrem ersten Fach */
+async function count() {
+  const direct: Record<string, number> = {}, paid: Record<string, number> = {};
+  for (const j of await openJobs()) { const t = tracksOf(j), k = t.title[0] ?? t.topic[0] ?? "other", to = j.source === R.SOURCE ? paid : direct; to[k] = (to[k] ?? 0) + 1; }
+  return { direct, paid };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const uid = await userIdFrom(req);
   if (!uid) return json({ error: "not_signed_in", message: "Please sign in" }, 401);
   const step = req.headers.get("content-type")?.includes("json") ? (await req.json().catch(() => null))?.step : "";
-  try { return json(step === "boards" ? await pullBoards() : await fill(uid)); }
+  try { return json(step === "boards" ? await pullBoards() : step === "count" ? await count() : await fill(uid)); }
   catch (e) {
     if ((e as any)?.off) return json({ error: "shared_off", message: (e as Error).message }, 503);
     console.log("radar failed", String((e as Error)?.message ?? e).slice(0, 200));
