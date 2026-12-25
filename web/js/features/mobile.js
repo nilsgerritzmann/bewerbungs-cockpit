@@ -13,6 +13,8 @@ import { openStories } from './stories.js?v=1.3.150';
 
 const PAGES={today:'Today',pipeline:'Pipeline',practice:'Practice'};
 const svg=(d,s=18)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+// iOS ignores user-scalable=no, so the pinch gesture is stopped here too (touch screens only, a Mac trackpad keeps zooming)
+if(window.matchMedia('(pointer:coarse)').matches)for(const n of ['gesturestart','gesturechange'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
 const IC={go:'<path d="m9 6 6 6-6 6"/>',back:'<path d="m15 6-6 6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',check:'<path d="m5 12 5 5L19 7"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
 const lab=(t,r)=>{const e=el('div','mlab');e.append(el('h2','',t),el('span','',r||''));return e};
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];

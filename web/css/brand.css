@@ -16,6 +16,8 @@
 @media(max-width:700px){
   :root[data-brand][data-look]{--shCard:0 0 0 1px #E4E4E8}
   :root[data-brand][data-look] .pSugg .sgc{box-shadow:none;border:1px solid #E4E4E8}
+  /* The list of suggestions cuts off everything outside the box, so its frame is drawn inside */
+  :root[data-brand][data-look] #sugg>.note{box-shadow:inset 0 0 0 1px #E4E4E8}
 }
 
 /* Gefüllte dunkle Flächen in Tanne statt fast Schwarz */
