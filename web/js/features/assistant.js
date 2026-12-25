@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.125';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.125';
-import { S } from '../core/state.js?v=1.3.125';
-import { user } from '../core/user.js?v=1.3.125';
-import { norm } from './coverletter.js?v=1.3.125';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.125';
-import { modeInfo, renderTop } from './board.js?v=1.3.125';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.125';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.125';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.125';
-import { evAdd } from './detail.js?v=1.3.125';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.125';
-import { setDone } from './done.js?v=1.3.125';
-import { rsLine } from './research.js?v=1.3.125';
-import { ownQueries } from './mailquery.js?v=1.3.125';
-import { logGmail } from './maillog.js?v=1.3.125';
-import { connectGoogle } from '../google.js?v=1.3.125';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.125';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.125';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.131';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.131';
+import { S } from '../core/state.js?v=1.3.131';
+import { user } from '../core/user.js?v=1.3.131';
+import { norm } from './coverletter.js?v=1.3.131';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.131';
+import { modeInfo, renderTop } from './board.js?v=1.3.131';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.131';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.131';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.131';
+import { evAdd } from './detail.js?v=1.3.131';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.131';
+import { setDone } from './done.js?v=1.3.131';
+import { rsLine } from './research.js?v=1.3.131';
+import { ownQueries } from './mailquery.js?v=1.3.131';
+import { logGmail } from './maillog.js?v=1.3.131';
+import { connectGoogle } from '../google.js?v=1.3.131';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.131';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.131';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -372,7 +372,7 @@ export async function asSend(text,extra){
   try{
     const sample=await Promise.race([getSample(),new Promise(r=>setTimeout(()=>r('timeout'),15000))]);
     if(sample==='timeout')throw Object.assign(new Error('Gemini is not connected yet.'),{code:'connect_timeout'});
-    if(!sample)throw Object.assign(new Error('The assistant is not ready yet. Sign in and add your Gemini key via the gear icon.'),{code:'unavailable'});
+    if(!sample)throw Object.assign(new Error('The assistant is not ready yet. Reload the page and try again.'),{code:'unavailable'});
     am.status='Thinking';am.since=Date.now();renderChat();
     const wish=await Promise.race([feedbackAdmin(),new Promise(r=>setTimeout(()=>r(null),4000))])!==null;const tools=asTools(poke,wish);const pre=await asPreload(text,tools);
     const msgs=asMsgs(text+(extra?'\n\n'+extra:''),pre);
@@ -385,7 +385,7 @@ export async function asSend(text,extra){
       :ctrl.signal.aborted?(am.text?am.text+'\n\n':'')+'Stopped.'+tail
       :e.code==='rate_limited'?'Too many requests right now, try again in a moment.'
       :e.code==='ai_limit'?e.message+'.'+tail
-      :e.code==='not_granted'||e.code==='no_gemini_key'?'Add your Gemini key in the settings (gear) first.'
+      :e.code==='not_granted'||e.code==='no_gemini_key'?'AI is not available right now. Try again later.'
       :e.code==='connect_timeout'||e.code==='unavailable'?e.message
       :(e.text?e.text+'\n\n':'')+'That did not work'+(e.code?' ('+e.code+')':'')+(e.message?': '+String(e.message).slice(0,200):'.')+tail;
     /* Ohne KI oder nach einem unerwarteten Fehler kommt die Nachricht trotzdem zu Nils, wenn der Nutzer das will */

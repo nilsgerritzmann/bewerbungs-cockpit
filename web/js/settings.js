@@ -1,16 +1,16 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .ptabs .psec .pfoot .chip .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.125";
-import { S } from "./core/state.js?v=1.3.125";
-import { saveKey, manage, aiIncluded } from "./gemini.js?v=1.3.125";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.125";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.125";
-import { VERSION, RELEASED } from "./version.js?v=1.3.125";
-import { LOGO } from "./stage.js?v=1.3.125";
-import { mailLog } from "./features/maillog.js?v=1.3.125";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.125";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.125";
-import { startIntroTour } from "./tour.js?v=1.3.125";
+import { supabase, auth } from "./db.js?v=1.3.131";
+import { S } from "./core/state.js?v=1.3.131";
+import { manage } from "./gemini.js?v=1.3.131";
+import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.131";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.131";
+import { VERSION, RELEASED } from "./version.js?v=1.3.131";
+import { LOGO } from "./stage.js?v=1.3.131";
+import { mailLog } from "./features/maillog.js?v=1.3.131";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.131";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.131";
+import { startIntroTour } from "./tour.js?v=1.3.131";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -67,7 +67,6 @@ function holdBtn(label, onDone, ms = 1500) {
 }
 const foot = (msg, ...btns) => { const f = el("div", "pfoot"); f.append(msg, el("span", "sp"), ...btns); return f; };
 
-async function connections() { const { data } = await supabase.rpc("my_connections"); return Object.fromEntries((data || []).map((r) => [r.kind, r.updated_at])); }
 async function mergeProfile(patch) {
   const cur = (typeof S !== "undefined" && S.profile) || {};
   await S.db.doc("meta/profile").set({ ...cur, ...patch, updated: Date.now() });
@@ -92,8 +91,8 @@ export async function openSettings(tab = "profile") {
   if (ui) return;
   ui = {};
   const session = await auth.session();
-  const [conns, g0, included] = await Promise.all([connections().catch(() => ({})), googleStatus().catch(() => ({})), aiIncluded()]);
-  const state = { email: session?.user?.email || "", key: conns.gemini_key || null, g: g0 || {} };
+  const g0 = await googleStatus().catch(() => ({}));
+  const state = { email: session?.user?.email || "", g: g0 || {} };
   const p = (typeof S !== "undefined" && S.profile) || {};
   const sr = p.search || {};
 
@@ -126,7 +125,7 @@ export async function openSettings(tab = "profile") {
   dh.append(dht, dha);
 
   // ---- tabs
-  const TABS = [["profile", "Profile"], ["ai", included ? "AI" : "AI key"], ["google", "Google"], ["account", "Account"], ["about", "About"]];
+  const TABS = [["profile", "Profile"], ["google", "Google"], ["account", "Account"], ["about", "About"]];
   const tabs = el("div", "ptabs"); tabs.setAttribute("role", "tablist");
   const tabBtns = {};
   for (const [id, name] of TABS) { const b = el("button", null, name); b.type = "button"; b.setAttribute("role", "tab"); b.dataset.t = id; tabs.append(b); tabBtns[id] = b; }
@@ -158,44 +157,6 @@ export async function openSettings(tab = "profile") {
       save.disabled = false;
     };
     panels.profile = { node, foot: foot(msg, save) };
-  }
-
-  // ---- panel: AI key
-  if (included) {
-    // the app brings its own key, there is nothing to set up
-    const chip = el("span", "chip ok", "Included");
-    const node = el("div", "ptp stbody");
-    node.append(section("Gemini", list(row("AI is included", "Nothing to set up", chip))));
-    panels.ai = { node, foot: foot(msgNode()) };
-  } else {
-    const chip = el("span", "chip"); const rm = btn("Remove", "sm");
-    const keyRow = row("Gemini key", null, chip, rm);
-    const subNote = el("div", "note"); keyRow.querySelector(".strt").append(subNote);
-    const key = input("", "AIza…", "password"); key.autocomplete = "off";
-    const link = el("a", null, "Get a free key at Google AI Studio"); link.href = "https://aistudio.google.com/apikey"; link.target = "_blank"; link.rel = "noopener noreferrer";
-    const hint = el("span", "note"); hint.append(link, document.createTextNode(". On Google's free tier, inputs may be used to improve its models."));
-    const msg = msgNode(); const save = btn("Check and save", "pri");
-    const paint = () => {
-      const has = !!state.key;
-      chip.textContent = has ? "Saved" : "Missing"; chip.className = "chip " + (has ? "ok" : "warn");
-      subNote.textContent = has ? "Saved " + fmtDate(state.key) + ", stored encrypted" : "Needed for the assistant, hints and cover letters";
-      rm.hidden = !has; paintFacts();
-    };
-    paint();
-    save.onclick = async () => {
-      if (!key.value.trim()) { say(msg, false, "Paste a key first"); key.focus(); return; }
-      save.disabled = true; say(msg, null, "Checking");
-      try { await saveKey(key.value.trim()); key.value = ""; state.key = Date.now(); paint(); say(msg, true, "Key saved"); } catch (e) { say(msg, false, e.message || "Could not save the key"); }
-      save.disabled = false;
-    };
-    rm.onclick = async () => {
-      rm.disabled = true;
-      try { await manage("delete_key"); state.key = null; paint(); say(msg, true, "Key removed"); } catch (e) { say(msg, false, e.message || "Could not remove the key"); }
-      rm.disabled = false;
-    };
-    const node = el("div", "ptp stbody");
-    node.append(section("Gemini", list(keyRow)), section("New key", card(field("Key", key, hint))));
-    panels.ai = { node, foot: foot(msg, save) };
   }
 
   // ---- panel: Google
@@ -234,7 +195,7 @@ export async function openSettings(tab = "profile") {
     node.append(
       section("Your account", list(row("Email", since ? "Member since " + since : null, el("span", "stval", state.email || "Not signed in")), row("Sign out", "On this device", out), row("Export my data", "A file with everything you saved", exp))),
       section("Delete", list(
-        row("Delete my data", "Removes applications, stories, notes, your key and the Google connection. Your login stays", delD),
+        row("Delete my data", "Removes applications, stories, notes and the Google connection. Your login stays", delD),
         row("Delete account", "Removes your account and everything in it. This cannot be undone", delA)),
         el("p", "note stlead", "Press and hold the button, then confirm once more on the next screen.")),
     );
@@ -298,8 +259,8 @@ export async function openSettings(tab = "profile") {
   // ---- confirm views (delete)
   const confirmView = (kind) => {
     const cfg = kind === "account"
-      ? { title: "Delete account", action: "delete_account", done: "Account deleted, reloading", text: "This deletes your account and everything in it: applications, stories, notes, your Gemini key and the Google connection. You cannot sign in with it again.", btn: "Delete account" }
-      : { title: "Delete my data", action: "delete_data", done: "Data deleted, reloading", text: "This deletes your applications, stories, notes, your Gemini key and the Google connection. Your account and login stay.", btn: "Delete my data" };
+      ? { title: "Delete account", action: "delete_account", done: "Account deleted, reloading", text: "This deletes your account and everything in it: applications, stories, notes and the Google connection. You cannot sign in with it again.", btn: "Delete account" }
+      : { title: "Delete my data", action: "delete_data", done: "Data deleted, reloading", text: "This deletes your applications, stories, notes and the Google connection. Your account and login stay.", btn: "Delete my data" };
     const body = el("div", "ptp stbody"); body.append(card(el("p", "stp", cfg.text), el("p", "note", "You held the button. Confirm once more to delete.")));
     const msg = msgNode(); const cancel = btn("Cancel"); const go = btn(cfg.btn, "stdanger");
     const f = foot(msg, cancel, go); msg.textContent = "Export your data first if you want a copy";

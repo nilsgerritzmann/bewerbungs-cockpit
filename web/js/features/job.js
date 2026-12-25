@@ -1,17 +1,17 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.125';
-import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.125';
-import { mcpCall } from './assistant.js?v=1.3.125';
-import { rsJSON } from './research.js?v=1.3.125';
-import { renderDetail, save } from './detail.js?v=1.3.125';
-import { renderAll } from './dashboard.js?v=1.3.125';
-import { el } from '../core/ui.js?v=1.3.125';
-import { contactText } from './letter.js?v=1.3.125';
-import { openManual } from './manual.js?v=1.3.125';
-import { IEXT } from './radar.js?v=1.3.125';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.125';
-import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.125';
-import { foreignParts, isForeign } from '../core/lang.js?v=1.3.125';
+import { S } from '../core/state.js?v=1.3.131';
+import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.131';
+import { mcpCall } from './assistant.js?v=1.3.131';
+import { rsJSON } from './research.js?v=1.3.131';
+import { renderDetail, save } from './detail.js?v=1.3.131';
+import { renderAll } from './dashboard.js?v=1.3.131';
+import { el } from '../core/ui.js?v=1.3.131';
+import { contactText } from './letter.js?v=1.3.131';
+import { openManual } from './manual.js?v=1.3.131';
+import { IEXT } from './radar.js?v=1.3.131';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.131';
+import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.131';
+import { foreignParts, isForeign } from '../core/lang.js?v=1.3.131';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */
@@ -48,7 +48,7 @@ const langOf=x=>(String(x||'').toLowerCase().match(/^[a-z]{2}/)||[''])[0];
 /* Übersetzt die gespeicherte Anzeige einer Stelle. Klappt es nicht (Limit erreicht), bleibt das Original stehen. */
 export async function jobTranslate(id){
   const a=S.apps.get(id);if(!a||!needsEn(a.job)||S.trBusy.has(id)||S.jobBusy.has(id))return false;S.trBusy.add(id);S.trTried.add(id);if(S.open===id)renderDetail();
-  try{const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample)throw new Error('Add your Gemini key in the settings');
+  try{const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample)throw new Error('AI is not available right now. Try again later');
     const from=a.job,job=await toEnglish(sample,from),cur=S.apps.get(id);
     if(!cur||(cur.job&&cur.job.at!==from.at))return false; // inzwischen neu geladen oder gelöscht
     cur.job=job;await save(id,{job});return true}
@@ -85,7 +85,7 @@ async function jobFetch(sample,a){
   const secs=secsOf(o);if(!secs.length)return{missing:true,reason:'The posting could not be read',src:u};
   return inEn(sample,aiEn({title:cl(o.title,160),location:cl(o.location,120),intro:String(o.intro||'').trim().slice(0,1500),sections:secs,src:u,at:new Date().toISOString()}))}
 export async function jobLoadApp(id){const a=S.apps.get(id);if(!a||S.jobBusy.has(id))return;S.jobBusy.add(id);S.jobTried.add(id);if(S.open===id)renderDetail();
-  try{const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample)throw new Error('Add your Gemini key in the settings');
+  try{const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample)throw new Error('AI is not available right now. Try again later');
     const job=await jobFetch(sample,a);const cur=S.apps.get(id);
     // Eine schon gespeicherte Anzeige geht durch einen Fehlversuch nicht verloren, von Hand Eingetragenes auch nicht durch ein spätes Ergebnis
     if(cur&&cur.job&&Array.isArray(cur.job.sections)&&(job.missing||cur.job.manual))throw new Error('kept the saved description');
@@ -96,7 +96,7 @@ async function fillEn(id,job){const cur=S.apps.get(id);if(!job||!job.toEn||!cur)
 export async function fillPending(id){
   const a=S.apps.get(id);if(!a||!a.pending||S.fillBusy.has(id)||S.fillTried.has(id))return;S.fillBusy.add(id);S.fillTried.add(id);S.jobTried.add(id);
   try{
-    const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample){S.fillStuck.add(id);renderAll();toast('Add your Gemini key in the settings to fill in jobs automatically');return}
+    const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample){S.fillStuck.add(id);renderAll();toast('AI is not available right now, so jobs are not filled in automatically');return}
     const u=String(a.link||'').trim().replace(/^http:\/\//i,'https://');
     const okU=/^https:\/\/[^\s]+$/.test(u);
     const t0=Date.now();const st=okU?await jobStructured(u):null;const tRead=((Date.now()-t0)/1000).toFixed(1);
@@ -118,7 +118,7 @@ export async function fillPending(id){
     if(okU)toast('Direct read not possible ('+tRead+' s), asking the AI to read it');
     const tx=String(S.lastText||'');S.lastText='';
     const t1=Date.now();let o={},why='';
-    if(okU){try{o=await aiRead(sample,u,ALL_P,tx,'Link '+u+'\n\n')}catch(e){why=e&&e.code==='no_gemini_key'?'AI key missing, add it in the settings or fill in the job manually':'AI step failed: '+String(e&&e.message||e).slice(0,140)}}
+    if(okU){try{o=await aiRead(sample,u,ALL_P,tx,'Link '+u+'\n\n')}catch(e){why=e&&e.code==='no_gemini_key'?'AI is not available right now. Try again later or fill in the job manually':'AI step failed: '+String(e&&e.message||e).slice(0,140)}}
     else why='no valid link';
     const tAI=((Date.now()-t1)/1000).toFixed(1);
     const company=cl(o.company,80),position=cl(o.position,160),secs=o.missing?[]:secsOf(o);

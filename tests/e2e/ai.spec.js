@@ -1,22 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { mockBackend } from "./helpers.js";
 
-// Bringt die App den Schlüssel selbst mit, fragen Settings nach keinem.
-test("Settings with an included key show no key field", async ({ page }) => {
-  await mockBackend(page, { docs: { "meta/profile": { name: "Test", done: true } }, included: true });
-  await page.goto("/");
-  await page.locator("#setupBtn").click();
-  await page.locator('#stDrawer [data-t="ai"]').click();
-  await expect(page.locator("#stDrawer")).toContainText("AI is included");
-  await expect(page.locator('#stDrawer input[type="password"]:visible')).toHaveCount(0);
-});
-
-test("Settings without an included key keep the key field", async ({ page }) => {
+// Die App bringt den Schlüssel selbst mit, in den Settings gibt es dazu nichts einzustellen.
+test("Settings have no AI tab", async ({ page }) => {
   await mockBackend(page, { docs: { "meta/profile": { name: "Test", done: true } } });
   await page.goto("/");
   await page.locator("#setupBtn").click();
-  await page.locator('#stDrawer [data-t="ai"]').click();
-  await expect(page.locator('#stDrawer input[type="password"]:visible')).toHaveCount(1);
+  await expect(page.locator("#stDrawer .ptabs button")).toHaveText(["Profile", "Google", "Account", "About"]);
+  await expect(page.locator("#stDrawer")).not.toContainText(/Gemini key|AI key|AI is included/i);
+  for (const t of ["Google", "Account", "About"]) { await page.locator("#stDrawer").getByRole("tab", { name: t }).click(); await expect(page.locator("#stDrawer .ptp:visible")).toHaveCount(1); }
 });
 
 // Für die Verbrauchsmessung sagt jeder Aufruf, wofür er ist und zu welcher Stelle er gehört.

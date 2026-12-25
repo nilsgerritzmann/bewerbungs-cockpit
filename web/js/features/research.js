@@ -1,14 +1,14 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { placeOf } from '../core/country.js?v=1.3.125';
-import { S } from '../core/state.js?v=1.3.125';
-import { user } from '../core/user.js?v=1.3.125';
-import { host, iso, now, toast, today } from '../core/util.js?v=1.3.125';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.125';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.125';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.125';
-import { anorm, coKeys } from './calendar.js?v=1.3.125';
-import { renderAll } from './dashboard.js?v=1.3.125';
-import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.125';
+import { placeOf } from '../core/country.js?v=1.3.131';
+import { S } from '../core/state.js?v=1.3.131';
+import { user } from '../core/user.js?v=1.3.131';
+import { host, iso, now, toast, today } from '../core/util.js?v=1.3.131';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.131';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.131';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.131';
+import { anorm, coKeys } from './calendar.js?v=1.3.131';
+import { renderAll } from './dashboard.js?v=1.3.131';
+import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.131';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
@@ -358,7 +358,7 @@ export async function startResearch(appId,idx){
   const a=S.apps.get(appId);const r=a&&a.rounds&&a.rounds[idx];if(!r)return;
   const key=appId+'#'+idx;if(RS[key])return toast('Research is already running');
   const sample=await Promise.race([getSample(),new Promise(ok=>setTimeout(()=>ok(null),15000))]);
-  if(!sample)return toast('Add your Gemini key in the settings to start the research');
+  if(!sample)return toast('AI is not available right now. Try again later');
   const log=rsLog();RS[key]=log;
   const setRound=patch=>prepUpdate(appId,idx,p=>({...p,...patch}));
   const mid=uid();const t0=Date.now();

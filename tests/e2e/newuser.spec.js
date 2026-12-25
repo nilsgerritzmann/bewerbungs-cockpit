@@ -9,7 +9,7 @@ async function open(page, { docs = {}, width = 1440, ai = 412, code = "no_gemini
   await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   const be = await mockBackend(page, { docs, google: noGoogle, feedback });
-  await page.route("**/functions/v1/gemini", (r) => (r.request().postDataJSON()?.status ? r.fulfill({ json: { included: false } }) : r.fulfill({ status: ai, json: { error: code } })));
+  await page.route("**/functions/v1/gemini", (r) => r.fulfill({ status: ai, json: { error: code } }));
   await page.goto("/");
   return { errors, feedback, ...be };
 }
@@ -19,7 +19,6 @@ for (const width of [1440, 390]) test(`Einrichtung: übersprungene Schritte beko
   const { errors } = await open(page, { width });
   const next = (n) => page.getByRole("button", { name: n, exact: true }), done = page.locator(".obsteps li.done");
   await page.locator(".scrim input").first().fill("Lena Beispiel"); await next("Next").click();
-  await expect(next("Check and save")).toBeVisible(); await next("Skip for now").click();
   await expect(next("Connect Google")).toHaveClass(/pri/); await expect(next("Skip for now")).not.toHaveClass(/pri/); await shot(page, "google-" + width);
   await next("Skip for now").click(); await expect(page.getByRole("heading", { name: "All set" })).toBeVisible();
   await expect(done).toHaveCount(1); await expect(done).toHaveText("Profile"); await shot(page, "fertig-" + width);
@@ -29,11 +28,11 @@ for (const width of [1440, 390]) test(`Einrichtung: übersprungene Schritte beko
   expect(errors).toEqual([]);
 });
 
-for (const width of [1440, 390]) test(`Einrichtung mit KI der App: kein KI-Schritt, Haken an den Dateien (${width})`, async ({ page }) => {
+for (const width of [1440, 390]) test(`Einrichtung: kein KI-Schritt, Haken an den Dateien (${width})`, async ({ page }) => {
   await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   const file = { id: "brief0000001", file: "Anschreiben.docx", at: "2026-12-20" };
-  await mockBackend(page, { docs: { "meta/letters": { letters: [file], cv: null } }, included: true, google: ({ tool }) => (tool === "status" ? { connected: true, calendar: true, gmail: true, drafts: true, docs: true } : {}) });
+  await mockBackend(page, { docs: { "meta/letters": { letters: [file], cv: null } }, google: ({ tool }) => (tool === "status" ? { connected: true, calendar: true, gmail: true, drafts: true, docs: true } : {}) });
   await page.goto("/");
   const next = (n) => page.getByRole("button", { name: n, exact: true }), steps = page.locator(".obsteps li");
   await expect(steps).toHaveText(["Profile", "Google", "Done"]);
@@ -49,7 +48,7 @@ for (const width of [1440, 390]) test(`Einrichtung mit KI der App: kein KI-Schri
 test("Ohne KI-Schlüssel: der Assistent erklärt es auf Englisch und die Nachricht kann trotzdem zu Nils", async ({ page }) => {
   const { feedback, errors } = await open(page, { docs: { ...PROFILE, ...APPS } });
   await page.locator("#fab").click(); await page.fill("#asI", "Kann ich Jobs importieren?"); await page.click("#asS");
-  await expect(page.locator("#asM")).toContainText("Add your Gemini key in the settings"); await expect(page.locator(".fbx textarea")).toHaveValue("Kann ich Jobs importieren?"); await shot(page, "assistent");
+  await expect(page.locator("#asM")).toContainText("AI is not available right now"); await expect(page.locator(".fbx textarea")).toHaveValue("Kann ich Jobs importieren?"); await shot(page, "assistent");
   await page.getByRole("button", { name: "Send to Nils" }).click(); await expect(page.locator(".fbx")).toContainText("Sent to Nils");
   expect(feedback.sent[0].text).toBe("Kann ich Jobs importieren?"); expect(errors).toEqual([]);
 });
@@ -64,7 +63,7 @@ test("Unerwarteter Fehler: Meldung an Nils mit Fehlercode, beim Tageslimit nicht
 
 test("Ohne KI-Schlüssel: eine nicht lesbare Stelle sagt, was zu tun ist", async ({ page }) => {
   const { patches } = await open(page, { docs: { ...PROFILE, "apps/p1": { company: "example.com", tab: "example.com", position: "Being filled in", link: "https://example.com/job/1", phase: "merkliste", prio: "B", pending: true, lastMove: ago(0), events: [], rounds: [], docs: [] } } });
-  await expect.poll(() => patches.find((p) => p.path === "apps/p1" && p.patch.position)?.patch.position).toBe("Not found: AI key missing, add it in the settings or fill in the job manually");
+  await expect.poll(() => patches.find((p) => p.path === "apps/p1" && p.patch.position)?.patch.position).toBe("Not found: AI is not available right now. Try again later or fill in the job manually");
 });
 
 for (const width of [1440, 390]) test(`Nachfassen: nach 7 ruhigen Tagen, eigener nächster Schritt bleibt, I followed up setzt zurück (${width})`, async ({ page }) => {
