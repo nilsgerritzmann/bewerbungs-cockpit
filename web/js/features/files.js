@@ -1,13 +1,13 @@
 // Bewerbungsordner in der App: Tab Documents, PDF-Fenster und der Explorer über alle Ordner. Daten in drive.js, Seitenanzeige in pdfview.js.
-import { S } from '../core/state.js?v=1.3.142';
-import { $, host, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.142';
-import { blankState, closeDetail, dialog, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.142';
-import { connectGoogle } from '../google.js?v=1.3.142';
-import { moveApp } from './drag.js?v=1.3.142';
-import { openDetail, save } from './detail.js?v=1.3.142';
-import { go as runLetter, markGot, openRewrite, refreshPdf, saveStart, ui } from './coverletter.js?v=1.3.142';
-import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, kindOf, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.142';
-import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.142';
+import { S } from '../core/state.js?v=1.3.143';
+import { $, host, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.143';
+import { blankState, closeDetail, dialog, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.143';
+import { connectGoogle } from '../google.js?v=1.3.143';
+import { moveApp } from './drag.js?v=1.3.143';
+import { openDetail, save } from './detail.js?v=1.3.143';
+import { go as runLetter, markGot, openRewrite, refreshPdf, saveStart, ui } from './coverletter.js?v=1.3.143';
+import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, kindOf, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.143';
+import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.143';
 
 const I={file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',fold:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/>',
   ext:'<path d="M7 17 17 7M8 7h9v9"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',r:'<path d="M9 6l6 6-6 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',

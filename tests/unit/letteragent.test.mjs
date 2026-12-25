@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyLength, applySentences, cleanPlan, compose, lengthPrompt, lint, offTarget, sentencePrompt, sentences } from "../../web/js/features/letteragent.js";
-import { buildEdits, letterPrompt, pickWeb, shared, structure, targets } from "../../web/js/features/letter.js";
+import { buildEdits, groupOf, letterPrompt, pickWeb, shared, structure, targets } from "../../web/js/features/letter.js";
 
 const OLD = ["Ich bewerbe mich bei der Alpen AG ab März 2027 als Controller.", "Im Praktikum bei Nordlicht habe ich 12 Monatsberichte erstellt und einen Teil davon automatisiert, dadurch arbeite ich genau.", "Die Stelle passt, weil ich gern mit Daten arbeite und Ergebnisse erkläre.", "An Alpen gefällt mir die Lage und das Sortiment.", "Über ein Gespräch freue ich mich."];
 const st = structure(["Max Muster", "Alpen AG", "Bewerbung als Controller", "Sehr geehrte Damen und Herren,", ...OLD, "Mit freundlichen Grüßen", "Max Muster"].map((text, n) => ({ n, text, plain: true })));
@@ -134,4 +134,17 @@ test("Firmenregister und Branchenbücher sind keine Quelle für den Brief", () =
   const text = "Birkenhof baut ein Werk in Bonn und verkauft dort Saatgut an Gärtnereien in der ganzen Region.";
   const r = ["https://handelsregister.ai/x", "https://firmeneintrag.creditreform.de/x", "https://www.birkenhof.example/x"].map((url) => ({ url, title: "Birkenhof", excerpts: [text] }));
   assert.deepEqual(pickWeb(r, "Birkenhof").map((x) => x.url), ["https://www.birkenhof.example/x"]);
+});
+test("Sprachkenntnisse fallen aus dem Absatz über die Stärken", async () => {
+  const { r } = await run([PLAN, paras({ ...GOOD, 5: GOOD[5] + " Deutsch spreche ich als Muttersprache und Englisch auf C1-Niveau." }), judge()]);
+  assert.equal(r.ans.paragraphs[1].text, GOOD[5]);
+});
+test("Warum diese Firma: Gründe für die Art der Stelle fallen auf, die Suche geht über den Konzern", () => {
+  const o = { ...O, company: "Birkenhof Inhouse Consulting" }, p = (t, x = o) => lint(st, { ...GOOD, 7: t }, x).map((i) => i.problem).join();
+  assert.match(p("Mir gefällt, dass Berater bei Birkenhof Inhouse Consulting von innen heraus arbeiten."), /Art der Stelle \(berater, von innen heraus\) und nicht, warum Birkenhof\./);
+  assert.doesNotMatch(p("Mir gefällt, dass Birkenhof Inhouse Consulting das Werk in Bonn mitplant."), /Art der Stelle/); assert.doesNotMatch(p("Mich reizt die Rotation.", { ...o, why: "Rotation" }), /Art der Stelle/);
+  assert.equal(groupOf("Birkenhof Inhouse Consulting GmbH"), "Birkenhof"); assert.equal(groupOf("DRIVE Consulting"), "DRIVE Consulting"); assert.equal(groupOf("Alpen SE & Co. KG"), "Alpen SE & Co. KG");
+  const text = "Birkenhof baut ein Werk in Bonn und verkauft dort Saatgut an Gärtnereien in der ganzen Region.", r = ["https://birkenhof.example/inhouse-consulting", "https://birkenhof.example/werk"].map((url) => ({ url, title: "Birkenhof", excerpts: [text] }));
+  assert.deepEqual(pickWeb(r, "Birkenhof Inhouse Consulting").map((x) => x.url), ["https://birkenhof.example/werk", "https://birkenhof.example/inhouse-consulting"]);
+  assert.match(letterPrompt(st, o), /handelt von Birkenhof, nicht von der Einheit/);
 });

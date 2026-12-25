@@ -1,6 +1,6 @@
 // Material für den Agenten: Text des CV aus Google Drive und Fakten über das Unternehmen aus der Suche. Bleibt nur im Speicher dieser Seite.
-import { pickWeb } from './letter.js?v=1.3.142';
-import { pdfText } from './pdfview.js?v=1.3.142';
+import { groupOf, pickWeb } from './letter.js?v=1.3.143';
+import { pdfText } from './pdfview.js?v=1.3.143';
 
 const cache=new Map(),PDF='application/pdf';
 /* word/document.xml aus einer Word-Datei holen, ohne Bibliothek */
@@ -24,6 +24,6 @@ export async function cvText(cv){
   try{const r=await cockpit.google('Google Docs','read_file',{id:cv.id}),b=Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)),t=cleanCv(r.mime===PDF?await pdfText(b):await docxText(b));if(t)cache.set(cv.id,t);return t}
   catch(e){console.warn('cv',e);return''}}
 export async function companyWeb(a){
-  try{const r=await cockpit.google('Parallel Search','parallel_search',{objective:'What the company '+a.company+' does, its business areas, ownership, strategy and current projects, as background for a job application as '+(a.position||'')+'. Prefer the company website and recent news.',queries:[a.company+' Unternehmen Geschäftsfelder Strategie',a.company+' aktuelle Projekte Investition',a.company+' '+(a.location||'')+' '+(a.position||'')],maxResults:12,maxChars:20000});
+  try{const g=groupOf(a.company),r=await cockpit.google('Parallel Search','parallel_search',{objective:'What the company '+g+' does, its business areas, ownership, strategy and current projects, as background for a job application as '+(a.position||'')+'. Prefer the company website and recent news.',queries:[g+' Unternehmen Geschäftsfelder Strategie',g+' aktuelle Projekte Investition',...(g===a.company?[]:[g+' Investitionen Vorhaben '+new Date().getFullYear()]),a.company+' '+(a.location||'')+' '+(a.position||'')],maxResults:12,maxChars:20000});
     return pickWeb(r&&r.results,a.company)}
   catch(e){console.warn('company',e);return[]}}
