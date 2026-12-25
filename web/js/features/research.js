@@ -1,14 +1,14 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { countryOf, placeOf } from '../core/country.js?v=1.3.140';
-import { S } from '../core/state.js?v=1.3.140';
-import { user } from '../core/user.js?v=1.3.140';
-import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.140';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.140';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.140';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.140';
-import { anorm, coKeys } from './calendar.js?v=1.3.140';
-import { renderAll } from './dashboard.js?v=1.3.140';
-import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.140';
+import { countryOf, placeOf } from '../core/country.js?v=1.3.141';
+import { S } from '../core/state.js?v=1.3.141';
+import { user } from '../core/user.js?v=1.3.141';
+import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.141';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.141';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.141';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.141';
+import { anorm, coKeys } from './calendar.js?v=1.3.141';
+import { renderAll } from './dashboard.js?v=1.3.141';
+import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.141';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
@@ -300,7 +300,7 @@ function rsFinish(b,a,log,gaps){
 function rsPathSection(g){const m=/^(interviewer|interview|company|process)/.exec(g);return m?m[1]:''}
 /* Nach dem Nachlauf: Einträge ohne Quelle fliegen raus, leere Listen werden ausdrücklich als nicht gefunden markiert. */
 function rsPrune(b){
-  const why='Keine Angabe mit Quelle gefunden';const M={missing:true,reason:why};
+  const why='Nothing found with a source';const M={missing:true,reason:why};
   const it=b.interview=b.interview&&typeof b.interview==='object'?b.interview:{};const co=b.company=b.company&&typeof b.company==='object'?b.company:{};
   const keep=(o,k,ok)=>{if(!Array.isArray(o[k]))return;o[k]=o[k].filter(ok);if(!o[k].length)o[k]={...M}};
   keep(it,'lookFor',x=>x&&x.text&&isUrl(x.src));keep(it,'roleNeeds',x=>x&&x.text&&isUrl(x.src));
@@ -308,17 +308,17 @@ function rsPrune(b){
   if(it.candidates&&!isMiss(it.candidates)){if(Array.isArray(it.candidates.reports))keep(it.candidates,'reports',x=>x&&isUrl(x.url));if(Array.isArray(it.candidates.summary)&&it.candidates.summary.filter(Boolean).length<3&&isMiss(it.candidates.reports))it.candidates.summary={...M}}
   const pr=b.process;if(pr&&!isMiss(pr)){const fx=x=>{if(x&&x.check){if(!PCHK.includes(x.check.status))x.check.status='unverified';if(x.check.url&&!isUrl(x.check.url))x.check.url=''}else if(x)x.check={status:'unverified',note:'',url:''};return x};
     ['stages','criteria','method','facts'].forEach(k=>{if(Array.isArray(pr[k]))pr[k]=pr[k].filter(x=>x&&(x.text||x.label)&&isUrl(x.src)).map(x=>k==='method'||k==='facts'?x:fx(x));if(Array.isArray(pr[k])&&!pr[k].length)pr[k]={...M}});
-    if(Array.isArray(pr.stages)&&pr.stages.length<2)pr.stages={missing:true,reason:'Ablauf eines Gesprächs nicht belegbar'}}
+    if(Array.isArray(pr.stages)&&pr.stages.length<2)pr.stages={missing:true,reason:'No reliable account of one interview'}}
   keep(co,'news',x=>x&&isUrl(x.url)&&x.date);
   if(co.employees&&!isMiss(co.employees)&&!(co.employees.value>0&&isUrl(co.employees.src)))co.employees={...M};
   if(Array.isArray(co.kpis))co.kpis=co.kpis.map(k=>k&&!isMiss(k)&&k.label&&isUrl(k.src)?k:{...M,label:(k&&k.label)||''});
-  if(Array.isArray(co.mix)){const sum=co.mix.reduce((x,m)=>x+(Number(m&&m.share)||0),0);if(sum<95||sum>105||!isUrl(co.mixSrc))co.mix={missing:true,reason:'Produktmix ohne belastbare Quelle oder Summe nicht rund 100'}}
-  const iv=b.interviewer;if(iv&&!isMiss(iv)){if(iv.url&&!isMiss(iv.url)&&!isUrl(iv.url))iv.url={...M};if(!isMiss(iv.seniority)&&!(iv.seniority>=1&&iv.seniority<=5))iv.seniority={missing:true,reason:'Seniorität nicht belegbar'};if(!['sicher','wahrscheinlich','unklar'].includes(iv.match))iv.match='unklar'}
-  if(it.candidates&&!isMiss(it.candidates)&&Array.isArray(it.candidates.summary)&&it.candidates.summary.filter(Boolean).length<3)it.candidates.summary={missing:true,reason:'Zu wenige Berichte für drei Punkte'};
+  if(Array.isArray(co.mix)){const sum=co.mix.reduce((x,m)=>x+(Number(m&&m.share)||0),0);if(sum<95||sum>105||!isUrl(co.mixSrc))co.mix={missing:true,reason:'No reliable source for the product mix'}}
+  const iv=b.interviewer;if(iv&&!isMiss(iv)){if(iv.url&&!isMiss(iv.url)&&!isUrl(iv.url))iv.url={...M};if(!isMiss(iv.seniority)&&!(iv.seniority>=1&&iv.seniority<=5))iv.seniority={missing:true,reason:'No source for the seniority'};if(!['sicher','wahrscheinlich','unklar'].includes(iv.match))iv.match='unklar'}
+  if(it.candidates&&!isMiss(it.candidates)&&Array.isArray(it.candidates.summary)&&it.candidates.summary.filter(Boolean).length<3)it.candidates.summary={missing:true,reason:'Too few reports for a summary'};
 }
 /* Markiert alles, was nach dem Nachlauf noch fehlt, ausdrücklich als nicht gefunden. */
 function rsMarkMissing(b,gaps){
-  const why='Nach Nachlauf nicht gefunden';
+  const why='Not found, even after a second search';
   for(const g of gaps){const m=/^([a-zA-Z.]+)(\[\d+\])?.* fehlt$/.exec(g);if(!m||m[2])continue;const ps=m[1].split('.');let o=b;for(let i=0;i<ps.length-1;i++){o[ps[i]]=o[ps[i]]&&typeof o[ps[i]]==='object'?o[ps[i]]:{};o=o[ps[i]]}o[ps[ps.length-1]]={missing:true,reason:why}}
 }
 /* Statuszeile im Chat. Eine Nachricht je Lauf, Fortschritt nach Bereichen. Klick zeigt die volle Anweisung. */
@@ -328,12 +328,12 @@ const RS=S.rs=S.rs||{};
 async function rsRun(a,r,log,upd){
   const b={};log.use=newUse({kind:'briefing',job:a.id});
   const parts=['interview','process','company'];const iv=(prepOf(r).interviewers||[])[0];
-  if(iv)parts.unshift('interviewer');else{b.interviewer={missing:true,reason:'Kein Interviewer bekannt',match:'unklar'};upd('interviewer','done')}
+  if(iv)parts.unshift('interviewer');else{b.interviewer={missing:true,reason:'No interviewer known yet',match:'unklar'};upd('interviewer','done')}
   const old=prepOf(r).briefing,renew=!!(old&&old.log&&old.log.shared); // "Research again": der Server sucht dann neu, höchstens einmal je Woche
   const stopped=()=>{if(log.ctrl.signal.aborted)throw Object.assign(new Error('stopped'),{code:'stopped'})};
   const fails=[],run=async(p,lg)=>{upd(p,'running');
     try{b[p]=await rsPart(p,a,r,lg);if(p==='interviewer'&&iv&&iv.role&&b[p]&&!b[p].missing)b[p].title=iv.role;upd(p,'done')} // eingetragene Funktion gilt
-    catch(e){if(log.ctrl.signal.aborted||rsFatal(e))throw e;fails.push(e);b[p]=p==='interviewer'?{missing:true,reason:'Teillauf fehlgeschlagen '+String(e.code||e.message||'').slice(0,60)}:{};upd(p,'failed')}};
+    catch(e){if(log.ctrl.signal.aborted||rsFatal(e))throw e;fails.push(e);console.warn('research '+p,e&&(e.code||e.message));b[p]=p==='interviewer'?{missing:true,reason:'This part of the research did not work'}:{};upd(p,'failed')}};
   /* Erst der gemeinsame Speicher. Ist er aus, ist die Antwort sofort da und alles läuft zusammen wie früher.
      Sonst läuft der Interviewer getrennt mit eigenen Quellen, denn er ist immer persönlich. */
   ['interview','process','company'].forEach(p=>upd(p,'running'));
@@ -373,7 +373,7 @@ async function rsShared(kind,a,log,renew){
   try{const res=await mcpCall('Shared research',kind,{kind,company:a.company,category:a.category||'',position:String(a.position||'').slice(0,160),country:countryOf(a)||'',renew:!!renew,use:log.use});
     const x=res&&res[kind];log.calls++;if(!x||!x.data)return null;
     log.shared[kind]={at:x.fetchedAt,cached:!!x.cached};[...(x.sources||[]),...((res.news&&res.news.sources)||[])].filter(isUrl).forEach(u=>log.seen.add(u));
-    return kind==='company'?{...x.data,site:placeOf(a)||{missing:true,reason:'Kein Ort gespeichert'},news:res.news&&res.news.data.news.length?res.news.data.news:{missing:true,reason:'Keine Meldung der letzten Monate gefunden'}}:x.data}
+    return kind==='company'?{...x.data,site:placeOf(a)||{missing:true,reason:'No location saved'},news:res.news&&res.news.data.news.length?res.news.data.news:{missing:true,reason:'No news from the last months'}}:x.data}
   catch(e){if(rsFatal(e))throw e;log.sharedErr=String(e&&(e.code||e.message)||e).slice(0,80);return null}
 }
 /* Der persönliche Rest zum gemeinsamen Wissen: Format dieser Runde, was diese Anzeige verlangt und welche Fragen am besten passen. Ein Aufruf, ohne Suche. */
@@ -399,14 +399,14 @@ async function rsFromShared(a,r,sh,log){
   let f={};try{f=await rsFit(a,r,sh,log)}catch(e){if(log.ctrl.signal.aborted||rsFatal(e))throw e;log.fitErr=String(e&&(e.code||e.message)||e).slice(0,80)}
   const qs=sh.interview.questions,pick=[...new Set((Array.isArray(f.order)?f.order:[]).map(n=>qs[n-1]).filter(Boolean))];
   const none=reason=>({missing:true,reason}),fm=f.format&&typeof f.format==='object'?f.format:{},base=sh.interview.format||{};
-  const format=Object.fromEntries(['length','type','case','language'].map(k=>[k,typeof fm[k]==='string'&&fm[k]||base[k]||none('Keine Angabe gefunden')]));
+  const format=Object.fromEntries(['length','type','case','language'].map(k=>[k,typeof fm[k]==='string'&&fm[k]||base[k]||none('Nothing found')]));
   const or=(l,why)=>Array.isArray(l)&&l.length?l:none(why),pr=sh.process,cand=sh.interview.candidates||{};
   return{
-    interview:{format,lookFor:or(f.lookFor,'Nicht belegbar'),roleNeeds:or(f.roleNeeds,'Keine Anzeige mit Link gespeichert'),
+    interview:{format,lookFor:or(f.lookFor,'No source found'),roleNeeds:or(f.roleNeeds,'No posting with a link saved'),
       questions:(pick.length>=8?pick:[...new Set([...pick,...qs])]).slice(0,20).map(q=>({...q,srcs:q.srcs.map(s=>({...s}))})),
-      candidates:{summary:(cand.summary||[]).length>=3?cand.summary.slice(0,3):none('Zu wenige Berichte für drei Punkte'),reports:or(cand.reports,'Keine einzelnen Berichte gefunden')}},
-    process:{...pr,overview:pr.overview||none('Keine Angabe gefunden'),challenge:(typeof f.challenge==='string'&&f.challenge)||pr.challenge||none('Keine Angabe gefunden'),
-      criteria:or(pr.criteria,'Keine Angabe mit Quelle gefunden'),method:or(pr.method,'Keine Angabe mit Quelle gefunden'),facts:or(pr.facts,'Keine Angabe mit Quelle gefunden')}};
+      candidates:{summary:(cand.summary||[]).length>=3?cand.summary.slice(0,3):none('Too few reports for a summary'),reports:or(cand.reports,'No single reports found')}},
+    process:{...pr,overview:pr.overview||none('Nothing found'),challenge:(typeof f.challenge==='string'&&f.challenge)||pr.challenge||none('Nothing found'),
+      criteria:or(pr.criteria,'Nothing found with a source'),method:or(pr.method,'Nothing found with a source'),facts:or(pr.facts,'Nothing found with a source')}};
 }
 const rsLog=()=>({queries:[],seen:new Set(),fetched:new Set(),calls:0,parts:{},shared:{},ctrl:new AbortController(),t0:Date.now()});
 /* Probelauf zum Vergleich: recherchiert wie startResearch, speichert aber nichts. Aufruf in der Konsole. given ist optional eine Bewerbung als Objekt, etwa aus einem anderen Konto. */

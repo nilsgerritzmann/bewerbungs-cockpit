@@ -1,17 +1,17 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.140';
-import { $, catN, fmtD, host, toast } from '../core/util.js?v=1.3.140';
-import { mcpCall } from './assistant.js?v=1.3.140';
-import { rsJSON } from './research.js?v=1.3.140';
-import { renderDetail, save } from './detail.js?v=1.3.140';
-import { renderAll } from './dashboard.js?v=1.3.140';
-import { el } from '../core/ui.js?v=1.3.140';
-import { contactText } from './letter.js?v=1.3.140';
-import { openManual } from './manual.js?v=1.3.140';
-import { IEXT } from './radar.js?v=1.3.140';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.140';
-import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.140';
-import { foreignParts, isForeign } from '../core/lang.js?v=1.3.140';
+import { S } from '../core/state.js?v=1.3.141';
+import { $, catN, errText, fmtD, host, toast } from '../core/util.js?v=1.3.141';
+import { mcpCall } from './assistant.js?v=1.3.141';
+import { rsJSON } from './research.js?v=1.3.141';
+import { renderDetail, save } from './detail.js?v=1.3.141';
+import { renderAll } from './dashboard.js?v=1.3.141';
+import { el } from '../core/ui.js?v=1.3.141';
+import { contactText } from './letter.js?v=1.3.141';
+import { openManual } from './manual.js?v=1.3.141';
+import { IEXT } from './radar.js?v=1.3.141';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.141';
+import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.141';
+import { foreignParts, isForeign } from '../core/lang.js?v=1.3.141';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */
@@ -93,13 +93,19 @@ export async function jobLoadApp(id){const a=S.apps.get(id);if(!a||S.jobBusy.has
   finally{S.jobBusy.delete(id);if(S.open===id&&S.apps.get(id))renderDetail()}}
 /* Nach dem Befüllen: Die Karte steht schon, die Übersetzung kommt danach. Der Eintrag im Speicher ist evtl. noch nicht nachgeladen, deshalb hier gleich gesetzt. */
 async function fillEn(id,job){const cur=S.apps.get(id);if(!job||!job.toEn||!cur)return;cur.job=job;try{await jobTranslate(id)}catch(e){}}
+/* Auf der Karte steht nur ein verständlicher Grund. Der technische bleibt in der Konsole, für die Fehlersuche bei neuen Portalen. */
+const NO_AI='AI is not available right now';
+/* Bis 1.3.140 stand der technische Grund in position, etwa "Not found: page could not be read: HTTP 403". */
+export const plainPos=t=>{const m=/^Not found: (.*)/s.exec(t||'');if(!m)return t;const w=m[1];
+  return'Position not found, '+(/^AI is not/.test(w)?NO_AI:/^AI step/.test(w)?'reading it did not work':/^no valid link/.test(w)?'the link is not valid':/^no job desc/.test(w)?'the page shows no job ad':'the page could not be read')};
 export async function fillPending(id){
   const a=S.apps.get(id);if(!a||!a.pending||S.fillBusy.has(id)||S.fillTried.has(id))return;S.fillBusy.add(id);S.fillTried.add(id);S.jobTried.add(id);
+  const warn=x=>{if(x)console.warn('job ad not read',a.link,x)};
   try{
     const sample=tagged(await getSample(),{kind:'job',job:id});if(!sample){S.fillStuck.add(id);renderAll();toast('AI is not available right now, so jobs are not filled in automatically');return}
     const u=String(a.link||'').trim().replace(/^http:\/\//i,'https://');
     const okU=/^https:\/\/[^\s]+$/.test(u);
-    const t0=Date.now();const st=okU?await jobStructured(u):null;const tRead=((Date.now()-t0)/1000).toFixed(1);
+    const st=okU?await jobStructured(u):null;
     if(st){ // schneller Weg: alles aus der Anzeige, ohne KI. Nur wenn Firma oder Ort fehlen, ein kleiner Aufruf.
       let o2={};if(!cl(st.company,80)||!cl(st.location,120)){try{const sm=[st.title,st.intro,...st.sections.map(s=>s.head+': '+s.items.slice(0,2).join(' '))].join('\n').slice(0,3500);const r=await sample(FILL_P+'Link '+u+'\n\nText der Seite\n'+sm,{modelTier:'quick',cache:false,raw:true});o2=jsonTry(r.text)}catch(e){o2={}}}
       if(!cl(st.company,80)&&cl(o2.company,80))st.company=o2.company;if(!cl(st.location,120)&&cl(o2.location,120))st.location=o2.location;
@@ -113,29 +119,28 @@ export async function fillPending(id){
       if(cat)patch.category=cat;
       if(kontakt&&!a.contact)patch.contact=kontakt.slice(0,200);
       await save(id,patch);
-      toast('Filled in: '+(company||a.company)+', '+title+' ('+tRead+' s)');
+      toast('Filled in '+(company||a.company)+', '+title);
       await fillEn(id,patch.job);return}
-    if(okU)toast('Direct read not possible ('+tRead+' s), asking the AI to read it');
+    if(okU)toast('This page takes longer to read, please wait a moment');
     const tx=String(S.lastText||'');S.lastText='';
-    const t1=Date.now();let o={},why='';
-    if(okU){try{o=await aiRead(sample,u,ALL_P,tx,'Link '+u+'\n\n')}catch(e){why=e&&e.code==='no_gemini_key'?'AI is not available right now. Try again later or fill in the job manually':'AI step failed: '+String(e&&e.message||e).slice(0,140)}}
-    else why='no valid link';
-    const tAI=((Date.now()-t1)/1000).toFixed(1);
+    let o={},why='';
+    if(okU){try{o=await aiRead(sample,u,ALL_P,tx,'Link '+u+'\n\n')}catch(e){why=(e&&e.code==='no_gemini_key'?NO_AI:'reading it did not work, '+errText(e&&e.code));warn(e&&(e.message||e.code))}}
+    else why='the link is not valid';
     const company=cl(o.company,80),position=cl(o.position,160),secs=o.missing?[]:secsOf(o);
-    if(!position&&!why)why=o.missing?'no job description on the page':'page could not be read'+(S.readWhy?': '+S.readWhy:'');
+    if(!position&&!why){why=o.missing?'the page shows no job ad':'the page could not be read';warn(S.readWhy)}
     const CATSOK=['Trainee','Inhouse Consulting','Consulting','Werkstudent','Sonstige'];
     const patch={pending:false};
     if(company){patch.company=company;patch.tab=company}
-    patch.position=position||('Not found: '+why.slice(0,120));
+    patch.position=position||'Position not found, '+why;
     if(cl(o.location,120))patch.location=cl(o.location,120);
     if(position)patch.country=normCountry(o.country)||countryFrom(o.location);
     const cat=catOf(position)||(CATSOK.includes(o.category)?o.category:null);if(cat)patch.category=cat;
     const contact=cl(o.contact,200)||cl(contactText({sections:secs},company),200);if(contact&&!a.contact)patch.contact=contact;
     if(secs.length)patch.job=markEn(aiEn({title:position,location:cl(o.location,120),intro:String(o.intro||'').trim().slice(0,1500),sections:secs,src:u,at:new Date().toISOString()}));
     await save(id,patch);
-    toast(position?'Filled in: '+(company||a.company)+', '+position+' ('+tAI+' s read)':'Could not fill in: '+why);
+    toast(position?'Filled in '+(company||a.company)+', '+position:'Could not fill in the job, '+why);
     await fillEn(id,patch.job);
-  }catch(e){try{await save(id,{pending:false,position:'Position not found, open the link'})}catch(x){}toast('Could not fill in the job: '+String(e&&e.message||e).slice(0,140))}
+  }catch(e){try{await save(id,{pending:false,position:'Position not found, open the link'})}catch(x){}warn(e&&(e.message||e.code));toast('Could not fill in the job, '+errText(e&&e.code))}
   finally{S.fillBusy.delete(id)}
 }
 /* Zweiter Versuch von Hand, etwa wenn die KI beim ersten Mal nicht erreichbar war. pending löst beim nächsten Stand der Daten fillPending aus. */

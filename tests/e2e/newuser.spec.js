@@ -66,7 +66,7 @@ test("Unerwarteter Fehler: Meldung an Nils mit Fehlercode, beim Tageslimit nicht
 
 test("Ohne KI-Schlüssel: eine nicht lesbare Stelle sagt, was zu tun ist", async ({ page }) => {
   const { patches } = await open(page, { docs: { ...PROFILE, "apps/p1": { company: "example.com", tab: "example.com", position: "Being filled in", link: "https://example.com/job/1", phase: "merkliste", prio: "B", pending: true, lastMove: ago(0), events: [], rounds: [], docs: [] } } });
-  await expect.poll(() => patches.find((p) => p.path === "apps/p1" && p.patch.position)?.patch.position).toBe("Not found: AI is not available right now. Try again later or fill in the job manually");
+  await expect.poll(() => patches.find((p) => p.path === "apps/p1" && p.patch.position)?.patch.position).toBe("Position not found, AI is not available right now");
 });
 
 for (const width of [1440, 390]) test(`Nachfassen: nach 7 ruhigen Tagen, eigener nächster Schritt bleibt, I followed up setzt zurück (${width})`, async ({ page }) => {

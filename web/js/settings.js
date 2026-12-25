@@ -1,15 +1,15 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.140";
-import { S } from "./core/state.js?v=1.3.140";
-import { manage } from "./gemini.js?v=1.3.140";
-import { connectGoogle, googleStatus, googleDisconnect } from "./google.js?v=1.3.140";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.140";
-import { VERSION, RELEASED } from "./version.js?v=1.3.140";
-import { mailLog } from "./features/maillog.js?v=1.3.140";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.140";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.140";
-import { startIntroTour } from "./tour.js?v=1.3.140";
+import { supabase, auth } from "./db.js?v=1.3.141";
+import { S } from "./core/state.js?v=1.3.141";
+import { manage } from "./gemini.js?v=1.3.141";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.141";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.141";
+import { VERSION, RELEASED } from "./version.js?v=1.3.141";
+import { mailLog } from "./features/maillog.js?v=1.3.141";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.141";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.141";
+import { startIntroTour } from "./tour.js?v=1.3.141";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -100,12 +100,12 @@ function logView(items) {
 
 let ui = null;
 
-export async function openSettings(tab = "profile") {
+export function openSettings(tab = "profile") {
   if (ui) return;
-  ui = {};
-  const session = await auth.session().catch(() => null); // sonst bliebe ui gesetzt und Settings gingen nie wieder auf
-  const g0 = await googleStatus().catch(() => ({}));
-  const state = { email: session?.user?.email || "", g: g0 || {} };
+  const me = ui = {};
+  // The pop-up opens at once. Sign-in data and the answer from Google arrive later and fill their own page.
+  let session = null;
+  const state = { g: {} };
   const p = (typeof S !== "undefined" && S.profile) || {};
   const sr = p.search || {};
 
@@ -183,8 +183,12 @@ export async function openSettings(tab = "profile") {
     panels.jobs = { node: job, foot: saveFoot() };
   }
 
-  // ---- panel: Google
+  // ---- panel: Google, until the answer is there it says so
   {
+    const b = el("div", "ptp stbody"); const t = el("p", "note stlead", "Checking your Google connection"); t.setAttribute("role", "status"); b.append(t);
+    panels.google = { node: b, foot: null };
+  }
+  const googlePanel = () => {
     const msg = msgNode();
     const lead = el("p", "note stlead");
     // one button for all services, the switches decide what it asks Google for
@@ -224,12 +228,24 @@ export async function openSettings(tab = "profile") {
     if (state.g.docs) library().then((lib) => { mine.append(list(...fileRows(lib))); mine.hidden = false; }).catch(() => {});
     const services = list(...pick.rows); services.classList.add("stsvc");
     node.append(lead, services, steps, mine, heading("More", moreList));
-    panels.google = { node, foot: bottom, paint };
-  }
+    return { node, foot: bottom, paint };
+  };
+  const setGoogle = (p) => {
+    panels.google.node.replaceWith(p.node); panels.google = p; p.node.hidden = current !== "google"; p.paint?.();
+    if (current === "google") show("google");
+  };
+  const loadGoogle = async () => {
+    const g = await callGoogle("Google", "status").catch(() => null);
+    if (ui !== me) return; // closed in the meantime
+    if (g) { state.g = g; setGoogle(googlePanel()); return; }
+    const b = el("div", "ptp stbody"), again = btn("Try again", "sm"); again.style.alignSelf = "flex-start";
+    again.onclick = () => { again.disabled = true; loadGoogle(); };
+    b.append(el("p", "note stlead", "Google could not be checked right now. Your connection stays as it is."), again);
+    setGoogle({ node: b, foot: null });
+  };
 
   // ---- panel: Account
   {
-    const since = session?.user?.created_at ? fmtDate(session.user.created_at) : "";
     const reload = goRow("Reload app", async () => {
       reload.disabled = true;
       try {
@@ -255,8 +271,14 @@ export async function openSettings(tab = "profile") {
     };
     const version = row("Version", null, el("span", "stval", VERSION + ", " + fmtDate(RELEASED))); version.classList.add("stphone");
     const node = el("div", "ptp stbody");
+    let mail = row("Email", null, el("span", "stval", "Loading"));
+    auth.session().catch(() => null).then((s) => {
+      session = s;
+      const next = row("Email", s?.user?.created_at ? "Member since " + fmtDate(s.user.created_at) : null, el("span", "stval", s?.user?.email || "Not signed in"));
+      mail.replaceWith(next); mail = next;
+    });
     node.append(list(
-      row("Email", since ? "Member since " + since : null, el("span", "stval", state.email || "Not signed in")),
+      mail,
       goRow("Sign out", () => auth.signOut()),
       goRow("Export my data", () => exportData()),
       goRow("Intro tour", () => { closeSettings(); setTimeout(startIntroTour, 300); }),
@@ -280,7 +302,7 @@ export async function openSettings(tab = "profile") {
     panes.scrollTop = 0; paintMenu();
   };
   tabs.onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) show(b.dataset.t); };
-  panels.google.paint(); show(tab);
+  show(tab); loadGoogle();
 
   // ---- a page of its own inside the pop-up, returns the way back
   const subView = (title, note, body, f) => {
@@ -317,11 +339,12 @@ export async function openSettings(tab = "profile") {
   // ---- menu actions
   miGoo.onclick = async () => {
     setMenu(false);
-    try { await googleDisconnect(); state.g = {}; ui.googlePaint(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect"); }
+    try { await googleDisconnect(); state.g = {}; ui?.googlePaint?.(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect"); }
   };
   const exportData = async () => {
     flash("Exporting");
     try {
+      session ||= await auth.session();
       const all = []; for (let from = 0; ; from += 1000) { const { data, error } = await supabase.from("documents").select("path,data").range(from, from + 999); if (error) throw error; all.push(...data); if (data.length < 1000) break; }
       const docs = all.length;
       if (await feedbackAdmin() !== null) for (const r of await ownFeedback(session.user.id)) all.push({ path: "feedback", data: r });

@@ -43,7 +43,7 @@ test("Übersetzung scheitert: Original bleibt, Knopf holt sie nach", async ({ pa
   const { patches } = await mockBackend(page, { docs: PENDING, google, gemini: async (b) => (ok ? tr(b) : "{}") });
   await page.goto("/");
   await expect.poll(() => patches.filter((p) => p.patch.job).length, { timeout: 10_000 }).toBe(1);
-  await expect(page.locator("#toast")).toContainText("Filled in: Acme");
+  await expect(page.locator("#toast")).toContainText("Filled in Acme");
   await page.waitForTimeout(1000);
   ok = true;
   // Der Mock speichert nichts, deshalb steht der Stand nach dem Befüllen nur im Speicher der App

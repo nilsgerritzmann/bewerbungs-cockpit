@@ -28,7 +28,7 @@ test("Befüllen: englische Anzeige trägt ohne KI Firma, Stelle, Ort, Kategorie 
   expect(patch).toMatchObject({ pending: false, company: "Acme", tab: "Acme", position: "Werkstudent Data Analyst (m/w/d)", location: "Berlin", category: "Werkstudent", contact: "Max Mustermann" });
   expect(patch.job.sections).toHaveLength(2);
   expect(patch.job.src).toBe("https://example.com/job/1");
-  await expect(page.locator("#toast")).toContainText("Filled in: Acme");
+  await expect(page.locator("#toast")).toContainText("Filled in Acme");
   expect(calls.some((c) => c.includes("/functions/v1/gemini"))).toBe(false); // schneller Weg braucht keine KI
 });
 
@@ -38,8 +38,8 @@ test("Befüllen: nicht lesbare Seite endet kontrolliert mit Hinweis statt Abstur
   const { patches } = await mockBackend(page, { docs: PENDING, google: async () => ({ results: [] }) });
   await page.goto("/");
   await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
-  expect(patches.find((p) => p.patch.pending === false).patch.position).toMatch(/^Not found: page could not be read/); // nennt jetzt den Grund (main ab 1.3.19)
-  await expect(page.locator("#toast")).toContainText("Could not fill in: page could not be read");
+  expect(patches.find((p) => p.patch.pending === false).patch.position).toBe("Position not found, the page could not be read"); // der technische Grund steht nur in der Konsole
+  await expect(page.locator("#toast")).toContainText("Could not fill in the job, the page could not be read");
   expect(errors).toEqual([]);
 });
 
@@ -119,6 +119,6 @@ test("Befüllen: schon im Browser geladene Seite wird nicht noch einmal geladen"
   });
   await page.goto("/");
   await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
-  expect(patches.find((p) => p.patch.pending === false).patch.position).toBe("Not found: no job description on the page");
+  expect(patches.find((p) => p.patch.pending === false).patch.position).toBe("Position not found, the page shows no job ad");
   expect(raws).toEqual(["only"]);
 });

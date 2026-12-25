@@ -1,15 +1,15 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.140';
-import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.140';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.140';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.140';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.140';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.140';
-import { evAdd, renderDetail } from './detail.js?v=1.3.140';
-import { invExtract, mailOf } from './mail.js?v=1.3.140';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.140';
-import { RS_PARTS, startResearch } from './research.js?v=1.3.140';
-import { jobBody } from './job.js?v=1.3.140';
+import { S } from '../core/state.js?v=1.3.141';
+import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.141';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.141';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.141';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.141';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.141';
+import { evAdd, renderDetail } from './detail.js?v=1.3.141';
+import { invExtract, mailOf } from './mail.js?v=1.3.141';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.141';
+import { RS_PARTS, startResearch } from './research.js?v=1.3.141';
+import { jobBody } from './job.js?v=1.3.141';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};
@@ -72,6 +72,21 @@ export function rundeDetail(a,idx,cat,briefing){
   const wantB=typeof briefing==='boolean'?briefing:!cat;
   if(wantB)o.briefing=p.briefing?briefingText(p.briefing,8000):'fehlt';
   return o}
+/* Feste Gründe für Lücken im Briefing. Ältere Briefings haben sie auf Deutsch gespeichert, Gründe von der KI bleiben, wie sie sind. */
+const WHY={'Keine Angabe mit Quelle gefunden':'Nothing found with a source',
+  'Ablauf eines Gesprächs nicht belegbar':'No reliable account of one interview',
+  'Produktmix ohne belastbare Quelle oder Summe nicht rund 100':'No reliable source for the product mix',
+  'Seniorität nicht belegbar':'No source for the seniority',
+  'Zu wenige Berichte für drei Punkte':'Too few reports for a summary',
+  'Nach Nachlauf nicht gefunden':'Not found, even after a second search',
+  'Kein Interviewer bekannt':'No interviewer known yet',
+  'Kein Ort gespeichert':'No location saved',
+  'Keine Meldung der letzten Monate gefunden':'No news from the last months',
+  'Keine Angabe gefunden':'Nothing found',
+  'Nicht belegbar':'No source found',
+  'Keine Anzeige mit Link gespeichert':'No posting with a link saved',
+  'Keine einzelnen Berichte gefunden':'No single reports found'};
+export const gapWhy=t=>{t=String(t||'');return/^Teillauf fehlgeschlagen/.test(t)?'This part of the research did not work':WHY[t]||t};
 export const prepOf=r=>r&&r.prep?r.prep:{status:'idle',facts:{date:'',format:'',durationMin:0,language:'',mailId:''},interviewers:[],notes:''};
 /* Einziger Schreibweg für rounds[idx].prep. fn bekommt die aktuelle prep und gibt die neue zurück.
    Der lokale Stand wird sofort gesetzt, damit ein direkt folgendes Öffnen schon die neuen Daten sieht. Fehler werfen weiter. */
@@ -242,7 +257,7 @@ export function openBriefing(appId,idx,tab0){
   const link=(u,tx,cls)=>{tx=clean(tx);if(!https(u))return el('span',cls||'note',tx||'');const l=el('a',cls||'',tx||host(u));l.href=gdDe(u);l.target='_blank';l.rel='noopener noreferrer';return l};
   const chip=(u,tx,extra)=>{const c=link(u,tx,'bch');if(extra)c.title=extra;return c};
   const srcLine=arr=>{const d=el('div','bsl');arr.forEach((s,i)=>{if(i)d.append(document.createTextNode(' · '));d.append(s)});return d};
-  const gone=v=>{const d=el('div','bgone');d.append(el('span','tst draft','Not found'));if(v&&v.reason)d.append(el('div','note',v.reason));return d};
+  const gone=v=>{const d=el('div','bgone');d.append(el('span','tst draft','Not found'));if(v&&v.reason)d.append(el('div','note',gapWhy(v.reason)));return d};
   const h2=t=>{const h=el('h2','',t);h.style.cssText='margin:0 0 8px;font-size:15px';return h};
   const facts=rows=>{const g=el('div','bfacts');rows.forEach(([lab,val,src])=>{g.append(el('span','note',lab));const v=el('div','bfv');
       if(miss(val))v.append(gone(val));else v.append(el('span','',typeof val==='object'?JSON.stringify(val):String(val)));
@@ -329,7 +344,7 @@ export function openBriefing(appId,idx,tab0){
   /* Reiter Company */
   const mkSpark=k=>{const t=el('div','bspark');const vs=(Array.isArray(k.values)?k.values:[]).filter(v=>v&&typeof v.v==='number');
     const lb=el('div','bsl1',k.label||'');t.append(lb);const last=vs[vs.length-1];
-    t.append(el('b','bsv',last?String(last.v).replace('.',',')+' '+(k.unit||''):''));
+    t.append(el('b','bsv',last?last.v.toLocaleString('en-GB',{maximumFractionDigits:2})+' '+(k.unit||''):''));
     if(vs.length<2){t.append(el('div','note','Fewer than two years found'))}else{
       const mn=Math.min(...vs.map(v=>v.v)),mx=Math.max(...vs.map(v=>v.v)),rg=(mx-mn)||1;const W=200,H=44;
       const pts=vs.map((v,i)=>[Math.round(i*W/(vs.length-1)*10)/10,Math.round((H-4-(v.v-mn)/rg*(H-8))*10)/10]);
@@ -337,7 +352,7 @@ export function openBriefing(appId,idx,tab0){
       const pl=document.createElementNS(NS,'polyline');pl.setAttribute('points',pts.map(p=>p.join(',')).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke','var(--blue)');pl.setAttribute('stroke-width','2');pl.setAttribute('stroke-linejoin','round');pl.setAttribute('stroke-linecap','round');pl.setAttribute('vector-effect','non-scaling-stroke');sv.append(pl);
       pts.forEach((p,i)=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r','2.2');c.setAttribute('fill','var(--blue)');const ti=document.createElementNS(NS,'title');ti.textContent='FY'+vs[i].fy+': '+vs[i].v+' '+(k.unit||'');c.append(ti);sv.append(c)});t.append(sv);
       const ax=el('div');ax.style.cssText='display:flex;justify-content:space-between;font-size:13px;color:var(--mute)';ax.append(el('span','','FY'+String(vs[0].fy).slice(-2)),el('span','','FY'+String(last.fy).slice(-2)));t.append(ax);
-      const g=Array.isArray(k.growth)?k.growth[k.growth.length-1]:null;if(typeof g==='number'&&k.unit!=='%')t.append(el('span','note',(g>0?'+':'')+String(g).replace('.',',')+' % vs prior year'))}
+      const g=Array.isArray(k.growth)?k.growth[k.growth.length-1]:null;if(typeof g==='number'&&k.unit!=='%')t.append(el('span','note',(g>0?'+':'')+g+' % vs prior year'))}
     const sw=el('div','bsrcrow');if(https(k.src))sw.append(chip(k.src));t.append(sw);return t};
   const COL=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#8e6bd6','#8a8a8a'];
   const pFirm=()=>{const F=B.company,w=el('div','bcol');

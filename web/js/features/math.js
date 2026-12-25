@@ -1,12 +1,12 @@
 // Kopfrechnen-Trainer. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.140';
-import { $, iso, toast, today } from '../core/util.js?v=1.3.140';
-import { setDone } from './done.js?v=1.3.140';
-import { evS } from './calendar.js?v=1.3.140';
-import { closeDetail, closePop, scrimOn } from '../core/ui.js?v=1.3.140';
-import { getDb } from '../core/bridge.js?v=1.3.140';
-import { renderTop } from './board.js?v=1.3.140';
-import { renderStats } from './dashboard.js?v=1.3.140';
+import { S } from '../core/state.js?v=1.3.141';
+import { $, iso, toast, today } from '../core/util.js?v=1.3.141';
+import { setDone } from './done.js?v=1.3.141';
+import { evS } from './calendar.js?v=1.3.141';
+import { closeDetail, closePop, scrimOn } from '../core/ui.js?v=1.3.141';
+import { getDb } from '../core/bridge.js?v=1.3.141';
+import { renderTop } from './board.js?v=1.3.141';
+import { renderStats } from './dashboard.js?v=1.3.141';
 
 
 const GR_HTML="\n  <div class=\"gbar\">\n    <span class=\"count\" id=\"g-count\">20:00</span>\n    <button type=\"button\" class=\"gb go\" id=\"g-sessBtn\">Start</button>\n  </div>\n  <main id=\"g-main\">\n    <p class=\"meta\"><span class=\"badge\" id=\"g-badge\">Level 1</span><span aria-hidden=\"true\">\u00b7</span><span class=\"tsec\" id=\"g-time\"><span id=\"g-sec\">0</span> of <span id=\"g-tgt\">4</span> s</span></p>\n    <div class=\"task\" id=\"g-task\" aria-live=\"polite\">\u2026</div>\n    <form id=\"g-form\" autocomplete=\"off\">\n      <label for=\"g-ans\" class=\"sr\">Your answer</label>\n      <input type=\"text\" id=\"g-ans\" inputmode=\"decimal\" placeholder=\"?\">\n      <button class=\"gb go\" type=\"submit\" id=\"g-check\">Check</button>\n    </form>\n    <div class=\"fb\" id=\"g-fb\" aria-live=\"polite\">\n      <p class=\"pen\" id=\"g-pen\"></p>\n      <ol id=\"g-steps\"></ol>\n      <p class=\"up\" id=\"g-up\" hidden></p>\n    </div>\n    <p class=\"pnote\">Paused</p>\n    <div class=\"summary\" id=\"g-summary\" aria-live=\"polite\"></div>\n  </main>\n  <details>\n    <summary>Progress and settings</summary>\n    <div class='seg gtabs' role='tablist' aria-label='Mental math sections'><button type='button' role='tab' data-tab='progress' aria-selected='true' class='on'>Progress</button><button type='button' role='tab' data-tab='types' aria-selected='false'>Task types</button><button type='button' role='tab' data-tab='settings' aria-selected='false'>Settings</button></div><div class='gpane' data-pane='progress'><p class='sr' id='g-today'></p><div class='gk' id='g-kpi'></div><div class='sec'><h3>Levels</h3><div id='g-levels'></div></div><div class='sec'><h3>Level over time</h3><div id='g-lvh'></div></div></div><div class='gpane' data-pane='types' hidden><div class='sec'><h3>All task types</h3><div id='g-grid'></div><div class='glg'><span><i class='gsw s'></i>Solid</span><span><i class='gsw l'></i>Getting there</span><span><i class='gsw w'></i>Needs work</span><span><i class='gsw n'></i>Just started</span><span><i class='gsw u'></i>Not tried yet</span></div><p class='note' id='g-cell' style='margin-top:10px'></p></div><div class='sec'><h3>Needs work</h3><div id='g-weak'></div></div><div class='sec'><h3>Mistakes, last 14 days</h3><div id='g-errs'></div></div><div class='sec'><h3>Flashcards</h3><div id='g-facts'></div></div></div><div class='gpane' data-pane='settings' hidden><div class='sec'><h3>Practise these</h3><p class='note'>Switch an operation off to leave it out. − and + set the level where practice continues.</p><div id='g-ops'></div></div>\n      <details class='gh'><summary>How it works</summary>\n      <ul class=\"rules\">\n        <li>A session lasts 20 minutes and starts one level below where you stopped last time. Until your first mistake you climb fast. Below your best level one answer within one and a half times the target time is enough, otherwise one within the target time.</li>\n        <li>Each level practises one method, for example compensating, halving or splitting. If you are wrong or too slow, the solution shows exactly that method.</li>\n        <li>Levels adjust so that you get about three out of four right. Right within one and a half times the target time gives one point, clearly faster than the target time two, a mistake costs four. Five points move you up a level, minus six back down.</li>\n        <li>For a new task type only correctness counts at first. Speed counts from the sixth task of that type on.</li>\n        <li>Operations and older methods are mixed so you learn which method fits which task.</li>\n        <li>The flashcards ask times tables, square numbers and fractions in percent until you recall instead of calculate. What sticks comes back after 1, 3, 7, 16 and 40 days. A mistake comes back a few tasks later in the same session.</li>\n        <li>The learning log keeps a long-term profile of every task type, with accuracy and speed weighted towards your recent answers. Weak types come up more often. Types that come easy return as review at growing gaps of 1, 2, 4, 8, 16 and 32 days, so they stay fresh without eating your 20 minutes.</li><li>Task types where you make mistakes or are slow come up more often with new numbers. An operation that lags behind your strongest one comes up more often until it catches up.</li>\n      </ul></details>\n    <div class='sec'><button type='button' class='gb' id='g-reset'>Reset everything</button></div></div>\n    \n  </details>\n";
@@ -15,106 +15,120 @@ async function grHabit(){
   if(ev&&!(S.done||{})[ev.id||ev.eventId])await setDone(ev,true);
   if(S.db&&!(S.daily.week||{})[today]){try{await S.db.doc('meta/kopfrechnen').set({week:{...(S.daily.week||{}),[today]:true}});toast('Mental math ticked off for today')}catch(e){}}
 }
+/* Angezeigt wird englisch (2,100 und 2.5). Handytastaturen haben oft nur ein Komma, deshalb gilt bei einem Zeichen vor genau drei Ziffern
+   die Lesart, die zur Aufgabe passt, sonst Tausender. In allen anderen Fällen sind Punkt und Komma beide ein Dezimalzeichen. */
+export function parse(raw,want,tol){
+  const s=String(raw||'').trim().replace(/−/g,'-').replace(/\s/g,'').replace(/%$/,'');
+  if(!/^-?[\d.,]*\d$/.test(s))return NaN;
+  const num=x=>/^-?\d*\.?\d+$/.test(x)?Number(x):NaN;
+  const sep=s.match(/[.,]/g)||[];
+  if(!sep.length)return num(s);
+  const dec=Math.max(s.lastIndexOf('.'),s.lastIndexOf(',')),both=new Set(sep).size===2;
+  const thou=num(s.replace(/[.,]/g,'')),frac=num(s.slice(0,dec).replace(/[.,]/g,'')+'.'+s.slice(dec+1));
+  if(both)return frac;
+  if(!/^-?[1-9]\d{0,2}([.,]\d{3})+$/.test(s))return sep.length>1?NaN:frac;
+  return sep.length===1&&want!=null&&Math.abs(frac-want)<=(tol||1e-6)+1e-9?frac:thou;
+}
 function grInit(dr){
 const CS=S;
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const P=a=>a[Math.floor(Math.random()*a.length)];
 const rd=x=>Math.round(x*1e6)/1e6;
-const fmt=(n,d=4)=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:d});
+const fmt=(n,d=4)=>Number(n).toLocaleString('en-GB',{maximumFractionDigits:d});
 const sw=(x,y)=>Math.random()<0.5?[x,y]:[y,x];
 const gcd=(a,b)=>{while(b)[a,b]=[b,a%b];return a};
 const OPS={add:{sym:'+',name:'Addition'},sub:{sym:'−',name:'Subtraction'},mul:{sym:'×',name:'Multiplication'},div:{sym:'÷',name:'Division'}};
 /* Jede Stufe übt einen Rechenweg. Reihenfolge nach Schwierigkeit, Zielzeiten in Sekunden. */
 const NAMES={
-add:['mit Zehnerübergang','2-stellig + 2-stellig','fast runde Zahl','3-stellig + 2-stellig','Partner suchen','3-stellig + 3-stellig','Kommazahlen','4-stellig','große Zahlen','vier Zahlen'],
-sub:['mit Zehnerübergang','2-stellig − 2-stellig','fast runde Zahl','Ergänzen auf 100, 1.000','3-stellig − 2-stellig','nah beieinander','3-stellig − 3-stellig','Kommazahlen','große Zahlen','4-stellig'],
-mul:['Einmaleins mit Nullen','2-stellig × 1-stellig','× 5, × 25, × 50','fast runde Zahl','× 11, × 12, × 15','verdoppeln und halbieren','11 bis 19 × 11 bis 19','2-stellig × 2-stellig','Prozent und Kommazahlen','große Zahlen'],
-div:['Einmaleins mit Nullen','durch 1-stellig','durch 5, 25, 50','Ergebnis mit Komma','Ergebnis 3-stellig','erst kürzen','durch 11 bis 19','Anteil in Prozent','große Zahlen','durch 0,25 und Co.']};
+add:['crossing ten','2 digits + 2 digits','almost round number','3 digits + 2 digits','find the pair','3 digits + 3 digits','decimals','4 digits','large numbers','four numbers'],
+sub:['crossing ten','2 digits − 2 digits','almost round number','up to 100 or 1,000','3 digits − 2 digits','close together','3 digits − 3 digits','decimals','large numbers','4 digits'],
+mul:['times tables with zeros','2 digits × 1 digit','× 5, × 25, × 50','almost round number','× 11, × 12, × 15','double and halve','11 to 19 × 11 to 19','2 digits × 2 digits','percent and decimals','large numbers'],
+div:['times tables with zeros','by 1 digit','by 5, 25, 50','decimal result','3-digit result','simplify first','by 11 to 19','share in percent','large numbers','by 0.25 and similar']};
 const TG={add:[4,6,6,7,8,9,9,12,10,16],sub:[4,6,6,5,8,7,10,10,10,14],mul:[4,7,6,7,7,8,10,14,10,12],div:[4,7,6,8,9,9,10,12,12,10]};
 const decs=n=>{const s=String(n);return s.includes('.')?s.split('.')[1].length:0};
 const split=n=>{if(n<10)return[n,0];const p=10**Math.floor(Math.log10(n));const hi=Math.floor(n/p)*p;return[hi,n-hi]};
 const strip=n=>{let z=0;while(n>=10&&n%10===0){n/=10;z++}return[n,z]};
-const nz=n=>`${n} Null${n>1?'en':''}`;
-const RECIP={0.2:'÷ 0,2 ist dasselbe wie × 5',0.25:'÷ 0,25 ist dasselbe wie × 4',0.4:'÷ 0,4 ist dasselbe wie × 2,5 (also × 10 ÷ 4)',0.5:'÷ 0,5 ist dasselbe wie × 2',0.75:'÷ 0,75 ist dasselbe wie × 4 ÷ 3',1.5:'÷ 1,5 ist dasselbe wie × 2 ÷ 3',2.5:'÷ 2,5 ist dasselbe wie × 4 ÷ 10',1.25:'÷ 1,25 ist dasselbe wie × 8 ÷ 10'};
+const nz=n=>`${n} zero${n>1?'s':''}`;
+const RECIP={0.2:'÷ 0.2 is the same as × 5',0.25:'÷ 0.25 is the same as × 4',0.4:'÷ 0.4 is the same as × 2.5, so × 10 ÷ 4',0.5:'÷ 0.5 is the same as × 2',0.75:'÷ 0.75 is the same as × 4 ÷ 3',1.5:'÷ 1.5 is the same as × 2 ÷ 3',2.5:'÷ 2.5 is the same as × 4 ÷ 10',1.25:'÷ 1.25 is the same as × 8 ÷ 10'};
 const T=(op,a,b,ans,S)=>{ans=rd(ans);return{a,b,ans,txt:`${fmt(a)} ${OPS[op].sym} ${fmt(b)}`,steps:S||steps(op,a,b,ans)}};
 const noTen=(lo,hi)=>{let x;do{x=R(lo,hi)}while(x%10===0);return x};
-const nearRound=(x,y,sg)=>{const rx=Math.ceil(x/10)*10,e=rx-x;return[`${fmt(x)} ist fast ${fmt(rx)}`,
-  sg==='+'?`${fmt(y)} + ${fmt(rx)} = ${fmt(y+rx)}, dann ${e} zurück: ${fmt(y+x)}`:`${fmt(y)} − ${fmt(rx)} = ${fmt(y-rx)}, ${e} zu viel abgezogen, also + ${e} = ${fmt(y-x)}`]};
+const nearRound=(x,y,sg)=>{const rx=Math.ceil(x/10)*10,e=rx-x;return[`${fmt(x)} is almost ${fmt(rx)}`,
+  sg==='+'?`${fmt(y)} + ${fmt(rx)} = ${fmt(y+rx)}, then ${e} back is ${fmt(y+x)}`:`${fmt(y)} − ${fmt(rx)} = ${fmt(y-rx)}, that is ${e} too much, so + ${e} = ${fmt(y-x)}`]};
 function pctSteps(p,N){const t=N/10,f=N/20,ans=rd(N*p/100);
-  if(p===25)return[`25 % ist ein Viertel`,`${fmt(N)} ÷ 4 = ${fmt(ans)}`];
-  if(p===75)return[`75 % sind drei Viertel`,`${fmt(N)} ÷ 4 = ${fmt(N/4)}, mal 3 ist ${fmt(ans)}`];
-  const S=[`10 % von ${fmt(N)} sind ${fmt(t)}`],k=Math.floor(p/10);
-  if(p===5){S.push(`5 % ist die Hälfte davon, also ${fmt(ans)}`);return S}
-  if(k>1)S.push(`${k*10} % sind ${k} × ${fmt(t)} = ${fmt(k*t)}`);
-  if(p%10===5)S.push(`Dazu 5 %, die Hälfte von ${fmt(t)}: ${fmt(k*t)} + ${fmt(f)} = ${fmt(ans)}`);
+  if(p===25)return[`25% is a quarter`,`${fmt(N)} ÷ 4 = ${fmt(ans)}`];
+  if(p===75)return[`75% is three quarters`,`${fmt(N)} ÷ 4 = ${fmt(N/4)}, times 3 is ${fmt(ans)}`];
+  const S=[`10% of ${fmt(N)} is ${fmt(t)}`],k=Math.floor(p/10);
+  if(p===5){S.push(`5% is half of that, so ${fmt(ans)}`);return S}
+  if(k>1)S.push(`${k*10}% is ${k} × ${fmt(t)} = ${fmt(k*t)}`);
+  if(p%10===5)S.push(`Plus 5%, half of ${fmt(t)}, so ${fmt(k*t)} + ${fmt(f)} = ${fmt(ans)}`);
   return S}
 
 const GEN={
 add:[
-()=>{let a,b;do{a=R(12,89);b=R(3,9)}while(a%10+b<=10||a%10===0);const n=10-a%10;return T('add',a,b,a+b,[`Erst auf den Zehner: ${a} + ${n} = ${a+n}`,`Dann der Rest: ${a+n} + ${b-n} = ${a+b}`])},
+()=>{let a,b;do{a=R(12,89);b=R(3,9)}while(a%10+b<=10||a%10===0);const n=10-a%10;return T('add',a,b,a+b,[`First up to the next ten, ${a} + ${n} = ${a+n}`,`Then the rest, ${a+n} + ${b-n} = ${a+b}`])},
 ()=>{const a=noTen(23,89),b=noTen(13,89);return T('add',a,b,a+b)},
 ()=>{const b=P([9,19,29,39,49,59,98,99,198,199,298]),a=b<100?R(23,189):R(112,899);return T('add',a,b,a+b,nearRound(b,a,'+'))},
 ()=>{const a=R(102,989),b=noTen(12,99);return T('add',a,b,a+b)},
 ()=>{let base,x,m;if(Math.random()<0.6){base=100;x=noTen(11,89);m=noTen(12,89)}else{base=1000;x=noTen(101,899);m=noTen(12,99)}
   const y=base-x,ns=P([[x,m,y],[x,y,m],[m,x,y],[y,m,x]]);
-  return{a:x,b:m,ans:base+m,txt:ns.map(n=>fmt(n)).join(' + '),steps:[`Partner suchen: ${fmt(x)} + ${fmt(y)} = ${fmt(base)}`,`Dann ${fmt(base)} + ${fmt(m)} = ${fmt(base+m)}`]}},
+  return{a:x,b:m,ans:base+m,txt:ns.map(n=>fmt(n)).join(' + '),steps:[`Find the pair, ${fmt(x)} + ${fmt(y)} = ${fmt(base)}`,`Then ${fmt(base)} + ${fmt(m)} = ${fmt(base+m)}`]}},
 ()=>{const a=R(123,899),b=noTen(112,899);return T('add',a,b,a+b)},
 ()=>{let a,b;do{if(Math.random()<0.5){a=R(12,99)/10;b=R(101,999)/100}else{a=R(21,199)/10;b=R(21,199)/10}}while(Number.isInteger(a)||Number.isInteger(b));[a,b]=sw(a,b);return T('add',a,b,a+b)},
 ()=>{const a=R(1200,8999),b=Math.random()<0.5?noTen(120,999):noTen(1100,4999);return T('add',a,b,a+b)},
-()=>{const a=R(12,99)*1e5,b=R(12,99)*1e4;return T('add',a,b,a+b,[`In Tausend rechnen: ${fmt(a/1e3)} + ${fmt(b/1e3)} = ${fmt((a+b)/1e3)}`,`Also ${fmt(a+b)}`])},
+()=>{const a=R(12,99)*1e5,b=R(12,99)*1e4;return T('add',a,b,a+b,[`Count in thousands, ${fmt(a/1e3)} + ${fmt(b/1e3)} = ${fmt((a+b)/1e3)}`,`So ${fmt(a+b)}`])},
 ()=>{const x=R(105,495),y=P([600,700,800,900,1000])-x,m1=R(105,895),m2=R(105,895),s=x+y+m1+m2;
-  return{a:x,b:m1,ans:s,txt:[x,m1,y,m2].map(n=>fmt(n)).join(' + '),steps:[`Partner suchen: ${fmt(x)} + ${fmt(y)} = ${fmt(x+y)}`,`Der Rest: ${fmt(m1)} + ${fmt(m2)} = ${fmt(m1+m2)}`,`Zusammen: ${fmt(x+y)} + ${fmt(m1+m2)} = ${fmt(s)}`]}}],
+  return{a:x,b:m1,ans:s,txt:[x,m1,y,m2].map(n=>fmt(n)).join(' + '),steps:[`Find the pair, ${fmt(x)} + ${fmt(y)} = ${fmt(x+y)}`,`The rest, ${fmt(m1)} + ${fmt(m2)} = ${fmt(m1+m2)}`,`Together, ${fmt(x+y)} + ${fmt(m1+m2)} = ${fmt(s)}`]}}],
 sub:[
-()=>{let a,b;do{a=R(21,95);b=R(3,9)}while(a%10>=b);const n=a%10;return T('sub',a,b,a-b,n?[`Erst runter auf den Zehner: ${a} − ${n} = ${a-n}`,`Dann der Rest: ${a-n} − ${b-n} = ${a-b}`]:[`${a} − ${b} = ${a-b}`])},
+()=>{let a,b;do{a=R(21,95);b=R(3,9)}while(a%10>=b);const n=a%10;return T('sub',a,b,a-b,n?[`First down to the ten, ${a} − ${n} = ${a-n}`,`Then the rest, ${a-n} − ${b-n} = ${a-b}`]:[`${a} − ${b} = ${a-b}`])},
 ()=>{const a=R(41,99),b=noTen(12,a-11);return T('sub',a,b,a-b)},
 ()=>{const b=P([9,19,29,39,49,98,99,198,199,298]),a=b<100?R(b+12,199):R(b+102,999);return T('sub',a,b,a-b,nearRound(b,a,'−'))},
 ()=>{const base=P([100,1000,1000]),b=base===100?noTen(11,89):noTen(101,989);
   const ds=String(b).padStart(String(base).length-1,'0').split('').map(Number),out=ds.map((d,i)=>i===ds.length-1?10-d:9-d);
-  return T('sub',base,b,base-b,[`Jede Ziffer auf 9 ergänzen, die letzte auf 10`,`${ds.join(' ')} wird zu ${out.join(' ')}, also ${fmt(base-b)}`,`Probe: ${fmt(base-b)} + ${fmt(b)} = ${fmt(base)}`])},
+  return T('sub',base,b,base-b,[`Fill every digit up to 9, the last one up to 10`,`${ds.join(' ')} becomes ${out.join(' ')}, so ${fmt(base-b)}`,`Check, ${fmt(base-b)} + ${fmt(b)} = ${fmt(base)}`])},
 ()=>{const a=R(120,999),b=noTen(12,99);return T('sub',a,b,a-b)},
 ()=>{const base=P([100,200,300,400,500,600,700,800,900,1000,1000,2000,5000]),a=base+R(1,15),b=base-R(2,25);
-  return T('sub',a,b,a-b,[`Von ${fmt(b)} hochzählen bis ${fmt(base)}: ${base-b}`,`Von ${fmt(base)} bis ${fmt(a)}: ${a-base}`,`Zusammen ${base-b} + ${a-base} = ${a-b}`])},
+  return T('sub',a,b,a-b,[`From ${fmt(b)} up to ${fmt(base)} is ${base-b}`,`From ${fmt(base)} to ${fmt(a)} is ${a-base}`,`Together ${base-b} + ${a-base} = ${a-b}`])},
 ()=>{const a=R(400,999),b=noTen(112,a-50);return T('sub',a,b,a-b)},
 ()=>{let a,b;do{a=R(41,129)/10;b=R(101,Math.round(a*100)-20)/100}while(Number.isInteger(a)||Number.isInteger(b));return T('sub',a,b,a-b)},
-()=>{const a=R(25,99)*1e5,b=R(11,Math.min(99,a/1e4-5))*1e4;return T('sub',a,b,a-b,[`In Tausend rechnen: ${fmt(a/1e3)} − ${fmt(b/1e3)} = ${fmt((a-b)/1e3)}`,`Also ${fmt(a-b)}`])},
+()=>{const a=R(25,99)*1e5,b=R(11,Math.min(99,a/1e4-5))*1e4;return T('sub',a,b,a-b,[`Count in thousands, ${fmt(a/1e3)} − ${fmt(b/1e3)} = ${fmt((a-b)/1e3)}`,`So ${fmt(a-b)}`])},
 ()=>{const a=R(4000,9999),b=noTen(1100,a-500);return T('sub',a,b,a-b)}],
 mul:[
 ()=>{const x=R(3,9),y=R(3,9),[a,b]=P([[x*10,y],[x*100,y],[x*10,y*10],[x*1000,y],[x*100,y*10]]),z=strip(a)[1]+strip(b)[1],[A,B]=sw(a,b);
-  return T('mul',A,B,a*b,[`Nullen weg: ${x} × ${y} = ${x*y}`,`${nz(z)} wieder dran: ${fmt(a*b)}`])},
+  return T('mul',A,B,a*b,[`Drop the zeros, ${x} × ${y} = ${x*y}`,`Put ${nz(z)} back, ${fmt(a*b)}`])},
 ()=>{const[a,b]=sw(noTen(13,98),R(3,9));return T('mul',a,b,a*b)},
 ()=>{const m=P([5,5,25,25,50]),a=m===25&&Math.random()<0.5?4*R(3,24):noTen(12,m===25?48:98);
-  const S=m===5?[`× 5 ist × 10 und dann halbieren`,`${fmt(a)} × 10 = ${fmt(a*10)}, die Hälfte ist ${fmt(a*5)}`]:m===25?[`× 25 ist × 100 und dann durch 4`,`${fmt(a)} × 100 = ${fmt(a*100)}, durch 4 ist ${fmt(a*25)}`]:[`× 50 ist × 100 und dann halbieren`,`${fmt(a)} × 100 = ${fmt(a*100)}, die Hälfte ist ${fmt(a*50)}`];
+  const S=m===5?[`× 5 is × 10, then halve`,`${fmt(a)} × 10 = ${fmt(a*10)}, half of it is ${fmt(a*5)}`]:m===25?[`× 25 is × 100, then ÷ 4`,`${fmt(a)} × 100 = ${fmt(a*100)}, ÷ 4 is ${fmt(a*25)}`]:[`× 50 is × 100, then halve`,`${fmt(a)} × 100 = ${fmt(a*100)}, half of it is ${fmt(a*50)}`];
   const[A,B]=sw(a,m);return T('mul',A,B,a*m,S)},
 ()=>{let x,y;if(Math.random()<0.5){x=P([19,29,39,49,59,69,79,89,98,99,199]);y=R(3,9)}else{x=P([9,99]);y=x===9?noTen(13,98):noTen(12,89)}
   const rx=Math.ceil(x/10)*10,e=rx-x,[A,B]=sw(x,y);
-  return T('mul',A,B,x*y,[`${x} ist fast ${rx}: ${fmt(rx)} × ${fmt(y)} = ${fmt(rx*y)}`,`Davon ${e} × ${fmt(y)} = ${fmt(e*y)} abziehen: ${fmt(x*y)}`])},
+  return T('mul',A,B,x*y,[`${x} is almost ${rx}, ${fmt(rx)} × ${fmt(y)} = ${fmt(rx*y)}`,`Take away ${e} × ${fmt(y)} = ${fmt(e*y)}, leaves ${fmt(x*y)}`])},
 ()=>{const m=P([11,11,12,15,15]),a=m===15?noTen(12,68):noTen(13,98);
-  const S=m===11?[`× 11 ist × 10 plus die Zahl selbst`,`${fmt(a*10)} + ${fmt(a)} = ${fmt(a*11)}`]:m===12?[`× 12 ist × 10 plus das Doppelte`,`${fmt(a*10)} + ${fmt(a*2)} = ${fmt(a*12)}`]:[`× 15 ist × 10 plus die Hälfte davon`,`${fmt(a*10)} + ${fmt(a*5)} = ${fmt(a*15)}`];
+  const S=m===11?[`× 11 is × 10 plus the number itself`,`${fmt(a*10)} + ${fmt(a)} = ${fmt(a*11)}`]:m===12?[`× 12 is × 10 plus double the number`,`${fmt(a*10)} + ${fmt(a*2)} = ${fmt(a*12)}`]:[`× 15 is × 10 plus half of that`,`${fmt(a*10)} + ${fmt(a*5)} = ${fmt(a*15)}`];
   const[A,B]=sw(a,m);return T('mul',A,B,a*m,S)},
-()=>{const a=2*R(6,18),b=P([15,25,35,45]),[A,B]=sw(a,b);return T('mul',A,B,a*b,[`${a} halbieren, ${b} verdoppeln: ${a/2} × ${b*2}`,`${a/2} × ${b*2} = ${fmt(a*b)}`])},
-()=>{const a=R(11,19),b=R(11,19),s=a+b-10,u=(a-10)*(b-10);return T('mul',a,b,a*b,[`${a} + ${b-10} = ${s}, mal 10 ist ${s*10}`,`Einer mal Einer: ${a-10} × ${b-10} = ${u}`,`${s*10} + ${u} = ${a*b}`])},
-()=>{if(Math.random()<0.3){const c=P([20,30,40,50,60,70,80,90]),d=R(1,4),[A,B]=sw(c-d,c+d);return T('mul',A,B,(c-d)*(c+d),[`Beide liegen ${d} um ${c}: ${c}² − ${d}²`,`${fmt(c*c)} − ${d*d} = ${fmt(c*c-d*d)}`])}
+()=>{const a=2*R(6,18),b=P([15,25,35,45]),[A,B]=sw(a,b);return T('mul',A,B,a*b,[`Halve ${a}, double ${b}, ${a/2} × ${b*2}`,`${a/2} × ${b*2} = ${fmt(a*b)}`])},
+()=>{const a=R(11,19),b=R(11,19),s=a+b-10,u=(a-10)*(b-10);return T('mul',a,b,a*b,[`${a} + ${b-10} = ${s}, times 10 is ${s*10}`,`Ones times ones, ${a-10} × ${b-10} = ${u}`,`${s*10} + ${u} = ${a*b}`])},
+()=>{if(Math.random()<0.3){const c=P([20,30,40,50,60,70,80,90]),d=R(1,4),[A,B]=sw(c-d,c+d);return T('mul',A,B,(c-d)*(c+d),[`Both are ${d} away from ${c}, so ${c}² − ${d}²`,`${fmt(c*c)} − ${d*d} = ${fmt(c*c-d*d)}`])}
   const a=noTen(21,98),b=noTen(21,98);return T('mul',a,b,a*b)},
-()=>{if(Math.random()<0.6){const p=P([5,10,15,20,25,30,35,40,45,60,75]),N=R(4,60)*20;return{a:p,b:N,ans:rd(N*p/100),txt:`${p} % von ${fmt(N)}`,steps:pctSteps(p,N)}}
+()=>{if(Math.random()<0.6){const p=P([5,10,15,20,25,30,35,40,45,60,75]),N=R(4,60)*20;return{a:p,b:N,ans:rd(N*p/100),txt:`${p}% of ${fmt(N)}`,steps:pctSteps(p,N)}}
   let a;do{a=Math.random()<0.5?R(2,9)/10:R(11,25)/10}while(Number.isInteger(a));const[A,B]=sw(a,noTen(12,95));return T('mul',A,B,A*B)},
 ()=>{let a,b;if(Math.random()<0.5){a=R(12,95)*10**R(3,4);b=R(2,9)*10**R(1,2)}else{a=R(11,49)*1000;b=R(11,19)*100}const[A,B]=sw(a,b);return T('mul',A,B,a*b)}],
 div:[
 ()=>{const x=R(3,9),y=R(3,9),v=R(0,3),f=`${x*y} ÷ ${x} = ${y}`;
-  if(v===0)return T('div',x*y*10,x,y*10,[f,`Die Null von ${x*y*10} kommt dran: ${y*10}`]);
-  if(v===1)return T('div',x*y*100,x*10,y*10,[`Bei beiden eine Null streichen: ${fmt(x*y*10)} ÷ ${x}`,`${f}, Null dran: ${y*10}`]);
-  if(v===2)return T('div',x*y*100,x,y*100,[f,`Zwei Nullen dran: ${y*100}`]);
-  return T('div',x*y*1000,x*100,y*10,[`Bei beiden zwei Nullen streichen: ${fmt(x*y*10)} ÷ ${x}`,`${f}, Null dran: ${y*10}`])},
+  if(v===0)return T('div',x*y*10,x,y*10,[f,`Add the zero of ${fmt(x*y*10)}, ${y*10}`]);
+  if(v===1)return T('div',x*y*100,x*10,y*10,[`Drop one zero from both, ${fmt(x*y*10)} ÷ ${x}`,`${f}, add a zero, ${y*10}`]);
+  if(v===2)return T('div',x*y*100,x,y*100,[f,`Add two zeros, ${y*100}`]);
+  return T('div',x*y*1000,x*100,y*10,[`Drop two zeros from both, ${fmt(x*y*10)} ÷ ${x}`,`${f}, add a zero, ${y*10}`])},
 ()=>{const b=R(3,9),q=noTen(13,49);return T('div',b*q,b,q)},
 ()=>{const m=P([5,5,25,50]),q=m===25?R(12,79):R(13,99),a=m*q;
-  const S=m===5?[`÷ 5 ist × 2 und dann ÷ 10`,`${fmt(a)} × 2 = ${fmt(a*2)}, ÷ 10 ist ${fmt(q)}`]:m===25?[`÷ 25 ist × 4 und dann ÷ 100`,`${fmt(a)} × 4 = ${fmt(a*4)}, ÷ 100 ist ${fmt(q)}`]:[`÷ 50 ist × 2 und dann ÷ 100`,`${fmt(a)} × 2 = ${fmt(a*2)}, ÷ 100 ist ${fmt(q)}`];
+  const S=m===5?[`÷ 5 is × 2, then ÷ 10`,`${fmt(a)} × 2 = ${fmt(a*2)}, ÷ 10 is ${fmt(q)}`]:m===25?[`÷ 25 is × 4, then ÷ 100`,`${fmt(a)} × 4 = ${fmt(a*4)}, ÷ 100 is ${fmt(q)}`]:[`÷ 50 is × 2, then ÷ 100`,`${fmt(a)} × 2 = ${fmt(a*2)}, ÷ 100 is ${fmt(q)}`];
   return T('div',a,m,q,S)},
 ()=>{const b=P([2,4,4,5,8,8]);let a;do{a=R(11,99)}while(a%b===0);return T('div',a,b,a/b)},
 ()=>{const b=R(3,9),q=R(112,399);return T('div',b*q,b,q)},
 ()=>{const b=P([12,14,15,16,18,24,25,28,32,35,36,45,48,56,64,72]),q=R(6,45),a=b*q;let f=1;for(const c of [9,8,7,6,5,4,3,2])if(b%c===0&&a%c===0&&b/c>=2){f=c;break}
-  return T('div',a,b,q,[`Beide durch ${f} teilen: ${fmt(a/f)} ÷ ${b/f}`,`${fmt(a/f)} ÷ ${b/f} = ${q}`,`Probe: ${q} × ${b} = ${fmt(a)}`])},
+  return T('div',a,b,q,[`Divide both by ${f}, ${fmt(a/f)} ÷ ${b/f}`,`${fmt(a/f)} ÷ ${b/f} = ${q}`,`Check, ${q} × ${b} = ${fmt(a)}`])},
 ()=>{const b=R(11,19),q=noTen(12,49);return T('div',b*q,b,q)},
 ()=>{const p=P([5,10,12.5,15,20,25,30,35,37.5,40,45,60,62.5,65,70,75,80,85,87.5,90]),N=R(2,30)*40,part=rd(N*p/100),g=gcd(part,N);
-  return{a:part,b:N,ans:p,tol:0.05,txt:`${fmt(part)} von ${fmt(N)} in %`,steps:[`Als Bruch: ${fmt(part)}/${fmt(N)} = ${part/g}/${N/g}`,`${part/g}/${N/g} = ${fmt(p)} %`]}},
+  return{a:part,b:N,ans:p,tol:0.05,txt:`${fmt(part)} of ${fmt(N)} in %`,steps:[`As a fraction, ${fmt(part)}/${fmt(N)} = ${part/g}/${N/g}`,`${part/g}/${N/g} = ${fmt(p)}%`]}},
 ()=>{const b=R(2,9)*10**R(1,3),q=R(12,99)*10**R(0,2);return T('div',b*q,b,q)},
 ()=>{const b=P([0.2,0.25,0.4,0.5,0.75,1.5,2.5,1.25]),q=R(12,200);return T('div',rd(b*q),b,q)}]};
 
@@ -125,37 +139,37 @@ function steps(op,a,b,ans){
   if(op==='add'||op==='sub'){
     const d=Math.max(decs(a),decs(b)),k=10**d,A=Math.round(a*k),B=Math.round(b*k),[hi,lo]=split(B),sg=op==='add'?'+':'−',f=x=>fmt(x/k);
     const m=op==='add'?A+hi:A-hi;
-    if(lo){S.push(`Zuerst den großen Teil: ${f(A)} ${sg} ${f(hi)} = ${f(m)}`);S.push(`Dann den Rest: ${f(m)} ${sg} ${f(lo)} = ${fmt(ans)}`)}
+    if(lo){S.push(`First the big part, ${f(A)} ${sg} ${f(hi)} = ${f(m)}`);S.push(`Then the rest, ${f(m)} ${sg} ${f(lo)} = ${fmt(ans)}`)}
     else S.push(`${f(A)} ${sg} ${f(hi)} = ${fmt(ans)}`);
-    S.push(op==='add'?`Probe: ${fmt(ans)} − ${fmt(b)} = ${fmt(a)}`:`Probe: ${fmt(ans)} + ${fmt(b)} = ${fmt(a)}`);
+    S.push(op==='add'?`Check, ${fmt(ans)} − ${fmt(b)} = ${fmt(a)}`:`Check, ${fmt(ans)} + ${fmt(b)} = ${fmt(a)}`);
     return S;
   }
   if(op==='mul'){
     const da=decs(a),db=decs(b);let A=Math.round(a*10**da),B=Math.round(b*10**db);
-    if(da+db)S.push(`Kommas weglassen: ${fmt(A)} × ${fmt(B)}, am Ende ${da+db} Stelle${da+db>1?'n':''} zurück`);
+    if(da+db)S.push(`Leave out the decimal points, ${fmt(A)} × ${fmt(B)}, and move ${da+db} place${da+db>1?'s':''} back at the end`);
     const[sa,za]=strip(A),[sb,zb]=strip(B);
-    if(za+zb){S.push(`Nullen weg: ${fmt(sa)} × ${fmt(sb)}, danach ${nz(za+zb)} wieder dran`);A=sa;B=sb}
+    if(za+zb){S.push(`Drop the zeros, ${fmt(sa)} × ${fmt(sb)}, then put ${nz(za+zb)} back`);A=sa;B=sb}
     let x=Math.max(A,B),y=Math.min(A,B);
     if(y>=10){const[t,o]=split(y);S.push(`${fmt(x)} × ${fmt(y)} = ${fmt(x)} × ${fmt(t)} + ${fmt(x)} × ${fmt(o)} = ${fmt(x*t)} + ${fmt(x*o)} = ${fmt(x*y)}`)}
     else if(x>=10){const[h,l]=split(x);S.push(`${fmt(x)} × ${y} = ${fmt(h)} × ${y} + ${fmt(l)} × ${y} = ${fmt(h*y)} + ${fmt(l*y)} = ${fmt(x*y)}`)}
-    else S.push(`Einmaleins: ${x} × ${y} = ${x*y}`);
-    S.push(`Ergebnis: ${fmt(ans)}`);
+    else S.push(`Times tables, ${x} × ${y} = ${x*y}`);
+    S.push(`Result ${fmt(ans)}`);
     return S;
   }
-  if(RECIP[b]){S.push(RECIP[b]);S.push(`Ergebnis: ${fmt(ans)}`);S.push(`Probe: ${fmt(ans)} × ${fmt(b)} = ${fmt(a)}`);return S}
+  if(RECIP[b]){S.push(RECIP[b]);S.push(`Result ${fmt(ans)}`);S.push(`Check, ${fmt(ans)} × ${fmt(b)} = ${fmt(a)}`);return S}
   if(!Number.isInteger(ans)){
     const w=Math.floor(a/b),r=a-w*b;
-    S.push(`${b} passt ${w}-mal in ${a}, Rest ${r}`);
-    S.push(`Rest teilen: ${r} ÷ ${b} = ${fmt(r/b)}`);
-    S.push(`Zusammen: ${w} + ${fmt(r/b)} = ${fmt(ans)}`);
+    S.push(w?`${b} goes into ${a} ${w} time${w>1?'s':''}, ${r} left`:`${b} does not fit into ${a}`);
+    S.push(`Divide what is left, ${r} ÷ ${b} = ${fmt(r/b)}`);
+    S.push(`Together, ${w} + ${fmt(r/b)} = ${fmt(ans)}`);
     return S;
   }
   let A=a,B=b,z=0;while(A%10===0&&B%10===0){A/=10;B/=10;z++}
-  if(z)S.push(`Gleich viele Nullen streichen: ${fmt(A)} ÷ ${fmt(B)}`);
+  if(z)S.push(`Drop the same number of zeros, ${fmt(A)} ÷ ${fmt(B)}`);
   const[hi,lo]=split(ans);
-  if(lo&&hi){const rest=A-B*hi;S.push(`${fmt(B)} × ${fmt(hi)} = ${fmt(B*hi)}, bleibt ${fmt(rest)}`);S.push(`${fmt(rest)} ÷ ${fmt(B)} = ${fmt(lo)}, zusammen ${fmt(hi)} + ${fmt(lo)} = ${fmt(ans)}`)}
+  if(lo&&hi){const rest=A-B*hi;S.push(`${fmt(B)} × ${fmt(hi)} = ${fmt(B*hi)}, ${fmt(rest)} left`);S.push(`${fmt(rest)} ÷ ${fmt(B)} = ${fmt(lo)}, together ${fmt(hi)} + ${fmt(lo)} = ${fmt(ans)}`)}
   else S.push(`${fmt(A)} ÷ ${fmt(B)} = ${fmt(ans)}`);
-  S.push(`Probe: ${fmt(ans)} × ${fmt(b)} = ${fmt(a)}`);
+  S.push(`Check, ${fmt(ans)} × ${fmt(b)} = ${fmt(a)}`);
   return S;
 }
 
@@ -163,9 +177,9 @@ function steps(op,a,b,ans){
 const FACTS=[];
 for(let a=3;a<=9;a++)for(let b=a;b<=9;b++)FACTS.push({id:`m${a}x${b}`,set:'ein',a,b,size:a*b,tg:3});
 for(let n=11;n<=25;n++)if(n!==20)FACTS.push({id:`q${n}`,set:'quad',n,size:n,tg:4});
-const BRUCH={'1/3':'Ein Drittel sind 33,3 %','2/3':'Doppelt so viel wie 1/3 (33,3 %), also 66,7 %','1/6':'Die Hälfte von 1/3 (33,3 %), also 16,7 %','5/6':'100 % minus 1/6 (16,7 %), also 83,3 %',
-  '1/7':'1/7 sind 14,3 %, das muss man einfach wissen','1/8':'Die Hälfte von 1/4 (25 %), also 12,5 %','3/8':'3 × 12,5 % = 37,5 %','5/8':'5 × 12,5 % = 62,5 %','7/8':'100 % minus 12,5 %, also 87,5 %',
-  '1/9':'1/9 sind 11,1 %, jedes Neuntel wiederholt die Ziffer (2/9 = 22,2 %)','1/11':'1/11 sind 9,1 % (0,0909…)','1/12':'Die Hälfte von 1/6 (16,7 %), also 8,3 %','1/16':'Die Hälfte von 1/8 (12,5 %), also 6,25 %'};
+const BRUCH={'1/3':'One third is 33.3%','2/3':'Twice 1/3 (33.3%), so 66.7%','1/6':'Half of 1/3 (33.3%), so 16.7%','5/6':'100% minus 1/6 (16.7%), so 83.3%',
+  '1/7':'1/7 is 14.3%, this one you just have to know','1/8':'Half of 1/4 (25%), so 12.5%','3/8':'3 × 12.5% = 37.5%','5/8':'5 × 12.5% = 62.5%','7/8':'100% minus 12.5%, so 87.5%',
+  '1/9':'1/9 is 11.1%, every ninth repeats its digit (2/9 = 22.2%)','1/11':'1/11 is 9.1% (0.0909…)','1/12':'Half of 1/6 (16.7%), so 8.3%','1/16':'Half of 1/8 (12.5%), so 6.25%'};
 for(const k of Object.keys(BRUCH)){const[z,n]=k.split('/').map(Number);FACTS.push({id:`f${z}_${n}`,set:'bruch',z,n,size:n,tg:5})}
 const SETNAME={ein:'Times tables',quad:'Square numbers',bruch:'Fractions in %'};
 const flabel=f=>f.set==='ein'?`${f.a} × ${f.b}`:f.set==='quad'?`${f.n}²`:`${f.z}/${f.n}`;
@@ -173,10 +187,10 @@ function einHint(x,y){const s=Math.min(x,y),g=Math.max(x,y);return g>5?[`${s} ×
 function makeFact(f,mulOn,divOn){
   const base={fact:f.id,set:f.set,tg:f.tg,l:0};
   if(f.set==='ein'){const[x,y]=sw(f.a,f.b);
-    if(divOn&&(!mulOn||Math.random()<0.3))return Object.assign(base,{op:'div',txt:`${x*y} ÷ ${x}`,ans:y,steps:[`${x} × ${y} = ${x*y}, also ${y}`,...einHint(x,y)]});
+    if(divOn&&(!mulOn||Math.random()<0.3))return Object.assign(base,{op:'div',txt:`${x*y} ÷ ${x}`,ans:y,steps:[`${x} × ${y} = ${x*y}, so ${y}`,...einHint(x,y)]});
     return Object.assign(base,{op:'mul',txt:`${x} × ${y}`,ans:x*y,steps:einHint(x,y)})}
   if(f.set==='quad'){const n=f.n,d=n-20;
-    return Object.assign(base,{op:'mul',txt:`${n}²`,ans:n*n,steps:n<20?[`${n} + ${n-10} = ${2*n-10}, mal 10 ist ${(2*n-10)*10}`,`Dazu ${n-10}² = ${(n-10)**2}`,`${(2*n-10)*10} + ${(n-10)**2} = ${n*n}`]:[`${n}² = 20 × ${n+d} + ${d}²`,`${20*(n+d)} + ${d*d} = ${n*n}`]})}
+    return Object.assign(base,{op:'mul',txt:`${n}²`,ans:n*n,steps:n<20?[`${n} + ${n-10} = ${2*n-10}, times 10 is ${(2*n-10)*10}`,`Plus ${n-10}² = ${(n-10)**2}`,`${(2*n-10)*10} + ${(n-10)**2} = ${n*n}`]:[`${n}² = 20 × ${n+d} + ${d}²`,`${20*(n+d)} + ${d*d} = ${n*n}`]})}
   const v=f.z/f.n*100;
   return Object.assign(base,{op:'div',txt:`${f.z}/${f.n} in %`,ans:v,tol:0.1,show:fmt(v,Number.isInteger(rd(v*100))?2:1),steps:[BRUCH[`${f.z}/${f.n}`]]});
 }
@@ -211,13 +225,6 @@ function factUpdate(s,ok,fast,k,day){
   if(fast){s.b=Math.min(5,s.b+1);s.due=day+BOX[s.b]}else{s.b=Math.max(1,s.b);s.due=day+1}
   return s}
 
-function parse(raw){
-  let s=String(raw||'').trim().replace(/−/g,'-').replace(/\s/g,'').replace(/%$/,'');
-  if(!s)return NaN;
-  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
-  else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
-  return /^-?\d*\.?\d+$/.test(s)?Number(s):NaN;
-}
 const correct=(t,v)=>!isNaN(v)&&Math.abs(v-t.ans)<=(t.tol||1e-6)+1e-9;
 /* Art des Fehlers aus richtiger und gegebener Antwort */
 const ERRN={place:'Decimal point or zeros',carry:'Carry or borrow',digit:'One digit wrong',swap:'Digits swapped',sign:'Wrong sign',near:'Slightly off',far:'Way off'};
@@ -488,7 +495,7 @@ function errKind(a,g){
   }
 
   $('form').addEventListener('submit',e=>{e.preventDefault();const S=live();if(S&&S.paused)return;if(done){next();return}
-    const v=parse($('ans').value);if(isNaN(v)){$('ans').focus();return}
+    const v=parse($('ans').value,t.ans,t.tol);if(isNaN(v)){$('ans').focus();return}
     if(!S&&st.freeDay!==day())startSession(true);
     finish(correct(t,v),v)});
     /* Antwort zählt erst mit Enter oder Check, nie schon beim Tippen */
