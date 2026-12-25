@@ -25,6 +25,7 @@ export function boardOf(url: unknown): string {
     if ((m = h.match(/^jobs(\.eu)?\.lever\.co$/)) && ok) return (m[1] ? "levereu:" : "lever:") + p.toLowerCase();
     if (h === "jobs.ashbyhq.com" && ok) return "ashby:" + p.toLowerCase();
     if ((m = h.match(/^([\w-]+)\.recruitee\.com$/))) return "recruitee:" + m[1];
+    if ((m = h.match(/^([\w-]+)\.(softgarden\.io|career\.softgarden\.de)$/)) && !/^(www|app|api|certificate)$/.test(m[1])) return "softgarden:" + m[1];
     if (/^[\w-]+\.jobs\.personio\.(de|com)$/.test(h)) return "personio:" + h;
   } catch { /* keine Adresse */ }
   return "";
@@ -50,6 +51,13 @@ const READ: Record<string, (name: string, get: Get) => Promise<Posting[]>> = {
   async recruitee(n, get) {
     return arr((await get(`https://${n}.recruitee.com/api/offers/`)).offers).filter((p) => !p.status || p.status === "published").map((p) => ({ id: String(p.id), title: p.title, company: p.company_name, url: p.careers_url,
       places: arr(p.locations).length ? arr(p.locations).map((l) => `${l.city ?? ""}, ${/^de$/i.test(l.country_code) ? "Germany" : l.country ?? l.country_code}`) : [String(p.location ?? "")], posted: date(p.published_at), hint: String(p.department ?? ""), entry: p.experience_code === "entry_level", remote: !!p.remote && !p.on_site && !p.hybrid, text: textOf(p.description) + "\nRequirements\n" + textOf(p.requirements) }));
+  },
+  // softgarden stellt diese Liste ausdrücklich für andere Systeme bereit (support.softgarden.de, "Maschinenlesbarer Job-Feed", gelesen 25.12.2026)
+  async softgarden(n, get) {
+    const j = await get(`https://${n}.career.softgarden.de/jobs.feed.json`);
+    if (!Array.isArray(j?.dataFeedElement)) throw Object.assign(new Error("no feed"), { status: 404 });
+    return j.dataFeedElement.map((e: any) => e?.item).filter((p: any) => p?.title && p.url).map((p: any) => ({ id: String(p.identifier?.value ?? urlKey(p.url)), title: p.title, company: p.hiringOrganization?.name ?? p.identifier?.name ?? "", url: p.url,
+      places: [p.jobLocation].flat().map((l: any) => l?.address ?? {}).map((a: any) => `${a.addressLocality ?? ""}, ${/^(de|germany|deutschland)$/i.test(a.addressCountry?.name ?? a.addressCountry ?? "") ? "Germany" : a.addressCountry ?? ""}`), posted: date(p.datePosted), hint: "", remote: p.jobLocationType === "TELECOMMUTE", text: textOf(p.description) }));
   },
   async personio(host, get) {
     const xml = String(await get(`https://${host}/xml?language=de`));

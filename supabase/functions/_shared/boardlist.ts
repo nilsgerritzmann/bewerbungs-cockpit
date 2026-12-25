@@ -1,5 +1,5 @@
 // Startliste für boardfeed.ts. Einträge, die es nicht gibt, kosten nichts und ruhen 30 Tage. LIST erhöhen, wenn neue dazukommen sollen.
-export const LIST = "2026-12-25b";
+export const LIST = "2026-12-25c";
 const NAMES: Record<string, string> = {
   ashby: "black-forest-labs buena cohere doctolib elevenlabs enpal harvey helsing kombo koro langdock legora moss n8n notion openai orbem ostrom parloa patronus peec pleo pliant proxima-fusion qonto re-cap sereact sunday-natural tacto taktile the-exploration-company upvest",
   greenhouse: "adyen airbnb alixpartners asana awin braze capco celonis commercetools databricks datadog elastic figma flaconi flix gitlab grover hellofresh helsing intercom isaraerospace lyft mirakl mongodb moonfare n26 navvis purestorage raisin riotgames rubrik solarisbank staffbase stripe sumup thetradedesk traderepublicbank trivago zscaler",

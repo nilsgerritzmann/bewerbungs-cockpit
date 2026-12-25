@@ -58,3 +58,12 @@ test("Massenanzeigen fluten den Bestand nicht", () => {
   const many = ["Essen", "Köln", "Bonn", "Kiel", "Ulm", "Trier"].map((c, i) => ({ id: String(i), title: `Trainee Projektmanagement (m/w/d) in ${c}` }));
   assert.equal(B.trim(many).length, 4); assert.equal(B.trim([...many, { id: "x", title: "Trainee Finance" }]).length, 5);
 });
+
+test("softgarden: Board aus beiden Adressen, Liste gelesen", async () => {
+  assert.equal(B.boardOf("https://wavestone.softgarden.io/job/1/x"), "softgarden:wavestone"); assert.equal(B.boardOf("https://wavestone.career.softgarden.de/jobs/1/x"), "softgarden:wavestone");
+  const item = (id, title, c, l) => ({ item: { "@type": "JobPosting", title, url: "https://m.career.softgarden.de/jobs/" + id, datePosted: "2026-12-15T10:00:00+01:00", identifier: { name: "Muster AG", value: id }, hiringOrganization: { "@id": "x" }, description: "<p>Studium</p>", jobLocation: { address: { addressLocality: l, addressCountry: c } } } });
+  const all = await B.readBoard("softgarden:m", async (u) => { assert.equal(u, "https://m.career.softgarden.de/jobs.feed.json"); return { dataFeedElement: [item(1, "Trainee Vertrieb", "DE", "Marl"), item(2, "Trainee", "CH", "Bern"), {}] }; });
+  const rows = all.map((p) => B.rowFrom("softgarden:m", p, p.company, "2026-12-25T00:00:00.000Z"));
+  assert.equal(all.length, 2); assert.deepEqual(rows[0].cities, ["Marl"]); assert.equal(rows[0].company, "Muster AG"); assert.equal(rows[1], null);
+  await assert.rejects(B.readBoard("softgarden:m", async () => ({})), (e) => e.status === 404);
+});
