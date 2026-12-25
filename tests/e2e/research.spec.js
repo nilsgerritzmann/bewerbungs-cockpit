@@ -119,3 +119,77 @@ test("Briefing: Glassdoor-Links zeigen auf die deutsche Seite", async ({ page })
     m.gdDe("https://www.kununu.com/de/x")]; }, v);
   expect(out).toEqual(["https://www.glassdoor.de/Vorstellungsgespräch/Procter-and-Gamble-Finance-Manager-Fragen-im-Vorstellungsgespräch-EI_IE544.0,18_KO19,34.htm", "https://www.glassdoor.de/Bewertungen/Procter-and-Gamble-Bewertungen-E544.htm", "https://www.kununu.com/de/x"]);
 });
+
+/* Gemeinsamer Speicher: Firma und Ablauf kommen fertig vom Server, persönlich bleiben Interviewer und der Abgleich mit der Anzeige. */
+const SH = { process: { process: { cached: true, fetchedAt: "2026-12-20T10:00:00Z", sources: [G, R],
+  data: { interview: { format: { length: "45 min" }, questions: Array.from({ length: 24 }, (_, n) => ({ text: "Frage " + (n + 1), category: "behavioral", level: 1, srcs: [{ label: "G", url: G, date: "2026-05" }] })), candidates: ANS.interview.candidates },
+    process: { ...ANS.process, criteria: [{ name: "Werte", text: "Werte", src: R, check: { status: "unverified", note: "", url: "" } }] } } } },
+company: { company: { cached: true, fetchedAt: "2026-12-20T10:00:00Z", sources: ["https://gamma.com/ir"], data: { ...ANS.company, news: undefined, site: undefined } }, news: { cached: true, sources: [], data: { news: ANS.company.news } } } };
+const LINK = "https://gamma.com/jobs/1";
+const JOB = { title: "Trainee Finance", sections: [{ head: "Profil", items: ["Excel"] }], src: LINK, at: TODAY };
+const SDOCS = { "meta/profile": { ...DOCS["meta/profile"], profile: "GEHEIMES PROFIL" }, "apps/g1": { ...DOCS["apps/g1"], link: LINK, job: JOB, category: "Trainee", country: "Germany", rounds: [{ name: "Interview 1", prep: { notes: "GEHEIME NOTIZ", interviewers: [{ name: "Anna Weber" }] } }] } };
+async function runShared(page, { shared, docs = SDOCS, fit }) {
+  const asked = [], read = [], ai = [];
+  await mockBackend(page, {
+    docs,
+    google: async ({ server, tool, input }) => {
+      if (server === "Shared research") { asked.push(input); return shared(input); }
+      if (tool === "web_research" && !input.urls) return { __error: { status: 400, error: "tool_error" } };
+      if (tool === "web_research") { read.push(input.input.includes("Suchergebnisseiten") ? decodeURIComponent(input.urls.join(" ")) : "notes"); return { answer: '{"hits":[]}', results: input.urls.map((u) => ({ url: u, status: "URL_RETRIEVAL_STATUS_SUCCESS" })) }; }
+      if (tool === "parallel_search") { read.push("parallel " + input.objective.slice(0, 20)); return { results: [] }; }
+      if (tool === "web_sources") return { wiki: [] };
+      if (tool === "list_events") return { items: [] };
+    },
+    gemini: async (b) => {
+      const t = b.body.contents[0].parts[0].text; ai.push(t);
+      if (t.startsWith("Du passt recherchiertes Wissen")) return fit === undefined ? JSON.stringify({ format: { type: "Video" }, lookFor: [{ text: "Werte", src: R }, { text: "Erfunden", src: "https://erfunden.example/x" }], roleNeeds: [{ text: "Excel", src: LINK }], order: [24, 3, 3, 99, 5, 6, 7, 8, 9, 10, 11], challenge: "Passt nur teilweise." }) : fit;
+      return JSON.stringify(ANS[partOf(t)] || {});
+    },
+  });
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now())));
+  await page.goto("/");
+  await expect(page.locator("body")).toContainText("Gamma");
+  const res = await page.evaluate(async () => { const v = [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]; const m = await import("/js/features/research.js?v=" + v); return m.researchDry("g1", 0); });
+  return { res, asked, read, ai };
+}
+
+test("Speicher: Firma schon recherchiert, nur Interviewer und Abgleich laufen, nichts Persönliches geht hin", async ({ page }) => {
+  const { res, asked, read, ai } = await runShared(page, { shared: (i) => SH[i.kind] });
+  expect(asked.map((x) => x.kind).sort()).toEqual(["company", "process"]);
+  for (const x of asked) expect(Object.keys(x).sort()).toEqual(["category", "company", "country", "kind", "position", "renew", "use"]);
+  expect(JSON.stringify(asked)).not.toMatch(/GEHEIM|Weber/);
+  expect(read.join()).not.toMatch(/annual report|glassdoor|Interview experience/); // nur der Interviewer wird gesucht
+  expect(ai.map((t) => partOf(t)).filter((p) => ["interview", "process", "company"].includes(p))).toEqual([]);
+  expect(ai.find((t) => t.startsWith("Du passt"))).not.toContain("GEHEIMES PROFIL");
+  const b = res.briefing;
+  expect(b.interview.questions.map((q) => q.text).slice(0, 3)).toEqual(["Frage 24", "Frage 3", "Frage 5"]);
+  expect(b.interview.questions).toHaveLength(9);
+  expect(b.interview.format).toMatchObject({ length: "45 min", type: "Video", case: { missing: true } });
+  expect(b.interview.lookFor.map((x) => x.text)).toEqual(["Werte"]);
+  expect(b.interview.roleNeeds[0].src).toBe(LINK);
+  expect(b.process.challenge).toBe("Passt nur teilweise.");
+  expect(b.company.kpis).toHaveLength(3); expect(b.company.news).toHaveLength(5);
+  expect(b.log.shared.process.at).toBe("2026-12-20T10:00:00Z");
+});
+
+test("Speicher zu dünn: Fragen und Ablauf laufen wie bisher nur für den Nutzer, Firma kommt aus dem Speicher", async ({ page }) => {
+  const { res, ai, read } = await runShared(page, { shared: (i) => (i.kind === "process" ? { process: null, thin: true } : SH.company) });
+  expect(ai.map(partOf)).toEqual(expect.arrayContaining(["interview", "process"]));
+  expect(ai.map(partOf)).not.toContain("company");
+  expect(read.join()).toContain("Interview experience"); // Parallel hilft hier weiter
+  expect(res.briefing.company.kpis).toHaveLength(3);
+});
+
+test("Speicher aus: alles läuft wie früher", async ({ page }) => {
+  const { res, ai } = await runShared(page, { shared: () => ({ __error: { status: 503, error: "shared_off" } }) });
+  expect(ai.map(partOf)).toEqual(expect.arrayContaining(["interview", "process", "company", "interviewer"]));
+  expect(res.briefing.log.shared).toBeUndefined();
+});
+
+test("Abgleich schlägt fehl: das gemeinsame Wissen steht trotzdem im Briefing", async ({ page }) => {
+  const { res } = await runShared(page, { shared: (i) => SH[i.kind], fit: "kaputt" });
+  expect(res.fitErr).not.toBe("");
+  expect(res.briefing.interview.questions).toHaveLength(20);
+  expect(res.briefing.interview.roleNeeds.missing).toBe(true);
+  expect(res.briefing.process.stages).toHaveLength(3);
+});
