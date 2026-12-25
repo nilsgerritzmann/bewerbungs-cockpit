@@ -2,9 +2,9 @@
 // Ohne Deno und Netz, damit die Tests es laden können. In die Aufträge kommen nur Firma, Stellenart und Land, nie etwas vom Nutzer.
 // Die Aufträge entsprechen RS_TASK in web/js/features/research.js, das weiter für Interviewer und schwache Treffer läuft.
 
-export const VERSION = 1;
+export const VERSION = 2; // erhöhen, wenn alte Einträge nicht mehr gut genug sind, sie werden dann neu recherchiert
 export const DAY = 86400000;
-export const TTL = { process: 90, company: 90, news: 7, thin: 14 }; // Tage, thin für dünne Ergebnisse
+export const TTL = { process: 90, company: 90, news: 7, fewNews: 2, thin: 14 }; // Tage, thin für dünne Ergebnisse
 
 export type Topic = { company: string; track: string; trackKey: string; country: string };
 
@@ -37,9 +37,9 @@ const ddg = (q: string, extra = "") => "https://html.duckduckgo.com/html/?q=" + 
 const EN: Record<string, string> = { trainee: "trainee", inhouseconsulting: "consultant", consulting: "consultant", werkstudent: "working student", finance: "finance", hr: "HR", marketing: "marketing", sales: "sales", it: "IT", engineering: "engineer", supply: "supply chain", legal: "legal", product: "product manager", general: "" };
 export function pagesFor(kind: "process" | "company" | "news", t: Topic): Page[] {
   const c = t.company, r = EN[t.trackKey] ? " " + EN[t.trackKey] : "";
-  const news = { k: "news", q: c + " news", url: ddg(c + " news", "&df=m") };
-  if (kind === "news") return [news];
-  if (kind === "company") return [...[c + " annual report net sales operating income", c + " investor relations segments"].map((q) => ({ k: "company", q, url: ddg(q) })), news];
+  const news = [[c + " news", "&df=m"], [c + " press release results strategy", "&df=y"], [c + " Nachrichten Unternehmen", "&df=m"]].map(([q, x]) => ({ k: "news", q, url: ddg(q, x) }));
+  if (kind === "news") return news;
+  if (kind === "company") return [...[c + " annual report net sales operating income", c + " investor relations segments", c + " revenue operating income last five fiscal years"].map((q) => ({ k: "company", q, url: ddg(q) })), ...news];
   return [
     ...[c + r + " interview questions", c + r + " interview glassdoor", c + " interview questions glassdoor", c + " kununu Bewerbung Vorstellungsgespräch", c + " Vorstellungsgespräch Fragen Erfahrungen", c + " interview reddit", c + " interview indeed"].filter((q, i, l) => l.indexOf(q) === i).map((q) => ({ k: "interview", q, url: ddg(q) })),
     ...[c + " recruiting process assessment interview", c + " Bewerbungsprozess Ablauf", c + " interview process recruiter youtube"].map((q) => ({ k: "process", q, url: ddg(q) })),
@@ -71,18 +71,19 @@ export const CATS: Record<string, string> = { intro: "Selbstvorstellung und Lebe
 const TASK: Record<string, string> = {
   interview: "Teil Fragen. Sammle aus dem Material, was Kandidaten in Interviews dieser Firma gefragt wurde und wie sie die Gespräche beschreiben." +
     "\nVermerke je Frage die Stufe. 1 diese Stellenart, 2 andere Stellen der Firma, 3 gleiches Programm in anderen Ländern, 4 vergleichbare Firmen. Ziel sind 12 bis 20 Fragen, die meisten aus Stufe 1 und 2, höchstens 3 aus Stufe 4." +
+    "\nJeder Eintrag ist genau eine Frage, so formuliert, wie ein Interviewer sie stellt. Eine Aufzählung von Themen aus einem Bericht teilst du in einzelne Fragen auf." +
     "\nNimm immer alle Beispielfragen auf, die die Firma selbst auf ihrer Karriereseite nennt. Steht dieselbe Frage auch in Berichten, häng diese Quellen an." +
     "\nJede Frage bekommt genau eine category aus " + Object.keys(CATS).join(", ") + ". Bedeutung " + Object.entries(CATS).map((c) => c[0] + " = " + c[1]).join(", ") + "." +
     "\ncandidates.summary sind genau drei kurze Punkte, was Kandidaten berichten. reports sind bis zu 8 einzelne Berichte." +
     '\nFormat {"format":{"length":"","type":"","case":"","language":""},"questions":[{"text":"","category":"","level":1,"srcs":[{"label":"","url":"","date":""}]}],"candidates":{"summary":["","",""],"reports":[{"src":"","role":"","country":"","date":"","excerpt":"","url":""}]}}',
   process: "Teil Ablauf. Beschreibe den Auswahlprozess dieser Firma als feste Struktur und prüfe ihn gegen Erfahrungsberichte." +
     "\nA. Gesamtprozess in overview. Wie viele Runden gibt es, was kommt davor (Tests, Assessments), wer führt die Gespräche, live oder aufgezeichnet, welche Varianten je Funktion oder Land." +
-    "\nB. stages ist der Ablauf eines einzelnen Gesprächs in der echten Reihenfolge, typischerweise Vorstellung, dann Fragen, dann Fragen des Kandidaten. Je Schritt Minuten (0 wenn unbekannt). Erfinde keine eigenen Schritte. Einen Schritt, den nur ein einzelner Bericht nennt, erwähnst du in challenge." +
+    "\nB. stages ist der Ablauf eines einzelnen Gesprächs in der echten Reihenfolge, typischerweise Vorstellung, dann Fragen, dann Fragen des Kandidaten. Je Schritt Minuten (0 wenn unbekannt). Erfinde keine eigenen Schritte. Einen Schritt, den nur ein einzelner Bericht nennt, erwähnst du in challenge. Bewerbung, Onlinetests, Assessment Center und Angebot sind keine Schritte eines Gesprächs, sie gehören nur in overview und facts." +
     "\nFür den Frageteil gib in types die Fragearten an, mindestens die Unterscheidung behavioral (vergangenes Verhalten) und situational (hypothetisch), sofern Quellen sie nennen. Je Art name, eine Beispielfrage aus den Quellen, ein Satz, worauf es bei der Antwort ankommt, und src." +
     "\nC. criteria sind die Bewertungskriterien, nach denen die Firma Antworten beurteilt (Leitbild, Leistungsfaktoren, Werte). method ist die Antwortmethode, die sie empfiehlt (etwa STAR oder CAR)." +
     "\nD. Gegenprobe. check.status ist confirmed, wenn mindestens ein Bericht es bestätigt, differs, wenn Berichte etwas anderes schildern, sonst unverified. note sagt in einem Satz, was die Berichte zeigen, url ist der Bericht." +
     "\nE. challenge sind zwei bis vier Sätze. Wo passt die offizielle Struktur nicht zur Praxis, was fehlt darin, wo ist die Quellenlage dünn. Sei ehrlich und kritisch." +
-    "\nF. facts sind 6 bis 10 Kernfakten, die ein Kandidat vor dem Gespräch kennen muss, je ein klarer Satz mit konkreten Zahlen, etwa Zahl der Runden, wer interviewt, live oder aufgezeichnet, Länge, Zahl der Fragen und Nachfragen, Zusätze wie Case oder Assessment Center, Namen der Bewertungsfaktoren. kind ist official bei Quelle der Firma, reports bei Erfahrungsberichten, guide bei Vorbereitungsseiten." +
+    "\nF. facts sind 6 bis 10 Kernfakten, die ein Kandidat vor dem Gespräch kennen muss, je ein klarer Satz mit konkreten Zahlen. Pflicht sind, soweit im Material, Zahl der Interviewrunden und wer interviewt (Manager, Director, Panel), ob mehrere gemeinsam entscheiden, live oder aufgezeichnet, Länge je Gespräch, ungefähre Zahl der Fragen und Art der Nachfragen, Mischung aus Verhaltens- und Situationsfragen, Zusätze je Funktion oder Land (Case, Assessment Center), Namen der Bewertungsfaktoren und wie viele Beispiele man vorbereiten sollte. Lass einen Fakt nicht weg, nur weil die Firma ihn nicht selbst nennt. kind ist official bei Quelle der Firma, reports bei Erfahrungsberichten, guide bei Vorbereitungsseiten." +
     '\nFormat {"overview":"zwei Sätze","stages":[{"label":"","minutes":0,"text":"","types":[{"name":"","example":"","tip":"","src":""}],"src":"","check":{"status":"confirmed|differs|unverified","note":"","url":""}}],"criteria":[{"name":"","text":"","src":"","check":{"status":"","note":"","url":""}}],"method":[{"name":"","text":"","src":""}],"challenge":"","facts":[{"text":"","src":"","kind":"official|reports|guide"}]}',
   company: "Teil Firma. Beschreibe die Firma für Bewerber." +
     "\nKennzahlen für die letzten fünf abgeschlossenen Geschäftsjahre, so viele das Material hergibt. Genau drei kpis in dieser Reihenfolge. 1 Umsatz. 2 die Ertragskennzahl, die zur Branche passt (etwa operatives Ergebnis oder EBIT). 3 organisches Wachstum in Prozent, wie die Firma es berichtet, sonst missing. fy ist das Geschäftsjahr wie die Firma es nennt. Zahlen als reine Zahl in der Einheit aus unit, etwa Mrd. USD oder %." +
@@ -159,6 +160,8 @@ const orNone = (l: any[]) => (l.length ? l : missing(NONE));
 const STATUS = ["confirmed", "differs", "unverified"];
 const checked = (x: any) => ({ ...x, check: { status: STATUS.includes(x.check?.status) ? x.check.status : "unverified", note: String(x.check?.note ?? ""), url: isUrl(x.check?.url) ? x.check.url : "" } });
 
+/** Schritte des Bewerbungswegs, die kein Teil eines Gesprächs sind (P&G, 25.12.2026). */
+const NOTALK = /^\s*(online|vor.ort|schriftlich\S*)?[\s-]*(bewerbung|application|assessment|test|einstellungstest|angebot|offer|zusage)/i;
 export type Process = { interview: any; process: any };
 /** Nur Einträge mit Quelle bleiben. */
 export function cleanProcess(iv: any, pr: any): Process {
@@ -169,7 +172,7 @@ export function cleanProcess(iv: any, pr: any): Process {
       questions: list(iv?.questions).filter((q) => q.text && Object.hasOwn(CATS, q.category) && list(q.srcs).length).map((q) => ({ ...q, text: String(q.text).slice(0, 400), level: Math.min(4, Math.max(1, Math.round(+q.level) || 2)) })),
       candidates: { summary: Array.isArray(iv?.candidates?.summary) ? iv.candidates.summary.filter((x: any) => typeof x === "string" && x) : [], reports: list(iv?.candidates?.reports).filter((x) => isUrl(x.url)) },
     },
-    process: { overview: typeof pr?.overview === "string" ? pr.overview : "", challenge: typeof pr?.challenge === "string" ? pr.challenge : "", stages: src(pr?.stages).map(checked), criteria: src(pr?.criteria).map(checked), method: src(pr?.method), facts: src(pr?.facts) },
+    process: { overview: typeof pr?.overview === "string" ? pr.overview : "", challenge: typeof pr?.challenge === "string" ? pr.challenge : "", stages: src(pr?.stages).filter((x) => !NOTALK.test(String(x.label ?? ""))).map(checked), criteria: src(pr?.criteria).map(checked), method: src(pr?.method), facts: src(pr?.facts) },
   };
 }
 export const goodProcess = (d: Process | null | undefined): boolean => !!d && list(d.interview?.questions).length >= 8 && list(d.process?.stages).length >= 3;

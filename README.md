@@ -35,6 +35,11 @@ Was auf `test` liegt, geht zusammen live. Eilige Reparaturen dürfen direkt auf 
 - Sperren läuft über die Edge Function `admin` und steht danach in `admin_log`.
 - Handy mit der Authenticator-App verloren: im SQL Editor den Eintrag des Kontos in `auth.mfa_factors` löschen, dann fragt die Seite beim nächsten Anmelden neu.
 
+## Job radar
+
+Beim Öffnen füllt die Funktion `radar` die Vorschläge aus der gemeinsamen Tabelle `shared_jobs` (Migration 0008). Neue Stellen holt `_shared/jobfeed.ts` höchstens einmal je Woche für alle über Apify, mit Kostengrenze je Lauf. Nötig sind das SQL und das Secret `APIFY_TOKEN`, ohne beides zeigt der Radar nur vorhandene Einträge.
+Beanstandet eine Firma eine Anzeige: `update shared_jobs set gone_at = now(), facts = facts || '{"blocked":true}' where url = '…';` Sie kommt dann auch bei späteren Suchen nicht wieder.
+
 ## Stand
 - [x] Datenmodell mit Row-Level-Security (`supabase/migrations/`), getestet mit `supabase/tests/rls_test.sql`
 - [x] Edge Functions: `gemini` (Proxy), `save-gemini-key`, `manage-account` (Key, Daten, Konto löschen)

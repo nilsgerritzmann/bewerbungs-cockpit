@@ -87,3 +87,8 @@ test("Kennzahlen: weniger belegte Jahre ersetzen nicht mehr", () => {
   assert.ok(c(1).mix.missing);
   assert.ok(R.goodCompany(c(1)));
 });
+
+test("Bewerbung und Tests zählen nicht als Schritt eines Gesprächs", () => {
+  const l = ["Online Bewerbung", "Online Assessment", "Assessment Center", "Vorstellung", "Test", "Fragen zum Lebenslauf", "Rückfragen"].map((label) => ({ ...stage(1), label }));
+  assert.deepEqual(R.cleanProcess({}, { stages: l }).process.stages.map((x) => x.label), ["Vorstellung", "Fragen zum Lebenslauf", "Rückfragen"]);
+});
