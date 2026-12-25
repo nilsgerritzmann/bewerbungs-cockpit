@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyLength, applySentences, cleanPlan, compose, lengthPrompt, lint, offTarget, sentencePrompt, sentences } from "../../web/js/features/letteragent.js";
-import { buildEdits, letterPrompt, shared, structure, targets } from "../../web/js/features/letter.js";
+import { buildEdits, letterPrompt, pickWeb, shared, structure, targets } from "../../web/js/features/letter.js";
 
 const OLD = ["Ich bewerbe mich bei der Alpen AG ab März 2027 als Controller.", "Im Praktikum bei Nordlicht habe ich 12 Monatsberichte erstellt und einen Teil davon automatisiert, dadurch arbeite ich genau.", "Die Stelle passt, weil ich gern mit Daten arbeite und Ergebnisse erkläre.", "An Alpen gefällt mir die Lage und das Sortiment.", "Über ein Gespräch freue ich mich."];
 const st = structure(["Max Muster", "Alpen AG", "Bewerbung als Controller", "Sehr geehrte Damen und Herren,", ...OLD, "Mit freundlichen Grüßen", "Max Muster"].map((text, n) => ({ n, text, plain: true })));
@@ -115,4 +115,23 @@ test("Dieselbe Wendung zweimal im Absatz fällt auf", () => {
   const p = (t) => lint(st, { ...GOOD, 7: t }, O).map((i) => i.problem).join();
   assert.match(p("Mir gefällt der Handel, weil ich im Mittelstand arbeitete. Auch das Sortiment gefällt mir im Mittelstand."), /Wort gefällt kommt.*Wendung im Mittelstand steht zweimal/);
   assert.doesNotMatch(p("Mir gefällt der Handel im Mittelstand, und ich lernte ihn in der Planung kennen."), /zweimal|mehrmals/);
+});
+test("Stärken: Studium zuerst, langer Absatz auf zwei Drittel, Vergangenes im Perfekt", () => {
+  const long = "x".repeat(1460); assert.equal(targets(st, { ...O, srcBody: [OLD[0], long, OLD[2], OLD[3], OLD[4]] })[1].goal, 964); assert.equal(targets(st, { ...O, srcBody: [OLD[0], "x".repeat(800), OLD[2], OLD[3], OLD[4]] })[1].goal, 800);
+  const p = (t, o = O, s = st) => lint(s, { ...GOOD, 5: t }, o).filter((i) => i.n === 5).map((i) => i.problem).join(), cv = { ...O, cv: O.cv + "\nMaster an der Universität Bonn" };
+  assert.match(p(GOOD[5], cv), /nicht mit dem Studium/); assert.doesNotMatch(p("Mein Studium in Bonn habe ich beendet. " + GOOD[5], cv), /Studium|Präteritum/); assert.doesNotMatch(p(GOOD[5]), /Studium/);
+  assert.match(p("Bei Nordlicht entwickelte ich Berichte. Dort baute ich ein Modell, das der Leitung diente."), /Präteritum: entwickelte, baute, diente/);
+  assert.doesNotMatch(p("Ich möchte lernen, was ich leite. Dort konnte ich entwickelte Modelle prüfen, und heute arbeite ich gern. In Bonn habe ich gute Noten und fundierte Kenntnisse erworben."), /Präteritum/);
+  assert.doesNotMatch(p("Dort entwickelte ich Berichte.", O, { ...st, lang: "en" }), /Präteritum/);
+  assert.match(letterPrompt(st, O), /beginnt mit dem Studium/); assert.match(letterPrompt(st, O), /im Perfekt/); assert.doesNotMatch(letterPrompt({ ...st, lang: "en" }, O), /im Perfekt/);
+});
+test("Ein Firmenfakt darf nicht stärker sein als die Quelle", () => {
+  const p = (t, web) => lint(st, { ...GOOD, 7: t }, { ...O, web: [{ url: "", title: "", text: web }] }).map((i) => i.problem).join(), t = "Mir fällt auf, dass die Töchter gar nicht unter dem Namen auftreten.";
+  assert.match(p(t, "Die Töchter tragen nicht immer den Namen."), /Stärker als die Quelle: gar nicht/); assert.match(p("Mir fällt auf, dass die Töchter nie so heißen.", "Sie heißen nicht nie so."), /Stärker/);
+  assert.doesNotMatch(p("Mir fällt auf, dass die Töchter nicht alle so heißen.", "Die Töchter tragen nicht immer den Namen."), /Stärker/);
+});
+test("Firmenregister und Branchenbücher sind keine Quelle für den Brief", () => {
+  const text = "Birkenhof baut ein Werk in Bonn und verkauft dort Saatgut an Gärtnereien in der ganzen Region.";
+  const r = ["https://handelsregister.ai/x", "https://firmeneintrag.creditreform.de/x", "https://www.birkenhof.example/x"].map((url) => ({ url, title: "Birkenhof", excerpts: [text] }));
+  assert.deepEqual(pickWeb(r, "Birkenhof").map((x) => x.url), ["https://www.birkenhof.example/x"]);
 });
