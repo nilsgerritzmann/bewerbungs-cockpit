@@ -237,10 +237,10 @@ export async function openSettings(tab = "profile") {
         for (const k of await caches?.keys?.() || []) await caches.delete(k);
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
-          ...["base", "nd", "ds", "files", "overrides"].map((n) => "css/" + n + ".css"),
+          ...["base", "nd", "ds", "files", "overrides", "mobile"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();

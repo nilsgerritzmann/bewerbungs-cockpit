@@ -1,4 +1,5 @@
 // Story-Katalog, Fragen und Antworten. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
+import { renderPractice } from './mobile.js?v=1.3.139';
 import { S } from '../core/state.js?v=1.3.139';
 import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.139';
 import { ASSISTANT_ON, asSend, asToggle, h4 } from './assistant.js?v=1.3.139';
@@ -519,6 +520,6 @@ S.stories=[];S.storyMeta={migrated:{}};S.storiesReady=false;S.storyView=null;
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.doc('meta/stories').onSnapshot(s=>{const d=s.data()||{};S.stories=JSON.parse(JSON.stringify(Array.isArray(d.items)?d.items:[]));S.storyMeta={migrated:JSON.parse(JSON.stringify(d.migrated||{}))};S.storiesReady=true;if(S.storyView)S.storyView();setTimeout(stMigrate,1200)},()=>{});
+  db.doc('meta/stories').onSnapshot(s=>{const d=s.data()||{};S.stories=JSON.parse(JSON.stringify(Array.isArray(d.items)?d.items:[]));S.storyMeta={migrated:JSON.parse(JSON.stringify(d.migrated||{}))};S.storiesReady=true;renderPractice();if(S.storyView)S.storyView();setTimeout(stMigrate,1200)},()=>{});
 })();
 }

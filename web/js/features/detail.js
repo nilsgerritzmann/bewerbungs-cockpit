@@ -1,4 +1,5 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
+import { phaseRow } from './mobile.js?v=1.3.139';
 import { placeOf } from '../core/country.js?v=1.3.139';
 import { quietWeek } from './board.js?v=1.3.139';
 import { S } from '../core/state.js?v=1.3.139';
@@ -124,7 +125,7 @@ export function renderDetail(){
   redraw=dr.dataset.app===a.id;dr.dataset.app=a.id;
   dr.innerHTML='<div class="dh"><div class="dht"><div class="nd-t"><h2 id="dT"></h2><span class="chip'+(a.prio==='A'?' info':'')+'">Priority '+esc(a.prio||'B')+'</span><span class="chip" id="dPh"></span></div><div class="note" id="dSub"></div><span id="dCat" hidden></span><div id="dPost"></div></div>'
   +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button>'+(pre?'<button type="button" id="dAp">Mark as applied</button>':'')+'<button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
-  +'<div class="ptabs" role="tablist"><button type="button" role="tab" data-dt="ov">Overview</button><button type="button" role="tab" data-dt="hist">History '+nEv+'</button><button type="button" role="tab" data-dt="docs">Documents '+nDoc+'</button></div>'
+  +'<div id="mPh"></div><div class="ptabs" role="tablist"><button type="button" role="tab" data-dt="ov">Overview</button><button type="button" role="tab" data-dt="hist">History '+nEv+'</button><button type="button" role="tab" data-dt="docs">Documents '+nDoc+'</button></div>'
   +'<div class="ptp" data-tp="ov" style="display:flex;flex-direction:column;gap:24px"><section class="panel nd-card" id="dFail" hidden></section><section class="nd-next" id="dNx" hidden></section>'
   +'<section class="panel nd-card" id="stP" hidden></section>'
   +(a.phase==='absage'?LN_SEC:'')
@@ -139,7 +140,7 @@ export function renderDetail(){
   {const mb=$('dMore'),mn=$('dMenu');mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
     dr.addEventListener('click',e=>{if(!mn.hidden&&!e.target.closest('.pmw')){mn.hidden=true;mb.setAttribute('aria-expanded','false')}})}
   $('dT').textContent=a.company;$('dSub').textContent=[a.position,placeOf(a),catN(a.category)].filter(Boolean).join(' · ');$('dCat').textContent=a.category||'';
-  drawContact(a);drawJob(a);ndHead(a);ndNext(a);
+  drawContact(a);drawJob(a);ndHead(a);phaseRow(a);ndNext(a);
   const rl=$('rList');(a.rounds||[]).forEach((r,i)=>{const row=document.createElement('div');row.className='nd-r';
     const b=document.createElement('button');b.type='button';b.className='nd-dot'+(r.state==='done'?' d':r.state==='next'?' n':'');b.title='Status '+(r.state||'open')+', click to switch';b.setAttribute('aria-label',r.name+', status '+(r.state||'open'));
     b.onclick=()=>{const rs=a.rounds.map(x=>({...x}));const o=['open','next','done'];rs[i].state=o[(o.indexOf(rs[i].state||'open')+1)%3];save(a.id,{rounds:rs,lastMove:today})};

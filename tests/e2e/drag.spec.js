@@ -1,6 +1,6 @@
 // Karten in andere Phasen ziehen: Maus am Rechner, gedrückt halten und ziehen auf iPad und Handy.
 import { test, expect } from "@playwright/test";
-import { mockBackend } from "./helpers.js";
+import { mockBackend, tab } from "./helpers.js";
 
 const day = new Date().toISOString().slice(0, 10);
 const PHASES = ["merkliste", "anschreiben", "beworben", "test", "interviews", "angebot"];
@@ -153,13 +153,12 @@ test.describe("Handy", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test("halten zeigt die Phasen, Wischen scrollt, Tippen öffnet", async ({ page, context }) => {
     const { patches } = await mockBackend(page, { docs: seven });
-    await page.goto("/");
-    const row = page.locator(".mrow").first();
-    await expect(row).toContainText("Firma 1");
+    await page.goto("/"); await tab(page, "pipeline");
+    const row = page.locator('#board .mrow:has-text("Firma 1")');
+    await expect(row).toBeVisible();
     const t = await touch(page, context);
     for (const k of ["anschreiben", "beworben", "test", "interviews", "angebot", "absage"]) {
       await row.scrollIntoViewIfNeeded();
-      const nm = await row.locator(".c").textContent();
       await t.pick(row);
       const target = page.locator(`.dropt[data-drop="${k}"]`);
       await t.to(await mid(target));
@@ -168,7 +167,9 @@ test.describe("Handy", () => {
       await t.end();
       await expect(page.locator("#toast")).toContainText(`Moved to ${NAMES[k]}`);
       await clean(page);
-      await expect(row).not.toContainText(nm);
+      if (k === "absage") { await expect(row).toHaveCount(0); await page.locator("[data-mtab=absage]").tap(); }
+      else if (k === "anschreiben") { await expect(row).toHaveCount(0); await page.locator("[data-mtab=active]").tap(); }
+      await expect(page.locator(`#board [data-phase="${k}"]`)).toContainText("Firma 1");
     }
     expect(patches.map((p) => p.patch.phase)).toEqual(["anschreiben", "beworben", "test", "interviews", "angebot", "absage"]);
     await page.addStyleTag({ content: "body{min-height:2400px}" });

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockBackend, APPS } from "./helpers.js";
+import { mockBackend, APPS, tab } from "./helpers.js";
 
 // Der Weg neuer Nutzer: Einrichtung mit übersprungenen Schritten, leere Startseite, Hinweise ohne Google und ohne KI, Nachfassen nach einer Woche.
 const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -23,7 +23,10 @@ for (const width of [1440, 390]) test(`Einrichtung: übersprungene Schritte beko
   await next("Skip for now").click(); await expect(page.getByRole("heading", { name: "All set" })).toBeVisible();
   await expect(done).toHaveCount(1); await expect(done).toHaveText("Profile"); await shot(page, "fertig-" + width);
   await next("Not now").click();
-  await expect(page.locator("#board .blank")).toContainText("Looks empty here"); await expect(page.locator("#sugg")).toContainText("Connect Google in the settings"); await shot(page, "leer-" + width);
+  await expect(page.locator("#board .blank")).toContainText("Looks empty here"); await shot(page, "leer-" + width);
+  if (width < 700) await tab(page, "today");
+  await expect(page.locator("#sugg")).toBeVisible(); await expect(page.locator("#sugg")).toContainText("Connect Google in the settings"); await shot(page, "leer-heute-" + width);
+  if (width < 700) await tab(page, "pipeline");
   await page.getByRole("button", { name: "Add your first job" }).click(); await expect(page.getByRole("heading", { name: "Save a new job" })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -70,8 +73,9 @@ for (const width of [1440, 390]) test(`Nachfassen: nach 7 ruhigen Tagen, eigener
   const app = (o) => ({ company: "Acme AG", position: "Analyst", phase: "beworben", prio: "B", next: "Waiting for a reply", events: [], rounds: [], docs: [], ...o });
   const { patches, errors } = await open(page, { width, docs: { ...PROFILE,
     "apps/alt": app({ prio: "A", appliedAt: ago(7), lastMove: ago(7) }), "apps/neu": app({ company: "Beta GmbH", appliedAt: ago(6), lastMove: ago(6) }), "apps/eigen": app({ company: "Gamma SE", prio: "C", next: "Call Anna", appliedAt: ago(9), lastMove: ago(9) }) } });
+  if (width < 700) await tab(page, "pipeline");
   await expect(page.locator('[data-open="alt"]')).toContainText("Follow up?"); await shot(page, "nachfassen-" + width);
-  if (width < 700) { await expect(page.locator('[data-open="neu"]')).toContainText("Waiting for a reply"); await expect(page.locator('[data-open="eigen"]')).toContainText("Call Anna"); }
+  if (width < 700) { await expect(page.locator('[data-open="neu"]')).not.toContainText("Follow up?"); await expect(page.locator('[data-open="eigen"]')).toContainText("Call Anna"); }
   await page.locator('[data-open="alt"]').click(); await expect(page.locator("#stP")).toContainText("quiet for 7 days"); await page.waitForTimeout(400); await shot(page, "nachfassen-stelle-" + width);
   await page.getByRole("button", { name: "I followed up" }).click();
   await expect.poll(() => patches.find((p) => p.path === "apps/alt")?.patch).toMatchObject({ lastMove: ago(0) });

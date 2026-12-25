@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockBackend } from "./helpers.js";
+import { mockBackend, tab } from "./helpers.js";
 
 // Land der Stelle: Anzeige, Eingabe von Hand, Befüllen per Link und Nachtragen bei alten Stellen.
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -9,7 +9,7 @@ const start = async (page, docs, opt = {}) => {
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   const m = await mockBackend(page, { docs: { ...docs, ...PROFILE }, ...opt });
   await page.goto("/");
-  await expect(page.locator("#board .card, #board .mrow, #board .empty").first()).toBeVisible();
+  if (page.viewportSize().width <= 700) await tab(page, "pipeline"); await expect(page.locator("#board .card, #board .mrow, #board .empty").first()).toBeVisible();
   return { ...m, errors };
 };
 const isLand = (b) => b.body.contents[0].parts[0].text.startsWith("Bestimme für jede Stelle das Land");

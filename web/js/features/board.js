@@ -7,6 +7,7 @@ import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.139';
 import { openDetail } from './detail.js?v=1.3.139';
 import { fillPending } from './job.js?v=1.3.139';
 import { renderToday } from './dashboard.js?v=1.3.139';
+import { renderList, renderPractice, syncNav } from './mobile.js?v=1.3.139';
 import { openManual } from './manual.js?v=1.3.139';
 
 
@@ -30,6 +31,7 @@ export function renderTop(){
   const dn=!!(S.daily.week||{})[today];$('pracOk').hidden=$('mathOk').hidden=!dn;
   {const t='Practice'+(dn?', mental math done today':'');$('pracBtn').title=t;$('pracBtn').setAttribute('aria-label',t)}
   {const an=all.filter(a=>a.phase==='absage').length,ab=$('archBtn');ab.textContent=an+' rejected';ab.hidden=!an;if(an)$('sum').textContent+=' ·'}
+  syncNav();renderPractice();
 }
 
 /* Noch keine einzige Stelle: statt leerer Spalten ein Hinweis mit Zeichnung. Der Hauptknopf bleibt oben in der Leiste. */
@@ -45,26 +47,12 @@ const nextOf=a=>quietWeek(a)&&(!a.next||a.next==='Waiting for a reply')?'Follow 
 export const cardsOf=k=>[...S.apps.values()].filter(a=>a.phase===k).sort((x,y)=>(x.prio||'B').localeCompare(y.prio||'B')||(days(y.lastMove)??0)-(days(x.lastMove)??0));
 
 export const MOB=matchMedia('(max-width: 700px)');
-const MORD=['interviews','test','anschreiben','beworben','merkliste','angebot'];
 const waitText=()=>S.dataErr?'Not loaded yet':'Loading…';
 function renderBoardMobile(){
   const b=$('board');for(const k in DIR)delete DIR[k];
   if(!S.dbReady){b.innerHTML='<div class="empty" style="min-height:120px">'+waitText()+'</div>';return}
-  const all=[...S.apps.values()];const cnt=k=>all.filter(a=>a.phase===k).length;
-  if(S.appsInit&&!all.length)return blankBoard(b);
-  if(!S.mTab){try{S.mTab=localStorage.getItem('cockpit-mtab')||''}catch(e){}}
-  if(!S.mTab||!PHN[S.mTab]||(!cnt(S.mTab)&&S.mTab!=='merkliste'))S.mTab=MORD.find(k=>cnt(k))||'merkliste';
-  const k=S.mTab;
-  const cards=cardsOf(k);
-  let h='<div class="mtabs" role="tablist" aria-label="Phases">'+[...PH,...(cnt('absage')?[['absage',PHN.absage]]:[])].map(([key,n])=>'<button type="button" role="tab" data-mtab="'+key+'" aria-selected="'+(key===k)+'">'+esc(n)+' <span class="cnt">'+cnt(key)+'</span></button>').join('')+'</div><div class="mlist">';
-  if(!cards.length)h+='<div class="empty" style="min-height:100px">Nothing here yet</div>';
-  if(k==='absage')h+='<button type="button" class="btn" data-arch>Search rejections</button>';
-  cards.forEach(a=>{const d=days(a.lastMove);const warn=!['merkliste','absage'].includes(k)&&d!=null&&d>=14;
-    const val=k==='merkliste'?placeOf(a):k==='absage'?(a.learnings||'No learnings noted yet'):(nextOf(a)||'No next step');
-    const stale=k==='absage'?'':a.postingOffline?'offline':k==='merkliste'?'':(d==null?'':d===0?'moved today':d+' d quiet');
-    h+='<button type="button" class="mrow'+(a.pending&&!S.fillStuck.has(a.id)?' pend':'')+'"'+(a.pending&&!S.fillStuck.has(a.id)?' aria-busy="true" title="Filling in the details"':'')+' data-open="'+esc(a.id)+'"><span class="c">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Company name':a.company)+'</span><span class="pr p'+esc(a.prio||'B')+'">'+esc(a.prio||'B')+'</span><span class="p">'+esc(a.pending&&!S.fillStuck.has(a.id)?'Position title goes here':(a.position||''))+'</span>'+((val||stale)?'<span class="n"><span>'+esc(val)+'</span><span class="'+(warn||(a.postingOffline&&k!=='absage')?'warn':'note')+'" style="flex:none">'+esc(stale)+'</span></span>':'')+'</button>'});
-  b.innerHTML=h+'</div>';
-  const sel=b.querySelector('[aria-selected=true]'),tb=b.querySelector('.mtabs');if(sel&&tb)tb.scrollLeft=Math.max(0,sel.offsetLeft-tb.offsetLeft-tb.clientWidth/2+sel.offsetWidth/2);
+  if(S.appsInit&&!S.apps.size)return blankBoard(b);
+  renderList(b);
 }
 export function renderBoard(){
   if(S.bDrag){S.bDrag.late=true;return} // während eine Karte gezogen wird, danach neu zeichnen
@@ -156,8 +144,7 @@ function initPractice(){
 export function initBoard(){
 
 $('board').addEventListener('click',e=>{
-  const mt=e.target.closest('[data-mtab]');if(mt){S.mTab=mt.dataset.mtab;if(S.mTab!=='absage')try{localStorage.setItem('cockpit-mtab',S.mTab)}catch(x){}renderBoard();return}
-  if(e.target.closest('[data-arch]')){openArchive();return}
+  const mt=e.target.closest('[data-mtab]');if(mt){S.mTab=mt.dataset.mtab;S.mQ=null;renderBoard();return}
   const pk=e.target.closest('[data-pick]');if(pk){S.active[pk.dataset.pick]=Number(pk.dataset.i);renderBoard();return}
   const op=e.target.closest('[data-open]');if(op)openDetail(op.dataset.open)});let wAcc=0,wCol=null,wLast=0,wStep=0;
 $('board').addEventListener('wheel',e=>{const c=e.target.closest('[data-col]');if(!c||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;

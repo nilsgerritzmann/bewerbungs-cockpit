@@ -28,7 +28,7 @@ export const clean = (t) => String(t ?? "").replace(/https?:\S+/g, "…").replac
 const place = (s) => (String(s || "").match(/js\/([\w/]+\.js)[^:\s)]*:(\d+)/) || []).slice(1).join(":");
 
 // What counts as using a feature: a click on these elements
-const USES = { "#newBtn": "New job", ".card[data-open]": "Job opened", "#radarBtn": "Job radar", "#storyBtn": "Interview stories", "#mathBtn": "Mental math", "#filesBtn": "Files", "#fab": "Assistant opened", "#setupBtn": "Settings" };
+const USES = { "#newBtn": "New job", ".card[data-open]": "Job opened", ".mrow[data-open]": "Job opened", "#radarBtn": "Job radar", "#storyBtn": "Interview stories", "#mathBtn": "Mental math", "#filesBtn": "Files", "#fab": "Assistant opened", "#mAs": "Assistant opened", "#setupBtn": "Settings" };
 
 export function startTracking() {
   used("App opened");

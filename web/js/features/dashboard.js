@@ -6,16 +6,21 @@ import { evList, evTime, kind } from './calendar.js?v=1.3.139';
 import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.139';
 import { closePop, openPop } from '../core/ui.js?v=1.3.139';
 import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.139';
+import { renderDay } from './mobile.js?v=1.3.139';
 import { renderDetail } from './detail.js?v=1.3.139';
 
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
-function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}
+export function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}
 async function loadDay(ds){if(S.dayLoading.has(ds))return;S.dayLoading.add(ds);
   try{const n=new Date(ds+'T00:00:00');n.setDate(n.getDate()+1);const r=await mcpCall('Google Calendar','list_events',{startTime:ds+'T00:00:00',endTime:iso(n)+'T00:00:00',orderBy:'startTime',pageSize:100});S.dayCache.set(ds,JSON.parse(JSON.stringify(evList(r)||[])));S.dayErr.delete(ds)}
   catch(e){S.dayCache.set(ds,[]);S.dayErr.set(ds,'This day could not be loaded.')}
   S.dayLoading.delete(ds);renderToday()}
+/* Tage, die nicht geladen werden konnten, bekommen beim Blättern und bei neuer Verbindung einen neuen Versuch */
+const retryDays=()=>{for(const d of S.dayErr.keys())S.dayCache.delete(d);S.dayErr.clear()};
+export const goDay=n=>{S.dayOff=n;retryDays();closePop();renderToday()};
 export function renderToday(){
   if((S.drag&&S.drag.moved)||S.mk)return;
+  if(MOB.matches){renderDay();return}
   if(S.wk){renderWeek();return}
   const t0=selDay(),t1=new Date(t0);t1.setDate(t1.getDate()+1);const isT=iso(t0)===today;
   const src=dayEvents(t0);
@@ -141,9 +146,6 @@ S.dayOff=0;S.dayCache=new Map();S.dayErr=new Map();S.dayLoading=new Set();
       set(on);S.cxBusy=false})};
   btn.onclick=toggle;
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lay.classList.contains('cx')&&!$('scrim').classList.contains('on')&&!$('evPop')&&$('as').hidden)toggle()})}
-/* Tage, die nicht geladen werden konnten, bekommen beim Blättern und bei neuer Verbindung einen neuen Versuch */
-const retryDays=()=>{for(const d of S.dayErr.keys())S.dayCache.delete(d);S.dayErr.clear()};
-const goDay=n=>{S.dayOff=n;retryDays();closePop();renderToday()};
 $('dPrev').onclick=()=>goDay(S.dayOff-(S.wk?7:1));$('dNext').onclick=()=>goDay(S.dayOff+(S.wk?7:1));$('dToday').onclick=()=>goDay(0);
 window.addEventListener('online',()=>{retryDays();S.calFetch&&S.calFetch();renderToday()});
 /* Move the red now line every minute */

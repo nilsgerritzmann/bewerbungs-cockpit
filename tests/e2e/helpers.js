@@ -82,3 +82,6 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
   await page.route("**/esm.sh/**", (route) => (sbFile ? route.fulfill({ path: sbFile, contentType: "application/javascript" }) : route.continue()));
   return { calls, patches, sets };
 }
+
+// Seite der unteren Leiste am Handy: today, pipeline, radar, practice, files
+export const tab = (page, name) => page.locator(`#mnav [data-nav="${name}"]`).click();

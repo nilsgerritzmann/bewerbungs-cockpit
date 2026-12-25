@@ -19,7 +19,7 @@ async function open(page, { replies = [], feedback = {}, width } = {}) {
   await expect(page.locator("body")).toContainText("Gamma SE");
   return { errors, bodies, ...be };
 }
-const ask = async (page, t) => { await page.click("#fab"); await page.fill("#asI", t); await page.click("#asS"); };
+const ask = async (page, t) => { await page.locator("#fab:visible, #mAs:visible").click(); await page.fill("#asI", t); await page.click("#asS"); };
 
 for (const width of [1280, 390]) test(`Wunsch: ein Gemini-Aufruf, erst der Knopf schickt den geprüften Text (${width})`, async ({ page }) => {
   const feedback = {};
