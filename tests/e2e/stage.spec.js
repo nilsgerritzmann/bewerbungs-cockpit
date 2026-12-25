@@ -46,11 +46,11 @@ test("only the test version has the orange logo and an app identity of its own",
     const m = await page.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); return (await fetch(l.href)).json(); });
     const links = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((l) => l.map((x) => x.getAttribute("href")));
     expect(links.length).toBe(3); // exactly one set, never the icons of the other app beside it
-    expect(links.every((h) => h.startsWith("icons/brand/test-") === url.endsWith("/test/"))).toBe(true);
+    expect(links.every((h) => h.startsWith("icons/fj/test-") === url.endsWith("/test/"))).toBe(true);
     for (const h of links) expect((await page.request.get("/" + h)).ok()).toBe(true);
     for (const i of m.icons) expect((await page.request.get("/" + i.src)).ok()).toBe(true);
     return { logo: await page.locator(".lgbrand img").getAttribute("src"), touch: await page.locator('link[rel="apple-touch-icon"]').getAttribute("href"), title: await page.title(), name: m.name, id: m.id };
   };
-  expect(await look("/")).toEqual({ logo: "icons/brand/logo.svg", touch: "icons/brand/icon-180.png", title: "fjuture", name: "fjuture", id: "./" });
-  expect(await look("/test/")).toEqual({ logo: "icons/brand/test-logo.svg", touch: "icons/brand/test-icon-180.png", title: "fjuture Test", name: "fjuture Test", id: "application-tracker-test" });
+  expect(await look("/")).toEqual({ logo: "icons/fj/logo.svg", touch: "icons/fj/icon-180.png", title: "fjuture", name: "fjuture", id: "./" });
+  expect(await look("/test/")).toEqual({ logo: "icons/fj/test-logo.svg", touch: "icons/fj/test-icon-180.png", title: "fjuture Test", name: "fjuture Test", id: "application-tracker-test" });
 });
