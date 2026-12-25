@@ -1,5 +1,5 @@
 // PDF-Anzeige mit pdf.js (Mozilla, Apache 2.0). Die Bibliothek liegt in web/vendor und wird erst beim ersten Öffnen geladen.
-import { el } from '../core/ui.js?v=1.3.135';
+import { el } from '../core/ui.js?v=1.3.136';
 
 const LIB=import.meta.url.replace(/js\/features\/.*$/,'')+'vendor/pdfjs-6.5.438/';
 let lib=null;
