@@ -9,7 +9,7 @@
   .wrap{padding:0 16px 24px;gap:0}
 
   /* ---------- Header: page title and at most two icons ---------- */
-  :root[data-look] .top{position:sticky;top:0;z-index:80;box-sizing:border-box;min-height:calc(70px + env(safe-area-inset-top));margin:0 -16px;padding:calc(18px + env(safe-area-inset-top)) 12px 8px 20px!important;border-radius:0!important;background:var(--bg)!important;box-shadow:none}
+  :root[data-look] .top{position:sticky;top:0;z-index:80;box-sizing:border-box;min-height:calc(70px + env(safe-area-inset-top));margin:0 -16px;padding:calc(18px + env(safe-area-inset-top)) 16px 8px 20px!important;border-radius:0!important;background:var(--bg)!important;box-shadow:none}
   :root[data-look] .top h1{font-size:24px!important;line-height:30px}
   :root[data-look] .top .acts0{gap:4px!important;align-items:center}
   :root[data-look] .top .acts0>*{display:none}
@@ -158,6 +158,11 @@
   .drawer:has(.rstage) .rcard{min-height:0;padding:20px}
   .rstage .rpost{margin-top:auto;align-self:flex-start}
   :root[data-look] .ract3 .btn{height:48px!important;flex:1}
+  /* A long job makes the card taller than the screen: the two buttons stay above the bottom bar, the card scrolls behind them */
+  :root[data-look] body[data-win=radar] #drawer .ract3{position:sticky;bottom:0;z-index:50;background:var(--bg);box-shadow:0 0 0 12px var(--bg)}
+  /* Radar and Files have their own header: title at the same height as on the other pages */
+  :root[data-look] body[data-win=radar] #drawer>.rhd{box-sizing:border-box;flex:none;height:calc(70px + env(safe-area-inset-top));padding-top:calc(18px + env(safe-area-inset-top))!important;padding-bottom:8px!important;align-items:center!important;margin-bottom:-12px!important}
+  :root[data-look] body[data-win=files] #drawer .fxtop>.dh:not(:has(.fxback)) h2{margin:7px 0 0!important;line-height:30px}
 
   /* Stories: the list is the Practice page, the window shows one story */
   .stwide .stw{display:block}.stwide .stw>.stcol{display:none}
@@ -265,3 +270,12 @@
   :root[data-look] .mtabs [role=tab]{padding:0 8px;font-size:13px}:root[data-look] .mtabs .cnt{font-size:13px}.mtabs [role=tablist]{gap:4px}
 }
 @media(prefers-reduced-motion:reduce){.msb,.scrim.on .drawer.psm:not(:has(.mgr)){animation:none!important}}
+
+/* The app does not zoom on touch screens (Nils). The PDF viewer keeps its own zoom buttons */
+@media(pointer:coarse){
+  html{touch-action:pan-x pan-y}
+}
+/* No focus frame on the header buttons after tapping, it showed as two lines above and below the gear */
+@media(max-width:700px) and (hover:none){
+  :root[data-look] .top .btn:focus-visible{outline:none}
+}
