@@ -14,7 +14,7 @@ export function decorate() {
   const h = document.querySelector(".top h1");
   if (h && !h.parentElement.querySelector(".bw")) {
     const word = document.createElement("span"); word.className = "bw"; word.append(NAME, document.createElement("i"));
-    const sym = document.createElement("img"); sym.className = "bs"; sym.src = "icons/brand/logo.svg"; sym.alt = NAME;
+    const sym = document.createElement("img"); sym.className = "bs"; sym.src = "icons/fj/logo.svg"; sym.alt = NAME;
     h.before(word, sym);
   }
   const nav = document.querySelector('#mnav [data-nav="pipeline"] svg');

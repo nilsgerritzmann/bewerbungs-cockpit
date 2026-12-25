@@ -1,6 +1,6 @@
 // Welche Mails die App geöffnet hat, zum Nachsehen in den Settings. Es bleiben nur Absender, Betreff und Zeitpunkt, nie der Text.
-import { logMerge } from './mailquery.js?v=1.3.151';
-import { S } from '../core/state.js?v=1.3.151';
+import { logMerge } from './mailquery.js?v=1.3.152';
+import { S } from '../core/state.js?v=1.3.152';
 
 const PATH='meta/mailLog';
 let queue=[],timer=0,chain=Promise.resolve();

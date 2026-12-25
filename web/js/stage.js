@@ -9,7 +9,7 @@ export const local = (key) => (TEST ? "test-" + key : key);
 export const fnName = (name) => (TEST ? name + "-test" : name);
 
 /** The test version has an orange logo, so nobody mixes up the two apps. */
-export const LOGO = TEST ? "icons/brand/test-logo.svg" : "icons/brand/logo.svg";
+export const LOGO = TEST ? "icons/fj/test-logo.svg" : "icons/fj/logo.svg";
 
 if (TEST) {
   const mark = document.createElement("div");

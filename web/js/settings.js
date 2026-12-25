@@ -1,16 +1,16 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.151";
-import { S } from "./core/state.js?v=1.3.151";
-import { manage } from "./gemini.js?v=1.3.151";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.151";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.151";
-import { VERSION, RELEASED } from "./version.js?v=1.3.151";
-import { mailLog } from "./features/maillog.js?v=1.3.151";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.151";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.151";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.151";
-import { startIntroTour } from "./tour.js?v=1.3.151";
+import { supabase, auth } from "./db.js?v=1.3.152";
+import { S } from "./core/state.js?v=1.3.152";
+import { manage } from "./gemini.js?v=1.3.152";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.152";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.152";
+import { VERSION, RELEASED } from "./version.js?v=1.3.152";
+import { mailLog } from "./features/maillog.js?v=1.3.152";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.152";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.152";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.152";
+import { startIntroTour } from "./tour.js?v=1.3.152";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -268,7 +268,7 @@ export function openSettings(tab) {
         for (const k of await caches?.keys?.() || []) await caches.delete(k);
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
-          "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2", "icons/brand/logo.svg",
+          "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2", "icons/fj/logo.svg",
           ...["base", "nd", "ds", "files", "overrides", "mobile", "brand"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "brand", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
