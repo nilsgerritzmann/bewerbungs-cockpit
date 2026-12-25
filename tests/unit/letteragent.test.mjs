@@ -105,3 +105,9 @@ test("Maß für die Länge ist der hochgeladene Brief, nicht eine kürzer geword
 test("Erfundene Wirkung im Absatz über die Stärken fällt auf", () => {
   assert.match(lint(st, { ...GOOD, 5: "Bei Nordlicht entstand ein Bericht, der das Team um mehrere Stunden pro Woche entlastete." }, O).map((i) => i.problem).join(), /mehrere Stunden, entlastete/);
 });
+test("Bewerbungsdeutsch fällt auf, außer der Bewerber schreibt selbst so, und der Klang steht in jedem Schreibauftrag", () => {
+  const t = { ...GOOD, 7: "Alpen bietet mir konkrete Einblicke. Das Sortiment reizt mich, und auch der Handel reizt mich." }, p = lint(st, t, O).filter((i) => i.n === 7).map((i) => i.problem).join();
+  assert.match(p, /bietet mir, konkrete einblicke/); assert.match(p, /Wort reizt kommt/);
+  assert.doesNotMatch(lint(st, t, { ...O, original: "Das bietet mir konkrete Einblicke." }).map((i) => i.problem).join(), /Bewerbungsdeutsch/);
+  for (const x of [letterPrompt(st, O), sentencePrompt(st, GOOD, [], O), lengthPrompt(st, GOOD, offTarget(st, GOOD, OL), OL)]) assert.match(x, /am Tisch erzählen/);
+});
