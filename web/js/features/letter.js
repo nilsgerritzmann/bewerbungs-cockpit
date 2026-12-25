@@ -217,3 +217,11 @@ export function buildEdits(st,ans,o){
   if(!keep)srcBody.forEach((t,i)=>{if(t.length>300&&body[i]&&one(t)===one(body[i].text))warn.push('Paragraph '+(i+1)+' is unchanged, check whether it fits this job')});
   if(!o.why)warn.push(o.posting?'You gave no reason for this company, check the paragraph about it':'The job ad was not available, check the paragraphs on the job and the company');
   return{edits,changes,warn,address:keep||from==='own'?null:addr}}
+
+/* Öffentliche Seiten über das Unternehmen. Nur Treffer, die den Namen nennen, Jobbörsen und Bewertungen zählen nicht. */
+const SKIP=/(^|\.)(kununu|glassdoor|indeed|stepstone|linkedin|xing|facebook|instagram|youtube|tiktok|northdata|firmenwissen|handelsregister|creditreform|firmeneintrag|unternehmensregister|bundesanzeiger|implisense|dnb|wlw|gelbeseiten|11880|companyhouse|azubiyo|ausbildung|jobware|monster|gehalt)\./i;
+export function pickWeb(results,company){
+  const name=String(company||'').replace(/\s+(gmbh|ag|se|kg|kgaa|mbh|ohg|eg|&|co\.?|inc\.?|ltd\.?)(?=\s|$)/gi,'').trim().toLowerCase();if(name.length<2)return[];
+  return(results||[]).map(r=>{let host='';try{host=new URL(r.url).hostname}catch(e){return null}
+    const text=(r.excerpts||[]).join('\n').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[ \t]+/g,' ').trim().slice(0,2000);
+    return SKIP.test(host)||text.length<80||!(r.title+' '+text).toLowerCase().includes(name)?null:{url:r.url,title:String(r.title||host).slice(0,120),text}}).filter(Boolean).slice(0,7)}

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyLength, applySentences, cleanPlan, compose, lengthPrompt, lint, offTarget, sentencePrompt, sentences } from "../../web/js/features/letteragent.js";
-import { buildEdits, letterPrompt, shared, structure, targets } from "../../web/js/features/letter.js";
+import { buildEdits, letterPrompt, pickWeb, shared, structure, targets } from "../../web/js/features/letter.js";
 
 const OLD = ["Ich bewerbe mich bei der Alpen AG ab März 2027 als Controller.", "Im Praktikum bei Nordlicht habe ich 12 Monatsberichte erstellt und einen Teil davon automatisiert, dadurch arbeite ich genau.", "Die Stelle passt, weil ich gern mit Daten arbeite und Ergebnisse erkläre.", "An Alpen gefällt mir die Lage und das Sortiment.", "Über ein Gespräch freue ich mich."];
 const st = structure(["Max Muster", "Alpen AG", "Bewerbung als Controller", "Sehr geehrte Damen und Herren,", ...OLD, "Mit freundlichen Grüßen", "Max Muster"].map((text, n) => ({ n, text, plain: true })));
@@ -130,8 +130,8 @@ test("Ein Firmenfakt darf nicht stärker sein als die Quelle", () => {
   assert.match(p(t, "Die Töchter tragen nicht immer den Namen."), /Stärker als die Quelle: gar nicht/); assert.match(p("Mir fällt auf, dass die Töchter nie so heißen.", "Sie heißen nicht nie so."), /Stärker/);
   assert.doesNotMatch(p("Mir fällt auf, dass die Töchter nicht alle so heißen.", "Die Töchter tragen nicht immer den Namen."), /Stärker/);
 });
-test("Firmenregister und Branchenbücher sind keine Quelle für den Brief", async () => {
-  globalThis.window ??= {}; const { pickWeb } = await import("../../web/js/features/letterfacts.js"), text = "Birkenhof baut ein Werk in Bonn und verkauft dort Saatgut an Gärtnereien in der ganzen Region.";
+test("Firmenregister und Branchenbücher sind keine Quelle für den Brief", () => {
+  const text = "Birkenhof baut ein Werk in Bonn und verkauft dort Saatgut an Gärtnereien in der ganzen Region.";
   const r = ["https://handelsregister.ai/x", "https://firmeneintrag.creditreform.de/x", "https://www.birkenhof.example/x"].map((url) => ({ url, title: "Birkenhof", excerpts: [text] }));
   assert.deepEqual(pickWeb(r, "Birkenhof").map((x) => x.url), ["https://www.birkenhof.example/x"]);
 });
