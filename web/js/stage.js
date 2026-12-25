@@ -8,8 +8,8 @@ export const local = (key) => (TEST ? "test-" + key : key);
 /** Address name of a server function. The Google sign-in returns through the live callback, Google only knows that address. */
 export const fnName = (name) => (TEST ? name + "-test" : name);
 
-/** The test version has an orange logo, so nobody mixes up the two apps. */
-export const LOGO = TEST ? "icons/test/logo.svg" : "icons/logo.svg";
+/** The test version has its own logo (the new design, green), so nobody mixes up the two apps. */
+export const LOGO = TEST ? "icons/brand/logo.svg" : "icons/logo.svg";
 
 if (TEST) {
   const mark = document.createElement("div");

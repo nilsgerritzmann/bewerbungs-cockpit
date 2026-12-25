@@ -1,8 +1,8 @@
 // Datenadapter: bildet die bisherige Artefakt-API (db.doc / db.collection / onSnapshot) auf Supabase ab.
 // So muss der bestehende Cockpit-Code kaum geändert werden.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.146";
-import { TEST, local } from "./stage.js?v=1.3.146";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.147";
+import { TEST, local } from "./stage.js?v=1.3.147";
 
 // Coming back from the confirmation mail: do not sign in automatically, just report it
 const _h = new URLSearchParams(location.hash.replace(/^#/, ""));

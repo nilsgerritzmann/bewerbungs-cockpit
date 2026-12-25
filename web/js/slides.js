@@ -22,6 +22,8 @@ const SLIDES = [
  }
 ];
 
+import { paint } from "./brand.js?v=1.3.147";
+
 const W = 560, H = 420;
 const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
 const chev = (d) => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
@@ -42,7 +44,7 @@ export function slideShow() {
   const show = (n, user) => {
     i = (n + SLIDES.length) % SLIDES.length;
     title.textContent = SLIDES[i].title; text.textContent = SLIDES[i].text;
-    inner.innerHTML = SLIDES[i].html;
+    inner.innerHTML = paint(SLIDES[i].html);
     inner.classList.remove("in"); void inner.offsetWidth; inner.classList.add("in");
     dots.forEach((d, k) => { d.classList.toggle("on", k === i); d.setAttribute("aria-current", k === i ? "true" : "false"); });
     if (user) restart();

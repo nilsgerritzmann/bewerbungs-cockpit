@@ -1,16 +1,16 @@
 {
- "name": "Application Tracker Test",
- "short_name": "Tracker Test",
+ "name": "fjuture Test",
+ "short_name": "fjuture Test",
  "id": "application-tracker-test",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#F6F5F2",
- "theme_color": "#1D3BD1",
- "description": "Testversion des Application Tracker.",
+ "background_color": "#FFFFFF",
+ "theme_color": "#14513A",
+ "description": "Testversion von fjuture.",
  "icons": [
-  { "src": "icons/test/orange-icon-192.png", "sizes": "192x192", "type": "image/png" },
-  { "src": "icons/test/orange-icon-512.png", "sizes": "512x512", "type": "image/png" },
-  { "src": "icons/test/orange-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  { "src": "icons/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "icons/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+  { "src": "icons/brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
  ]
 }

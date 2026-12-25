@@ -1,17 +1,18 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.146";
-import { S } from "./core/state.js?v=1.3.146";
-import { user } from "./core/user.js?v=1.3.146";
-import { VERSION } from "./version.js?v=1.3.146";
-import { LOGO, local } from "./stage.js?v=1.3.146";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.146";
-import { slideShow } from "./slides.js?v=1.3.146";
-import { sample } from "./gemini.js?v=1.3.146";
-import { openSettings } from "./settings.js?v=1.3.146";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.146";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.146";
-import { startTracking } from "./track.js?v=1.3.146";
-import { startIntroTour } from "./tour.js?v=1.3.146";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.147";
+import { S } from "./core/state.js?v=1.3.147";
+import { user } from "./core/user.js?v=1.3.147";
+import { VERSION } from "./version.js?v=1.3.147";
+import { LOGO, local } from "./stage.js?v=1.3.147";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.147";
+import { slideShow } from "./slides.js?v=1.3.147";
+import { BRAND, NAME, decorate } from "./brand.js?v=1.3.147";
+import { sample } from "./gemini.js?v=1.3.147";
+import { openSettings } from "./settings.js?v=1.3.147";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.147";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.147";
+import { startTracking } from "./track.js?v=1.3.147";
+import { startIntroTour } from "./tour.js?v=1.3.147";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -50,6 +51,7 @@ const chip = (txt, cls) => el("span", "chip" + (cls ? " " + cls : ""), txt);
 // before the assistant button, so the shared rule `.scrim.on ~ .fab` hides it
 const mount = (n) => { const fab = document.getElementById("fab"); if (fab && fab.parentNode === document.body) document.body.insertBefore(n, fab); else document.body.append(n); };
 let started = false, overlay = null, resetting = returned === "recovery";
+decorate();
 
 // ---------- Sign in ----------
 // A page of its own, the cockpit stays hidden until someone is signed in (html.signed-out, see settings.css).
@@ -72,7 +74,7 @@ function showLogin(note, reset) {
 
   // left: form
   const form = el("form", "lgform"); form.setAttribute("aria-label", "Sign in");
-  const brand = el("div", "lgbrand"); const logo = el("img"); logo.src = LOGO; logo.alt = ""; logo.width = logo.height = 32; brand.append(logo, el("span", null, "Application Tracker"));
+  const brand = el("div", "lgbrand"); const logo = el("img"); logo.src = LOGO; logo.alt = ""; logo.width = logo.height = 32; const nm = el("span", null, BRAND ? NAME : "Application Tracker"); if (BRAND) nm.append(el("i", "dot")); brand.append(logo, nm);
   const title = el("h1", "lgtitle"), lead = el("p", "note");
   const email = input("email", "you@example.com", "email"), pw = input("password", "", "current-password"), pw2 = input("password", "", "new-password");
   email.required = true;

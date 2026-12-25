@@ -1,13 +1,13 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, WEND, esc, iso, isoWk, monday, now, pad, tickNow, today } from '../core/util.js?v=1.3.146';
-import { S } from '../core/state.js?v=1.3.146';
-import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.146';
-import { evList, evTime, kind } from './calendar.js?v=1.3.146';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.146';
-import { closePop, openPop } from '../core/ui.js?v=1.3.146';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.146';
-import { renderDay } from './mobile.js?v=1.3.146';
-import { renderDetail } from './detail.js?v=1.3.146';
+import { $, PHN, WEND, esc, iso, isoWk, monday, now, pad, tickNow, today } from '../core/util.js?v=1.3.147';
+import { S } from '../core/state.js?v=1.3.147';
+import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.147';
+import { evList, evTime, kind } from './calendar.js?v=1.3.147';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.147';
+import { closePop, openPop } from '../core/ui.js?v=1.3.147';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.147';
+import { renderDay } from './mobile.js?v=1.3.147';
+import { renderDetail } from './detail.js?v=1.3.147';
 
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
 export function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}
@@ -36,6 +36,7 @@ export function renderToday(){
   evs.forEach(({e,s,en})=>{const a=Math.max(H0,s.getHours()+s.getMinutes()/60);const b=Math.min(H1,en?en.getHours()+en.getMinutes()/60:a+1);if(b<=H0||a>=H1)return;
     const id=e.id||e.eventId||'';const lock=(e.attendees||[]).length>1||!id;const el=document.createElement('div');el.className='blk k-'+kind(e.summary)+((S.done||{})[id]?' done':'')+(lock?'':' mv');el.dataset.ev=id;el.tabIndex=0;el.setAttribute('role','button');el.title=lock?'Click for options':'Click for options, drag to move';el.style.top=((a-H0)*ph+2)+'px';el.style.height=Math.max(18,(b-a)*ph-4)+'px';
     const bb=document.createElement('b');bb.style.fontWeight='600';bb.textContent=((S.done||{})[id]?'✓ ':'')+(e.summary||'Event');el.append(bb,' '+pad(s.getHours())+':'+pad(s.getMinutes()));lane.append(el)});
+  if(isT){const nx=evs.find(x=>kind(x.e.summary)==='meet'&&hEnd(x)>new Date().getHours()+new Date().getMinutes()/60);const id=nx&&(nx.e.id||nx.e.eventId);if(id)[...lane.querySelectorAll('.blk')].find(b=>b.dataset.ev===id)?.classList.add('upnext')}
   const cn=new Date(),nh=cn.getHours()+cn.getMinutes()/60;if(isT&&nh>H0&&nh<H1)lane.insertAdjacentHTML('beforeend','<div class="now" style="top:'+((nh-H0)*ph)+'px"></div>');
   const off=Math.round((t0-new Date(today+'T00:00:00'))/864e5);
   const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t0.getDay()],dl=wd+' '+t0.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][t0.getMonth()];

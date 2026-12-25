@@ -37,7 +37,7 @@ test("test version is marked and only calls the -test functions", async ({ page 
   expect(calls.filter((c) => c.includes("/functions/v1/") && !c.endsWith("-test"))).toEqual([]);
 });
 
-test("only the test version has the orange logo and an app identity of its own", async ({ page }) => {
+test("only the test version has the new design, its own logo and an app identity of its own", async ({ page }) => {
   await mockBackend(page, { signedIn: false });
   await underTest(page);
   const look = async (url) => {
@@ -46,11 +46,11 @@ test("only the test version has the orange logo and an app identity of its own",
     const m = await page.evaluate(async () => { const l = document.querySelector('link[rel="manifest"]'); return (await fetch(l.href)).json(); });
     const links = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((l) => l.map((x) => x.getAttribute("href")));
     expect(links.length).toBe(3); // exactly one set, never the icons of the other app beside it
-    expect(links.every((h) => h.startsWith("icons/test/") === url.endsWith("/test/"))).toBe(true);
+    expect(links.every((h) => h.startsWith("icons/brand/") === url.endsWith("/test/"))).toBe(true);
     for (const h of links) expect((await page.request.get("/" + h)).ok()).toBe(true);
     for (const i of m.icons) expect((await page.request.get("/" + i.src)).ok()).toBe(true);
     return { logo: await page.locator(".lgbrand img").getAttribute("src"), touch: await page.locator('link[rel="apple-touch-icon"]').getAttribute("href"), title: await page.title(), name: m.name, id: m.id };
   };
   expect(await look("/")).toEqual({ logo: "icons/logo.svg", touch: "icons/apple-touch-icon.png", title: "Application Tracker", name: "Application Tracker", id: "./" });
-  expect(await look("/test/")).toEqual({ logo: "icons/test/logo.svg", touch: "icons/test/orange-180.png", title: "Application Tracker Test", name: "Application Tracker Test", id: "application-tracker-test" });
+  expect(await look("/test/")).toEqual({ logo: "icons/brand/logo.svg", touch: "icons/brand/icon-180.png", title: "fjuture Test", name: "fjuture Test", id: "application-tracker-test" });
 });
