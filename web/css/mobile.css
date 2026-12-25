@@ -169,11 +169,78 @@
   .ivr>:nth-child(1){order:-2}.ivr>.ib{order:-1}.ivr>:nth-child(2),.ivr>:nth-child(3){grid-column:1/-1}
   .ivr+.ivr{margin-top:12px}
 
-  /* Settings */
-  :root[data-look] #stDrawer{height:100%;padding:0!important}
-  :root[data-look] #stDrawer>.dh{margin:0!important}
-  :root[data-look] #stDrawer .stnav button{height:40px;padding:0 12px;border:0;border-radius:10px;box-shadow:var(--shCard);font-size:15px}
-  :root[data-look] #stDrawer>.pfoot{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  /* ---------- Settings: a start list, then one page per topic, grouped cards like on the phone itself ---------- */
+  :root[data-look] #stDrawer,:root[data-look] #stDrawer.sub{display:grid;grid-template:"head" auto "body" minmax(0,1fr) "foot" auto/minmax(0,1fr);height:100%;padding:0!important}
+  #stDrawer .stside,#stDrawer .stpage,#stDrawer .stdesk,#stDrawer.root>.stpanes,#stDrawer.root>.pfoot,#stDrawer.root .pmw{display:none!important}
+  #stDrawer:not(.root) .stpage,#stDrawer.root .stname{display:inline!important}
+  #stDrawer.root .stroot,#stDrawer .stpanes{display:flex;flex-direction:column;grid-area:body;gap:24px;min-height:0;overflow-y:auto;scrollbar-gutter:auto;padding:12px 16px calc(32px + env(safe-area-inset-bottom))}
+  #stDrawer .stroot>*{flex:none}
+  :root[data-look] #stDrawer>.dh{position:relative!important;align-items:center!important;margin:0!important;padding:calc(18px + env(safe-area-inset-top)) 12px 8px 8px!important}
+  :root[data-look] #stDrawer>.dh{display:flex!important;justify-content:flex-start!important}
+  :root[data-look] #stDrawer>.dh>.dht{flex:1;min-width:0;padding:0!important;margin:0!important;align-self:center!important}
+  #stDrawer>.dh>.stback{order:-1;flex:none;margin:0!important}
+  #stDrawer:not(.root)>.dh button[aria-label="Close"]{display:none!important}
+  #stDrawer:not(.root) .stback{display:inline-flex}
+  #stDrawer .stback::before,#stDrawer .phbc nav>button::before{content:"";flex:none;width:22px;height:22px;margin:auto;background:var(--ink);-webkit-mask:var(--back) center/contain no-repeat;mask:var(--back) center/contain no-repeat}
+  :root[data-look] #stDrawer>.dh.ph{display:flex!important;flex-direction:row!important;padding:calc(18px + env(safe-area-inset-top)) 12px 8px 8px!important}
+  #stDrawer .phbc{flex:none;margin:0!important;padding:0!important}
+  #stDrawer .phbc nav>button{width:40px;height:40px;margin:0!important;font-size:0!important;gap:0!important}
+
+  /* cards and rows */
+  #stDrawer .stlist{background:var(--panel);border-radius:16px;box-shadow:var(--shCard);overflow:hidden}
+  #stDrawer .stlist:empty{display:none}
+  #stDrawer .strow{position:relative;border-top:0!important;padding:8px 16px;min-height:52px}
+  #stDrawer .strow+.strow::before{content:"";position:absolute;top:0;left:var(--in,16px);right:0;height:1px;background:var(--line)}
+  #stDrawer .stdet.stpage-only{padding:16px;background:var(--panel);border-radius:16px;box-shadow:var(--shCard)}#stDrawer .stdet.stpage-only .stlead{padding:0}
+  #stDrawer .stgo:active{background:var(--hover)}
+  #stDrawer .stgo:hover .stt{color:inherit}#stDrawer .stgo.stred:hover .stt{color:var(--red)}
+  #stDrawer .stroot .strow:has(.sttile){--in:58px}
+  #stDrawer .sttile{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--blue);color:#fff}
+  #stDrawer .sttile[data-i=google]{background:var(--grn)}
+  #stDrawer .sttile:is([data-i=account],[data-i=privacy]){background:var(--mute)}
+  #stDrawer .stgo>.stval{color:var(--mute)}
+  #stDrawer .stme{padding:14px 16px;gap:16px}
+  #stDrawer .stface{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--blueBg);color:var(--blueInk);font-size:15px;font-weight:600}
+  #stDrawer .stme .stt{font-weight:600}
+  #stDrawer .stme .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #stDrawer .stroot>.stlead{text-align:center}
+  #stDrawer .stbody{gap:24px}
+  #stDrawer .stlead{padding:0 16px}
+  #stDrawer .psec{gap:8px}
+  #stDrawer .stgl,#stDrawer .stfl{margin:0;padding:0 16px;font-size:13px;line-height:20px;font-weight:600;color:var(--mute)}
+  #stDrawer .stg2{order:1}#stDrawer .stg3{order:2}#stDrawer .stg4{order:3}
+  #stDrawer .stg4 .strow{justify-content:center;color:var(--red)}
+  #stDrawer .stg4 .stgo:hover .stt{color:var(--red)}
+  #stDrawer .stg4 .strt{flex:none}#stDrawer .stg4 svg{display:none}
+
+  /* fields: long ones as a card under their name, short ones as rows with the name on the left */
+  #stDrawer .stf{gap:8px}
+  :root[data-look] #stDrawer .stf>.fld{border:1px solid transparent!important;border-radius:16px;box-shadow:var(--shCard);padding-left:16px;padding-right:16px}
+  :root[data-look] #stDrawer .stf>input.fld{height:52px!important}
+  :root[data-look] #stDrawer .stf>textarea.fld{padding-top:14px;padding-bottom:14px}
+  #stDrawer textarea.fld{resize:none}#stDrawer textarea.fld[rows="2"]{height:76px}
+  :root[data-look] #stDrawer .stf>.fld:focus{border-color:var(--blue)!important}
+  #stDrawer .stpair{display:flex;flex-direction:column;gap:0;align-items:stretch;background:var(--panel);border-radius:16px;box-shadow:var(--shCard)}
+  #stDrawer .stpair .stf{position:relative;display:grid;grid-template-columns:132px minmax(0,1fr);align-items:center;gap:0}
+  #stDrawer .stpair .stf+.stf::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+  #stDrawer .stpair .stfl{padding-right:0;font-size:15px;font-weight:400;color:var(--ink)}
+  :root[data-look] #stDrawer .stpair .fld{background-color:transparent;box-shadow:none;padding-left:8px}
+  #stDrawer .stpair .fld{height:52px!important}
+  :root[data-look] #stDrawer .stpair .stf>.fld:focus{border-color:transparent!important}
+  #stDrawer .stpair .stf:focus-within .stfl{color:var(--blueInk)}
+  #stDrawer .stpair .note{grid-column:1/-1;padding:0 16px 12px}
+
+  /* Save stands in the header, its message at the bottom */
+  :root[data-look] #stDrawer>.pfoot{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+  #stDrawer>.pfoot[hidden]{display:none!important}
+  #stDrawer>.pfoot .sp{display:none}
+  #stDrawer>.pfoot .stmsg{flex:none;text-align:center}#stDrawer>.pfoot .stmsg:empty{display:none}
+  :root[data-look] #stDrawer>.pfoot .btn{width:100%;height:44px!important;margin:0!important;justify-content:center;font-size:15px}
+  :root[data-look] #stDrawer>.stsave{z-index:12}
+  #stDrawer>.stsave:has(.stmsg:empty){padding:0!important}
+  :root[data-look] #stDrawer>.stsave .btn{position:absolute;top:calc(20px + env(safe-area-inset-top));right:16px;width:auto;height:36px!important}
+  :root[data-look] #stDrawer .strow:has(.hold){flex-wrap:wrap;padding:14px 16px}
+  :root[data-look] #stDrawer .strow:has(.hold) :is(.stend,.hold){width:100%}
 
   /* ---------- Dialogs come up from the bottom ---------- */
   :root[data-look] .drawer.psm:not(:has(.mgr)){width:100%;max-height:92%;border-radius:24px 24px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom))!important}

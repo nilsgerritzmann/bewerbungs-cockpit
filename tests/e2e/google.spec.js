@@ -9,7 +9,7 @@ const open = async (page, st, { done = true, url = "/", parts = null } = {}) => 
   await page.goto(url);
 };
 const sw = (page, name) => page.getByRole("switch", { name, exact: true });
-const settings = async (page) => { await page.click("#setupBtn"); await page.locator("#stDrawer").getByText("Google", { exact: true }).first().click(); };
+const settings = async (page) => { await page.click("#setupBtn"); await page.locator("#stDrawer").getByText("Google", { exact: true }).filter({ visible: true }).first().click(); };
 
 test("Einstellungen: nichts verbunden zeigt die Bildanleitung offen", async ({ page }) => {
   await open(page, status(false, false, false)); await settings(page);
