@@ -42,11 +42,13 @@ async function gather(web: Web, kind: "process" | "company" | "news", t: R.Topic
   const pages = R.pagesFor(kind, t), size = pages.length > 5 ? Math.ceil(pages.length / 2) : pages.length;
   const groups = [pages.slice(0, size), pages.slice(size)].filter((g) => g.length);
   const hits = (await Promise.all(groups.map((g) => quiet(web.read(g.map((p) => p.url), R.hitsPrompt(g)).then((r) => R.parseHits(r.answer, g)), [])))).flat();
-  const urls = R.readList(hits, extra);
-  const n = urls.length ? await quiet(web.read(urls, R.notesPrompt(kind, t.company)), { answer: "", results: [] }) : { answer: "", results: [] };
-  const read = n.results.filter((r) => /SUCCESS/.test(r.status)).map((r) => r.url);
+  // Bis zu 30 Seiten in zwei Aufrufen. Das Ergebnis gilt für alle und lange, da lohnt sich mehr Material als bei einem einzelnen Briefing.
+  const urls = R.readList(hits, extra, 30), half = Math.ceil(urls.length / 2);
+  const notes = await Promise.all((urls.length > 8 ? [urls.slice(0, half), urls.slice(half)] : urls.length ? [urls] : []).map((l) => quiet(web.read(l, R.notesPrompt(kind, t.company)), { answer: "", results: [] })));
+  const good = notes.map((n) => ({ text: n.answer, ok: n.results.filter((r) => /SUCCESS/.test(r.status)).map((r) => r.url) })).filter((n) => n.ok.length);
+  const read = good.flatMap((n) => n.ok);
   const sn = hits.filter((h) => h.snippet.length > 40).slice(0, 30);
-  return { notes: read.length ? n.answer.slice(0, 24000) : "", snippets: sn.map((h) => `${h.url} ${h.title}${h.date ? " " + h.date : ""} Kurztext ${h.snippet}`).join("\n"), sources: [...read, ...sn.map((h) => h.url)] };
+  return { notes: good.map((n) => n.text.slice(0, 20000)).join("\n"), snippets: sn.map((h) => `${h.url} ${h.title}${h.date ? " " + h.date : ""} Kurztext ${h.snippet}`).join("\n"), sources: [...read, ...sn.map((h) => h.url)] };
 }
 
 type Ask = (prompt: string) => Promise<any>;
@@ -75,6 +77,7 @@ async function runCompany(web: Web, ask: Ask, t: R.Topic, kind: "company" | "new
   return o ? { data: R.ground(o, g.sources), sources: g.sources } : null;
 }
 
+const newsDays = (l: unknown[]) => (l.length < 3 ? R.TTL.fewNews : R.TTL.news);
 const out = (r: Row, cached: boolean) => ({ data: r.data, sources: r.sources, fetchedAt: r.fetched_at, cached });
 
 /** input: { kind: "process" | "company", company, category, position, country, renew, use }. Was der Nutzer schickt, geht nur gefiltert in Aufträge. */
@@ -108,7 +111,7 @@ export async function shared(uid: string, i: any, web: Web) {
     if (n && c && typeof c.about === "string") {
       const data = R.mergeCompany(company?.data, c), nw = R.mergeNews(news?.data?.news, R.cleanNews(n.data.news, today()), today()), good = R.goodCompany(data);
       company = await store("company", id, data, n.sources, true, good ? R.TTL.company : R.TTL.thin);
-      if (nw.length) news = await store("news", id, { news: nw }, n.sources, true, R.TTL.news);
+      if (nw.length) news = await store("news", id, { news: nw }, n.sources, true, newsDays(nw));
       ran = true;
     } else if (company) company = await keep(company);
   }
@@ -116,7 +119,7 @@ export async function shared(uid: string, i: any, web: Web) {
   if (!ran && !use(news)) {
     const n = await runCompany(web, ask, t, "news"), nw = R.mergeNews(news?.data?.news, R.cleanNews(n?.data?.news, today()), today());
     // auch ohne Treffer ablegen, sonst sucht jedes Briefing dieselben Nachrichten vergeblich
-    if (n) news = await store("news", id, { news: nw }, n.sources, true, R.TTL.news);
+    if (n) news = await store("news", id, { news: nw }, n.sources, true, newsDays(nw));
   }
   console.log(`shared company ${id} ms=${Date.now() - t0} ran=${ran} news=${news?.data?.news?.length ?? 0}`);
   return { company: out(company, !ran), news: news ? out(news, !ran) : null };
