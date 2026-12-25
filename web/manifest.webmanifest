@@ -1,16 +1,16 @@
 {
- "name": "Application Tracker",
- "short_name": "Tracker",
+ "name": "fjuture",
+ "short_name": "fjuture",
  "id": "./",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#F6F5F2",
- "theme_color": "#1D3BD1",
+ "background_color": "#FFFFFF",
+ "theme_color": "#14513A",
  "description": "Bewerbungen, Kalender und Interviewvorbereitung an einem Ort.",
  "icons": [
-  { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-  { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-  { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  { "src": "icons/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "icons/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+  { "src": "icons/brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
  ]
 }

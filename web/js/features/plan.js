@@ -1,9 +1,9 @@
 // Skill-Plan. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { host, https, toast } from '../core/util.js?v=1.3.147';
-import { S } from '../core/state.js?v=1.3.147';
-import { grSync, hasGr, openTopic } from './stories.js?v=1.3.147';
-import { prepHead, prepOf, prepUpdate } from './prep.js?v=1.3.147';
-import { drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.147';
+import { host, https, toast } from '../core/util.js?v=1.3.148';
+import { S } from '../core/state.js?v=1.3.148';
+import { grSync, hasGr, openTopic } from './stories.js?v=1.3.148';
+import { prepHead, prepOf, prepUpdate } from './prep.js?v=1.3.148';
+import { drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.148';
 
 /* Interviewvorbereitung, Schritt 5: Skill-Plan. Reiner Code ohne Modell, gleiche Daten ergeben immer denselben Plan.
    Ergebnis: rounds[i].prep.plan = {builtAt, topics:[{cat,title,likely,start,added,clean:[{date}],asks,material,answer,feedback,log}]}. */
