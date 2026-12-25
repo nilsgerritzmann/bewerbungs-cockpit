@@ -102,6 +102,8 @@ export async function shared(uid: string, i: any, web: Web) {
   const have = await load(kinds, id);
   // renew: neu suchen, aber höchstens einmal je Woche, egal wer es auslöst
   const use = (r?: Row) => fresh(r) && !(i.renew === true && Date.now() - Date.parse(r!.fetched_at) > 7 * R.DAY);
+  // peek: nur nachsehen, was im Speicher liegt, kostet nie einen KI-Aufruf
+  if (i.peek === true) return { peek: kinds.map((k) => ({ kind: k, stored: !!have[k], ok: !!have[k]?.ok, fresh: fresh(have[k]), fetchedAt: have[k]?.fetched_at ?? null, expiresAt: have[k]?.expires_at ?? null })) };
   const ask = asker(uid, i.use ?? {}), t0 = Date.now();
 
   if (i.kind === "process") {
