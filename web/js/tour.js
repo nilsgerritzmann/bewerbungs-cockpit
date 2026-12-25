@@ -2,8 +2,8 @@
 // Best practice it follows: at most five steps, progress dots, back and close on every step, short verb-first copy,
 // ends with a real action, keyboard (arrows, Enter, Escape), started by the person, replayable from Settings → Account.
 
-import { MOB } from "./features/board.js?v=1.3.145";
-import { openPage } from "./features/mobile.js?v=1.3.145";
+import { MOB } from "./features/board.js?v=1.3.146";
+import { openPage } from "./features/mobile.js?v=1.3.146";
 
 const NS = "http://www.w3.org/2000/svg";
 const svg = (w, path, sw = 2) => { const s = document.createElementNS(NS, "svg"); for (const [k, v] of [["width", w], ["height", w], ["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", sw], ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"]]) s.setAttribute(k, String(v)); s.innerHTML = path; return s; };

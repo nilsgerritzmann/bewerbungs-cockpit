@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyLength, applySentences, cleanPlan, compose, lengthPrompt, lint, offTarget, sentencePrompt, sentences } from "../../web/js/features/letteragent.js";
-import { buildEdits, groupOf, letterPrompt, pickWeb, shared, structure, targets } from "../../web/js/features/letter.js";
+import { buildEdits, copied, groupOf, letterPrompt, pickWeb, shared, structure, targets } from "../../web/js/features/letter.js";
 
 const OLD = ["Ich bewerbe mich bei der Alpen AG ab März 2027 als Controller.", "Im Praktikum bei Nordlicht habe ich 12 Monatsberichte erstellt und einen Teil davon automatisiert, dadurch arbeite ich genau.", "Die Stelle passt, weil ich gern mit Daten arbeite und Ergebnisse erkläre.", "An Alpen gefällt mir die Lage und das Sortiment.", "Über ein Gespräch freue ich mich."];
 const st = structure(["Max Muster", "Alpen AG", "Bewerbung als Controller", "Sehr geehrte Damen und Herren,", ...OLD, "Mit freundlichen Grüßen", "Max Muster"].map((text, n) => ({ n, text, plain: true })));
@@ -97,7 +97,7 @@ test("Längere Absätze ohne Beleg oder mit Erfundenem gelten nicht, der Hinweis
   const off = offTarget(st, GOOD, OL), f = (a) => applyLength(st, GOOD, off, { absaetze: [a] }, OL);
   assert.equal(f(long(3, "Auszeichnung zum besten Gärtner Hamburgs")).text[6], GOOD[6]); assert.match(f(long(3, "Auszeichnung zum besten Gärtner Hamburgs")).why[6], /Beleg/);
   assert.match(f(long(3, proof, line.replace("lernen", "in SAP lernen"))).why[6], /SAP/); assert.equal(applyLength(st, GOOD, off, null, OL).text[6], GOOD[6]);
-  const { r, calls } = await run([PLAN, paras(GOOD), judge(), "x", "x"], OL); assert.equal(calls.length, 5); assert.match(r.notes.join(), /Paragraphs 3 and 4 are shorter/); assert.match(lengthPrompt(st, GOOD, off, OL, { 6: "SAP" }), /Beim letzten Versuch: SAP/);
+  const { r, calls } = await run([PLAN, paras(GOOD), judge(), "x", "x"], OL); assert.equal(calls.length, 5); assert.match(r.notes.join(), /Paragraphs 3 and 4 are shorter/); assert.match(lengthPrompt(st, GOOD, off, OL, { 6: "SAP" }), /Das muss noch behoben werden: SAP/);
 });
 test("Maß für die Länge ist der hochgeladene Brief, nicht eine kürzer gewordene Kopie", () => {
   assert.equal(targets(st, { ...O, original: BIG.join("\n") })[2].goal, BIG[2].length); assert.equal(targets(st, { ...O, original: "nur ein Absatz" })[2].goal, OLD[2].length);
@@ -147,4 +147,15 @@ test("Warum diese Firma: Gründe für die Art der Stelle fallen auf, die Suche g
   const text = "Birkenhof baut ein Werk in Bonn und verkauft dort Saatgut an Gärtnereien in der ganzen Region.", r = ["https://birkenhof.example/inhouse-consulting", "https://birkenhof.example/werk"].map((url) => ({ url, title: "Birkenhof", excerpts: [text] }));
   assert.deepEqual(pickWeb(r, "Birkenhof Inhouse Consulting").map((x) => x.url), ["https://birkenhof.example/werk", "https://birkenhof.example/inhouse-consulting"]);
   assert.match(letterPrompt(st, o), /handelt von Birkenhof, nicht von der Einheit/);
+});
+test("Zahlen und Sätze von der Webseite fallen auf und werden in einer weiteren Runde ersetzt", async () => {
+  const web = [{ url: "https://birkenhof.example", title: "Birkenhof", text: "Birkenhof baut ein Werk in Bonn und investiert dort 48 Millionen Euro in neue Gewächshäuser." }], o = { ...O, web };
+  const p = (t) => lint(st, { ...GOOD, 7: t }, o).filter((i) => i.n === 7).map((i) => i.problem).join();
+  assert.match(p("Mich freut, dass Birkenhof 48 Millionen Euro ausgibt."), /Zahl von der Webseite[^:]*: 48, Millionen/); assert.match(p("Mir fällt auf, dass man dort in neue Gewächshäuser und dass Birkenhof baut ein Werk in Bonn und wächst."), /Wörtlich aus Webseite/);
+  assert.doesNotMatch(p("Mir gefällt, dass Birkenhof in Bonn wächst und dafür viel baut."), /Zahl von|Wörtlich/); assert.doesNotMatch(p("Meine 12 Berichte helfen dort."), /Zahl von/);
+  assert.deepEqual(copied("Trainee Finance bei Birkenhof in Bonn", "Trainee Finance bei Birkenhof in Bonn", "Birkenhof Bonn Trainee Finance"), []);
+  const bad = "Mir gefällt, dass Birkenhof 48 Millionen Euro ausgibt, denn so etwas möchte ich selbst einmal planen und bei der Umsetzung begleiten.", ok = "Mir gefällt, dass Birkenhof gerade so viel baut, denn so etwas möchte ich selbst einmal planen und bei der Umsetzung begleiten.";
+  const O2 = { ...o, srcBody: [OLD[0], OLD[1], GOOD[6], ok, OLD[4]] };
+  const { r, calls } = await run([PLAN, paras({ ...GOOD, 7: bad }), judge({}, N - sentences(GOOD[7]).length + 1), { absaetze: [{ absatz: 4, saetze: [{ text: ok, beleg: "Birkenhof baut ein Werk in Bonn" }] }] }], O2);
+  assert.equal(calls.length, 4); assert.match(calls[3][1], /Absatz 4 hat [^]*Die Länge passt[^]*Zahl von der Webseite/); assert.equal(r.ans.paragraphs[3].text, ok);
 });
