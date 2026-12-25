@@ -1,15 +1,15 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.125';
-import { $, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.125';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.125';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.125';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.125';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.125';
-import { evAdd, renderDetail } from './detail.js?v=1.3.125';
-import { invExtract, mailOf } from './mail.js?v=1.3.125';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.125';
-import { RS_PARTS, startResearch } from './research.js?v=1.3.125';
-import { jobBody } from './job.js?v=1.3.125';
+import { S } from '../core/state.js?v=1.3.126';
+import { $, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.126';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.126';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.126';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.126';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.126';
+import { evAdd, renderDetail } from './detail.js?v=1.3.126';
+import { invExtract, mailOf } from './mail.js?v=1.3.126';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.126';
+import { RS_PARTS, startResearch } from './research.js?v=1.3.126';
+import { jobBody } from './job.js?v=1.3.126';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};
@@ -282,7 +282,7 @@ export function openBriefing(appId,idx,tab0){
         const ck=x.check||{},parts=[];const st=el('span','note pchk '+(ck.status||'unverified'),CK[ck.status]||CK.unverified);parts.push(st);if(https(x.src))parts.push(chip(x.src));if(https(ck.url))parts.push(chip(ck.url,'report ↗'));t.append(srcLine(parts));
         if(ck.note&&ck.status==='differs')t.append(el('div','note',ck.note));row.append(t);return row};
       const grp=(title,arr,draw)=>{if(miss(arr)||!Array.isArray(arr)||!arr.length)return;const d=el('details','bgrp');d.open=true;d.append(el('summary','',title));arr.forEach(x=>x&&d.append(draw(x)));sp.append(d)};
-      if(Array.isArray(PR.facts)&&PR.facts.length){const KD={official:'P&G',reports:'reports',guide:'prep site'};const ul=el('ul','pfacts');PR.facts.forEach(x=>{if(!x||!x.text)return;const li=el('li');li.append(el('span','',x.text+' '));const parts=[el('span','note',KD[x.kind]||'source')];if(https(x.src))parts.push(chip(x.src));li.append(srcLine(parts));ul.append(li)});sp.append(ul)}
+      if(Array.isArray(PR.facts)&&PR.facts.length){const KD={official:'company',reports:'reports',guide:'prep site'};const ul=el('ul','pfacts');PR.facts.forEach(x=>{if(!x||!x.text)return;const li=el('li');li.append(el('span','',x.text+' '));const parts=[el('span','note',KD[x.kind]||'source')];if(https(x.src))parts.push(chip(x.src));li.append(srcLine(parts));ul.append(li)});sp.append(ul)}
       grp('One interview',PR.stages,x=>{const row=prow(x.label,x.text,x,+x.minutes||0);const ty=Array.isArray(x.types)?x.types.filter(y=>y&&y.name):[];
         if(ty.length){const ul=el('ul','ptypes');ty.forEach(y=>{const li=el('li');li.append(el('b','',y.name));if(y.example)li.append(el('div','',y.example));if(y.tip)li.append(el('div','note',y.tip));if(https(y.src))li.append(srcLine([chip(y.src)]));ul.append(li)});row.querySelector('.bt').append(ul)}return row});
       grp('What gets scored',PR.criteria,x=>prow(x.name,x.text,x,0));
@@ -293,7 +293,7 @@ export function openBriefing(appId,idx,tab0){
     w.append(stackSec('What they look for',I.lookFor,drawTx,I.lookFor),stackSec('What the role needs',I.roleNeeds,drawTx,I.roleNeeds));
     const sq=el('section');const qs=Array.isArray(I.questions)?I.questions:[];sq.append(hrow('Most likely questions'+(qs.length?' ('+qs.length+')':'')));
     if(!qs.length)sq.append(gone(I.questions));
-    const LV={1:'This role',2:'Other finance roles at the firm',3:'Same programme, other country',4:'Comparable firms'};
+    const LV={1:'This role',2:'Other roles at the firm',3:'Same programme, other country',4:'Comparable firms'};
     const lvOf=q=>Math.min(4,Math.max(1,Math.round(+q.level)||2));
     [1,2,3,4].forEach(lv=>{const g=qs.filter(q=>lvOf(q)===lv);if(!g.length)return;const d=el('details','bgrp');d.open=lv<=2;const sm=el('summary','',LV[lv]+' ('+g.length+')');d.append(sm);
       g.forEach(q=>{const row=el('div','brow');const t=el('div','bt');t.append(el('div','',q.text||''));const ss=(Array.isArray(q.srcs)?q.srcs:[]).filter(s=>s&&https(s.url)).slice(0,3).map(s=>chip(s.url,cut(s.label||host(s.url),44),(s.date||'')+(s.old?' · older than 3 years':'')));

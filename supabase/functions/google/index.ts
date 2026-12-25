@@ -6,6 +6,7 @@ import { AiError, askGemini, askKey, type Use } from "../_shared/ai.ts";
 import { GoogleError, dropTokens, gfetch, loadTokens } from "../_shared/google.ts";
 import { granted } from "../_shared/scopes.ts";
 import { docs } from "../_shared/docs.ts";
+import { KnowledgeError, shared } from "../_shared/knowledge.ts";
 import { drive, DRIVE_TOOLS } from "../_shared/drive.ts";
 import { type Job, decode, itemprop, itempropPlace, jobFrom, ldJob, looksLikeJob, normJobUrl, renderedPage, sectionsFrom, wholeJob } from "../_shared/jobpage.ts";
 
@@ -419,10 +420,14 @@ Deno.serve(async (req) => {
     else if (server === "Gmail") payload = await gmail(uid, tool, input);
     else if (server === "Google Docs") payload = await (DRIVE_TOOLS.includes(tool) ? drive : docs)(uid, tool, input);
     else if (server === "Parallel Search") payload = await web(uid, tool, input);
+    else if (server === "Shared research") payload = await shared(uid, input, {
+      read: (urls, prompt) => web(uid, "web_research", { urls, input: prompt, tier: "fast", use: input.use }) as any,
+      wiki: async (co) => (await Promise.all([wikiFind(co, "en"), wikiFind(co, "de")])).filter(Boolean),
+    });
     else throw new GoogleError("server_not_connected", `${server} ist in dieser App nicht verfügbar.`, 404);
     return json({ payload });
   } catch (e) {
-    if (e instanceof GoogleError) return json({ error: e.code, message: e.message }, e.status);
+    if (e instanceof GoogleError || e instanceof KnowledgeError || e instanceof AiError) return json({ error: e.code, message: e.message }, e.status);
     return json({ error: "tool_error", message: String((e as Error).message ?? e).slice(0, 300) }, 500);
   }
 });
