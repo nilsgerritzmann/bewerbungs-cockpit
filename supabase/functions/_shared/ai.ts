@@ -15,7 +15,8 @@ export class AiError extends Error {
 }
 
 /** Wofür der Aufruf war: source vom Server, kind und job (Stelle) von der App. */
-export type Use = { source?: string; kind?: string; job?: string; run?: string }; // run: alle Aufrufe eines Vorgangs
+export type Use = { source?: string; kind?: string; job?: string; run?: string; tally?: Tally }; // run: alle Aufrufe eines Vorgangs, tally: Summe dieser Anfrage, setzt nur der Server
+export type Tally = { calls: number; input: number; output: number; usd: number };
 
 async function spent(uid: string): Promise<{ user: number; total: number } | null> {
   const { data, error } = await admin().rpc("ai_spend", { p_user: uid });
@@ -53,6 +54,7 @@ export async function askGemini(uid: string, k: { key: string; central: boolean 
   try {
     const j = JSON.parse(text), t = tokens(j.usageMetadata), model = String(j.modelVersion ?? "");
     const row = { user_id: uid, source: String(use.source ?? "").slice(0, 20), kind: String(use.kind ?? "").slice(0, 20), job_id: String(use.job ?? "").slice(0, 60), tier: tier ?? "default", model, central: k.central, input_tokens: t.input, output_tokens: t.output, cost_usd: costUsd(model, j.usageMetadata) };
+    if (use.tally) { use.tally.calls++; use.tally.input += t.input; use.tally.output += t.output; use.tally.usd += row.cost_usd; }
     let { error } = await admin().from("ai_usage").insert({ ...row, run_id: String(use.run ?? "").slice(0, 20) });
     if (error && /run_id/.test(error.message)) ({ error } = await admin().from("ai_usage").insert(row)); // Spalte fehlt, solange 0006 nicht ausgeführt ist
     if (error) console.log("ai_usage insert failed", error.code ?? "", error.message);

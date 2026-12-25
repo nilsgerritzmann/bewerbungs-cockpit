@@ -111,3 +111,8 @@ test("Bewerbungsdeutsch fällt auf, außer der Bewerber schreibt selbst so, und 
   assert.doesNotMatch(lint(st, t, { ...O, original: "Das bietet mir konkrete Einblicke." }).map((i) => i.problem).join(), /Bewerbungsdeutsch/);
   for (const x of [letterPrompt(st, O), sentencePrompt(st, GOOD, [], O), lengthPrompt(st, GOOD, offTarget(st, GOOD, OL), OL)]) assert.match(x, /am Tisch erzählen/);
 });
+test("Dieselbe Wendung zweimal im Absatz fällt auf", () => {
+  const p = (t) => lint(st, { ...GOOD, 7: t }, O).map((i) => i.problem).join();
+  assert.match(p("Mir gefällt der Handel, weil ich im Mittelstand arbeitete. Auch das Sortiment gefällt mir im Mittelstand."), /Wort gefällt kommt.*Wendung im Mittelstand steht zweimal/);
+  assert.doesNotMatch(p("Mir gefällt der Handel im Mittelstand, und ich lernte ihn in der Planung kennen."), /zweimal|mehrmals/);
+});
