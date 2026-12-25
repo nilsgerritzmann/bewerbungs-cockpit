@@ -201,3 +201,4 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 .ds-pop .fbt { font-size: 15px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ds-pop .fbdone .fbt { color: var(--mute); }
 @media (max-width: 560px) { .ds-pop .fbrow .strt { flex: 1 0 100%; } }
+.ds-pop .stck:not([hidden]) { display: grid; place-items: center; color: var(--grn); }

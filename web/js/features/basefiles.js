@@ -1,10 +1,10 @@
 // Anschreiben und CV des Nutzers, die jeder Bewerbung als Grundlage dienen: Liste, Hochladen, Zeilen für Einrichtung und Einstellungen.
-import { S } from '../core/state.js?v=1.3.124';
-import { today } from '../core/util.js?v=1.3.124';
-import { el } from '../core/ui.js?v=1.3.124';
-import { user } from '../core/user.js?v=1.3.124';
-import { fileName, structure } from './letter.js?v=1.3.124';
-import { DOCX, MAX, PDF, b64, pick, typeOf } from './drive.js?v=1.3.124';
+import { S } from '../core/state.js?v=1.3.125';
+import { today } from '../core/util.js?v=1.3.125';
+import { el } from '../core/ui.js?v=1.3.125';
+import { user } from '../core/user.js?v=1.3.125';
+import { fileName, structure } from './letter.js?v=1.3.125';
+import { DOCX, MAX, PDF, b64, pick, typeOf } from './drive.js?v=1.3.125';
 
 const docs=(tool,input)=>cockpit.google('Google Docs',tool,input);
 export const LIB=()=>S.db.doc('meta/letters');
@@ -28,8 +28,8 @@ async function importFile(kind,file){
 /* Zwei Zeilen (Anschreiben, CV) mit Stand und einem Knopf. changed(lib) meldet jeden neuen Stand. */
 export function fileRows(lib,changed){
   const make=(kind,title,accept,hint)=>{
-    const r=el('div','strow'),tx=el('div','strt'),end=el('div','stend'),note=el('div','note'),chip=el('span','chip ok','Added'),b=el('button','btn sm');
-    b.type='button';note.setAttribute('role','status');tx.append(el('div','stt',title),note);end.append(chip,b);r.append(tx,end);
+    const r=el('div','strow'),tx=el('div','strt'),end=el('div','stend'),note=el('div','note'),chip=el('span','stck'),b=el('button','btn sm');
+    chip.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Added"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';b.type='button';note.setAttribute('role','status');tx.append(el('div','stt',title),note);end.append(chip,b);r.append(tx,end);
     const paint=()=>{const x=kind==='letter'?lib.letters[0]:lib.cv;chip.hidden=!x;b.textContent=x?'Replace':'Choose file';b.setAttribute('aria-label',(x?'Replace ':'Choose ')+(kind==='letter'?'cover letter':'CV'));
       note.classList.remove('warn');note.textContent=!x?hint:x.company?'From your application to '+x.company:x.file||'Uploaded'};
     b.onclick=()=>pick(accept,async f=>{b.disabled=true;note.classList.remove('warn');note.textContent='Uploading '+f.name;

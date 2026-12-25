@@ -1,17 +1,17 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.124";
-import { S } from "./core/state.js?v=1.3.124";
-import { user } from "./core/user.js?v=1.3.124";
-import { VERSION } from "./version.js?v=1.3.124";
-import { LOGO, local } from "./stage.js?v=1.3.124";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.124";
-import { slideShow } from "./slides.js?v=1.3.124";
-import { sample, saveKey, aiIncluded } from "./gemini.js?v=1.3.124";
-import { openSettings } from "./settings.js?v=1.3.124";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.124";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.124";
-import { startTracking } from "./track.js?v=1.3.124";
-import { startIntroTour } from "./tour.js?v=1.3.124";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.125";
+import { S } from "./core/state.js?v=1.3.125";
+import { user } from "./core/user.js?v=1.3.125";
+import { VERSION } from "./version.js?v=1.3.125";
+import { LOGO, local } from "./stage.js?v=1.3.125";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.125";
+import { slideShow } from "./slides.js?v=1.3.125";
+import { sample, saveKey, aiIncluded } from "./gemini.js?v=1.3.125";
+import { openSettings } from "./settings.js?v=1.3.125";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.125";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.125";
+import { startTracking } from "./track.js?v=1.3.125";
+import { startIntroTour } from "./tour.js?v=1.3.125";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -172,6 +172,8 @@ boot();
 // ---------- Profile and setup ----------
 let step = 0, form = { name: "", city: "", text: "" }, st = { key: null }, ov = null;
 const STEPS = ["Profile", "AI key", "Google", "Done"];
+let ownKey = false, keyCheck = null; // the key step only shows while the app has no key of its own
+const needsKey = async () => (ownKey = !(await (keyCheck ||= aiIncluded())));
 const skipped = new Set(); // steps left with "Skip for now" get no check
 
 function applyProfile() {
@@ -218,7 +220,7 @@ async function saveProfile(done) {
 
 function openOnb(s) {
   step = s;
-  if (!ov) { ov = el("div", "scrim on ds-pop"); ov.style.zIndex = 300; mount(ov); }
+  if (!ov) { keyCheck = null; needsKey(); ov = el("div", "scrim on ds-pop"); ov.style.zIndex = 300; mount(ov); }
   renderOnb();
 }
 const closeOnb = () => { ov?.remove(); ov = null; };
@@ -227,6 +229,7 @@ const closeOnb = () => { ov?.remove(); ov = null; };
 function stepsBar() {
   const ol = el("ol", "obsteps"); ol.setAttribute("aria-label", "Setup progress");
   STEPS.forEach((n, i) => {
+    if (i === 1 && !ownKey) return;
     const li = el("li", i < step ? (skipped.has(i) ? "" : "done") : i === step ? "cur" : ""); if (i === step) li.setAttribute("aria-current", "step");
     const lab = el("span", "obl"); if (i < step && !skipped.has(i)) lab.append(checkIcon()); lab.append(document.createTextNode(n)); li.append(lab); ol.append(li);
   });
@@ -247,12 +250,7 @@ async function renderOnb() {
     name.value = form.name; city.value = form.city; text.value = form.text;
     name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value); text.oninput = () => (form.text = text.value);
     body.append(card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters"), field("CV and profile", text, "Used for hints, cover letters and interview prep. Stays in your private area")));
-    next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save the profile"); next.disabled = false; } };
-  } else if (step === 1 && await aiIncluded()) {
-    if (my !== renderOnb.n) return;
-    title = "AI is included"; STEPS[1] = "AI";
-    body.append(el("p", "stlead", "The assistant, cover letters and interview prep work right away. Nothing to set up."));
-    next.onclick = () => openOnb(2);
+    next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(await needsKey() ? 1 : 2); } catch { setMsg(out, false, "Could not save the profile"); next.disabled = false; } };
   } else if (step === 1) {
     st.key = (await keyStatus()).gemini_key;
     if (my !== renderOnb.n) return;
@@ -278,7 +276,7 @@ async function renderOnb() {
     save.onclick = async () => { if (!key.value.trim()) { setMsg(out, false, "Paste a key first"); key.focus(); return; } save.disabled = true; setMsg(out, null, "Checking"); try { await saveKey(key.value.trim()); key.value = ""; st.key = true; paint(); setMsg(out, null, ""); } catch (e) { setMsg(out, false, e.message || "Could not save the key"); } save.disabled = false; };
     next.onclick = () => { skipped[st.key ? "delete" : "add"](1); openOnb(2); };
   } else if (step === 2) {
-    gs = await googleStatus().catch(() => ({}));
+    [gs] = await Promise.all([googleStatus().catch(() => ({})), needsKey()]);
     const lib = gs.docs ? await library().catch(() => null) : null;
     if (my !== renderOnb.n) return;
     if (googleBack === "denied" || googleBack === "error") setMsg(out, false, GOOGLE_MSG[googleBack]);
@@ -297,10 +295,10 @@ async function renderOnb() {
     next.onclick = () => { skipped[has ? "delete" : "add"](2); openOnb(3); };
   } else {
     title = "All set";
-    const inc = await aiIncluded(), ks = inc || (await keyStatus()).gemini_key; gs = await googleStatus().catch(() => ({}));
+    const ks = !(await needsKey()) || (await keyStatus()).gemini_key; gs = await googleStatus().catch(() => ({}));
     if (my !== renderOnb.n) return;
     const r = ([n, v, skip]) => row(n, null, v ? chip("Done", "ok") : chip(skip || "Skipped"));
-    body.append(list(...[["Profile", !!form.name || !!S.profile?.name], [inc ? "AI" : "AI key", !!ks], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail], ["Google Docs", !!gs.docs]].map(r)));
+    body.append(list(...[["Profile", !!form.name || !!S.profile?.name], ...(ownKey ? [["AI key", !!ks]] : []), ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail], ["Google Docs", !!gs.docs]].map(r)));
     if (!ks) body.append(el("p", "note stlead", "Without an AI key the assistant and hints stay off. Add it any time in the settings."));
     // the tour is offered, not forced: people who start it themselves finish it far more often
     body.append(el("p", "note stlead", "Want a quick look around? Five short steps show you where everything is."));
@@ -311,7 +309,7 @@ async function renderOnb() {
     extra = later;
   }
 
-  back.onclick = () => openOnb(step - 1);
+  back.onclick = () => openOnb(step === 2 && !ownKey ? 0 : step - 1);
   const signOut = btn("Sign out", "sm"); signOut.onclick = () => auth.signOut();
   const dr = el("div", "drawer"); dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true"); dr.setAttribute("aria-label", "Setup");
   dr.append(head(title, sub, signOut), stepsBar(), body, footer(out, ...(step ? [back] : []), ...(extra ? [extra] : []), next));

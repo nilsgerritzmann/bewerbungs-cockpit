@@ -29,6 +29,23 @@ for (const width of [1440, 390]) test(`Einrichtung: übersprungene Schritte beko
   expect(errors).toEqual([]);
 });
 
+for (const width of [1440, 390]) test(`Einrichtung mit KI der App: kein KI-Schritt, Haken an den Dateien (${width})`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const file = { id: "brief0000001", file: "Anschreiben.docx", at: "2026-12-20" };
+  await mockBackend(page, { docs: { "meta/letters": { letters: [file], cv: null } }, included: true, google: ({ tool }) => (tool === "status" ? { connected: true, calendar: true, gmail: true, drafts: true, docs: true } : {}) });
+  await page.goto("/");
+  const next = (n) => page.getByRole("button", { name: n, exact: true }), steps = page.locator(".obsteps li");
+  await expect(steps).toHaveText(["Profile", "Google", "Done"]);
+  await page.locator(".scrim input").first().fill("Lena Beispiel"); await next("Next").click();
+  await expect(page.getByRole("img", { name: "Added" })).toHaveCount(1); await expect(page.getByRole("button", { name: "Choose CV" })).toBeVisible(); await expect(steps).toHaveCount(3);
+  await page.getByRole("button", { name: "Replace cover letter" }).scrollIntoViewIfNeeded(); await shot(page, "dateien-" + width);
+  await next("Back").click(); await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible(); await next("Next").click();
+  await next("Next").click(); await expect(page.getByRole("heading", { name: "All set" })).toBeVisible();
+  await expect(page.locator(".scrim .strow")).toHaveCount(4); await shot(page, "fertig-ki-" + width);
+  expect(errors).toEqual([]);
+});
+
 test("Ohne KI-Schlüssel: der Assistent erklärt es auf Englisch und die Nachricht kann trotzdem zu Nils", async ({ page }) => {
   const { feedback, errors } = await open(page, { docs: { ...PROFILE, ...APPS } });
   await page.locator("#fab").click(); await page.fill("#asI", "Kann ich Jobs importieren?"); await page.click("#asS");
