@@ -22,7 +22,7 @@ const SLIDES = [
  }
 ];
 
-import { paint } from "./brand.js?v=1.3.148";
+import { paint } from "./brand.js?v=1.3.149";
 
 const W = 560, H = 420;
 const mk = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
