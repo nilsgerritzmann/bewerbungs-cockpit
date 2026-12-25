@@ -1,20 +1,20 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { phaseRow } from './mobile.js?v=1.3.152';
-import { placeOf } from '../core/country.js?v=1.3.152';
-import { quietWeek } from './board.js?v=1.3.152';
-import { S } from '../core/state.js?v=1.3.152';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.152';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.152';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.152';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.152';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.152';
-import { drawJob, fillAgain } from './job.js?v=1.3.152';
-import { radarSet } from './radar.js?v=1.3.152';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.152';
-import { moveApp } from './drag.js?v=1.3.152';
-import { docCount, showDocs } from './files.js?v=1.3.152';
-import { fillFailed, openManual } from './manual.js?v=1.3.152';
-import { getDb } from '../core/bridge.js?v=1.3.152';
+import { phaseRow } from './mobile.js?v=1.3.154';
+import { placeOf } from '../core/country.js?v=1.3.154';
+import { quietWeek } from './board.js?v=1.3.154';
+import { S } from '../core/state.js?v=1.3.154';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.154';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.154';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.154';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.154';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.154';
+import { drawJob, fillAgain } from './job.js?v=1.3.154';
+import { radarSet } from './radar.js?v=1.3.154';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.154';
+import { moveApp } from './drag.js?v=1.3.154';
+import { docCount, showDocs } from './files.js?v=1.3.154';
+import { fillFailed, openManual } from './manual.js?v=1.3.154';
+import { getDb } from '../core/bridge.js?v=1.3.154';
 
 
 /* true, wenn gespeichert. Sonst steht die Meldung schon da. */
