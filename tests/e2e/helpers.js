@@ -58,6 +58,7 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
       if (payload && payload.__error) return json({ error: payload.__error.error, message: payload.__error.error }, payload.__error.status);
       return payload === undefined ? json({ error: "tool_error", message: "mocked_off" }, 503) : json({ payload });
     }
+    if (url.pathname === "/functions/v1/radar" && (route.request().postData() || "").includes("boards")) return json({ added: 0, more: false });
     if (url.pathname === "/functions/v1/radar" && radar) { const r = await radar(docs); return r.error ? json(r, r.status || 500) : json(r); } // radar darf docs ergänzen wie der Server
     if (url.pathname === "/functions/v1/gemini" && gemini) {
       const text = await gemini(route.request().postDataJSON());

@@ -1,8 +1,10 @@
 // Füllt den Job radar eines Nutzers aus den gemeinsamen Stellen. Regeln sortieren vor, ein KI-Aufruf beurteilt die besten 20.
+// Mit step "boards" liest sie stattdessen die nächsten Firmenlisten, Antwort { added, more }.
 // Antwort: { state: "ok" | "profile", added, open }. Ohne Tabellen (Migration 0008) kommt shared_off, dann bleibt alles wie bisher.
 import { cors, json, admin, userIdFrom } from "../_shared/crypto.ts";
 import { askGemini, askKey } from "../_shared/ai.ts";
-import { freshJobs, openJobs } from "../_shared/jobfeed.ts";
+import { pullBoards } from "../_shared/boardfeed.ts";
+import { freshJobs, openJobs, stillOpen } from "../_shared/jobfeed.ts";
 import { rank, titleKey } from "../_shared/jobmatch.ts";
 import * as R from "../_shared/radarrules.ts";
 import { parseJson } from "../_shared/researchrules.ts";
@@ -51,7 +53,7 @@ async function fill(uid: string) {
   const had = [...kept, ...apps], links = new Set(had.map((x: any) => R.urlKey(x.link)).filter(Boolean)), titles = new Set(had.filter((x: any) => x.title && x.company).map(titleKey));
 
   const jobs = (await openJobs()).filter((j) => !known.has(j.id) && !links.has(R.urlKey(j.url)) && !titles.has(titleKey(j)));
-  const picks = rank(jobs, prefs, { limit: room }) as R.Pick[];
+  const picks = await stillOpen(rank(jobs, prefs, { limit: room }) as R.Pick[]);
   const rated = R.applyJudge(picks, picks.length ? await quiet(ask(uid, R.judgePrompt(w, picks))) : null);
   const good = rated.filter((r) => r.score >= 50), today = new Date().toISOString().slice(0, 10);
 
@@ -70,7 +72,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const uid = await userIdFrom(req);
   if (!uid) return json({ error: "not_signed_in", message: "Please sign in" }, 401);
-  try { return json(await fill(uid)); }
+  const step = req.headers.get("content-type")?.includes("json") ? (await req.json().catch(() => null))?.step : "";
+  try { return json(step === "boards" ? await pullBoards() : await fill(uid)); }
   catch (e) {
     if ((e as any)?.off) return json({ error: "shared_off", message: (e as Error).message }, 503);
     console.log("radar failed", String((e as Error)?.message ?? e).slice(0, 200));

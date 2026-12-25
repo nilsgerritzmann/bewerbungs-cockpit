@@ -3,10 +3,10 @@ import { companyKey } from "./company.ts";
 import { cityKey, type Field, fromFeed, type Job, type Match, type Prefs, type Track, tracksOf } from "./jobmatch.ts";
 
 export const SOURCE = "fantastic", DAY = 864e5;
-/** Suchauftrag an die Quelle. 400 neueste Stellen kosten im Gratistarif 1,10 $ und reichen etwa drei Wochen zurück. */
+/** Suchauftrag an die Quelle. Die Quelle liefert die neuesten zuerst. 170 Stellen kosten im Gratistarif 0,53 $ und reichen etwa eine halbe Woche zurück, ältere haben wir schon. */
 export const QUERY = {
-  limit: 400, locationSearch: ["Germany"], aiEmploymentTypeFilter: ["FULL_TIME"], aiExperienceLevelFilter: ["0-2"], removeAgency: true, descriptionType: "text",
-  titleSearch: ["Trainee:*", "Graduate", "Junior Consultant", "Associate Consultant", "Inhouse Consultant", "Berufseinsteiger:*", "Absolvent:*"],
+  limit: 170, locationSearch: ["Germany"], aiEmploymentTypeFilter: ["FULL_TIME"], aiExperienceLevelFilter: ["0-2"], removeAgency: true, descriptionType: "text",
+  titleSearch: ["Trainee:*", "Graduate", "Junior Consultant", "Associate Consultant", "Inhouse Consultant", "Berufseinsteiger:*", "Absolvent:*", "Young Professional:*", "Direkteinstieg", "Junior Controller", "Junior Analyst", "Junior Berater", "Junior Auditor", "Junior Project Manager", "Junior Projektmanager"],
   titleExclusionSearch: ["Filiale:*", "Filial:*", "Kaufmann", "Residenzleitung", "Pflege:*", "Intensivpflege", "Grünpflege", "Finanzvertrieb", "Area Manager", "Areamanager:*", "Bauleit:*", "Tierarzt", "Möbelverkäufer", "Servicetechniker", "Mechatroniker", "Mechanic", "Fachinformatiker", "Sozialarbeiter:*", "Rooms Division", "Shift Manager", "Agenturpartner", "Industriekaufmann", "Handelsfachwirt", "Objektbetreuer:*"],
 };
 /** Nur diese Felder holen wir ab. Namen von Ansprechpartnern und der volle Text bleiben bei der Quelle. */

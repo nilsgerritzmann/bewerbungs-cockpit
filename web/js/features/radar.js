@@ -10,7 +10,7 @@ import { mcpCall } from './assistant.js?v=1.3.143';
 import { renderAll } from './dashboard.js?v=1.3.143';
 import { openDetail } from './detail.js?v=1.3.143';
 import { getDb } from '../core/bridge.js?v=1.3.143';
-import { fillRadar } from '../google.js?v=1.3.143';
+import { fillRadar, readBoards } from '../google.js?v=1.3.143';
 import { openSettings } from '../settings.js?v=1.3.143';
 
 
@@ -39,10 +39,11 @@ export function renderRadarBtn(){
 }
 /* Holt neue Stellen. Ob es etwas zu tun gibt, entscheidet der Server: gesucht wird höchstens einmal je Woche für alle, bewertet nur bei neuen Stellen, neuen Wünschen oder wenigen offenen Vorschlägen. */
 let filling=null;
+let boards=false; // Firmenlisten einmal je Besuch
 export function radarFill(){
   return filling=filling||(async()=>{
     S.radarFill='run';renderRadar();
-    try{const x=await fillRadar();S.radarFill=x.state==='profile'?'profile':'ok';if(x.added)await S.radarLoad()}
+    try{const x=await fillRadar();S.radarFill=x.state==='profile'?'profile':'ok';if(x.added)await S.radarLoad();if(!boards&&x.state==='ok'){boards=true;readBoards()}}
     catch(e){S.radarFill=e.code==='shared_off'?'off':'error'}
     filling=null;renderRadar()})()}
 /* Leere Liste: sagt, was als Nächstes passiert. [Titel, Satz, Knopf] */
@@ -52,7 +53,7 @@ function radarEmpty(){
     profile:['Tell us what you look for','Add your CV or the roles you want and we suggest matching jobs',b('Open job search',()=>{closeDetail();openSettings('jobs')})],
     off:['No suggestions yet','The search for new jobs is not switched on yet'],
     error:['Could not load new jobs','Please try again in a moment',b('Try again',radarFill)]}[S.radarFill]
-    ||['All reviewed','New jobs come in about once a week']}
+    ||['All reviewed','New jobs come in about twice a week']}
 export function openRadar(){S.open=null;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.radarOpen=true;S.radarView='list';S.radarMode='open';S.rq=null;S.rDrag=S.rFly=false;if(MOB.matches)startCards();
   if(S.radarPrev==null){try{S.radarPrev=localStorage.getItem('cockpit-radar-seen')||'';localStorage.setItem('cockpit-radar-seen',today)}catch(e){S.radarPrev=''}}scrimOn();renderRadar();setTimeout(()=>$('drawer').focus({preventScroll:true}),0);radarFill()}
 /* Archive: only what was sorted out and is not in the cockpit. Saved jobs (In Job List) live on the bookmark list, duplicates are technical copies. */
@@ -155,7 +156,7 @@ function renderReview(dr){
   if(mob&&!it){dr.innerHTML=mobHead('');dr.append(S.radarErr?blankState('radar','No data right now',S.radarErr):S.radarLoaded?blankState('radar',...radarEmpty()):blankState('radar','Loading',''));return}
   let h=(mob?mobHead(left+' left'+(later?' · '+later+' later':'')):'<div class="dh rhd"><button type="button" class="rback" data-rback="1">'+RICO.back+'All jobs</button><span style="flex:1"></span><span class="note" style="font-variant-numeric:tabular-nums">'+(it?left+' left'+(later?' · '+later+' later':''):'Done')+'</span><button type="button" class="rib" id="rX" aria-label="Close">'+RICO.x+'</button></div>')
     +'<div class="rbar"><i style="width:'+Math.round(acts/total*100)+'%"></i></div>';
-  if(!it){h+='<div class="rcard rdone"><div class="rok">✓</div><b>All jobs reviewed</b><div class="note">'+(S.radarFill==='run'?'Looking for new jobs':S.radarFill==='ok'?'New jobs come in about once a week':'You can close the radar now')+'</div><button type="button" class="btn pri" data-rback="1" style="margin-top:8px">Back to all jobs</button></div>';dr.innerHTML=h;return}
+  if(!it){h+='<div class="rcard rdone"><div class="rok">✓</div><b>All jobs reviewed</b><div class="note">'+(S.radarFill==='run'?'Looking for new jobs':S.radarFill==='ok'?'New jobs come in about twice a week':'You can close the radar now')+'</div><button type="button" class="btn pri" data-rback="1" style="margin-top:8px">Back to all jobs</button></div>';dr.innerHTML=h;return}
   const[bg,ink]=radarTone(it.score);const[pro,con]=radarSplit(it.ein);
   const chips=[it.ort,(RF.find(x=>x[0]===it.kat)||[])[1],it.quelle,it.vertrag,it.found?'found '+fmtD(it.found):''].filter(Boolean);
   h+='<div class="rstage" id="rStage"><span class="rhint l">← Hide</span><span class="rhint r">Later →</span>'+S.rq.slice(0,3).map((q,k)=>radarCardHTML(S.radar.find(r=>r.id===q),k)).reverse().join('')+'</div><div class="ract3"><button type="button" class="btn" data-ract="hide">'+(mob?'Hide':'← Hide')+'</button><button type="button" class="btn pri" data-ract="save">'+(mob?'Save':'↑ Save to list')+'</button>'+(mob?'':'<button type="button" class="btn" data-ract="later">Later →</button>')+'</div>'

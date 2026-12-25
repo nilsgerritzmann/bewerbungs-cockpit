@@ -42,6 +42,9 @@ export async function callGoogle(server, tool, input) {
 /** Füllt den Job radar aus den gemeinsamen Stellen. Antwort: { state: "ok" | "profile", added }. */
 export const fillRadar = () => post("radar", {}).catch((e) => { throw QUIET.includes(e.code) ? e : failed("Job radar", e); });
 
+/** Lässt den Server die nächsten Firmenlisten lesen, bis keine mehr fällig ist. Läuft im Hintergrund, Fehler stören niemanden. */
+export async function readBoards() { try { for (let i = 0; i < 40 && (await post("radar", { step: "boards" })).more; i++); } catch (e) { console.warn("boards", e); } }
+
 export const googleStatus = () => callGoogle("Google", "status").catch(() => ({ connected: false, calendar: false, gmail: false, docs: false }));
 export const googleDisconnect = () => callGoogle("Google", "disconnect");
 

@@ -1,12 +1,13 @@
-// Stellen für alle Nutzer holen: höchstens eine bezahlte Suche je Woche, ausgelöst vom ersten Nutzer, der den Job radar öffnet. Öffnet ihn niemand, kostet es nichts.
+// Stellen für alle Nutzer holen: höchstens zwei bezahlte Suchen je Woche, ausgelöst vom ersten Nutzer, der den Job radar öffnet. Öffnet ihn niemand, kostet es nichts.
 // Quelle: Apify-Actor fantastic-jobs/career-site-job-listing-feed. Bedingungen (developer.fantastic.jobs/terms, gelesen 25.12.2026): Zeigen im eigenen Produkt erlaubt (9.5),
 // kein Weiterverkauf als Datenbank (9.1), beanstandete Anzeigen binnen 30 Tagen entfernen (9.8).
 import { admin } from "./crypto.ts";
+import { addBoards, boardsAt } from "./boardfeed.ts";
 import * as R from "./radarrules.ts";
 
 const API = Deno.env.get("APIFY_API") ?? "https://api.apify.com/v2", ACTOR = "Dn2KJLnaNC5vFGkEw";
-const START = { waitForFinish: "60", maxTotalChargeUsd: "1.2" }; // harte Kostengrenze je Lauf
-const EVERY = 7 * R.DAY, RETRY = R.DAY;
+const START = { waitForFinish: "60", maxTotalChargeUsd: "0.55" }; // harte Kostengrenze je Lauf
+const EVERY = 3.5 * R.DAY, RETRY = R.DAY;
 
 async function api(path: string, init: RequestInit = {}) {
   const r = await fetch(API + path, { ...init, headers: { "content-type": "application/json", Authorization: "Bearer " + Deno.env.get("APIFY_TOKEN") }, signal: AbortSignal.timeout(70000) });
@@ -28,18 +29,24 @@ async function store(run: any) {
   for (let i = 0; i < keep.length; i += 200) must(await db.from("shared_jobs").upsert(keep.slice(i, i + 200), { onConflict: "source,source_id" }));
   const since = R.goneSince(rows);
   if (since) must(await db.from("shared_jobs").update({ gone_at: now }).eq("source", R.SOURCE).is("gone_at", null).lt("last_seen", now).gte("posted_at", since));
+  await addBoards(keep.map((r) => r.url)).catch((e) => console.log("boards not added", e.message));
   return keep.length;
 }
 
 /** Liefert den Stand der gemeinsamen Stellen und sucht vorher neu, wenn es an der Zeit ist. Wirft nur, wenn die Tabellen fehlen. */
 export async function freshJobs(): Promise<string> {
+  const paid = await search(), free = await boardsAt().catch(() => "");
+  return free ? paid + "|" + free : paid;
+}
+async function search(): Promise<string> {
   const db = admin(), at = Date.now(), now = new Date(at).toISOString();
   const { data: s, error } = await db.from("shared_jobs_run").select("*").eq("source", R.SOURCE).maybeSingle();
   if (error || !s) throw Object.assign(new Error("shared_jobs is not set up: " + (error?.message ?? "no row")), { off: true });
   const last = s.imported_at ? new Date(s.imported_at).toISOString() : ""; // Postgres schreibt die Zeit anders als JavaScript, der Radar vergleicht den Text
-  if (!Deno.env.get("APIFY_TOKEN") || Date.parse(s.next_start) > at) return last;
+  const due = last && / jobs$/.test(s.note) ? Math.min(Date.parse(s.next_start), Date.parse(last) + EVERY) : Date.parse(s.next_start); // gilt auch, wenn der Abstand kürzer geworden ist
+  if (!Deno.env.get("APIFY_TOKEN") || due > at) return last;
   // Sperre in einem Schritt setzen: Nur wer die Zeile ändert, darf suchen
-  const { data: mine } = await db.from("shared_jobs_run").update({ locked_until: new Date(at + 3 * 60000).toISOString() }).eq("source", R.SOURCE).lte("locked_until", now).lte("next_start", now).select("source");
+  const { data: mine } = await db.from("shared_jobs_run").update({ locked_until: new Date(at + 3 * 60000).toISOString() }).eq("source", R.SOURCE).lte("locked_until", now).eq("next_start", s.next_start).select("source");
   if (!mine?.length) return last;
   const done = async (o: Record<string, unknown>) => must(await db.from("shared_jobs_run").update({ locked_until: now, ...o }).eq("source", R.SOURCE));
   try {
@@ -67,9 +74,19 @@ export async function freshJobs(): Promise<string> {
   }
 }
 
+/** Alle offenen Stellen. Direkt gelesene Listen sind vollständig, dort zählt nur, ob die Stelle noch dabei ist, bei der bezahlten Suche auch das Alter. */
 export async function openJobs() {
-  const { data, error } = await admin().from("shared_jobs").select("id,url,title,company,cities,language,level,facts,valid_until").eq("source", R.SOURCE).is("gone_at", null)
-    .gte("posted_at", new Date(Date.now() - 45 * R.DAY).toISOString()).order("posted_at", { ascending: false }).limit(1000);
-  if (error) throw error;
-  return (data ?? []).filter((r: any) => !r.valid_until || Date.parse(r.valid_until) > Date.now() - R.DAY).map(R.jobOf);
+  const db = admin(), since = (days: number) => new Date(Date.now() - days * R.DAY).toISOString(), out: any[] = [];
+  const list = async (q: (from: number) => any) => { for (let i = 0; i < 4; i++) { const { data, error } = await q(i * 1000); if (error) throw error; out.push(...data ?? []); if ((data ?? []).length < 1000) return; } };
+  const base = () => db.from("shared_jobs").select("id,url,title,company,cities,language,level,facts,valid_until").is("gone_at", null).order("posted_at", { ascending: false }).order("id");
+  await Promise.all([list((n) => base().eq("source", R.SOURCE).gte("posted_at", since(45)).range(n, n + 999)), list((n) => base().like("source", "board:%").gte("posted_at", since(180)).gte("last_seen", since(14)).range(n, n + 999))]);
+  return out.filter((r) => !r.valid_until || Date.parse(r.valid_until) > Date.now() - R.DAY).map(R.jobOf);
+}
+/** Vor dem Vorschlagen kurz nachsehen, ob die Anzeige noch da ist. Nur eine klare Absage der Seite zählt. */
+export async function stillOpen<T extends { job: { id: string | number; url: string } }>(picks: T[]): Promise<T[]> {
+  const gone = new Set((await Promise.all(picks.map(async ({ job }) => {
+    try { const r = await fetch(job.url, { signal: AbortSignal.timeout(5000) }); await r.body?.cancel(); return r.status === 404 || r.status === 410 ? String(job.id) : ""; } catch { return ""; }
+  }))).filter(Boolean));
+  if (gone.size) { const { error } = await admin().from("shared_jobs").update({ gone_at: new Date().toISOString() }).in("id", [...gone].map(Number)); if (error) console.log("gone not saved", error.message); }
+  return picks.filter((p) => !gone.has(String(p.job.id)));
 }

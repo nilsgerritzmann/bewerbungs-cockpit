@@ -25,7 +25,7 @@ for (const width of [1440, 390]) test(`Neue Stellen kommen beim Öffnen und lass
   await expect(page.locator("#rCard")).toContainText("Your controlling internship matches the first rotation"); await expect(page.locator("#rCard .rlab.o")).toHaveText("Watch out"); await shot(page, "karte-" + width);
   await page.locator('[data-ract="save"]').click();
   await expect(page.locator("#rCard")).toContainText("Muster 2"); await page.locator('[data-ract="hide"]').click();
-  await expect(page.getByText("New jobs come in about once a week")).toBeVisible(); await shot(page, "fertig-" + width);
+  await expect(page.getByText("New jobs come in about twice a week")).toBeVisible(); await shot(page, "fertig-" + width);
   expect(sets.find((s) => s.path === "apps/radar-job1").data.phase).toBe("merkliste");
   expect(patches.find((p) => p.path === "radar/job-2").patch.status).toBe("Nicht relevant");
   expect(calls).toBe(2); expect(errors).toEqual([]);
