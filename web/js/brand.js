@@ -2,9 +2,6 @@
 export const BRAND = true;
 export const NAME = "fjuture";
 
-// Anmeldefolien bringen ihre Farben als Text mit (slides.js), hier werden sie übersetzt
-const COLORS = [["#0A6CFF", "#14513A"], ["#0B4FB3", "#14513A"], ["#E3EDFF", "#E8F3EC"], ["#FAFBFE", "#FFFFFF"], ["#161A2B", "#10231B"], ["#5A6180", "#62646B"], ["#2B3150", "#2C2D31"], ["#AFC4F8", "#C8F25C"], ["#D9DDE8", "#E2E3E6"], ["rgba(22,26,43", "rgba(20,20,22"], ["rgba(48,64,130", "rgba(20,20,22"], ["rgba(10,108,255", "rgba(20,81,58"]];
-export const paint = (html) => (BRAND ? COLORS.reduce((s, [from, to]) => s.replaceAll(from, to), html) : html);
 
 const BOARD = '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/>';
 
