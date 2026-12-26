@@ -117,7 +117,7 @@ export const subjectLine=(position,lang)=>(lang==='en'?'Application for ':'Bewer
 export const fileName=(who,company,type,date)=>[who,company,type,date].map(x=>one(String(x||'').replace(/[\/\\:*?"<>|_]+/g,' '))).filter(Boolean).join('_');
 export const jobPlain=j=>!j||!Array.isArray(j.sections)?'':[j.intro,...j.sections.map(s=>(s.head||'')+'\n'+(s.items||[]).join('\n'))].filter(Boolean).join('\n\n').slice(0,14000);
 
-export const planText=p=>[['Roter Faden',p.focus?[p.focus]:[]],['Belege für p2, nur diese',p.picks],['Warum diese Stelle, für p3',p.pull.map(n=>n.task+' → '+n.reason)],['Anlass bei der Firma, für p4',p.company.map(n=>n.fact+(n.link?' → '+n.link:''))],['Anforderungen ohne Beleg, nicht behaupten',p.gaps]].filter(x=>x[1].length).map(([h,l])=>h+'\n'+l.map(x=>'- '+x).join('\n')).join('\n');
+export const planText=p=>[['Roter Faden, nur für dich, er steht nie als Satz im Brief',p.focus?[p.focus]:[]],['Belege für p2, nur diese',p.picks],['Warum diese Stelle, für p3',p.pull.map(n=>n.task+' → '+n.reason)],['Anlass bei der Firma, für p4',p.company.map(n=>n.fact+(n.link?' → '+n.link:''))],['Anforderungen ohne Beleg, nicht behaupten',p.gaps]].filter(x=>x[1].length).map(([h,l])=>h+'\n'+l.map(x=>'- '+x).join('\n')).join('\n');
 /* Jeder Absatz soll so lang werden wie in der Vorlage des Nutzers. Maß ist der hochgeladene Brief, weil Kopien davon mit jeder Bewerbung kürzer geworden sein können. */
 export function targets(st,o){
   /* Ohne eigenen Brief gelten übliche Längen */
@@ -126,10 +126,12 @@ export function targets(st,o){
   /* Der Absatz über die Stärken wird leicht zur Nacherzählung des CVs. Ein langer schrumpft deshalb auf zwei Drittel. */
   return st.body.map((p,i)=>{const l0=one(base[i]||p.text).length,l=i===1&&st.body.length>=4&&l0>900?Math.max(900,Math.round(l0*.66)):l0,big=l>=300;return{n:p.n,goal:l,min:Math.round(l*(big?.93:.65)),max:Math.round(l*(big?1.05:1.3))+(big?0:60),count:Math.max(1,Math.round(l/145))}})}
 const sizeText=t=>'['+t.n+'] '+(t.count===1?'1 Satz':t.count+' bis '+(t.count+1)+' Sätze')+', '+t.min+' bis '+t.max+' Zeichen';
+/* Wie viele Sätze in p4 nur von der Firma handeln dürfen. Lange Absätze tragen zwei. */
+export const firmMax=(st,o)=>{const g=targets(st,o)[3];return g&&g.goal>400?2:1};
 /* Klang, gilt für alle Schritte, die Sätze schreiben. Bewusst kurz: Den Ton zeigen die eigenen Briefe des Bewerbers, jede weitere Stilregel macht den Text steifer. */
-export const VOICE='Schreib so, wie der Bewerber es einem Menschen am Tisch erzählen würde, höflich, aber nicht feierlich. Ein Satz trägt einen Gedanken und knüpft an den davor an, kurze und längere Sätze wechseln sich ab. Lieber einen Gedanken genau erzählen als drei antippen.';
+export const VOICE='Schreib so, wie der Bewerber es einem Menschen am Tisch erzählen würde, höflich, aber nicht feierlich. Ein Satz trägt einen Gedanken und knüpft an den davor an, kurze und längere Sätze wechseln sich ab. Lieber einen Gedanken genau erzählen als drei antippen. Fachwörter nur, wenn sie eine Sache benennen, die er benutzt oder gebaut hat, sonst das einfache Wort.';
 /* Vergangenes im Perfekt, so wie man es erzählt. Nur im Deutschen. */
-export const tense=st=>st.lang==='en'?'':' Was der Bewerber getan hat, steht im Perfekt, also ich habe gebacken und nicht ich backte. Nur war, hatte und Verben wie konnte dürfen im Präteritum stehen.';
+export const tense=st=>st.lang==='en'?'':' Was der Bewerber getan hat, steht im Perfekt, also ich habe gebacken und nicht ich backte. Nur war, hatte und Verben wie konnte dürfen im Präteritum stehen, dazu kurze Nebensätze wie als die Hefe ausging.';
 /* Briefe, an denen man seinen Ton erkennt. Der alte Brief steht schon im Auftrag. */
 export const samples=o=>[o.original,...(o.samples||[])].filter(Boolean).slice(0,2).map((t,i)=>'\n\nVorbild '+(i+1)+', nur für den Ton\n'+t).join('');
 export const rulesText=(st,o)=>'Regeln\n'
@@ -142,11 +144,11 @@ export function letterPrompt(st,o){
   return (o.blank?'Schreibe ein Bewerbungsanschreiben für '+(o.name||'den Bewerber')+' auf '+lang+'. Einen alten Brief gibt es nicht. Ein Starttermin steht nur im Brief, wenn Profil oder Anzeige einen nennen.\n\n'
     :'Schreibe das Bewerbungsanschreiben von '+(o.name||'diesem Bewerber')+' für eine neue Stelle, auf '+lang+'. Der alte Brief und die Vorbilder zeigen, wie er schreibt. Übernimm Wortwahl, Satzlänge und Förmlichkeit, aber keine ganzen Sätze.\n\n')
   +'Aufbau\n'
-  +'p1 Stelle, Firma, Ort und Starttermin in einem Satz.'+(o.blank?'':' Der Termin aus dem alten Brief gilt genau so.')+'\n'
-  +'p2 Stärken. Beginnt mit dem Studium oder der Ausbildung, in ein bis zwei Sätzen. Dann höchstens zwei Belege, die aus dem Plan. Erzähle jeden mit der Aufgabe, was der Bewerber selbst getan hat und wozu das Ergebnis diente. Alles andere bleibt im CV. Der letzte Satz führt zu dem, was er in dieser Stelle tun will.\n'
+  +'p1 Stelle, Firma, Ort und Starttermin in einem schlichten Satz, noch nichts über Erfahrungen oder Gründe.'+(o.blank?'':' Der Termin aus dem alten Brief gilt genau so.')+'\n'
+  +'p2 Stärken. Beginnt mit dem Studium oder der Ausbildung, in ein bis zwei Sätzen. Dann höchstens zwei Belege, die aus dem Plan. Bei jedem steht, wo und in welcher Rolle es war, dann die Aufgabe, was der Bewerber selbst getan hat und wozu das Ergebnis diente. Alles andere bleibt im CV.\n'
   +'p3 warum diese Stelle. Was er will, woran er das gemerkt hat und bei welcher bestimmten Aufgabe dieser Stelle er es wiederfindet. Nah an seinen eigenen Worten. Keine Leistung aus p2 noch einmal.\n'
-  +'p4 warum '+G+'. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern, verbunden mit etwas Bestimmtem über die Firma.':'Ein Fakt über die Firma, was er daran bemerkenswert findet und was es mit seinem Weg zu tun hat.')+' Höchstens ein Satz handelt nur von der Firma, in jedem anderen kommt er selbst vor. Passt der Absatz auch zu einem Wettbewerber, ist er falsch.'+(G!==o.company?' Der Absatz handelt von '+G+', nicht von der Einheit.':'')+'\n'
-  +'p5 ein bis zwei schlichte Sätze zum Gespräch.\n\n'
+  +'p4 warum '+G+'. '+(o.why?'Der eigene Grund des Bewerbers ist der Kern, verbunden mit etwas Bestimmtem über die Firma.':'Der Anlass aus dem Plan, was er daran bemerkenswert findet und was es mit seinem Weg zu tun hat. Bei zwei Anlässen hängt der zweite am ersten.')+' '+(firmMax(st,o)>1?'Höchstens zwei Sätze handeln':'Höchstens ein Satz handelt')+' nur von der Firma, in jedem anderen kommt er selbst vor. Passt der Absatz auch zu einem Wettbewerber, ist er falsch.'+(G!==o.company?' Der Absatz handelt von '+G+', nicht von der Einheit.':'')+'\n'
+  +'p5 ein bis zwei schlichte Sätze zum Gespräch, ohne noch einmal zu werben.\n\n'
   +rulesText(st,o)
   +'- Länge '+(o.wish?'wie bisher, außer der Wunsch will es anders':targets(st,o).map(sizeText).join('. '))+'. Fehlt Text, erzähle einen Beleg oder Beweggrund genauer, nie allgemeiner.\n'
   +'- Nenne die Firma '+o.company+', ohne Rechtsform. Die alte Firma und Gründe, die nur zu ihr gehören, kommen nicht vor.\n\n'

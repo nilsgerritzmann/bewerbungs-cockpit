@@ -66,7 +66,7 @@ test("Ein Weg: Start, Meldung unten links, Leseansicht, Download, Applied", asyn
   await job(page); await expect(P(page)).toContainText("2 of 4"); await expect(P(page).getByRole("button")).toHaveCount(0); await expect(N(page)).toBeHidden(); await shot(page, "3-karte-laeuft"); await B(page, "Close").click();
   free(); await expect(N(page)).toContainText("Cover letter ready"); await shot(page, "4-fertig");
   expect(own().name).toMatch(/^Muster_Beta GmbH_Cover letter_\d{4}-\d\d-\d\d\.docx$/); expect(all["starts/a2"].cv.id).toBe("own-cv"); expect(all["files/" + all["starts/a2"].folder.id].name).toBe("Beta GmbH");
-  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["review", "review", "text", "review", "text", "text", "text"]); // die letzten zwei: Länge der Vorlage
+  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["review", "text", "text", "review", "text", "text", "text"]); // die letzten zwei: Länge der Vorlage
   log.filter((x) => x.tool === "gemini").forEach((g, i) => { const x = JSON.stringify(g.b); expect(x.includes("Ich kenne das Team")).toBe(i !== 0 && i !== 3); expect(x.includes("Grüße aus Münster")).toBe(i !== 3); }); // Text aus der CV-Datei
   const t = await text(); expect(t.slice(0, 7)).toEqual(["Max Muster", "Beta GmbH", "Allee 2", "48143 Münster", expect.stringMatching(/^Münster, /), "Bewerbung als Data Analyst", "Guten Tag Anna Klein,"]); expect(t[7]).toMatch(/^Neuer Absatz/); expect(await readDocx(store.get("u/brief"))).toEqual(LINES);
   expect(log.filter((x) => x.tool === "pdf")).toHaveLength(1); expect(log.some((x) => x.server === "Google Docs")).toBe(false); // ein PDF für Prüfung und Datei, nichts in Drive
@@ -248,7 +248,7 @@ for (const width of [360, 390]) test("Handy " + width + ": jeder Schritt passt",
 
 test("Der Leser findet einen leeren Satz: er wird ersetzt, der Rest bleibt, Belege werden gespeichert", async ({ page }) => {
   const NEW = "Beta baut gerade ein neues Lager, und dort will ich mit Zahlen helfen, die später jeder sieht.", CV = "Grüße aus Münster, hiermit bewerbe ich mich", GOAL = "Ich will mit Zahlen arbeiten";
-  const plan = { needs: [{ need: "Data", match: "belegt" }], routes: [{ focus: "Er ordnet Zahlen", picks: [1], pull: [{ task: "Analyse", reason: "Neugier" }] }] };
+  const plan = { needs: [{ need: "Data", match: "belegt" }], focus: "Er ordnet Zahlen", picks: [1], pull: [{ task: "Analyse", reason: "Neugier" }] };
   const { log, all, text, errors } = await open(page, { docs: { ...BASE, "meta/profile": { ...PROFILE["meta/profile"], goal: GOAL } }, answer: (b) => b.includes("Lies CV und Brief") ? JSON.stringify({ facts: [{ where: "Münster", did: "Berichte", quote: CV }] }) : b.includes("Du planst") ? JSON.stringify(plan) : b.includes("das dreißigste") ? JSON.stringify({ weak: [{ i: 4, why: "Leer" }] }) : b.includes("Überarbeite ein") ? JSON.stringify({ absaetze: [{ absatz: 4, saetze: [{ text: NEW, beleg: CV }] }] }) : ANSWER.replace("mit 35 Berichten ", "") });
   await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready");
   const t = await text(), g = log.filter((x) => x.tool === "gemini").map((x) => JSON.stringify(x.b)); expect(t[10]).toBe(NEW); expect(t[9]).toMatch(/^Neuer Absatz/); expect(g[2]).toContain("Er ordnet Zahlen"); expect(g[2]).toContain("Münster | getan Berichte"); expect(g.filter((x) => x.includes(GOAL)).length).toBe(g.length - 2); expect(all["meta/facts"].facts).toHaveLength(1); expect(all["starts/a2"].status).toBe("pdf"); expect(errors).toEqual([]);
