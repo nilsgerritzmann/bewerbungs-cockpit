@@ -119,7 +119,7 @@ export const jobPlain=j=>!j||!Array.isArray(j.sections)?'':[j.intro,...j.section
 
 const planText=p=>[['Anforderungen und Belege für p2',p.needs.filter(n=>n.proof).map(n=>n.need+' → '+n.proof)],['Was an der Stelle reizt, für p3',p.pull.map(n=>n.task+' → '+n.reason)],['Unternehmen, für p4',p.company.map(n=>n.fact+(n.link?' → '+n.link:''))],['Zählt hier kaum',p.drop]].filter(x=>x[1].length).map(([h,l])=>h+'\n'+l.map(x=>'- '+x).join('\n')).join('\n');
 /* Übliche Länge der fünf Absätze in Zeichen, zusammen gut eine Seite mit Briefkopf */
-const SIZE=[190,860,580,580,130],LOW=[90,680,560,520,70],TOP=[280,1000,740,720,240];
+const SIZE=[190,900,680,680,130],LOW=[90,680,580,560,70],TOP=[280,1000,780,780,240];
 /* Jeder Absatz soll so lang werden wie in der Vorlage des Nutzers. Maß ist der hochgeladene Brief, weil Kopien davon mit jeder Bewerbung kürzer geworden sein können. */
 export function targets(st,o){
   /* Ohne eigenen Brief gelten übliche Längen */
