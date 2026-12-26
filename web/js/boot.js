@@ -1,20 +1,20 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.165";
-import { S } from "./core/state.js?v=1.3.165";
-import { user } from "./core/user.js?v=1.3.165";
-import { VERSION } from "./version.js?v=1.3.165";
-import { LOGO, local } from "./stage.js?v=1.3.165";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.165";
-import { slideShow } from "./slides.js?v=1.3.165";
-import { NAME, decorate } from "./brand.js?v=1.3.165";
-import { sample } from "./gemini.js?v=1.3.165";
-import { openSettings } from "./settings.js?v=1.3.165";
-import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.165";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.165";
-import { cvField } from "./features/cvread.js?v=1.3.165";
-import { importFile } from "./features/basefiles.js?v=1.3.165";
-import { startTracking } from "./track.js?v=1.3.165";
-import { startIntroTour } from "./tour.js?v=1.3.165";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.167";
+import { S } from "./core/state.js?v=1.3.167";
+import { user } from "./core/user.js?v=1.3.167";
+import { VERSION } from "./version.js?v=1.3.167";
+import { LOGO, local } from "./stage.js?v=1.3.167";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.167";
+import { slideShow } from "./slides.js?v=1.3.167";
+import { NAME, decorate } from "./brand.js?v=1.3.167";
+import { sample } from "./gemini.js?v=1.3.167";
+import { openSettings } from "./settings.js?v=1.3.167";
+import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.167";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.167";
+import { cvField } from "./features/cvread.js?v=1.3.167";
+import { importFile } from "./features/basefiles.js?v=1.3.167";
+import { startTracking } from "./track.js?v=1.3.167";
+import { startIntroTour } from "./tour.js?v=1.3.167";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
