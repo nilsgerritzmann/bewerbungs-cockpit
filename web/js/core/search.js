@@ -74,7 +74,13 @@ export const wantNames = (s) => [...s.areas.map((a) => { const own = ownFields(s
 
 // ---------- Orte ----------
 let at = new Map(); // Name zu [name, lat, lon, Bundesland], kommt vom Server
-export const setPlaces = (geo) => { at = new Map((geo ?? []).map((g) => [g[0], g])); };
+export const setPlaces = (geo) => { at = new Map(); for (const g of geo ?? []) if (!at.has(g[0])) at.set(g[0], g); };
+export const spot = (name) => at.get(name);
+/** Bundesland des nächsten bekannten Orts, für die Karte */
+export function stateAt(lat, lon) { let best = Infinity, s = 0; const c = Math.cos(lat * Math.PI / 180); for (const g of at.values()) { const d = (g[1] - lat) ** 2 + ((g[2] - lon) * c) ** 2; if (d < best) { best = d; s = g[3]; } } return s; }
+// Umlaute wie geschrieben, ohne Punkte oder ausgeschrieben: "Künzelsau", "Kunzelsau", "Kuenzelsau"
+const bare = (t) => low(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss"), spelled = (t) => bare(low(t).replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue"));
+const named = (n, q, exact) => [low(n), bare(n), spelled(n)].some((x) => (exact ? x === q : x.startsWith(q)));
 const km = (a, b) => { const q = Math.PI / 180, x = (b[2] - a[2]) * q * Math.cos((a[1] + b[1]) / 2 * q), y = (b[1] - a[1]) * q; return Math.hypot(x, y) * 6371; };
 export const inside = (city, p) => { const g = at.get(city); return p.s ? g?.[3] === p.s : city === p.n || (!!g && at.has(p.n) && km(at.get(p.n), g) <= p.km); };
 export const stateName = (s) => STATES[s][0].replace(/ state$/, "");
@@ -93,7 +99,7 @@ export function findPlaces(text, exact = false) {
   const hit = (words) => (exact ? padded(words).includes(" " + q + " ") : starts(words, q));
   const say = SAY.filter((x) => hit(x[0])).map((x) => (Array.isArray(x[1]) ? x[1].map((s) => ({ s })) : [{ n: x[1], km: x[2] }]));
   const states = Object.keys(STATES).map(Number).filter((k) => !/ state$/.test(STATES[k][0]) && hit(STATES[k][0] + " " + STATES[k][1])).map((s) => [{ s }]);
-  const cities = [...at.keys()].filter((n) => (exact ? low(n) === q : low(n).startsWith(q)) || hit(CITY[n] ?? "")).slice(0, 5).map((n) => [{ n, km: KM.start }]);
+  const cities = [...at.keys()].filter((n) => named(n, q, exact) || hit(CITY[n] ?? "")).slice(0, 5).map((n) => [{ n, km: KM.start }]);
   return [...say.filter((l) => l[0].s || !cities.some((c) => c[0].n === l[0].n)), ...states, ...cities].slice(0, 6);
 }
 
@@ -151,6 +157,12 @@ export function toText(s) {
     locations: [...s.places.map(placeName), ...(s.places.length && s.remote ? ["remote"] : [])].join(", "),
     notes: [...noNames(s).map((n) => "no " + n), ...s.hide.map((c) => "not " + c), s.wish.trim()].filter(Boolean).join(", "),
   };
+}
+
+/** So liegt die Auswahl in meta/profile, search: als Text, als pick und mit einer Kopie der früheren Freitexte */
+export function toSearch(s, old = {}, start = old.start ?? "") {
+  const kept = old.before ?? (old.pick ? null : Object.fromEntries(["roles", "industries", "locations", "mode", "notes"].filter((k) => old[k]).map((k) => [k, old[k]])));
+  return { ...toText(s), start: start.trim(), pick: s, ...(kept && Object.keys(kept).length ? { before: kept } : {}) };
 }
 
 // ---------- Stellen ----------

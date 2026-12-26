@@ -15,12 +15,12 @@ const upload = async (page, name, buffer) => { const c = page.waitForEvent("file
 
 for (const width of [1440, 390]) test(`Einrichtung: CV hochladen füllt Name und Ort (${width})`, async ({ page }) => {
   await page.setViewportSize({ width, height: width < 700 ? 844 : 900 }); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  const m = await mockBackend(page, { docs: {} }); await page.goto("/"); const box = page.locator(".cvbox");
-  await expect(box).toContainText("Word or PDF file"); await shot(page, "setup-leer-" + width);
-  await upload(page, "scan.pdf", empty); await expect(box.locator(".note")).toContainText("it may be a scan"); await expect(box.locator("textarea")).toBeVisible(); await shot(page, "setup-scan-" + width);
-  await upload(page, "Lena CV.pdf", pdf); await expect(box.locator(".note")).toHaveText(/^Lena CV\.pdf, /); await expect(page.getByLabel("Name")).toHaveValue("Lena Beispiel"); await expect(page.getByLabel("City")).toHaveValue("Münster");
+  const m = await mockBackend(page, { docs: {} }); await page.goto("/"); await page.getByRole("button", { name: "Set it up in 2 minutes" }).click(); const box = page.locator("#obBox"), note = box.locator('[role="status"]');
+  await expect(box).toContainText("Word or PDF, or drop it here"); await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled(); await shot(page, "setup-leer-" + width);
+  await upload(page, "scan.pdf", empty); await expect(note).toContainText("it may be a scan"); await expect(box.locator("textarea")).toBeVisible(); await shot(page, "setup-scan-" + width);
+  await upload(page, "Lena CV.pdf", pdf); await expect(box).toContainText("Lena CV.pdf"); await expect(note).toHaveText("Ready to use"); await expect(page.getByLabel("Name")).toHaveValue("Lena Beispiel"); await expect(page.getByLabel("City")).toHaveValue("Münster");
   await box.getByRole("button", { name: "Hide text" }).click(); await shot(page, "setup-cv-" + width);
-  await page.getByRole("button", { name: "Next", exact: true }).click(); await expect(page.getByRole("heading", { name: "All set" })).toBeVisible(); await expect(page.getByRole("button", { name: "Connect Google" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue" }).click(); await expect(page.getByRole("heading", { name: "What do you want to do" })).toBeVisible();
   const p = saved(m); expect([p.name, p.city, p.cv.file]).toEqual(["Lena Beispiel", "Münster", "Lena CV.pdf"]); expect(p.text).toContain("Praktikum Controlling mit Reporting"); expect(p.text).not.toMatch(/@|23456789/); expect(errors).toEqual([]);
 });
 

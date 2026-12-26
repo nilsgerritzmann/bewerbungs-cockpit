@@ -273,9 +273,9 @@ export function openSettings(tab, { ask } = {}) {
         for (const k of await caches?.keys?.() || []) await caches.delete(k);
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
-          "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2", "icons/fj/logo.svg",
-          ...["base", "nd", "ds", "files", "overrides", "mobile", "brand"].map((n) => "css/" + n + ".css"),
-          ...["app", "boot", "brand", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
+          "data/places.txt", "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2", "icons/fj/logo.svg",
+          ...["base", "nd", "ds", "files", "overrides", "mobile", "brand", "onboard"].map((n) => "css/" + n + ".css"),
+          ...["app", "boot", "brand", "db", "feedback", "gemini", "google", "gguide", "onboard", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
           ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "docx", "drag", "drive", "extras", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "lettertext", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "owncal", "ownfiles", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));

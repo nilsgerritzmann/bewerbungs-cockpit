@@ -54,6 +54,14 @@ export function jobPool() {
   return pool;
 }
 
+let places;
+/** Alle deutschen Orte, größte zuerst: [Name, Breite, Länge, Bundesland]. Kopie der Liste in supabase/functions/_shared/geo.ts, ein Test vergleicht beide. Ohne Verbindung leer. */
+export function allPlaces() {
+  places ??= fetch(new URL("../data/places.txt", import.meta.url)).then((r) => (r.ok ? r.text() : Promise.reject(new Error("places " + r.status))))
+    .then((t) => t.trim().split(";").map((x) => { const [n, a, o, s] = x.split("|"); return [n, +a, +o, +s]; }));
+  return places.catch(() => { places = null; return []; });
+}
+
 /** Lässt den Server die nächsten Firmenlisten lesen, bis keine mehr fällig ist. Läuft im Hintergrund, Fehler stören niemanden. */
 export async function readBoards() { try { for (let i = 0; i < 40 && (await post("radar", { step: "boards" })).more; i++); } catch (e) { console.warn("boards", e); } }
 

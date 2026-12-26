@@ -15,13 +15,11 @@ async function open(page, { docs = {}, width = 1440, ai = 412, code = "no_gemini
 }
 const shot = (page, n) => (process.env.SHOT ? page.screenshot({ path: `${process.env.SHOT}/${n}.png` }) : null);
 
-for (const width of [1440, 390]) test(`Einrichtung: ein Schritt, Google nur als Satz am Ende, danach hilft die leere Startseite weiter (${width})`, async ({ page }) => {
-  const { errors } = await open(page, { width });
-  const next = (n) => page.getByRole("button", { name: n, exact: true }), done = page.locator(".obsteps li.done");
-  await page.locator(".scrim input").first().fill("Lena Beispiel"); await next("Next").click();
-  await expect(page.getByRole("heading", { name: "All set" })).toBeVisible(); await expect(page.getByText("Optional, connect Gmail or your Google Calendar later")).toBeVisible(); await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0);
-  await expect(done).toHaveCount(1); await expect(done).toHaveText("About you"); await shot(page, "fertig-" + width);
-  await next("Not now").click();
+for (const width of [1440, 390]) test(`Einrichtung übersprungen: Google nur als Satz am Ende, danach hilft die leere Startseite weiter (${width})`, async ({ page }) => {
+  const { errors } = await open(page, { width }); const btn = (n) => page.getByRole("button", { name: n, exact: true });
+  await btn("Set it up in 2 minutes").click(); await page.getByLabel("Name").fill("Lena Beispiel"); await btn("Continue").click(); await btn("Skip for now").click();
+  await expect(page.getByRole("heading", { name: "You are all set, Lena" })).toBeVisible(); await expect(page.getByText("Gmail and Google Calendar are optional")).toBeVisible(); await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0); await shot(page, "fertig-" + width);
+  await btn("Add my first job").click(); await expect(page.getByRole("heading", { name: "Save a new job" })).toBeVisible(); await page.keyboard.press("Escape");
   await expect(page.locator("#board .blank")).toContainText("Looks empty here"); await shot(page, "leer-" + width);
   if (width < 700) await tab(page, "today");
   await expect(page.locator(".pSugg")).toBeHidden(); await expect(page.locator(".wrap")).not.toContainText(/Google|Gmail/); await shot(page, "leer-heute-" + width);

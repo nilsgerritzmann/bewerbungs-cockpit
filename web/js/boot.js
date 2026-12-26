@@ -11,15 +11,13 @@ import { sample } from "./gemini.js?v=1.3.168";
 import { openSettings } from "./settings.js?v=1.3.168";
 import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.168";
 import { withOwnCalendar } from "./features/owncal.js?v=1.3.168";
-import { cvField } from "./features/cvread.js?v=1.3.168";
-import { importFile } from "./features/basefiles.js?v=1.3.168";
+import { openRadar } from "./features/radar.js?v=1.3.168";
+import { openSetup } from "./onboard.js?v=1.3.168";
 import { startTracking } from "./track.js?v=1.3.168";
 import { startIntroTour } from "./tour.js?v=1.3.168";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-const NS = "http://www.w3.org/2000/svg";
-const checkIcon = () => { const s = document.createElementNS(NS, "svg"); for (const [k, v] of [["width", "14"], ["height", "14"], ["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2.5"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"]]) s.setAttribute(k, v); s.innerHTML = '<path d="M5 12.5l4.5 4.5L19 7.5"/>'; return s; };
 // Own toast (design system: ink ground, white text, corner 16), because the app's toast() is not reachable from here
 function say(m, long) {
   if (!m) return;
@@ -27,31 +25,13 @@ function say(m, long) {
   d.style.cssText = "position:fixed;left:50%;bottom:var(--sayB,24px);transform:translateX(-50%);max-width:min(560px,92vw);background:var(--ink,#161A2B);color:#fff;padding:12px 16px;border-radius:16px;font:15px/1.45 -apple-system,'SF Pro Text',Inter,system-ui,sans-serif;z-index:1000;box-shadow:0 12px 32px rgba(22,26,43,.16)";
   document.body.append(d); setTimeout(() => d.remove(), long ? 15000 : 4000);
 }
-const btn = (txt, cls) => { const b = el("button", "btn" + (cls ? " " + cls : ""), txt); b.type = "button"; return b; };
 const msgNode = () => { const m = el("span", "note stmsg"); m.setAttribute("role", "status"); return m; };
 const setMsg = (m, ok, t) => { m.textContent = t; m.dataset.state = ok === null ? "" : ok ? "ok" : "err"; };
-const footer = (msg, ...btns) => { const f = el("div", "pfoot"); f.append(msg, el("span", "sp"), ...btns); return f; };
-function head(title, sub, ...actions) {
-  const dh = el("div", "dh"); const dht = el("div", "dht"); const nd = el("div", "nd-t");
-  if (title === NAME) { const l = el("img", "stlogo"); l.src = LOGO; l.alt = ""; l.width = l.height = 32; nd.append(l); }
-  nd.append(el("h2", null, title)); dht.append(nd);
-  if (sub) dht.append(el("div", "note", sub));
-  const dha = el("div", "dha"); dha.append(...actions); dh.append(dht, dha); return dh;
-}
 function field(label, control, hint) {
   const w = el("label", "stf"); w.append(el("span", "stfl", label), control); if (hint) w.append(el("span", "note", hint)); return w;
 }
 const input = (type, ph, ac) => { const i = el("input", "fld"); i.type = type; i.placeholder = ph || ""; if (ac) i.autocomplete = ac; return i; };
-const card = (...k) => { const c = el("div", "stcard"); c.append(...k); return c; };
-function row(title, sub, ...trail) {
-  const r = el("div", "strow"); const tx = el("div", "strt"); tx.append(el("div", "stt", title)); if (sub) tx.append(el("div", "note", sub));
-  const end = el("div", "stend"); end.append(...trail); r.append(tx, end); return r;
-}
-const list = (...r) => { const c = el("div", "stlist"); c.append(...r); return c; };
-const chip = (txt, cls) => el("span", "chip" + (cls ? " " + cls : ""), txt);
 
-// before the assistant button, so the shared rule `.scrim.on ~ .fab` hides it
-const mount = (n) => { const fab = document.getElementById("fab"); if (fab && fab.parentNode === document.body) document.body.insertBefore(n, fab); else document.body.append(n); };
 let started = false, overlay = null, resetting = returned === "recovery";
 decorate();
 
@@ -174,9 +154,6 @@ async function boot() {
 boot();
 
 // ---------- Profile and setup ----------
-let step = 0, form = { name: "", city: "", text: "", cv: null }, ov = null;
-const STEPS = ["About you", "Done"]; // Google is no step: it is an extra in the settings (features/extras.js)
-
 function applyProfile() {
   const p = S.profile || {};
   user.full = (p.name || "").trim();
@@ -209,68 +186,19 @@ window.initProfile = () => {
   S.db.doc("meta/profile").onSnapshot((s) => {
     const d = s && s.exists ? s.data() : null;
     S.profile = d; applyProfile(); dispatchEvent(new Event("profile"));
-    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "", cv: d?.cv || null }; openOnb(0); }
+    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; openSetup({ profile: d || {}, save: saveSetup, signOut: () => auth.signOut(), then: (way) => NEXT[way]() }); }
   }, () => dispatchEvent(new Event("profile")));
 };
 
-async function saveProfile(done) {
+async function saveSetup(form, done) {
   const cur = S.profile || {};
-  await S.db.doc("meta/profile").set({ ...cur, name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), cv: form.text.trim() ? form.cv : null, done: !!done || !!cur.done, updated: Date.now() });
+  const next = { ...cur, name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), cv: form.text.trim() ? form.cv : null, done: done || !!cur.done, updated: Date.now(), ...(form.search ? { search: form.search } : {}) };
+  await S.db.doc("meta/profile").set(next);
+  S.profile = next; applyProfile();
 }
-
-function openOnb(s) {
-  step = s;
-  if (!ov) { ov = el("div", "scrim on ds-pop"); ov.style.zIndex = 300; mount(ov); }
-  renderOnb();
-}
-const closeOnb = () => { ov?.remove(); ov = null; };
-
-// Steps: a 2 px line over each step, the current one in ink, done ones with a green check
-function stepsBar() {
-  const ol = el("ol", "obsteps"); ol.setAttribute("aria-label", "Setup progress");
-  STEPS.forEach((n, i) => {
-    const li = el("li", i < step ? "done" : i === step ? "cur" : ""); if (i === step) li.setAttribute("aria-current", "step");
-    const lab = el("span", "obl"); if (i < step) lab.append(checkIcon()); lab.append(document.createTextNode(n)); li.append(lab); ol.append(li);
-  });
-  return ol;
-}
-
-function renderOnb() {
-  const out = msgNode();
-  const body = el("div", "ptp stbody");
-  const back = btn("Back"), next = btn("Next", "pri");
-  let title = STEPS[step], sub = null, extra = null;
-
-  if (step === 0) {
-    title = "Welcome";
-    const name = input("text", "First and last name"), city = input("text", "e.g. Berlin");
-    name.value = form.name; city.value = form.city;
-    // the CV comes first, it fills in name and city
-    const cv = cvField(form, (x, file) => { if (!name.value.trim() && x.name) name.value = form.name = x.name; if (!city.value.trim() && x.city) city.value = form.city = x.city; importFile("cv", file).catch((e) => console.warn("cv file", e)); });
-    name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value);
-    body.append(el("p", "stlead", "Upload your CV and we fill in what we find. It stays in your private area."), cv, card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters")));
-    next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save, try again"); next.disabled = false; } };
-  } else {
-    title = "All set";
-    // the tour is offered, not forced: people who start it themselves finish it far more often
-    body.append(el("p", "note stlead", "Want a quick look around? Four short steps show you where everything is."));
-    body.append(el("p", "note stlead", "Optional, connect Gmail or your Google Calendar later in the settings under Extras."));
-    next.textContent = "Show me around";
-    const later = btn("Not now");
-    const finish = async (tour) => { next.disabled = later.disabled = true; try { await saveProfile(true); closeOnb(); if (tour) setTimeout(startIntroTour, 350); else say("Setup finished. The tour is in Settings, Account"); } catch { setMsg(out, false, "Could not save"); next.disabled = later.disabled = false; } };
-    next.onclick = () => finish(true); later.onclick = () => finish(false);
-    extra = later;
-  }
-
-  back.onclick = () => openOnb(step - 1);
-  const signOut = btn("Sign out", "sm"); signOut.onclick = () => auth.signOut();
-  const dr = el("div", "drawer"); dr.setAttribute("role", "dialog"); dr.setAttribute("aria-modal", "true"); dr.setAttribute("aria-label", "Setup");
-  dr.append(head(title, sub, signOut), stepsBar(), body, footer(out, ...(step ? [back] : []), ...(extra ? [extra] : []), next));
-  if (ov.firstChild) dr.style.animation = "none"; // no re-animation between steps
-  ov.replaceChildren(dr);
-}
+// The last page offers three ways on. The tour is offered, not forced: people who start it themselves finish it far more often
+const NEXT = { radar: openRadar, job: () => document.getElementById("newBtn").click(), tour: () => setTimeout(startIntroTour, 350) };
 
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("#setupBtn") && typeof S !== "undefined" && S.db) openSettings();
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ov) closeOnb(); });

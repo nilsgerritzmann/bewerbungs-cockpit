@@ -1,7 +1,7 @@
 // Fenster "Job search": in vier Schritten auswählen statt frei schreiben, danach eine Übersicht zum Ändern.
 // Die Regeln stehen in core/search.js. Gespeichert wird in meta/profile, search.pick, dazu dieselben Angaben als Text für die KI.
 import { esc } from "../core/util.js?v=1.3.168";
-import { jobPool } from "../google.js?v=1.3.168";
+import { allPlaces, jobPool } from "../google.js?v=1.3.168";
 import * as Q from "../core/search.js?v=1.3.168";
 
 const STEPS = ["Fields", "Places", "Not wanted", "Check"];
@@ -112,8 +112,7 @@ export function jobSearch({ search, save, start: begin }) {
   };
   const store = async () => {
     settle(); busy = true; note = "Saving"; draw();
-    const kept = old.before ?? (old.pick ? null : Object.fromEntries(["roles", "industries", "locations", "mode", "notes"].filter((k) => old[k]).map((k) => [k, old[k]])));
-    const next = { ...Q.toText(s), start: start.trim(), pick: s, ...(kept && Object.keys(kept).length ? { before: kept } : {}) };
+    const next = Q.toSearch(s, old, start);
     try { await save(next); if (begin) return void begin(); old = structuredClone(next); s = structuredClone(s); view = "sum"; single = false; lead = ""; note = "Saved"; } catch { note = "Could not save, try again"; }
     busy = false; draw(view === "sum"); setTimeout(() => { if (note === "Saved") { note = ""; draw(); } }, 2500);
   };
@@ -142,8 +141,8 @@ export function jobSearch({ search, save, start: begin }) {
 
   async function load() {
     view = "load"; draw();
-    let pool; try { pool = await jobPool(); } catch { view = "error"; draw(); return; }
-    jobs = pool.jobs ?? []; Q.setPlaces(pool.geo);
+    let pool, all; try { [pool, all] = await Promise.all([jobPool(), allPlaces()]); } catch { view = "error"; draw(); return; }
+    jobs = pool.jobs ?? []; Q.setPlaces([...all, ...(pool.geo ?? [])]);
     const wrote = ["roles", "industries", "locations", "mode", "notes"].some((k) => String(old[k] ?? "").trim());
     if (old.pick) { s = { ...Q.empty(), ...structuredClone(old.pick) }; view = "sum"; }
     else if (wrote) { s = Q.fromText(old); Q.setRadius(s, Q.radius(s)); lead = "We carried over what you wrote before. Have a look and save it."; view = 3; }
