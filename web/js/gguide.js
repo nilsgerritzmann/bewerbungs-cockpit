@@ -46,7 +46,7 @@ const GOOGLE_ITEMS = [
   ["gmail", "Gmail", "Suggests the next step when a company replies. Reads only mails about your applications and never sends, changes or deletes any"],
   ["calendar", "Google Calendar", "Shows your Google events next to the ones you add here. Reads and changes only calendars you own"],
   ["drafts", "Gmail drafts", "Lets the assistant save drafts, you send them yourself", true],
-  ["docs", "Google Docs", "Holds the folder, cover letter and PDF of each application. Sees only its own files", true],
+  ["docs", "Google Docs", "Holds the files of your older applications. New ones are kept in the app", true],
 ];
 
 /** One switch per service and one button for all of them. rows go into a list, paint(status) shows a new state. */

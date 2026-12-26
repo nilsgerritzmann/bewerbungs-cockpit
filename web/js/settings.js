@@ -8,7 +8,9 @@ import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.165";
 import { VERSION, RELEASED } from "./version.js?v=1.3.165";
 import { mailLog } from "./features/maillog.js?v=1.3.165";
 import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.165";
-import { fileRows, importFile, library } from "./features/basefiles.js?v=1.3.165";
+import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.165";
+import { zip } from "./features/docx.js?v=1.3.165";
+import { exportFiles } from "./features/ownfiles.js?v=1.3.165";
 import { cvField, cvPatch } from "./features/cvread.js?v=1.3.165";
 import { jobSearch } from "./features/jobsearch.js?v=1.3.165";
 import { startIntroTour } from "./tour.js?v=1.3.165";
@@ -179,8 +181,11 @@ export function openSettings(tab, { ask } = {}) {
   {
     const name = input(p.name, "First and last name"), city = input(p.city, "e.g. Berlin");
     const mine = { text: p.text || "", cv: p.cv || null };
-    // an upload counts at once. With Google Drive the file also becomes the CV that every application gets a copy of
-    const cv = cvField(mine, async (x, file) => { await mergeProfile(cvPatch(x)); if (state.g.docs) importFile("cv", file).catch((e) => console.warn("cv drive", e)); });
+    // an upload counts at once, the file itself goes along with every application
+    const cv = cvField(mine, async (x, file) => { await mergeProfile(cvPatch(x)); importFile("cv", file).catch((e) => console.warn("cv file", e)); });
+    // the cover letter that the next application starts from
+    const letter = el("div", "stcard"); letter.hidden = true;
+    usable().then((lib) => { letter.append(fileRow("letter", lib, TEMPLATE)); letter.hidden = false; }).catch((e) => console.warn("letter", e));
     const saveFoot = () => {
       const msg = msgNode(); const save = btn("Save", "pri sm");
       save.onclick = async () => {
@@ -194,7 +199,7 @@ export function openSettings(tab, { ask } = {}) {
       };
       const f = foot(msg, save); f.classList.add("stsave"); return f;
     };
-    own.nodes = [pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), cv]; own.foot = saveFoot();
+    own.nodes = [pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), cv, letter]; own.foot = saveFoot();
     panels.jobs = jobSearch({ search: sr, save: (search) => mergeProfile({ search }), start: ask && (() => { if (ui !== me) return; closeSettings(); ask(); }) });
   }
 
@@ -241,11 +246,8 @@ export function openSettings(tab, { ask } = {}) {
     ui.googlePaint = paint;
 
     const node = el("div", "ptp stbody");
-    // cover letter and CV that every application starts from, needs Google Drive
-    const mine = heading("Your documents"); mine.hidden = true;
-    if (state.g.docs) library().then((lib) => { mine.append(list(...fileRows(lib))); mine.hidden = false; }).catch(() => {});
     const services = list(...pick.rows); services.classList.add("stsvc");
-    node.append(lead, services, steps, mine, heading("More", moreList));
+    node.append(lead, services, steps, heading("More", moreList));
     return { node, foot: bottom, paint };
   };
   const setGoogle = (p) => {
@@ -275,7 +277,7 @@ export function openSettings(tab, { ask } = {}) {
           ...["base", "nd", "ds", "files", "overrides", "mobile", "brand"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "brand", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "drag", "drive", "extras", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "owncal", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "docx", "drag", "drive", "extras", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "lettertext", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "owncal", "ownfiles", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();
@@ -346,8 +348,8 @@ export function openSettings(tab, { ask } = {}) {
   // ---- confirm views (delete)
   const confirmView = (kind) => {
     const cfg = kind === "account"
-      ? { title: "Delete account", action: "delete_account", done: "Account deleted, reloading", text: "This deletes your account and everything in it: applications, stories, notes and the Google connection. You cannot sign in with it again.", btn: "Delete account" }
-      : { title: "Delete my data", action: "delete_data", done: "Data deleted, reloading", text: "This deletes your applications, stories, notes and the Google connection. Your account and login stay.", btn: "Delete my data" };
+      ? { title: "Delete account", action: "delete_account", done: "Account deleted, reloading", text: "This deletes your account and everything in it: applications, files, stories, notes and the Google connection. You cannot sign in with it again.", btn: "Delete account" }
+      : { title: "Delete my data", action: "delete_data", done: "Data deleted, reloading", text: "This deletes your applications, files, stories, notes and the Google connection. Your account and login stay.", btn: "Delete my data" };
     const body = el("div", "ptp stbody"); body.append(card(el("p", "stp", cfg.text), el("p", "note", "You held the button. Confirm once more to delete.")));
     const msg = msgNode(); const cancel = btn("Cancel", "sm"); const go = btn(cfg.btn, "sm stdanger");
     const f = foot(msg, cancel, go); msg.textContent = "Export your data first if you want a copy";
@@ -373,8 +375,13 @@ export function openSettings(tab, { ask } = {}) {
       const all = []; for (let from = 0; ; from += 1000) { const { data, error } = await supabase.from("documents").select("path,data").range(from, from + 999); if (error) throw error; all.push(...data); if (data.length < 1000) break; }
       const docs = all.length;
       if (await feedbackAdmin() !== null) for (const r of await ownFeedback(session.user.id)) all.push({ path: "feedback", data: r });
-      const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: "application/json" })); a.download = "cockpit-export-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.append(a); a.click(); a.remove();
-      flash(docs + " documents exported");
+      const text = JSON.stringify(all, null, 1), name = "cockpit-export-" + new Date().toISOString().slice(0, 10);
+      // letters, CVs and PDFs go along, then the export is a zip
+      const { files, missing } = await exportFiles();
+      let blob = new Blob([text], { type: "application/json" }), end = ".json";
+      if (files.length) { const z = await zip(); blob = new Blob([z.zipSync({ "data.json": z.strToU8(text), ...Object.fromEntries(files) }, { level: 1 })], { type: "application/zip" }); end = ".zip"; }
+      const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name + end; document.body.append(a); a.click(); a.remove();
+      flash(missing ? missing + " files could not be read, the rest is exported" : docs + " entries" + (files.length ? " and " + files.length + " files" : "") + " exported");
     } catch { flash("Export failed"); }
   };
 

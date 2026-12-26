@@ -1,6 +1,7 @@
-// Material für den Agenten: Text des CV aus Google Drive und Fakten über das Unternehmen aus der Suche. Bleibt nur im Speicher dieser Seite.
+// Material für den Agenten: Text des CV aus der Datei und Fakten über das Unternehmen aus der Suche. Bleibt nur im Speicher dieser Seite.
 import { groupOf, pickWeb } from './letter.js?v=1.3.165';
 import { pdfText } from './pdfview.js?v=1.3.165';
+import { fileTool } from './ownfiles.js?v=1.3.165';
 
 const cache=new Map(),PDF='application/pdf';
 /* word/document.xml aus einer Word-Datei holen, ohne Bibliothek */
@@ -21,7 +22,7 @@ export async function docxText(b){
 export const cleanCv=t=>String(t||'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x&&!/@|linkedin\.|https?:|\+\d[\d\s\/()-]{7,}|\b0\d{2,5}[\s\/-]\d{4,}|^(geb|geboren|geburts|born|date of birth)/i.test(x)).join('\n').slice(0,12000);
 export async function cvText(cv){
   if(!cv||!cv.id)return'';if(cache.has(cv.id))return cache.get(cv.id);
-  try{const r=await cockpit.google('Google Docs','read_file',{id:cv.id}),b=Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)),t=cleanCv(r.mime===PDF?await pdfText(b):await docxText(b));if(t)cache.set(cv.id,t);return t}
+  try{const r=await fileTool('read_file',{id:cv.id}),b=r.bytes,t=cleanCv(r.mime===PDF?await pdfText(b):await docxText(b));if(t)cache.set(cv.id,t);return t}
   catch(e){console.warn('cv',e);return''}}
 export async function companyWeb(a){
   try{const g=groupOf(a.company),r=await cockpit.google('Parallel Search','parallel_search',{objective:'What the company '+g+' does, its business areas, ownership, strategy and current projects, as background for a job application as '+(a.position||'')+'. Prefer the company website and recent news.',queries:[g+' Unternehmen Geschäftsfelder Strategie',g+' aktuelle Projekte Investition',...(g===a.company?[]:[g+' Investitionen Vorhaben '+new Date().getFullYear()]),a.company+' '+(a.location||'')+' '+(a.position||'')],maxResults:12,maxChars:20000});

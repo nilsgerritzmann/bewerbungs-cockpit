@@ -39,6 +39,9 @@ export async function callGoogle(server, tool, input) {
   }
 }
 
+/** Word → PDF auf unserem Server. { docx, tries } als base64 und Text, siehe supabase/functions/pdf. Antwort: { pdf, pages, level }. */
+export const makePdf = (body) => post("pdf", body).catch((e) => { throw QUIET.includes(e.code) ? e : failed("PDF", e); });
+
 /** Füllt den Job radar aus den gemeinsamen Stellen. Antwort: { state: "ok" | "profile", jobs }, beste zuerst. */
 export const fillRadar = () => post("radar", {}).catch((e) => { throw QUIET.includes(e.code) ? e : failed("Job radar", e); });
 /** Dieselbe Liste ohne neue Suche und ohne KI, für die Zahl am Knopf. */

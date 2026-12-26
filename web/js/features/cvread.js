@@ -22,7 +22,7 @@ export function guessPerson(raw){
 /* Datei → { text, name, city, file }. Fehler tragen in ui den Satz für den Nutzer. */
 export async function readCv(file){
   const mime=typeOf(file);if(!mime)throw no('Please use a Word (docx) or PDF file');
-  if(file.size>MAX)throw no('The file is larger than 9 MB');
+  if(file.size>MAX)throw no('The file is larger than 5 MB');
   let raw;try{const b=new Uint8Array(await file.arrayBuffer());raw=mime===PDF?await pdfText(b):await docxText(b)}catch(e){console.warn('cv',e);throw no('This file could not be opened. Try another one or paste the text')}
   const text=cleanCv(raw);if(text.length<120)throw no('There is no readable text in this file, it may be a scan. Paste the text instead');
   return{text,...guessPerson(raw),file:file.name.slice(0,120)}}

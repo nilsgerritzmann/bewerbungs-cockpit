@@ -1,6 +1,9 @@
 // Google-Verbindung: Texte und Bildanleitung je nach Stand, fehlende Häkchen nach der Rückkehr.
 import { test, expect } from "@playwright/test";
+import fs from "node:fs";
 import { mockBackend, APPS } from "./helpers.js";
+import { makeDocx, readDocx } from "./word.js";
+import { unzipSync } from "../../web/vendor/fflate-0.8.4/fflate.js";
 
 const status = (calendar, gmail, docs, drafts = false) => ({ connected: calendar || gmail || docs, calendar, gmail, drafts, docs });
 const open = async (page, st, { done = true, url = "/", parts = null } = {}) => {
@@ -122,17 +125,16 @@ test("Abgelaufene Verbindung: die Startseite bittet um Neuverbinden, Termine aus
   await expect(page.locator("#sugg")).toContainText("Reconnect Google");
 });
 
-// Anschreiben und CV liegen in den Einstellungen, sobald Google Docs verbunden ist (features/basefiles.js)
-const LETTERS = { "meta/letters": { letters: [{ id: "brief0000001", company: "Beta GmbH", at: "2026-12-20" }, { id: "brief0000002", file: "Anschreiben.docx", at: "2026-12-01" }], cv: null } };
-for (const width of [1440, 390]) test("Eigene Dateien in den Einstellungen, " + width, async ({ page }) => {
-  await page.setViewportSize({ width, height: 900 }); const shot = async (n) => { if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${n}-${width}.png` }); };
-  const docs = { ...APPS, "meta/profile": { name: "Test User", done: true }, ...LETTERS };
-  await mockBackend(page, { docs, google: (q) => (q.tool === "status" ? status(true, true, true) : q.tool === "import_file" ? { id: "neu000000001", name: q.input.name, url: "https://drive.google.com/x" } : {}) });
-  await page.goto("/"); await settings(page); const box = page.locator("#stDrawer .psec").filter({ hasText: "Your documents" });
-  await expect(box.locator(".strow").nth(0)).toContainText("From your application to Beta GmbH"); await expect(box.locator(".strow").nth(1)).toContainText("Word or PDF file, gets copied to each application");
-  const c = page.waitForEvent("filechooser"); await box.getByRole("button", { name: "Choose CV" }).click(); await (await c).setFiles({ name: "Mein CV.pdf", mimeType: "application/pdf", buffer: Buffer.from("x") });
-  await expect(box.locator(".strow").nth(1)).toContainText("Mein CV.pdf"); await expect(box.getByRole("button", { name: "Replace CV" })).toBeVisible(); await box.scrollIntoViewIfNeeded(); await shot("settings");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+// Das eigene Anschreiben steht in den Einstellungen, auch ohne Google (features/basefiles.js)
+const LINES = ["Max Muster", "Siemens AG", "Werkstraße 5", "80333 München", "Münster, 3. November 2026", "Bewerbung als Trainee", "Sehr geehrte Frau Weber,", "hiermit bewerbe ich mich. " + "a".repeat(80), "Berichte. " + "b".repeat(80), "Die Stelle reizt mich sehr.", "Mit freundlichen Grüßen", "Max Muster"];
+for (const width of [1440, 390]) test("Eigenes Anschreiben in den Einstellungen, Export mit Dateien, " + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 }); const { sets, store } = await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true } } });
+  await page.goto("/"); await page.click("#setupBtn"); if (width < 700) await page.locator(".stme").click(); const row = page.locator("#stDrawer .strow").filter({ hasText: "Our simple template" }); await expect(row).toBeVisible();
+  const c = page.waitForEvent("filechooser"); await page.getByRole("button", { name: "Use my own, cover letter" }).click(); await (await c).setFiles({ name: "Mein Brief.docx", mimeType: "", buffer: makeDocx(LINES) });
+  await expect(page.locator("#stDrawer .strow").filter({ hasText: "Your cover letter" })).toContainText("Mein Brief.docx"); expect(sets.find((x) => x.path === "meta/letters").data.letters[0]).toMatchObject({ file: "Mein Brief.docx", lang: "de" }); expect(store.size).toBe(1);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/settings-${width}.png` }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const dl = page.waitForEvent("download"); if (!await page.getByRole("button", { name: "Export my data" }).isVisible()) await page.locator("#stDrawer .stback, #stDrawer [aria-label=Back]").first().click(); await page.getByRole("button", { name: "Export my data" }).click(); const d = await dl; expect(d.suggestedFilename()).toMatch(/^cockpit-export-.*\.zip$/);
+  const z = unzipSync(new Uint8Array(fs.readFileSync(await d.path()))); expect(Object.keys(z).sort()).toEqual(["data.json", expect.stringMatching(/^files\/My documents\/User_Cover letter.*\.docx$/)]); expect(await readDocx(z[Object.keys(z).find((n) => n.endsWith("docx"))])).toEqual(LINES);
 });
 
 test("Liste der geöffneten Mails: fünf sichtbar, der Rest klappt auf, Suchen des Assistenten stehen dabei", async ({ page }) => {

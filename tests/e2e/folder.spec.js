@@ -102,7 +102,7 @@ test("Entfernen mit Undo", async ({ page }) => {
 test("Datei fehlt in Drive: Hinweis, Try again, neues PDF", async ({ page }) => {
   const w = world(); w.pdf.trashed = true; const { log } = await boot(page, { w }); await openDocs(page); await expect(page.getByRole("tab", { name: "Documents 2" })).toBeVisible();
   await page.evaluate(async () => (await import(performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.includes("/features/files.js")))).openViewer("a2", "pdf000000001"));
-  await expect(page.locator(".fxnote.bad")).toContainText("no longer in your Google Drive"); await expect(B(page, "Create PDF")).toBeVisible(); await tidy(page); await shot(page, "viewer-gone");
+  await expect(page.locator(".fxnote.bad")).toContainText("This file was deleted"); await expect(B(page, "Create PDF")).toBeVisible(); await tidy(page); await shot(page, "viewer-gone");
   w.pdf.trashed = false; await B(page, "Try again").click(); await painted(page); expect(log.some((x) => x.tool === "make_pdf")).toBe(false);
 });
 
@@ -157,32 +157,32 @@ test("Explorer: Baum, Suche, Vorschau, Stelle öffnen", async ({ page }) => {
 
 test("Explorer: leer, Fehler und nicht verbunden", async ({ page }) => {
   const w = world(); w.root = null; w.folders = []; w.files = []; const fail = {}; await boot(page, { w, fail, st: null }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("No documents yet"); await shot(page, "explorer-empty"); await page.keyboard.press("Escape"); await expect(D(page)).toBeHidden();
-  fail.list_files = { error: "not_connected", status: 412 }; await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 60000; }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("Start an application and its folder appears here"); await expect(D(page).getByRole("button", { name: "Connect Google" })).toHaveCount(0); await page.keyboard.press("Escape"); await expect(D(page)).toBeHidden();
+  fail.list_files = { error: "not_connected", status: 412 }; await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 60000; }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("Create a folder for each application you already sent"); await expect(D(page).getByRole("button", { name: "Connect Google" })).toHaveCount(0); await page.keyboard.press("Escape"); await expect(D(page)).toBeHidden();
   // erst mit einer begonnenen Bewerbung fehlt hier etwas
-  await page.evaluate(() => window.S.starts.set("a2", { v: 2, status: "folder", folder: { id: "ordnerbeta01", name: "Beta GmbH", url: "https://drive.google.com/x" }, letter: null })); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("Google is not connected"); await tidy(page); await shot(page, "explorer-off");
+  await page.evaluate(() => window.S.starts.set("a2", { v: 2, status: "folder", folder: { id: "ordnerbeta01", name: "Beta GmbH", url: "https://drive.google.com/x" }, letter: null })); await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 60000; }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("Google is not connected"); await tidy(page); await shot(page, "explorer-off");
 });
 
 test("Schon verschickt: Ordner im Tab anlegen, Datei hinzufügen und ansehen", async ({ page }) => {
   const w = world(); w.files = []; const { log, sets, patches, errors } = await boot(page, { w, st: null, app: { phase: "interviews" } }); await openDocs(page); await expect(page.locator("#dDocs")).toContainText("Create a folder and add the cover letter"); await shot(page, "sent-tab-none");
   await page.locator("#dDocs").getByRole("button", { name: "Create folder" }).click(); await expect(page.locator("#toast")).toHaveText("Folder created"); await expect(page.locator("#dDocs")).toContainText("This folder is empty"); await expect(page.getByRole("tab", { name: "Documents 0" })).toBeVisible(); await tidy(page); await shot(page, "sent-tab-empty");
-  expect(log.find((x) => x.tool === "make_folders").input).toEqual({ companies: ["Beta GmbH"] }); expect(sets.at(-1).data).toMatchObject({ v: 2, status: "folder", folder: { id: "ordnerbeta01" }, letter: null }); expect(patches).toEqual([]);
+  expect(log.some((x) => x.server === "Google Docs")).toBe(false); expect(sets.at(-1).data).toMatchObject({ v: 2, status: "folder", folder: { name: "Beta GmbH", id: expect.stringMatching(/^own-/) }, letter: null }); expect(patches).toEqual([]);
   const c = page.waitForEvent("filechooser"); await page.locator("#dDocs").getByRole("button", { name: "Add file" }).click(); await (await c).setFiles({ name: "Anschreiben Beta.pdf", mimeType: PDF, buffer: Buffer.from(pdf1, "base64") });
-  await page.locator("#dDocs .fxgo").first().click(); await painted(page); await expect(page.locator(".fxhd h2")).toHaveText("Cover letter"); await B(page, "More actions").click(); await expect(D(page).locator(".pmenu button")).toHaveText(["Open in Google Drive", "Replace file", "Remove from folder"]); await shot(page, "sent-viewer");
+  await page.locator("#dDocs .fxgo").first().click(); await painted(page); await expect(page.locator(".fxhd h2")).toHaveText("Cover letter"); await B(page, "More actions").click(); await expect(D(page).locator(".pmenu button")).toHaveText(["Replace file", "Remove from folder"]); await shot(page, "sent-viewer");
   await B(page, "Remove from folder").click(); await expect(page.locator("#toast")).toContainText("removed"); await expect(page.locator("#dDocs")).toContainText("This folder is empty"); await page.locator("#toast button").click(); await expect(page.locator("#dDocs .fxrow")).toHaveCount(1); expect(errors).toEqual([]);
 });
 
-test("Schon verschickt: mit Links, ohne Verbindung, zurück in Cover letter", async ({ page }) => {
-  const fail = { make_folders: { error: "needs_reauth", status: 412 } }; await boot(page, { fail, st: null, app: { phase: "beworben", docs: [{ label: "Portfolio", url: "https://example.com/p" }] } }); await openDocs(page); await shot(page, "sent-tab-links");
-  await page.locator("#dDocs").getByRole("button", { name: "Create folder" }).click(); await expect(page.locator("#dDocs")).toContainText("Google is not connected"); expect(await page.evaluate(() => window.S.starts.size)).toBe(0);
+test("Schon verschickt: mit Links, ohne Google, zurück in Cover letter", async ({ page }) => {
+  await boot(page, { st: null, app: { phase: "beworben", docs: [{ label: "Portfolio", url: "https://example.com/p" }] } }); await openDocs(page); await shot(page, "sent-tab-links");
+  await page.locator("#dDocs").getByRole("button", { name: "Create folder" }).click(); await expect(page.locator("#dDocs")).toContainText("This folder is empty"); await shot(page, "sent-tab-links2");
   // Nur der Ordner ist da: "Start application" muss weiter möglich sein
   await page.evaluate(() => { window.S.starts.set("a2", { v: 2, status: "folder", folder: { id: "ordnerbeta01", name: "Beta GmbH", url: "https://drive.google.com/x" }, letter: null }); window.S.apps.get("a2").phase = "anschreiben"; }); await page.getByRole("tab", { name: "Overview" }).click(); await page.evaluate(async () => (await import(performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.includes("/features/detail.js")))).openDetail("a2"));
   await expect(page.locator("#stP").getByRole("button", { name: "Start application" })).toBeVisible();
 });
 
 for (const [width, height] of [[1440, 900], [820, 900], [390, 844], [360, 740]]) test("Explorer legt fehlende Ordner auf einmal an, " + width, async ({ page }) => {
-  await page.setViewportSize({ width, height }); const { log, errors } = await boot(page, { app: { phase: "anschreiben" } }); await (width < 700 ? tab(page, "files") : page.locator("#filesBtn").click()); await expect(page.locator(".fxnote")).toContainText("2 running applications have no folder yet"); await tidy(page); await shot(page, "missing-" + width);
+  await page.setViewportSize({ width, height }); const { log, errors } = await boot(page, { w: Object.assign(world(), { folders: world().folders.filter((d) => d.name !== "Acme AG") }), app: { phase: "anschreiben" } }); await (width < 700 ? tab(page, "files") : page.locator("#filesBtn").click()); await expect(page.locator(".fxnote")).toContainText("2 running applications have no folder yet"); await tidy(page); await shot(page, "missing-" + width);
   await page.getByRole("button", { name: "Create 2 folders" }).click(); await expect(page.locator("#toast")).toHaveText("2 folders created"); await expect(page.locator(".fxnote")).toHaveCount(0); await expect(page.locator(".fxscroll .fxt")).toHaveText(["My documents", "Acme AG", "Beta GmbH", "Gamma SE"]); await expect(page.locator(".fxscroll .chip")).toHaveText(["Applied", "Cover letter", "Interviews"]); await tidy(page); await shot(page, "made-" + width);
-  expect(log.find((x) => x.tool === "make_folders").input.companies.sort()).toEqual(["Acme AG", "Gamma SE"]);
+  expect(log.some((x) => x.tool === "make_folders")).toBe(false);
   await page.locator(".fxscroll .fxgo").nth(3).click(); await expect(page.locator(".fxempty")).toContainText("Open the application and add the files you sent"); await shot(page, "made-empty-" + width); expect(errors).toEqual([]);
 });
 

@@ -12,6 +12,7 @@ import { openSettings } from "./settings.js?v=1.3.165";
 import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.165";
 import { withOwnCalendar } from "./features/owncal.js?v=1.3.165";
 import { cvField } from "./features/cvread.js?v=1.3.165";
+import { importFile } from "./features/basefiles.js?v=1.3.165";
 import { startTracking } from "./track.js?v=1.3.165";
 import { startIntroTour } from "./tour.js?v=1.3.165";
 
@@ -245,7 +246,7 @@ function renderOnb() {
     const name = input("text", "First and last name"), city = input("text", "e.g. Berlin");
     name.value = form.name; city.value = form.city;
     // the CV comes first, it fills in name and city
-    const cv = cvField(form, (x) => { if (!name.value.trim() && x.name) name.value = form.name = x.name; if (!city.value.trim() && x.city) city.value = form.city = x.city; });
+    const cv = cvField(form, (x, file) => { if (!name.value.trim() && x.name) name.value = form.name = x.name; if (!city.value.trim() && x.city) city.value = form.city = x.city; importFile("cv", file).catch((e) => console.warn("cv file", e)); });
     name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value);
     body.append(el("p", "stlead", "Upload your CV and we fill in what we find. It stays in your private area."), cv, card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters")));
     next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save, try again"); next.disabled = false; } };
