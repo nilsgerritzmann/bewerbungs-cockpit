@@ -144,13 +144,6 @@ export function fromText(old) {
   for (const u of unwanted(t("notes"))) exclude(s, u.fields);
   return s;
 }
-/** Vorschlag aus dem CV: Fächer, die der Server erkannt hat */
-export function fromFields(fields) {
-  const s = empty();
-  for (const f of fields ?? []) if (F[f]) addField(s, f);
-  for (const a of s.areas) if (ownFields(s, a).length === AREAS[a][1].length) addArea(s, a);
-  return s;
-}
 /** Dieselben Angaben als Text, für die KI (Anschreiben, Assistent) und für die Haupt-App, solange sie noch die alten Felder hat */
 export function toText(s) {
   return {

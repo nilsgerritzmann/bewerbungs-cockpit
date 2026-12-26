@@ -18,7 +18,6 @@ export const POOL = {
   jobs: [[1, "Junior Consultant", "Alpha", ["Munich"], "cons", "direct", 0], [2, "Trainee Controlling", "Beta", ["Hamburg"], "control", "trainee", 0], [3, "Trainee Audit", "Gamma", ["Frankfurt"], "audit", "trainee", 0], [4, "Junior Mechanical Engineer", "Delta", ["Garching bei München"], "mech", "direct", 0],
     [5, "Trainee Vertrieb", "Epsilon", ["Darmstadt"], "sales", "trainee", 0], [6, "360 Trainee", "Zeta", ["Frankfurt"], "rot", "rot", 0], [7, "Junior SAP Consultant", "Eta", [], "itcons", "direct", 1], [8, "Trainee HR", "Theta", ["Berlin"], "hr", "trainee", 0]],
   geo: [["Berlin", 52.52, 13.41, 16], ["Hamburg", 53.55, 9.99, 4], ["Munich", 48.14, 11.58, 2], ["Frankfurt", 50.12, 8.68, 5], ["Darmstadt", 49.87, 8.65, 5], ["Garching bei München", 48.25, 11.65, 2]],
-  guess: { fields: [] },
 };
 
 /** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */

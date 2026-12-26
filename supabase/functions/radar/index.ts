@@ -72,19 +72,16 @@ async function fill(uid: string) {
   return { state: "ok", added: good.length, open: waiting.length - stale.length + good.length };
 }
 
-/** Offene Stellen in Kurzform, gleiche Anzeigen einer Firma nur einmal, dazu die Orte und was die KI schon aus dem CV gelesen hat */
-async function pool(uid: string) {
-  const { data, error } = await admin().from("documents").select("path,data").eq("user_id", uid).in("path", ["meta/profile", R.STATE]);
-  if (error) throw error;
-  const meta = Object.fromEntries((data ?? []).map((d: any) => [d.path, d.data])), w = R.wishes(meta["meta/profile"]), old = meta[R.STATE];
+/** Offene Stellen in Kurzform, gleiche Anzeigen einer Firma nur einmal, dazu die Orte. Vorgewählt wird nichts. */
+async function pool() {
   const seen = new Map<string, any[]>();
   for (const j of await openJobs()) {
     if (!suitable(j)) continue;
     const k = titleKey(j), cities = realPlaces(j).map((c) => placeOf(c)?.[0] ?? c), was = seen.get(k), { field } = fieldOf(j);
     if (was) was[3] = [...new Set([...was[3], ...cities])]; else seen.set(k, [j.id, j.title, j.company, [...new Set(cities)], field, entryKind(j.title, field), /remote/i.test(j.arrangement ?? "") ? 1 : 0]);
   }
-  const jobs = [...seen.values()], guess = old?.hash === R.hashOf([R.PREFS, w]) ? old.prefs : R.guessPrefs(w);
-  return { jobs, geo: placeList(jobs.flatMap((j) => j[3])), guess: { fields: guess.tracks ?? [] } };
+  const jobs = [...seen.values()];
+  return { jobs, geo: placeList(jobs.flatMap((j) => j[3])) };
 }
 
 /** Jede Stelle zählt einmal, bei ihrem Fach */
@@ -99,7 +96,7 @@ Deno.serve(async (req) => {
   const uid = await userIdFrom(req);
   if (!uid) return json({ error: "not_signed_in", message: "Please sign in" }, 401);
   const step = req.headers.get("content-type")?.includes("json") ? (await req.json().catch(() => null))?.step : "";
-  try { return json(step === "boards" ? await pullBoards() : step === "count" ? await count() : step === "pool" ? await pool(uid) : await fill(uid)); }
+  try { return json(step === "boards" ? await pullBoards() : step === "count" ? await count() : step === "pool" ? await pool() : await fill(uid)); }
   catch (e) {
     if ((e as any)?.off) return json({ error: "shared_off", message: (e as Error).message }, 503);
     console.log("radar failed", String((e as Error)?.message ?? e).slice(0, 200));
