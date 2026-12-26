@@ -1,19 +1,19 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.168";
-import { S } from "./core/state.js?v=1.3.168";
-import { manage } from "./gemini.js?v=1.3.168";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.168";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.168";
-import { VERSION, RELEASED } from "./version.js?v=1.3.168";
-import { mailLog } from "./features/maillog.js?v=1.3.168";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.168";
-import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.168";
-import { zip } from "./features/docx.js?v=1.3.168";
-import { exportFiles } from "./features/ownfiles.js?v=1.3.168";
-import { cvField, cvPatch } from "./features/cvread.js?v=1.3.168";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.168";
-import { startIntroTour } from "./tour.js?v=1.3.168";
+import { supabase, auth } from "./db.js?v=1.3.169";
+import { S } from "./core/state.js?v=1.3.169";
+import { manage } from "./gemini.js?v=1.3.169";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.169";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.169";
+import { VERSION, RELEASED } from "./version.js?v=1.3.169";
+import { mailLog } from "./features/maillog.js?v=1.3.169";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.169";
+import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.169";
+import { zip } from "./features/docx.js?v=1.3.169";
+import { exportFiles } from "./features/ownfiles.js?v=1.3.169";
+import { cvField, cvPatch } from "./features/cvread.js?v=1.3.169";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.169";
+import { startIntroTour } from "./tour.js?v=1.3.169";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";

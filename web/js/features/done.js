@@ -1,8 +1,8 @@
 // Abhaken von Terminen. Gespeichert in meta/done.
-import { S } from '../core/state.js?v=1.3.168';
-import { iso, now, toast, today } from '../core/util.js?v=1.3.168';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.168';
-import { getDb } from '../core/bridge.js?v=1.3.168';
+import { S } from '../core/state.js?v=1.3.169';
+import { iso, now, toast, today } from '../core/util.js?v=1.3.169';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.169';
+import { getDb } from '../core/bridge.js?v=1.3.169';
 
 export async function setDone(e,on,auto){
   const id=e.id||e.eventId;if(!id||!S.db)return toast('Saving is not possible right now');

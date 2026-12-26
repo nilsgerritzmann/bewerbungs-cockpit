@@ -1,17 +1,18 @@
 // Anschreiben und CV des Nutzers, die jeder Bewerbung als Grundlage dienen: Liste, Hochladen, Zeilen für die Karte in der Stelle und die Einstellungen.
-import { S } from '../core/state.js?v=1.3.168';
-import { today } from '../core/util.js?v=1.3.168';
-import { el } from '../core/ui.js?v=1.3.168';
-import { user } from '../core/user.js?v=1.3.168';
-import { googleStatus } from '../google.js?v=1.3.168';
-import { fileName, structure } from './letter.js?v=1.3.168';
-import { readCv, saveCv } from './cvread.js?v=1.3.168';
-import { DOCX, MAX, PDF, adopt, fileTool, isOwn } from './ownfiles.js?v=1.3.168';
-import { pick, typeOf } from './drive.js?v=1.3.168';
+import { S } from '../core/state.js?v=1.3.169';
+import { today } from '../core/util.js?v=1.3.169';
+import { el } from '../core/ui.js?v=1.3.169';
+import { user } from '../core/user.js?v=1.3.169';
+import { googleStatus } from '../google.js?v=1.3.169';
+import { fileName, structure } from './letter.js?v=1.3.169';
+import { readCv, saveCv } from './cvread.js?v=1.3.169';
+import { DOCX, MAX, PDF, adopt, fileTool, isOwn } from './ownfiles.js?v=1.3.169';
+import { pick, typeOf } from './drive.js?v=1.3.169';
 
 export const LIB=()=>S.db.doc('meta/letters');
-/* letters: neuestes zuerst, das erste ist die Grundlage der nächsten Bewerbung */
-export async function library(){const s=await LIB().get(),d=s.exists?s.data():{};return{letters:Array.isArray(d.letters)?d.letters:[],cv:d.cv||null}}
+/* Das erste Anschreiben ist die Grundlage der nächsten Bewerbung. Die eigene hochgeladene Vorlage geht immer vor, die neueste zuerst. Fertige Bewerbungen zählen nur, solange es keine gibt. */
+const first=l=>[...l.filter(x=>x.file),...l.filter(x=>!x.file)];
+export async function library(){const s=await LIB().get(),d=s.exists?s.data():{};return{letters:Array.isArray(d.letters)?first(d.letters):[],cv:d.cv||null}}
 /* Was die nächste Bewerbung wirklich nutzen kann. Dateien aus Google Drive zählen nur, solange die Verbindung steht. */
 export async function usable(){
   const lib=await library();if(lib.letters.every(l=>isOwn(l.id))&&(!lib.cv||isOwn(lib.cv.id)))return lib;

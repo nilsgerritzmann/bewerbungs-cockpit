@@ -19,6 +19,10 @@ test("Schriften: bekannte bleiben, fremde werden für das PDF ersetzt und genann
   const f = async (n) => { const d = await openDocx(new Uint8Array(makeDocx(L, n))); return pdfFonts({ doc: d.doc, styles: d.styles, theme: d.theme }); };
   assert.deepEqual((await f("Calibri")).fonts, []); const a = await f("Aptos"); assert.deepEqual(a.fonts, ["Aptos"]); assert.match(a.parts.styles, /Liberation Sans/); assert.doesNotMatch(a.parts.styles, /Aptos/);
 });
+test("Blocksatz: unsere Vorlage hat ihn, bei eigener Vorlage bleibt er, auch in neuen Absätzen", async () => {
+  const d = await openDocx(new Uint8Array(fs.readFileSync("web/files/letter.docx"))), t = plainLines(d.doc), both = (x) => (x.match(/<w:jc w:val="both"\/>/g) || []).length; assert.equal(both(d.doc), 5);
+  const n = t.find((l) => l.text === "{{p2}}").n, x = edit(d.doc, [{ n, text: "Eins\nZwei" }]); assert.equal(both(x), 6); assert.equal(both(fit(x, d.styles, 5)[0]), 6);
+});
 test("Unsere Vorlage hat alle Platzhalter und den Aufbau eines Briefs", async () => {
   const t = await readDocx(fs.readFileSync("web/files/letter.docx")); for (const k of ["name", "contact", "address", "place_date", "subject", "greeting", "p1", "p2", "p3", "p4", "p5", "closing"]) assert.ok(t.join("\n").includes("{{" + k + "}}"), k);
 });

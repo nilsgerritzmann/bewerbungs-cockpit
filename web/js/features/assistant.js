@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.168';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.168';
-import { S } from '../core/state.js?v=1.3.168';
-import { user } from '../core/user.js?v=1.3.168';
-import { norm } from './coverletter.js?v=1.3.168';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.168';
-import { modeInfo, renderTop } from './board.js?v=1.3.168';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.168';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.168';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.168';
-import { evAdd } from './detail.js?v=1.3.168';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.168';
-import { setDone } from './done.js?v=1.3.168';
-import { rsLine } from './research.js?v=1.3.168';
-import { ownQueries } from './mailquery.js?v=1.3.168';
-import { logGmail } from './maillog.js?v=1.3.168';
-import { connectGoogle } from '../google.js?v=1.3.168';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.168';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.168';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.169';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.169';
+import { S } from '../core/state.js?v=1.3.169';
+import { user } from '../core/user.js?v=1.3.169';
+import { norm } from './coverletter.js?v=1.3.169';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.169';
+import { modeInfo, renderTop } from './board.js?v=1.3.169';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.169';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.169';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.169';
+import { evAdd } from './detail.js?v=1.3.169';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.169';
+import { setDone } from './done.js?v=1.3.169';
+import { rsLine } from './research.js?v=1.3.169';
+import { ownQueries } from './mailquery.js?v=1.3.169';
+import { logGmail } from './maillog.js?v=1.3.169';
+import { connectGoogle } from '../google.js?v=1.3.169';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.169';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.169';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -324,7 +324,7 @@ const ASYS='Du bist der Assistent in Nils\' App fjuture. Nils schreibt kurze Anw
 const APP_INFO='Was die App kann\n'
   +'- Pipeline mit den Phasen Saved, Cover letter, Applied, Test, Interviews, Offer und Rejected. Karten lassen sich ziehen.\n'
   +'- New job liest eine Stelle aus dem Link oder nimmt sie von Hand an. Die Job description wird ins Englische übersetzt.\n'
-  +'- Start application in einer Stelle passt das zuletzt benutzte oder hochgeladene Anschreiben (Word) an die Stelle an, ohne eigenes Anschreiben entsteht es aus dem CV mit einer einfachen Vorlage. Danach lässt sich der Text in der App ändern und als Word oder PDF herunterladen. Google ist dafür nicht nötig. Verschicken muss man es selbst. Der CV wird nicht angepasst.\n'
+  +'- Start application in einer Stelle passt das hochgeladene Anschreiben (Word), sonst das zuletzt benutzte, an die Stelle an, ohne eigenes Anschreiben entsteht es aus dem CV mit einer einfachen Vorlage. Danach lässt sich der Text in der App ändern und als Word oder PDF herunterladen. Google ist dafür nicht nötig. Verschicken muss man es selbst. Der CV wird nicht angepasst.\n'
   +'- Files oben zeigt alle Bewerbungsordner, Documents in der Stelle nur ihre Dateien. Die Dateien liegen im Konto der App, nur ältere Bewerbungen noch in Google Drive.\n'
   +'- In Applied steht nach 7 ruhigen Tagen Follow up? auf der Karte. Nachfassen muss man selbst, I followed up in der Stelle hält es fest.\n'
   +'- Der Kalender funktioniert ohne Google, Termine liegen dann in der App. Gmail und Google Kalender sind freiwillige Extras (Settings › Extras). Erwähne sie nur, wenn danach gefragt wird, und dränge nie zum Verbinden.\n'

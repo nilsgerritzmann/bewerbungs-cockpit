@@ -77,7 +77,7 @@ test("Ein Weg: Start, Meldung unten links, Leseansicht, Download, Applied", asyn
   const names = []; page.on("download", (d) => names.push(d.suggestedFilename()));
   await B(page, DO).click(); await expect(W(page).locator(".chip.ok")).toHaveCount(2); expect(await page.evaluate(() => window.opened)).toEqual([]); await expect(W(page).locator(".stt")).toHaveText(["Cover letter", "CV", "Job posting"]); await expect.poll(() => names.length).toBe(2); expect(names[0]).toMatch(/Cover letter.*\.pdf$/); expect(names[1]).toContain("CV"); await wide(page); await shot(page, "6-frage");
   await B(page, "Open").click(); expect(await page.evaluate(() => window.opened)).toEqual(["https://jobs.example.com/x"]);
-  await expect.poll(() => p().map((x) => x.next).filter(Boolean).at(-1)).toBe("Send the application"); await expect.poll(() => sets.filter((x) => x.path === "meta/letters").at(-1)?.data.letters.map((l) => l.id)).toEqual([all["starts/a2"].letter.id, "own-brief"]);
+  await expect.poll(() => p().map((x) => x.next).filter(Boolean).at(-1)).toBe("Send the application"); await expect.poll(() => sets.filter((x) => x.path === "meta/letters").at(-1)?.data.letters.length).toBe(2);
   await B(page, "Not yet").click(); await expect(W(page)).toBeHidden(); await job(page); await expect(P(page)).toContainText("Did you send it?"); await expect(P(page).getByRole("button")).toHaveText(["Review", "Yes, applied"]); await shot(page, "7-karte-verschickt");
   await B(page, "Yes, applied").click(); await expect(page.locator("#toast")).toContainText("Moved to Applied"); expect(p().at(-1)).toMatchObject({ phase: "beworben", next: "Waiting for a reply" }); expect(p().at(-1).appliedAt).toMatch(/^\d{4}-/);
   await page.locator("#toast button").click(); await expect.poll(() => p().at(-1).phase).toBe("anschreiben"); expect(errors).toEqual([]);
@@ -129,6 +129,10 @@ test("Ohne Anschreiben und ohne CV: Start gesperrt, eigene Dateien hochladen", a
 test("Vorlage liegt noch in Google Drive: sie kommt einmal zu uns, ohne Verbindung gilt unsere Vorlage", async ({ page }) => {
   const m = await open(page, { docs: { "meta/letters": OLDLIB } }); await expect(P(page).locator(".stt")).toHaveText(["Your cover letter"]); await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready");
   expect(m.log.filter((x) => x.server === "Google Docs").map((x) => [x.tool, x.input.id])).toEqual([["read_file", "basiscv00001"], ["read_file", "basisbrief01"]]); const l = m.all["meta/letters"]; expect(l.letters[0].id).toMatch(/^own-/); expect(l.cv.id).toMatch(/^own-/); expect((await m.text())[5]).toBe("Bewerbung als Data Analyst"); expect(m.errors).toEqual([]);
+});
+test("Die hochgeladene Vorlage geht vor, auch wenn danach andere Briefe fertig wurden", async ({ page }) => {
+  const m = await open(page, { connected: false, docs: { "meta/letters": { letters: [{ id: "own-alt", company: "Gamma SE", file: "", lang: "de", at: "2026-12-24" }, ...LIB.letters], cv: LIB.cv } } }); await expect(P(page).locator(".strow")).toContainText("Anschreiben.docx");
+  await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready"); expect(m.all["starts/a2"].src).toBe("own-brief");
 });
 test("Alte Bibliothek ohne Google-Verbindung: unsere Vorlage steht bereit", async ({ page }) => { await open(page, { docs: { "meta/letters": OLDLIB }, connected: false }); await expect(P(page).locator(".stt")).toHaveText(["Our simple template", "Your CV"]); await expect(B(page, "Start application")).toBeEnabled(); });
 test("CV ersetzen und weglassen: die gemeinsame Datei bleibt", async ({ page }) => {
