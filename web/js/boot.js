@@ -1,20 +1,19 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.175";
-import { S } from "./core/state.js?v=1.3.175";
-import { user } from "./core/user.js?v=1.3.175";
-import { VERSION } from "./version.js?v=1.3.175";
-import { LOGO, local } from "./stage.js?v=1.3.175";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.175";
-import { slideShow } from "./slides.js?v=1.3.175";
-import { NAME, decorate } from "./brand.js?v=1.3.175";
-import { sample } from "./gemini.js?v=1.3.175";
-import { openSettings } from "./settings.js?v=1.3.175";
-import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.175";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.175";
-import { openRadar } from "./features/radar.js?v=1.3.175";
-import { openSetup } from "./onboard.js?v=1.3.175";
-import { startTracking } from "./track.js?v=1.3.175";
-import { startIntroTour } from "./tour.js?v=1.3.175";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.176";
+import { S } from "./core/state.js?v=1.3.176";
+import { user } from "./core/user.js?v=1.3.176";
+import { VERSION } from "./version.js?v=1.3.176";
+import { LOGO, local } from "./stage.js?v=1.3.176";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.176";
+import { slideShow } from "./slides.js?v=1.3.176";
+import { NAME, decorate } from "./brand.js?v=1.3.176";
+import { sample } from "./gemini.js?v=1.3.176";
+import { openSettings } from "./settings.js?v=1.3.176";
+import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.176";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.176";
+import { openRadar } from "./features/radar.js?v=1.3.176";
+import { openSetup } from "./onboard.js?v=1.3.176";
+import { startTracking } from "./track.js?v=1.3.176";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -199,7 +198,7 @@ window.initProfile = () => {
     S.profile = d; applyProfile(); dispatchEvent(new Event("profile"));
     if (d?.done) localStorage.setItem(doneKey, "1"); else localStorage.removeItem(doneKey);
     reveal(); // the setup opens in the same step, so the cockpit is never painted in between
-    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; openSetup({ profile: d || {}, save: saveSetup, signOut: () => auth.signOut(), then: (way) => NEXT[way]() }); }
+    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; openSetup({ profile: d || {}, save: saveSetup, signOut: () => auth.signOut(), then: openRadar }); }
   }, () => { reveal(); dispatchEvent(new Event("profile")); });
 };
 
@@ -209,8 +208,6 @@ async function saveSetup(form, done) {
   await S.db.doc("meta/profile").set(next);
   S.profile = next; applyProfile();
 }
-// The last page offers three ways on. The tour is offered, not forced: people who start it themselves finish it far more often
-const NEXT = { radar: openRadar, job: () => document.getElementById("newBtn").click(), tour: () => setTimeout(startIntroTour, 350) };
 
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("#setupBtn") && typeof S !== "undefined" && S.db) openSettings();

@@ -42,10 +42,10 @@ test("Ohne Stellen und Orte vom Server bleibt alles bedienbar", async ({ page })
   await b(page, "Continue").click(); await b(page, "Skip for now").click(); await expect(page.getByRole("heading", { name: "You are all set, Lena" })).toBeVisible(); await expect(b(page, "Open job radar")).toBeVisible(); expect(saved(m).search.pick.places).toEqual([{ n: "Berlin", km: 30 }]); expect(m.errors).toEqual([]);
 });
 
-test("Übersprungen: keine Suche gespeichert, das Job radar fragt später, Tour startet auf Wunsch", async ({ page }) => {
+test("Übersprungen: keine Suche gespeichert, das Job radar fragt später, nur ein Weg weiter", async ({ page }) => {
   const m = await open(page); await toFields(page); await b(page, "Trainee programme").click(); await b(page, "Skip for now").click(); await reason(page); await b(page, "Continue").click(); await expect(page.getByRole("heading", { name: "You are all set, Lena" })).toBeVisible(); expect(saved(m)).toMatchObject({ done: true, goal: REASON }); expect(saved(m).search).toBeUndefined();
   await b(page, "Back").click(); await expect(page.getByLabel("What you want from your job")).toHaveValue(REASON); await b(page, "Back").click(); await expect(page.getByRole("heading", { name: "What do you want to do" })).toBeVisible(); await b(page, "Skip for now").click(); await b(page, "Continue").click();
-  await b(page, "Show me around first").click(); await expect(page.locator(".tour")).toContainText("Your applications"); await page.keyboard.press("Escape"); await page.locator("#radarBtn").click(); await expect(page.locator("#stDrawer")).toContainText("What do you want to do"); expect(m.errors).toEqual([]);
+  await expect(page.locator(".obhero button")).toHaveCount(1); await expect(page.locator(".ob button:visible")).toHaveText(["Back", "Open job radar"]); await shot(page, "5-uebersprungen"); await b(page, "Open job radar").click(); await expect(page.locator("#stDrawer")).toContainText("What do you want to do"); expect(m.errors).toEqual([]);
 });
 
 test("Speichern scheitert: Hinweis, Angaben bleiben, neuer Versuch", async ({ page }) => {

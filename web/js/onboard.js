@@ -1,13 +1,13 @@
 // Einrichtung für neue Nutzer: Begrüßung, CV, Bereiche, Orte, Beweggrund, Abschluss. Jede Frage zeigt daneben, wofür die Antwort gut ist. Aussehen in css/onboard.css.
 // Bereiche und Orte sind dieselben Angaben wie im Fenster "Job search" (features/jobsearch.js), danach öffnet sich das Job radar ohne weitere Fragen.
-import * as Q from "./core/search.js?v=1.3.175";
-import { esc } from "./core/util.js?v=1.3.175";
-import { allPlaces, jobPool } from "./google.js?v=1.3.175";
-import { cvPatch, readCv } from "./features/cvread.js?v=1.3.175";
-import { importFile } from "./features/basefiles.js?v=1.3.175";
-import { pick } from "./features/drive.js?v=1.3.175";
-import { LOGO } from "./stage.js?v=1.3.175";
-import { NAME } from "./brand.js?v=1.3.175";
+import * as Q from "./core/search.js?v=1.3.176";
+import { esc } from "./core/util.js?v=1.3.176";
+import { allPlaces, jobPool } from "./google.js?v=1.3.176";
+import { cvPatch, readCv } from "./features/cvread.js?v=1.3.176";
+import { importFile } from "./features/basefiles.js?v=1.3.176";
+import { pick } from "./features/drive.js?v=1.3.176";
+import { LOGO } from "./stage.js?v=1.3.176";
+import { NAME } from "./brand.js?v=1.3.176";
 
 const I = (p, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const P = {
@@ -42,7 +42,7 @@ function map(places) {
 }
 
 /**
- * profile sind die gespeicherten Angaben. save(form, done) schreibt sie, then(way) läuft nach dem Schließen: "radar", "job" oder "tour".
+ * profile sind die gespeicherten Angaben. save(form, done) schreibt sie, then() läuft nach dem Schließen und öffnet das Job radar.
  */
 export function openSetup({ profile, save, signOut, then }) {
   const form = { name: profile.name || "", city: profile.city || "", text: profile.text || "", goal: profile.goal || "", cv: profile.cv || null, search: null };
@@ -94,9 +94,8 @@ export function openSetup({ profile, save, signOut, then }) {
     <div class="obact"><button type="button" class="obb lime" data-a="go">Set it up in 2 minutes</button></div></div>`;
   const finish = () => {
     const n = s.areas.length ? count() : 0, f = first() ? ", " + esc(first()) : "", radar = s.areas.length > 0;
-    const act = (way, t, cls) => `<button type="button" class="obb ${cls}" data-a="end" data-v="${way}">${t}</button>`;
-    return `<button type="button" class="obout0" data-a="back">Back</button><div class="obhero"><div class="obend"><div><h1 tabindex="-1">${n ? fit(n) + " your search" + f : "You are all set" + f}</h1><p class="oblead">${n ? "Go through the first ones now. What you save lands in your pipeline." : radar ? "The job radar looks for new jobs about twice a week. You can also add a job with its link." : "Save your first job with its link and we fill in the details."}</p>
-      <div class="obact">${radar ? act("radar", "Open job radar", "lime") + act("job", "I found a job myself", "gh") : act("job", "Add my first job", "lime") + act("radar", "Open job radar", "gh")}</div><button type="button" class="oblnk" data-a="end" data-v="tour">Show me around first</button><p class="obn obx">Gmail and Google Calendar are optional. You find them in the settings under Extras.</p></div><div class="deck" aria-hidden="true">${deck()}</div></div></div>`;
+    return `<button type="button" class="obout0" data-a="back">Back</button><div class="obhero"><div class="obend"><div><h1 tabindex="-1">${n ? fit(n) + " your search" + f : "You are all set" + f}</h1><p class="oblead">${n ? "Go through the first ones now. What you save lands in your pipeline." : radar ? "The job radar looks for new jobs about twice a week. You can also add a job with its link." : "The job radar shows you jobs that fit. You can also add a job with its link."}</p>
+      <div class="obact"><button type="button" class="obb lime" data-a="end">Open job radar</button></div></div><div class="deck" aria-hidden="true">${deck()}</div></div></div>`;
   };
 
   // ---------- Fragen ----------
@@ -165,7 +164,7 @@ export function openSetup({ profile, save, signOut, then }) {
   const flip = (l, val) => { const i = l.indexOf(val); if (i < 0) l.push(val); else l.splice(i, 1); };
   const ACT = {
     out: () => signOut(), go: () => go(1), back: () => go(step === 4 && !s.areas.length ? 2 : step - 1), skip: () => { if (step === 4) { form.goal = ""; store(5, true); return; } s.places = []; s.entry = []; go(4); },
-    next: () => (step === 1 ? store(2, false) : step < 4 ? go(step + 1) : store(5, true)), end: (way) => { close(); then(way); },
+    next: () => (step === 1 ? store(2, false) : step < 4 ? go(step + 1) : store(5, true)), end: () => { close(); then(); },
     cv: () => pick(".pdf,.docx", take), paste: () => { paste = !paste; draw(); if (paste) q.querySelector("#obCv").focus(); },
     area: (k) => { if (s.areas.includes(k)) { Q.dropArea(s, k); if (last === k) last = s.areas.at(-1); } else { Q.addArea(s, k); last = k; } draw(); }, entry: (k) => { flip(s.entry, k); draw(); },
     place: (n) => { const i = s.places.findIndex((p) => (p.s ? "s" + p.s : p.n) === n); if (i < 0) Q.addPlaces(s, [{ n, km: Q.KM.start }]); else s.places.splice(i, 1); draw(); }, remote: () => { s.remote = !s.remote; draw(); },
