@@ -1,8 +1,8 @@
 // Fenster "Job search": in vier Schritten auswählen statt frei schreiben, danach eine Übersicht zum Ändern.
 // Die Regeln stehen in core/search.js. Gespeichert wird in meta/profile, search.pick, dazu dieselben Angaben als Text für die KI.
-import { esc } from "../core/util.js?v=1.3.159";
-import { jobPool } from "../google.js?v=1.3.159";
-import * as Q from "../core/search.js?v=1.3.159";
+import { esc } from "../core/util.js?v=1.3.160";
+import { jobPool } from "../google.js?v=1.3.160";
+import * as Q from "../core/search.js?v=1.3.160";
 
 const STEPS = ["Fields", "Places", "Not wanted", "Check"];
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
@@ -146,8 +146,8 @@ export function jobSearch({ search, save, start: begin }) {
     jobs = pool.jobs ?? []; Q.setPlaces(pool.geo);
     const wrote = ["roles", "industries", "locations", "mode", "notes"].some((k) => String(old[k] ?? "").trim());
     if (old.pick) { s = { ...Q.empty(), ...structuredClone(old.pick) }; view = "sum"; }
-    else if (wrote) { s = Q.fromText(old); Q.setRadius(s, Q.radius(s)); lead = "We carried over what you wrote before. Have a look and save it."; view = 3; if (!s.areas.length && !s.words.length && pool.guess?.fields?.length) { const g = Q.fromFields(pool.guess.fields); s.areas = g.areas.filter((a) => !Q.isArea(s, a)); s.fields = g.fields.filter((f) => !s.no.includes(f)); } }
-    else { s = Q.fromFields(pool.guess?.fields); view = 0; if (s.areas.length) lead = "Based on your CV. Change it as you like."; }
+    else if (wrote) { s = Q.fromText(old); Q.setRadius(s, Q.radius(s)); lead = "We carried over what you wrote before. Have a look and save it."; view = 3; }
+    else { s = Q.empty(); view = 0; } // nichts vorgewählt, der CV zählt erst beim Bewerten der Stellen
     draw(true);
   }
   return { node, foot, load };

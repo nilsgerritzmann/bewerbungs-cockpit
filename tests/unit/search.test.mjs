@@ -49,5 +49,4 @@ test("Alte Freitexte: alles Erkannte wird Auswahl, der Rest bleibt stehen", () =
 test("Ausschließen und Auswählen widersprechen sich nie", () => {
   const s = W.empty(); W.addField(s, "deals"); W.exclude(s, ["deals"]); assert.deepEqual([s.areas, s.fields, s.no, W.wantNames(s)], [["fin"], [], ["deals"], ["Finance"]]);
   W.exclude(s, AREAS.fin[1]); assert.deepEqual(s.areas, []); assert.deepEqual(W.noNames(s), ["Finance"]); W.addField(s, "bank"); assert.ok(!s.no.includes("bank")); W.addArea(s, "fin"); assert.deepEqual(s.no, []);
-  assert.deepEqual(W.fromFields(["cons", "itcons", "mech", "x"]), { ...W.empty(), areas: ["cons", "eng"], fields: ["mech"] });
 });

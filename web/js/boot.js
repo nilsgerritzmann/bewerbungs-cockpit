@@ -1,18 +1,18 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.159";
-import { S } from "./core/state.js?v=1.3.159";
-import { user } from "./core/user.js?v=1.3.159";
-import { VERSION } from "./version.js?v=1.3.159";
-import { LOGO, local } from "./stage.js?v=1.3.159";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.159";
-import { slideShow } from "./slides.js?v=1.3.159";
-import { NAME, decorate } from "./brand.js?v=1.3.159";
-import { sample } from "./gemini.js?v=1.3.159";
-import { openSettings } from "./settings.js?v=1.3.159";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.159";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.159";
-import { startTracking } from "./track.js?v=1.3.159";
-import { startIntroTour } from "./tour.js?v=1.3.159";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.160";
+import { S } from "./core/state.js?v=1.3.160";
+import { user } from "./core/user.js?v=1.3.160";
+import { VERSION } from "./version.js?v=1.3.160";
+import { LOGO, local } from "./stage.js?v=1.3.160";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.160";
+import { slideShow } from "./slides.js?v=1.3.160";
+import { NAME, decorate } from "./brand.js?v=1.3.160";
+import { sample } from "./gemini.js?v=1.3.160";
+import { openSettings } from "./settings.js?v=1.3.160";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.160";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.160";
+import { startTracking } from "./track.js?v=1.3.160";
+import { startIntroTour } from "./tour.js?v=1.3.160";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

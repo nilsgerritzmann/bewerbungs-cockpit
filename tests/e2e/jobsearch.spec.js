@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { APPS, mockBackend, POOL } from "./helpers.js";
+import { APPS, mockBackend } from "./helpers.js";
 
 const profile = (search) => ({ ...APPS, "meta/profile": { name: "Test User", city: "Berlin", text: "CV", done: true, ...(search ? { search } : {}) } });
 async function open(page, opts) {
@@ -47,9 +47,9 @@ test("Gespeichert: Übersicht, einzeln ändern, Cancel verwirft", async ({ page 
   assertPick(saved(m).search.pick, { areas: ["fin"], no: ["audit"], places: [] }); expect(saved(m).search.before).toEqual({ roles: "x" });
 });
 
-test("Vorschlag aus dem CV, Profil speichern lässt die Jobsuche in Ruhe", async ({ page }) => {
-  const m = await open(page, { docs: profile(), pool: { ...POOL, guess: { fields: ["mech"] } } });
-  await expect(page.getByText("Based on your CV")).toBeVisible(); await expect(act(page, "area", "eng")).toHaveAttribute("aria-pressed", "true");
+test("Nichts vorgewählt, auch nicht mit CV, Profil speichern lässt die Jobsuche in Ruhe", async ({ page }) => {
+  const m = await open(page, { docs: profile() });
+  await expect(act(page, "area", "eng")).toHaveAttribute("aria-pressed", "false"); await expect(page.locator('#stDrawer .jsr [aria-pressed="true"]')).toHaveCount(0);
   await page.locator('#stDrawer [role=tab]', { hasText: "Profile" }).click(); await page.locator("#stDrawer .stsave .btn").click(); await expect(page.locator("#stDrawer .stmsg")).toHaveText("Saved"); expect(saved(m).search).toBeUndefined();
 });
 
