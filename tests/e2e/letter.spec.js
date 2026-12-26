@@ -166,6 +166,11 @@ test("Rewrite: ein Wunsch ändert den jetzigen Text, der Kopf des Briefs bleibt"
   const g = JSON.stringify(log.find((x) => x.tool === "gemini").b); expect(g).toContain("Kürzer bitte"); expect(log.filter((x) => x.tool === "gemini")).toHaveLength(1); expect(log.filter((x) => x.tool === "read_letter").map((x) => x.input.id)).toEqual(["kopiebrief01"]);
   const w = log.find((x) => x.tool === "write_letter").input.edits; expect(w.some((e) => [1, 2, 3, 5].includes(e.n))).toBe(false); expect(w.find((e) => e.n === 6).text).toBe("Sehr geehrte Frau Weber,"); expect(all["starts/a2"].warn.join()).toContain("No contact person known"); expect(log.some((x) => x.tool === "start")).toBe(false); expect(errors).toEqual([]);
 });
+test("Unterlagen-Ansicht: das Schließen-X sitzt wie in jedem Fenster (closex.spec.js)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await boot(page, { docs: { "starts/a2": DONE, ...BASE }, app: { phase: "anschreiben" } }); await review(page);
+  await expect.poll(() => page.evaluate(() => { const d = document.querySelector("#drawer").getBoundingClientRect(), x = document.querySelector('#drawer button[aria-label="Close"]').getBoundingClientRect(), m = document.querySelector('#drawer button[aria-label="More actions"]').getBoundingClientRect(); return [Math.round(x.top - d.top), Math.round(d.right - x.right), m.right <= x.left]; })).toEqual([27, 27, true]);
+});
 test("Rewrite ohne Wunsch geht vom ursprünglichen Brief aus", async ({ page }) => {
   const { log } = await boot(page, { docs: { "starts/a2": DONE, ...BASE }, app: { phase: "anschreiben" } }); await review(page); await B(page, "More actions").click(); await B(page, "Rewrite").click(); await B(page, "Rewrite").click(); await expect(N(page)).toContainText("Cover letter ready");
   expect(log.filter((x) => x.tool === "read_letter").map((x) => x.input.id)).toEqual(["kopiebrief01", "basisbrief01"]); expect(log.find((x) => x.tool === "write_letter").input.edits.map((x) => x.text)).toContain("Allee 2");

@@ -74,7 +74,7 @@ html.signed-out body { background: var(--bg, #EEF2FC); }
 .lgbtn { width: 100%; justify-content: center; margin-top: 8px; }
 .lgmsg { min-height: 18px; }
 .lgswap { margin: 0; font-size: 15px; color: var(--mute); }
-.lglink { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--blue); cursor: pointer; }
+.lglink { background: none; border: 0; padding: 0; font: inherit; font-weight: 400; color: var(--blue); cursor: pointer; }
 .lgforgot { align-self: flex-start; font-size: 15px; }
 .lgforgot[hidden] { display: none; }
 .lgform .fld[readonly] { color: var(--mute); }
@@ -155,8 +155,6 @@ html.signed-out body { background: var(--bg, #EEF2FC); }
 /* Schließen Symbol: überall dasselbe Strichkreuz statt Textzeichen, mittig im Knopf */
 button[aria-label="Close"]:not(:has(svg)){font-size:0;line-height:0}
 button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat}
-/* Das Kreuz sitzt gleich weit vom oberen und vom rechten Rand der Karte */
-@media (min-width:601px){:root .drawer>.dh .dha{margin-right:-21px}}
 /* Pfeil zum Ausklappen der Job description */
 .ib.chev svg{transition:transform .18s ease}.ib.chev.open svg{transform:rotate(180deg)}
 
@@ -183,16 +181,15 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
    Scoped to #stDrawer: the setup assistant shares the classes above and keeps its cards. */
 :root[data-look] #stDrawer { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "side head" "side body" "side foot"; width: min(800px, 100%); height: min(640px, 100%); padding: 0 !important; gap: 0 !important; overflow: hidden !important; }
 :root[data-look] #stDrawer.sub { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "body" "foot"; }
-#stDrawer .stside { grid-area: side; display: flex; flex-direction: column; min-height: 0; padding: 24px 12px 20px; background: var(--col2); }
+#stDrawer .stside { grid-area: side; display: flex; flex-direction: column; min-height: 0; padding: 32px 12px 20px; background: var(--col2); }
 #stDrawer .stside h2 { margin: 0; padding: 0 12px 20px; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.01em; }
 #stDrawer .stnav { display: flex; flex-direction: column; gap: 4px; }
 #stDrawer .stnav button { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--mute); font: inherit; font-size: 15px; text-align: left; white-space: nowrap; cursor: pointer; }
 #stDrawer .stnav button:hover { background: var(--hover); color: var(--ink); }
 #stDrawer .stnav button.on { background: var(--panel); box-shadow: var(--shCard); color: var(--ink); font-weight: 600; }
 #stDrawer .stver { margin-top: auto; padding: 0 12px; font-size: 13px; color: var(--mute); }
-:root[data-look] #stDrawer > .dh { grid-area: head; position: static !important; margin: 0 !important; padding: 24px 28px 16px !important; background: transparent !important; }
-:root[data-look] #stDrawer > .dh.ph { padding: 24px 28px 8px !important; }
-#stDrawer > .dh .dha { margin-right: -8px; }
+:root[data-look] #stDrawer > .dh { grid-area: head; position: static !important; margin: 0 !important; padding: 32px 28px 16px !important; background: transparent !important; }
+:root[data-look] #stDrawer > .dh.ph { padding: 32px 28px 8px !important; }
 #stDrawer .stname { display: none; }
 #stDrawer .stpanes { grid-area: body; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 4px 28px 24px; display: flex; flex-direction: column; }
 #stDrawer .stbody { gap: 12px; }

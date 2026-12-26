@@ -40,10 +40,9 @@ document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest
 <body>
 <div class="wrap">
   <div class="top">
-    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <div class="tline">
       <h1>Pipeline</h1>
-      <span class="meta" id="sumW"><span id="sum">Loading…</span><button type="button" id="archBtn" title="Open rejections" hidden></button></span>
-      <span class="pill" id="mode" style="background:var(--grnBg);color:var(--grnInk)">Mode …</span>
+      <span class="meta" id="sumW"><span id="sum">Loading…</span><i aria-hidden="true">·</i><button type="button" id="archBtn" title="Open rejections" hidden></button><i aria-hidden="true">·</i><span class="pill" id="mode" style="background:var(--grnBg);color:var(--grnInk)">Mode …</span></span>
       <span id="vorg" style="display:flex;gap:6px;flex-wrap:wrap"></span>
     </div>
     <div class="acts0" style="display:flex;gap:8px;flex-wrap:wrap">
