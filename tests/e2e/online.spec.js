@@ -5,7 +5,7 @@ import { mockBackend } from "./helpers.js";
 const TODAY = new Date().toISOString().slice(0, 10);
 const app = (company, link) => ({ company, tab: company, position: "Analyst", phase: "merkliste", prio: "B", link, lastMove: TODAY, events: [], rounds: [] });
 const DOCS = {
-  "meta/profile": { name: "Test Nutzer", done: true },
+  "meta/profile": { name: "Test Nutzer", done: true, search: { pick: { areas: ["fin"] } } },
   "apps/b1": app("Weg AG", "https://example.com/jobs/1001"),
   "apps/b2": app("Alt GmbH", "https://example.com/jobs/1002"),
   "apps/b3": app("Offen SE", "https://example.com/jobs/1003"),

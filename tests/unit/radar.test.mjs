@@ -48,7 +48,7 @@ test("Die Auswahl des Nutzers geht vor dem, was die KI liest", () => {
   const w = R.wishes({ search: { roles: "Finance", pick: { areas: ["eng"], fields: ["mech"], like: ["Trainee Engineering"] } } }), p = R.cleanPrefs({ tracks: ["hr"], degree: "master" }, R.guessPrefs(w));
   assert.deepEqual([p.tracks, p.degree, p.pick.areas], [["mech"], "master", ["eng"]]);
   assert.ok(R.judgePrompt(w, []).includes("would apply to Trainee Engineering"));
-  assert.equal(R.nothing(w), false); assert.equal(R.nothing(R.wishes({ search: { pick: {} } })), false, "gespeichert und alles offen zählt"); assert.equal(R.nothing(R.wishes({})), true); assert.equal(R.nothing(R.wishes({ search: { roles: "HR" } })), false);
+  assert.equal(R.nothing(R.wishes({ search: { pick: {} } })), false, "gespeichert und alles offen zählt"); assert.equal(R.nothing(R.wishes({})), true); assert.equal(R.nothing(R.wishes({ text: "CV ".repeat(60), search: { roles: "HR" } })), true, "CV und alte Freitexte reichen nicht");
   assert.notEqual(R.hashOf(w), R.hashOf(R.wishes({ search: { roles: "Finance", pick: { areas: ["eng"] } } })));
 });
 

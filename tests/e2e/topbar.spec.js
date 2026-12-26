@@ -4,7 +4,7 @@ import { mockBackend, APPS, tab } from "./helpers.js";
 
 const day = new Date().toISOString().slice(0, 10);
 const no = (company, extra = {}) => ({ company, position: "Analyst", phase: "absage", prio: "B", lastMove: "2026-01-05", rounds: [], ...extra });
-const docs = { ...APPS, "apps/r1": no("Nein AG", { learnings: "Ask about the team" }), "apps/r2": no("Absage SE"), "meta/profile": { name: "Test Nutzer", done: true }, "meta/kopfrechnen": { week: { [day]: true } } };
+const docs = { ...APPS, "apps/r1": no("Nein AG", { learnings: "Ask about the team" }), "apps/r2": no("Absage SE"), "meta/profile": { name: "Test Nutzer", done: true, search: { pick: { areas: ["fin"] } } }, "meta/kopfrechnen": { week: { [day]: true } } };
 for (let i = 0; i < 15; i++) docs[`radar/n${i}`] = { stelle: `Analyst ${i}`, firma: `Radar ${i}`, score: 80, status: "Neu", gefundenAm: day };
 const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
 const open = async (page, d = docs) => { const errors = []; page.on("pageerror", (e) => errors.push(e.message)); await mockBackend(page, { docs: d }); await page.goto("/"); if (page.viewportSize().width <= 700) await tab(page, "pipeline"); await expect(page.locator("#board [data-open]").first()).toBeVisible(); return errors; };

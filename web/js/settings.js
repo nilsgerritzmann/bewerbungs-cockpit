@@ -1,16 +1,16 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.157";
-import { S } from "./core/state.js?v=1.3.157";
-import { manage } from "./gemini.js?v=1.3.157";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.157";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.157";
-import { VERSION, RELEASED } from "./version.js?v=1.3.157";
-import { mailLog } from "./features/maillog.js?v=1.3.157";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.157";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.157";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.157";
-import { startIntroTour } from "./tour.js?v=1.3.157";
+import { supabase, auth } from "./db.js?v=1.3.158";
+import { S } from "./core/state.js?v=1.3.158";
+import { manage } from "./gemini.js?v=1.3.158";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.158";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.158";
+import { VERSION, RELEASED } from "./version.js?v=1.3.158";
+import { mailLog } from "./features/maillog.js?v=1.3.158";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.158";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.158";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.158";
+import { startIntroTour } from "./tour.js?v=1.3.158";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -108,7 +108,8 @@ function logView(items) {
 
 let ui = null;
 
-export function openSettings(tab) {
+/** ask: Fragen vor dem ersten Start des Job radars. Dann gibt es nur die Seite "Job search", nach dem Speichern läuft ask. */
+export function openSettings(tab, { ask } = {}) {
   if (ui) return;
   const me = ui = {};
   // The pop-up opens at once. Sign-in data and the answer from Google arrive later and fill their own page.
@@ -118,7 +119,7 @@ export function openSettings(tab) {
   const sr = p.search || {};
 
   const scrim = el("div", "scrim on ds-pop"); scrim.id = "stScrim";
-  const drawer = el("aside", "drawer"); drawer.id = "stDrawer"; drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-modal", "true"); drawer.setAttribute("aria-label", "Settings"); drawer.tabIndex = -1;
+  const drawer = el("aside", "drawer"); drawer.id = "stDrawer"; drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-modal", "true"); drawer.setAttribute("aria-label", ask ? "Job radar" : "Settings"); drawer.classList.toggle("sub", !!ask); drawer.tabIndex = -1;
   scrim.append(drawer);
 
   // ---- header
@@ -195,7 +196,7 @@ export function openSettings(tab) {
     const cv = field("CV and profile", text); cv.classList.add("stgrow");
     you.append(pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), cv);
     panels.profile = { node: you, foot: saveFoot() };
-    panels.jobs = jobSearch({ search: sr, save: (search) => mergeProfile({ search }) });
+    panels.jobs = jobSearch({ search: sr, save: (search) => mergeProfile({ search }), start: ask && (() => { if (ui !== me) return; closeSettings(); ask(); }) });
   }
 
   // ---- panel: Google, until the answer is there it says so
@@ -308,12 +309,12 @@ export function openSettings(tab) {
 
   // ---- assemble and switch pages
   const panes = el("div", "stpanes"); panes.append(...TABS.map(([id]) => panels[id].node));
-  drawer.append(side, dh, root, panes);
+  drawer.append(...(ask ? [] : [side]), dh, root, panes);
   const show = (id) => {
     if (id === "about") id = "account";
     if (!panels[id]) id = "profile";
     current = id; drawer.classList.remove("root");
-    for (const [t, label] of TABS) { panels[t].node.hidden = t !== id; const on = t === id; tabBtns[t].classList.toggle("on", on); tabBtns[t].setAttribute("aria-selected", String(on)); if (on) page.textContent = label; }
+    for (const [t, label] of TABS) { panels[t].node.hidden = t !== id; const on = t === id; tabBtns[t].classList.toggle("on", on); tabBtns[t].setAttribute("aria-selected", String(on)); if (on) page.textContent = ask ? "Job radar" : label; }
     drawer.querySelectorAll(":scope > .pfoot").forEach((f) => f.remove());
     if (panels[id].foot) drawer.append(panels[id].foot);
     panes.scrollTop = 0; paintMenu();
@@ -321,7 +322,7 @@ export function openSettings(tab) {
   };
   tabs.onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) show(b.dataset.t); };
   const toRoot = () => { show("profile"); drawer.classList.add("root"); };
-  back.onclick = toRoot;
+  back.onclick = ask ? closeSettings : toRoot; if (ask) back.setAttribute("aria-label", "Back");
   if (tab) show(tab); else toRoot();
   loadGoogle();
 
