@@ -6,7 +6,7 @@ test("Settings have no AI tab", async ({ page }) => {
   await mockBackend(page, { docs: { "meta/profile": { name: "Test", done: true } } });
   await page.goto("/");
   await page.locator("#setupBtn").click();
-  await expect(page.locator("#stDrawer .stnav button")).toHaveText(["Profile", "Job search", "Extras", "Account"]);
+  await expect(page.locator("#stDrawer .stnav button")).toHaveText(["Account", "Job search", "Extras"]);
   await expect(page.locator("#stDrawer")).not.toContainText(/Gemini key|AI key|AI is included/i);
   for (const t of ["Job search", "Extras", "Account"]) { await page.locator("#stDrawer").getByRole("tab", { name: t }).click(); await expect(page.locator("#stDrawer .ptp:visible")).toHaveCount(1); }
 });

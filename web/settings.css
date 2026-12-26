@@ -79,6 +79,12 @@ html.signed-out body { background: var(--bg, #EEF2FC); }
 .lgforgot[hidden] { display: none; }
 .lgform .fld[readonly] { color: var(--mute); }
 .lglink:hover { text-decoration: underline; }
+/* CV: Stand und Knopf, darunter auf Wunsch der Text */
+.cvbox { align-items: flex-start; gap: 12px !important; }
+.cvbox .cvrow { display: flex; align-items: center; gap: 12px; width: 100%; }
+.cvbox .strt { flex: 1; min-width: 0; }
+.cvbox .note { overflow-wrap: anywhere; }
+.cvbox .fld { width: 100%; resize: vertical; }
 .lgside { background: var(--blueBg); padding: 48px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
 .lgprev { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .lgrows { display: flex; flex-direction: column; }
@@ -154,21 +160,24 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 /* Pfeil zum Ausklappen der Job description */
 .ib.chev svg{transition:transform .18s ease}.ib.chev.open svg{transform:rotate(180deg)}
 
-/* Anmeldeseite, rechte Spalte: Folien */
-.lgside { gap: 16px; align-items: stretch; padding: 40px 32px; }
-.lgst { margin: 0; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
-.lgsx { margin: -8px 0 0; min-height: 44px; color: var(--mute); }
-.lgstage { width: 100%; max-width: 600px; margin: 0 auto; }
-.lgshot { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 24px; background: #fff; box-shadow: 0 14px 36px rgba(16, 35, 27, .12); }
+/* Anmeldeseite, rechte Spalte: Folien. Fläche in Tanne, die Karten der App liegen direkt darauf. */
+.lgside { gap: 16px; align-items: stretch; padding: 40px; background: radial-gradient(circle at 62% 56%, #23704F 0, #14513A 58%, #114631 100%); }
+.lgst { margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -.01em; color: #fff; }
+.lgsx { margin: -8px 0 0; min-height: 22px; color: rgba(255,255,255,.78); }
+@media (max-width: 1060px) { .lgst { font-size: 24px; line-height: 30px; } .lgsx { min-height: 44px; } .lgside { padding: 40px 32px; } }
+/* In niedrigen Fenstern wird das Bild kleiner, damit die Karte ins Fenster passt */
+.lgstage { width: 100%; max-width: clamp(330px, calc((100vh - 310px) * 1.5), 660px); margin: 8px auto 0; }
+/* Das Bild hat ringsum Platz für Schatten (30 von 720 Einheiten), der hier wieder abgezogen wird */
+.lgshot { display: block; width: 109.1%; max-width: none; height: auto; aspect-ratio: 36 / 25; margin: -4.55%; }
 @media (prefers-reduced-motion: no-preference) { .lgshot.in { animation: lgin .35s ease both; } }
 @keyframes lgin { from { opacity: 0; } to { opacity: 1; } }
 .lgctl { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .lgarrow, .lgdot { width: 40px; height: 40px; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 10px; }
-.lgarrow { color: var(--mute); }
-.lgarrow:hover { background: rgba(22,26,43,.06); color: var(--ink); }
-.lgdot span { display: block; width: 8px; height: 8px; border-radius: 4px; background: rgba(22,26,43,.25); transition: width .2s ease, background .2s ease; }
-.lgdot.on span { width: 24px; background: var(--blue); }
-.lgarrow:focus-visible, .lgdot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.lgarrow { color: rgba(255,255,255,.8); }
+.lgarrow:hover { background: rgba(255,255,255,.12); color: #fff; }
+.lgdot span { display: block; width: 8px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.4); transition: width .2s ease, background .2s ease; }
+.lgdot.on span { width: 24px; background: #C8F25C; }
+.lgarrow:focus-visible, .lgdot:focus-visible { outline: 2px solid #C8F25C; outline-offset: 2px; }
 
 /* ===== Settings pop-up: side bar on the left, flat rows on the right. A phone gets a start list and one page per topic, see css/mobile.css. =====
    Scoped to #stDrawer: the setup assistant shares the classes above and keeps its cards. */
@@ -189,9 +198,6 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 #stDrawer .stbody { gap: 12px; }
 #stDrawer textarea.fld[rows="2"] { min-height: 0; height: 64px; }
 #stDrawer .stbody > * { flex: none; }
-#stDrawer .stfill { flex: 1; }
-#stDrawer .stbody > .stgrow { flex: 1; min-height: 200px; }
-#stDrawer .stgrow .fld { flex: 1; min-height: 0; resize: none; }
 #stDrawer .stfl { font-size: 13px; font-weight: 400; color: var(--mute); }
 #stDrawer .stf { gap: 4px; }
 #stDrawer .stpair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
@@ -206,7 +212,7 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 #stDrawer .stgo > svg { flex: none; color: var(--mute); }
 #stDrawer .stgo.stred .stt { color: var(--red); }
 #stDrawer .stroot, #stDrawer .stback { display: none; }
-#stDrawer .stacc { gap: 0; }
+#stDrawer .stacc { display: flex; flex-direction: column; flex: none; }
 #stDrawer .stacc .stlist + .stlist > .strow:first-child { border-top: 1px solid var(--line); }
 #stDrawer .stval { overflow-wrap: anywhere; text-align: right; }
 #stDrawer .stdet { margin: 0; }

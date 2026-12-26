@@ -2,8 +2,8 @@
 // Best practice it follows: at most five steps, progress dots, back and close on every step, short verb-first copy,
 // ends with a real action, keyboard (arrows, Enter, Escape), started by the person, replayable from Settings → Account.
 
-import { MOB } from "./features/board.js?v=1.3.161";
-import { openPage } from "./features/mobile.js?v=1.3.161";
+import { MOB } from "./features/board.js?v=1.3.164";
+import { openPage } from "./features/mobile.js?v=1.3.164";
 
 const NS = "http://www.w3.org/2000/svg";
 const svg = (w, path, sw = 2) => { const s = document.createElementNS(NS, "svg"); for (const [k, v] of [["width", w], ["height", w], ["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", sw], ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"]]) s.setAttribute(k, String(v)); s.innerHTML = path; return s; };
@@ -13,7 +13,7 @@ const visible = (n) => { if (!n) return false; const r = n.getBoundingClientRect
 const STEPS = [
   { target: ["#board"], title: "Your applications", text: "Every job you save becomes a card. It moves from Saved to Offer as things progress. Open a card to see details and the next step.", side: "bottom" },
   { target: [".panel.today"], title: "Your day", text: "Your calendar for interviews and preparation. Drag across a free time to add an event. Open one to mark it done or move it.", side: "left" },
-  { target: ["#radarBtn", "#pracBtn", "#filesBtn", "#setupBtn"], title: "Tools up here", text: "Job radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings has your profile and optional extras.", side: "bottom" },
+  { target: ["#radarBtn", "#pracBtn", "#filesBtn", "#setupBtn"], title: "Tools up here", text: "Job radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings has your CV, job search and optional extras.", side: "bottom" },
   { target: ["#newBtn"], title: "Add your first job", text: "Paste the link to a job posting and the app fills in company, role and details. No link? Type them in yourself.", side: "bottom", action: "Add first job" },
 ];
 

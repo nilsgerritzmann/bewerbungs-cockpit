@@ -38,7 +38,7 @@ async function setup(page, { aal = null, isAdmin = true, mark = false, factors =
     if (p === "/auth/v1/logout") return route.fulfill({ status: 204, body: "" });
     if (p === "/rest/v1/rpc/is_admin_account") return json(isAdmin && !st.normal);
     if (p === "/rest/v1/rpc/admin_data") { st.rpc.push(q.postDataJSON()); return st.fail ?? fail ? json({ code: "XX000", message: "kaputt" }, 500) : json(data); }
-    if (p === "/functions/v1/admin") { const b = q.postDataJSON(); st.actions.push(b); return b.action === "limits" ? json({ user: 10, total: 50, central }) : st.block ? json({ error: "failed" }, 500) : json({ ok: true }); }
+    if (p === "/functions/v1/admin") { const b = q.postDataJSON(); st.actions.push(b); return b.action === "radar" ? json({ tiers: [["Strong match", 9, 3], ["Good match", 0, 0], ["Worth a look", 1, 7]] }) : b.action === "limits" ? json({ user: 10, total: 50, central }) : st.block ? json({ error: "failed" }, 500) : json({ ok: true }); }
     if (p === "/rest/v1/feedback" && m === "PATCH") { st.wishes.find((x) => "eq." + x.id === u.searchParams.get("id")).done = q.postDataJSON().done; return route.fulfill({ status: 204, body: "" }); }
     if (p === "/rest/v1/feedback") return json(st.wishes);
     return json({ error: "mocked_off" }, 503);
@@ -106,7 +106,7 @@ for (const width of [1280, 390]) test(`Alle Bereiche (${width})`, async ({ page 
 });
 
 test("Sperren braucht zwei Klicks, Entsperren einen, Fehler werden gemeldet", async ({ page }) => {
-  const st = await setup(page, { aal: "aal2" }); await tab(page, "Users"); const a = page.locator("tbody tr").nth(0), b = page.locator("tbody tr").nth(1), acts = () => st.actions.filter((x) => x.action !== "limits");
+  const st = await setup(page, { aal: "aal2" }); await tab(page, "Users"); const a = page.locator("tbody tr").nth(0), b = page.locator("tbody tr").nth(1), acts = () => st.actions.filter((x) => !["limits", "radar"].includes(x.action));
   await a.getByRole("button", { name: "Block" }).click(); expect(acts()).toEqual([]); await shot(page, "sperren");
   await a.getByRole("button", { name: "Really block" }).click(); await expect(a.getByRole("button", { name: "Unblock" })).toBeVisible(); await expect(a).toContainText("Blocked"); expect(acts()).toEqual([{ action: "block", user: DATA.users[0].id }]);
   st.block = true; await b.getByRole("button", { name: "Unblock" }).click(); await expect(page.locator("#admin")).toContainText("Could not change"); await expect(b.getByRole("button", { name: "Unblock" })).toBeEnabled();

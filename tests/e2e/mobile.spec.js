@@ -83,8 +83,8 @@ test("Practice: Start, Suche, Story öffnen und anlegen", async ({ page }) => {
 test("Tour wechselt die Seiten und endet beim Plus", async ({ page }) => {
   const { errors } = await open(page); await page.locator("#setupBtn").click(); await page.locator("#stDrawer").getByRole("button", { name: "Intro tour" }).click();
   const next = page.locator(".trc .pri"), seen = []; await expect(next).toBeVisible();
-  for (let i = 0; i < 5; i++) { seen.push(await page.locator("h1").textContent()); await page.waitForTimeout(500); const h = await page.locator(".trh").boundingBox(), c = await page.locator(".trc").boundingBox(); expect(h.width).toBeGreaterThan(20); if (h.height < 400) expect(h.y >= c.y + c.height || h.y + h.height <= c.y).toBe(true); await next.click(); }
-  expect(seen).toEqual(["Pipeline", "Today", "Today", "Today", "Pipeline"]); await expect(page.getByRole("heading", { name: "Save a new job" })).toBeVisible(); expect(errors).toEqual([]);
+  for (let i = 0; i < 4; i++) { seen.push(await page.locator("h1").textContent()); await page.waitForTimeout(500); const h = await page.locator(".trh").boundingBox(), c = await page.locator(".trc").boundingBox(); expect(h.width).toBeGreaterThan(20); if (h.height < 400) expect(h.y >= c.y + c.height || h.y + h.height <= c.y).toBe(true); await next.click(); }
+  expect(seen).toEqual(["Pipeline", "Today", "Today", "Pipeline"]); await expect(page.getByRole("heading", { name: "Save a new job" })).toBeVisible(); expect(errors).toEqual([]);
 });
 
 test("Am Rechner bleibt alles vom Handy unsichtbar", async ({ page }) => {
@@ -95,13 +95,13 @@ test("Am Rechner bleibt alles vom Handy unsichtbar", async ({ page }) => {
 
 test("Settings: Startliste, jede Seite einzeln, Pfeil führt zurück", async ({ page }) => {
   const { errors } = await open(page); await page.locator("#setupBtn").click(); const d = page.locator("#stDrawer"), title = d.locator("h2:visible"), row = (name) => d.getByRole("button", { name }).filter({ visible: true });
-  await expect(title).toHaveText(/Settings$/); await expect(d.getByRole("tab")).toHaveCount(0); await expect(d.locator(".stroot .strow")).toHaveCount(6);
+  await expect(title).toHaveText(/Settings$/); await expect(d.getByRole("tab")).toHaveCount(0); await expect(d.locator(".stroot .strow")).toHaveCount(5);
   // Name leeren: Meldung ist zu sehen, danach speichern und der neue Name steht in der Liste
   await d.locator(".stme").click(); await expect(d.getByRole("button", { name: "Close" })).toBeHidden();
   await d.getByLabel("Name").fill(""); await row("Save").click(); await expect(d.getByText("Enter your name first")).toBeVisible();
   await d.getByLabel("Name").fill("Kim Muster"); await row("Save").click(); await expect(d.getByText("Saved", { exact: true })).toBeVisible();
   await row("Back to settings").click(); await expect(d.locator(".stme")).toContainText("Kim Muster"); await expect(d.locator(".stface")).toHaveText("KM");
-  await row("Account").click(); await expect(d.locator(".stpage")).toHaveText("Account"); await expect(row("Intro tour")).toHaveCount(0); await expect(row("Sign out")).toBeVisible();
+  await d.locator(".stme").click(); await expect(d.locator(".stpage")).toHaveText("Account"); await expect(row("Intro tour")).toHaveCount(0); await expect(row("Sign out")).toBeVisible();
   await row("Delete data or account").click(); await expect(title).toHaveText("Delete data or account"); await row("Settings").click(); await expect(row("Sign out")).toBeVisible();
   await row("Back to settings").click(); await expect(d.locator(".stroot")).toBeVisible(); await row("Close").click(); await expect(d).toHaveCount(0); expect(errors).toEqual([]);
 });

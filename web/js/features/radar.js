@@ -1,21 +1,38 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.161';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.161';
-import { norm } from './coverletter.js?v=1.3.161';
-import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.161';
-import { MOB } from './board.js?v=1.3.161';
-import { sheet } from './mobile.js?v=1.3.161';
-import { anorm } from './calendar.js?v=1.3.161';
-import { mcpCall } from './assistant.js?v=1.3.161';
-import { renderAll } from './dashboard.js?v=1.3.161';
-import { openDetail } from './detail.js?v=1.3.161';
-import { getDb } from '../core/bridge.js?v=1.3.161';
-import { fillRadar, readBoards } from '../google.js?v=1.3.161';
-import { openSettings } from '../settings.js?v=1.3.161';
+import { S } from '../core/state.js?v=1.3.164';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.164';
+import { norm } from './coverletter.js?v=1.3.164';
+import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.164';
+import { MOB } from './board.js?v=1.3.164';
+import { sheet } from './mobile.js?v=1.3.164';
+import { anorm } from './calendar.js?v=1.3.164';
+import { mcpCall } from './assistant.js?v=1.3.164';
+import { renderAll } from './dashboard.js?v=1.3.164';
+import { openDetail } from './detail.js?v=1.3.164';
+import { getDb } from '../core/bridge.js?v=1.3.164';
+import { fillRadar, listRadar, readBoards } from '../google.js?v=1.3.164';
+import { openSettings } from '../settings.js?v=1.3.164';
 
 
-/* Job-Radar: lives in the cockpit database (collection radar). The server function radar adds new jobs when the radar is opened and when all are reviewed. */
-export const mapDoc=(id,d)=>({id,stelle:d.stelle||'',firma:d.firma||'',ort:d.ort||'',score:Number(d.score)||0,kat:d.kategorie||'Sonstiges',status:d.status||'Neu',link:d.link||'',ein:d.einschaetzung||'',found:d.gefundenAm||'',quelle:d.quelle||'',vertrag:d.vertrag||'',details:d.details||'',notionUrl:d.notionUrl||'',statusBy:d.statusBy||''});
+/* Job-Radar: Die Liste kommt fertig sortiert vom Server (Funktion radar) und wird nicht gespeichert. In der Sammlung radar stehen nur die Stellen, die der Nutzer gespeichert oder ausgeblendet hat, dazu ältere Vorschläge.
+   S.radarDocs sind die gespeicherten, S.radarLive die vom Server (null, solange er nicht geantwortet hat), S.radar ist beides zusammen, beste zuerst. */
+export const mapDoc=(id,d)=>({id,stelle:d.stelle||'',firma:d.firma||'',ort:d.ort||'',score:Number(d.score)||0,kat:d.kategorie||'Sonstiges',status:d.status||'Neu',link:d.link||'',ein:d.einschaetzung||'',found:d.gefundenAm||'',quelle:d.quelle||'',vertrag:d.vertrag||'',details:d.details||'',notionUrl:d.notionUrl||'',statusBy:d.statusBy||'',cv:d.cv||''});
+/* Stufen statt einer Zahl. Die Grenzen stehen auch in jobmatch.ts (STRONG, GOOD). */
+const TIERS=[[85,'Strong match','s'],[70,'Good match','g'],[0,'Worth a look','l']];
+const tierOf=s=>TIERS.find(t=>s>=t[0])||TIERS[2];
+const pill=s=>{const t=tierOf(s);return'<span class="rtier '+t[2]+'">'+t[1]+'</span>'};
+const isOpen=r=>r.status==='Neu'||r.status==='Interessant';
+function compose(){
+  const docs=S.radarDocs||[],live=S.radarLive;S.radarAll=docs.map(([id,d])=>mapDoc(id,d));
+  let L=S.radarAll.filter(isOpen);const by=(x,y)=>y.score-x.score||String(y.found).localeCompare(String(x.found));
+  if(live){const st=new Map(S.radarAll.map(r=>[r.id,r]));
+    const news=live.filter(x=>!st.has(x.id)||isOpen(st.get(x.id))).map(x=>mapDoc(x.id,x)),has=new Set(news.map(r=>r.id));
+    /* ein alter Vorschlag des Servers, den er nicht mehr nennt, passt nicht mehr oder ist nicht mehr online */
+    L=[...news,...L.filter(r=>!has.has(r.id)&&(r.status==='Interessant'||!r.id.startsWith('job-')))];const at=new Map(news.map((r,i)=>[r.id,i]));
+    /* in jeder Stufe gilt die Reihenfolge des Servers (Bewertung, Frische, Abwechslung), Einträge von früher kommen danach */
+    L.sort((x,y)=>tierOf(y.score)[0]-tierOf(x.score)[0]||(at.get(x.id)??1e6)-(at.get(y.id)??1e6)||by(x,y))}
+  else L.sort(by);
+  S.radar=L}
 export const radarAppId=it=>'radar-'+String(it.id).replace(/[^a-z0-9]/gi,'').slice(-10);
 const RKAT={'Traineeprogramm':'Trainee','Inhouse Consulting':'Inhouse Consulting','Finance Consulting':'Consulting','Controlling / FP&A':'Sonstige','Sonstiges':'Sonstige'};
 const RF=[['alle','All'],['Traineeprogramm','Trainee'],['Controlling / FP&A','Finance'],['Inhouse Consulting','Inhouse'],['Finance Consulting','Consulting'],['Sonstiges','Other']];
@@ -31,37 +48,45 @@ export function inCockpit(it){
   return null;
 }
 export function radarOpenList(){return S.radar.filter(r=>r.id&&!S.radarDone.has(r.id))}
+const seenDay=()=>{try{return localStorage.getItem('cockpit-radar-seen')||''}catch(e){return''}};
+/* Die Zahl am Knopf zählt nur, was seit dem letzten Besuch dazugekommen ist */
 export function renderRadarBtn(){
   const b=$('radarBtn');if(!b)return;
-  const n=radarOpenList().filter(r=>r.status==='Neu'&&!inCockpit(r)).length;
+  const last=seenDay(),n=radarOpenList().filter(r=>r.status==='Neu'&&(!last||!r.found||r.found>last)&&!inCockpit(r)).length;
   const rb=$('radarN');const show=S.radarLoaded&&n&&answered();rb.textContent=n>99?'99+':n;rb.hidden=!show;const t='Job radar'+(show?', '+n+' new':'');b.title=t;b.setAttribute('aria-label',t);
   const m=$('mRadarN');m.textContent=rb.textContent;m.hidden=!show;
 }
-/* Holt neue Stellen. Ob es etwas zu tun gibt, entscheidet der Server: gesucht wird höchstens einmal je Woche für alle, bewertet nur bei neuen Stellen, neuen Wünschen oder wenigen offenen Vorschlägen. */
+/* Holt die Liste. Ob dafür gesucht wird, entscheidet der Server, die Bewertung macht dort ein Skript. */
 let filling=null;
 let boards=false; // Firmenlisten einmal je Besuch
 export function radarFill(){
   return filling=filling||(async()=>{
     S.radarFill='run';renderRadar();
-    try{const x=await fillRadar();S.radarFill=x.state==='profile'?'profile':'ok';if(x.added)await S.radarLoad();if(!boards&&x.state==='ok'){boards=true;readBoards()}}
+    try{const x=await fillRadar();S.radarFill=x.state==='profile'?'profile':'ok';take(x);if(x.added)await S.radarLoad();if(!boards&&x.state==='ok'){boards=true;readBoards()}}
     catch(e){S.radarFill=e.code==='shared_off'?'off':'error'}
-    filling=null;renderRadar()})()}
+    filling=null;renderRadar();renderRadarBtn()})()}
+const take=x=>{if(Array.isArray(x.jobs)){S.radarLive=x.jobs;compose()}};
+/* Nach dem Start still im Hintergrund, damit die Zahl am Knopf stimmt. Sucht nichts und kostet nichts. */
+let asked=false;
+function peek(){
+  if(asked||!answered()||!S.db)return;asked=true;
+  setTimeout(async()=>{try{const x=await listRadar();if(!S.radarFill){take(x);renderRadarBtn();renderRadar()}}catch(e){}},1500)}
 /* Leere Liste: sagt, was als Nächstes passiert. [Titel, Satz, Knopf] */
 function radarEmpty(){
   const b=(t,f)=>{const x=document.createElement('button');x.type='button';x.className='btn pri';x.textContent=t;x.onclick=f;return x};
-  return{run:['Looking for jobs','We compare new jobs with your profile. This can take a minute'],
+  return{run:['Looking for jobs','We compare new jobs with your CV. This can take a minute'],
     profile:['Tell us what you look for','Answer a few questions and we suggest matching jobs',b('Open job search',()=>{closeDetail();openSettings('jobs',{ask:showRadar})})],
     off:['No suggestions yet','The search for new jobs is not switched on yet'],
     error:['Could not load new jobs','Please try again in a moment',b('Try again',radarFill)]}[S.radarFill]
-    ||['All reviewed','New jobs come in about twice a week']}
+    ||(S.radarDone.size||(S.radarAll||[]).length?['All reviewed','New jobs come in about twice a week']:['No matching jobs right now','New jobs come in about twice a week. More areas or places bring more jobs',b('Open job search',()=>{closeDetail();openSettings('jobs')})])}
 /* Erst die Fragen aus "Job search", dann die Stellen. Ohne gespeicherte Auswahl öffnet sich das Radar nicht. */
 const answered=()=>!!S.profile?.search?.pick;
 const whenProfile=()=>S.profile===undefined?toast('Could not load your profile, try again in a moment'):openRadar();
 export function openRadar(){
   if(S.profile===undefined){addEventListener('profile',whenProfile,{once:true});return}
   if(answered())showRadar();else openSettings('jobs',{ask:showRadar})}
-function showRadar(){S.open=null;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.radarOpen=true;S.radarView='list';S.radarMode='open';S.rq=null;S.rDrag=S.rFly=false;if(MOB.matches)startCards();
-  if(S.radarPrev==null){try{S.radarPrev=localStorage.getItem('cockpit-radar-seen')||'';localStorage.setItem('cockpit-radar-seen',today)}catch(e){S.radarPrev=''}}scrimOn();renderRadar();setTimeout(()=>$('drawer').focus({preventScroll:true}),0);radarFill()}
+function showRadar(){S.open=null;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.radarOpen=true;S.radarView='list';S.radarMode='open';S.rMax=PAGE;S.rq=null;S.rDrag=S.rFly=false;if(MOB.matches)startCards();
+  if(S.radarPrev==null){try{S.radarPrev=seenDay();localStorage.setItem('cockpit-radar-seen',today)}catch(e){S.radarPrev=''}}scrimOn();renderRadar();renderRadarBtn();setTimeout(()=>$('drawer').focus({preventScroll:true}),0);radarFill()}
 /* Archive: only what was sorted out and is not in the cockpit. Saved jobs (In Job List) live on the bookmark list, duplicates are technical copies. */
 function radarReason(r){
   if(inCockpit(r))return null;
@@ -70,15 +95,15 @@ function radarReason(r){
   if(r.status==='Nicht relevant')return(!r.statusBy&&r.score<50)?'low':'hidden';
   return null;
 }
-const RAF=[['hidden','Hidden by you'],['offline','No longer online'],['low','Score below 50']];
+const RAF=[['hidden','Hidden by you'],['offline','No longer online'],['low','Low match']];
 /* Job radar: list (default) and review mode (swipe: left hide, up save, right later) */
 function radarIsNew(r){return !!(S.radarPrev&&r.found&&r.found>S.radarPrev)}
 function radarSplit(t){const s=String(t||'').trim();const m=s.split(/\s[−–-]\s(?=[A-ZÄÖÜa-zäöü„"(0-9])/);
   if(s.startsWith('+')&&m.length>1)return[m[0].replace(/^\+\s*/,''),m.slice(1).join(' − ')];
   return[s.replace(/^\+\s*/,''),''];}
-function radarFiltered(){return radarOpenList().filter(r=>S.radarF==='alle'||r.kat===S.radarF).sort((x,y)=>y.score-x.score||String(y.found).localeCompare(String(x.found)))}
+const PAGE=50;
+function radarFiltered(){return radarOpenList().filter(r=>S.radarF==='alle'||r.kat===S.radarF)}
 function radarPool(){return radarFiltered().filter(r=>!inCockpit(r)).map(r=>r.id)}
-function radarTone(s){return s>=85?['var(--scoreHi,var(--ink))','#fff']:s>=70?['var(--scoreMid,#D9DDE8)','var(--ink)']:['var(--scoreLo,#EEF0F5)','var(--mute)']}
 export const IEXT='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
 const RICO={dots:'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   chk:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>',
@@ -100,8 +125,7 @@ export function renderRadar(){
     const list=archAll.filter(([r,w])=>w===af&&(!q||q.split(/\s+/).every(t=>anorm(r.firma+' '+r.stelle+' '+r.ort).includes(t)))).map(x=>x[0]).sort((x,y)=>String(y.found).localeCompare(String(x.found))||y.score-x.score);
     dr.innerHTML='<div class="dh ph"><div class="phbc"><nav><button type="button" class="rback" data-rmode="open">Job radar</button><span aria-hidden="true">›</span><span style="color:var(--ink)">Archive</span></nav>'+closeB+'</div><div class="dht"><h2>Archive</h2><div class="note">'+archAll.length+' hidden or saved</div></div></div><div class="rtabs">'+RAF.map(([k,n])=>{const c=archAll.filter(x=>x[1]===k).length;return(c||af===k)?'<button type="button" data-raf="'+k+'" class="'+(af===k?'on':'')+'">'+esc(n)+' <span>'+c+'</span></button>':''}).join('')+'</div>'
       +'<input id="rQ" class="fld" type="search" placeholder="Search company, title or city" autocomplete="off" aria-label="Search the archive" style="height:40px">'
-      +'<div class="rlist">'+(list.length?list.slice(0,50).map((r,i)=>{const[bg,ink]=radarTone(r.score);
-        return '<div class="rrow'+(S.radarBusy.has(r.id)?' busy':'')+'"><span class="rsc" style="background:'+bg+';color:'+ink+'">'+esc(Math.round(r.score))+'</span><div class="rtx"><div class="rt">'+esc(cleanPos(r.stelle)||'Untitled')+'</div><div class="rm">'+esc([shortCo(r.firma),r.ort,r.found?fmtD(r.found):''].filter(Boolean).join(' · '))+'</div></div><button type="button" class="btn sm" data-rr="'+esc(r.id)+'">Restore</button></div>'}).join(''):'<div class="empty" style="min-height:120px">'+(q?'Nothing found.':'Nothing here.')+'</div>')+'</div>'
+      +'<div class="rlist">'+(list.length?list.slice(0,50).map(r=>'<div class="rrow'+(S.radarBusy.has(r.id)?' busy':'')+'"><div class="rtx"><div class="rt">'+esc(cleanPos(r.stelle)||'Untitled')+'</div><div class="rm">'+esc([shortCo(r.firma),r.ort,r.found?fmtD(r.found):'',radarReason(r)==='low'?'':tierOf(r.score)[1]].filter(Boolean).join(' · '))+'</div></div><button type="button" class="btn sm" data-rr="'+esc(r.id)+'">Restore</button></div>').join(''):'<div class="empty" style="min-height:120px">'+(q?'Nothing found.':'Nothing here.')+'</div>')+'</div>'
       +(list.length>50?'<div class="note">The newest 50 are shown.</div>':'');
     const qi=$('rQ');qi.value=S.radarQ||'';qi.oninput=()=>{S.radarQ=qi.value;renderRadar();const n=$('rQ');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};
     return;
@@ -109,22 +133,22 @@ export function renderRadar(){
   const list=radarFiltered();const left=radarPool().length;
   let h='<div class="dh rhd"><h2 style="flex:1">Job radar</h2>'+(left?'<button type="button" class="rrev" data-rrev="1">Review '+left+'</button>':'')+chkB+closeB+'</div>';
   if(S.radarErr)h+='<div class="note">'+esc(S.radarErr)+'</div>';
-  h+='<div class="rtabs">'+RF.map(([k,n])=>{const c=k==='alle'?all.length:all.filter(r=>r.kat===k).length;return(k==='alle'||c)?'<button type="button" data-rf="'+esc(k)+'" class="'+(S.radarF===k?'on':'')+'">'+esc(n)+' <span>'+c+'</span></button>':''}).join('')+'<span style="flex:1"></span><button type="button" data-rmode="arch">Archive</button></div>';
+  h+='<div class="rtabs">'+RF.map(([k,n])=>{const c=k==='alle'?all.length:all.filter(r=>r.kat===k).length;return(k==='alle'||(c&&(c<all.length||S.radarF===k)))?'<button type="button" data-rf="'+esc(k)+'" class="'+(S.radarF===k?'on':'')+'">'+esc(n)+' <span>'+c+'</span></button>':''}).join('')+'<span style="flex:1"></span><button type="button" data-rmode="arch">Archive</button></div>';
   if(!S.radarLoaded)h+='<div class="note">Loading…</div>';
   else if(!list.length)h+=S.radarErr?'<div class="empty" style="min-height:120px">No data right now.</div>':'';
-  else h+=(S.radarFill==='run'?'<div class="note" role="status">Looking for new jobs</div>':'')+'<div class="rlist">'+list.map(r=>{const ex=inCockpit(r);const[bg,ink]=radarTone(r.score);
-    const meta=[shortCo(r.firma),r.ort,r.quelle].filter(Boolean).join(' · ');
+  else h+=(S.radarFill==='run'?'<div class="note" role="status">Looking for new jobs</div>':'')+TIERS.map(([min,name])=>{const all=list.filter(r=>tierOf(r.score)[0]===min),part=list.slice(0,S.rMax).filter(r=>tierOf(r.score)[0]===min);return part.length?'<section class="rgrp"><h3>'+name+' <span>'+all.length+'</span></h3><div class="rlist">'+part.map(r=>{const ex=inCockpit(r),why=r.cv;
+    const meta=[shortCo(r.firma),r.ort].filter(Boolean).join(' · ');
     const acts=ex?'<button type="button" class="rstate" data-ro="'+esc(ex.id)+'" title="'+esc(PHN[ex.phase]||ex.phase)+' · open">✓ Saved</button>'
       :'<button type="button" class="rib" data-rh="'+esc(r.id)+'" aria-label="Hide" title="Hide">'+RICO.hide+'</button><button type="button" class="btn sm" data-rm="'+esc(r.id)+'">Save</button>';
-    return '<div class="rrow'+(S.radarBusy.has(r.id)?' busy':'')+'"><button type="button" class="rmain" data-rgo="'+esc(r.id)+'"'+(ex?' disabled':'')+'><span class="rsc" style="background:'+bg+';color:'+ink+'">'+esc(Math.round(r.score))+'</span><span class="rtx"><span class="rt"><span class="rtt">'+esc(cleanPos(r.stelle)||'Untitled')+'</span>'+(radarIsNew(r)&&!ex?'<i class="rnew" title="New since your last visit"></i>':'')+'</span><span class="rm">'+esc(meta)+'</span></span></button><div class="racts">'+acts+'</div></div>'}).join('')+'</div>';
+    return '<div class="rrow'+(S.radarBusy.has(r.id)?' busy':'')+'"><button type="button" class="rmain" data-rgo="'+esc(r.id)+'"'+(ex?' disabled':'')+'><span class="rtx"><span class="rt"><span class="rtt">'+esc(cleanPos(r.stelle)||'Untitled')+'</span>'+(radarIsNew(r)&&!ex?'<i class="rnew" title="New since your last visit"></i>':'')+'</span><span class="rm">'+esc(meta)+'</span>'+(why?'<span class="rm rwhy">'+esc(why)+'</span>':'')+'</span></button><div class="racts">'+acts+'</div></div>'}).join('')+'</div></section>':''}).join('')+(list.length>S.rMax?'<button type="button" class="btn rmore" data-rmore="1">Show more</button>':'');
   dr.innerHTML=h;
   if(S.radarLoaded&&!list.length&&!S.radarErr)dr.append(blankState('radar',...radarEmpty()));
 }
 function radarCardHTML(it,k){
-  if(!it)return'';const[bg,ink]=radarTone(it.score);const[pro,con]=radarSplit(it.ein);
+  if(!it)return'';const[pro,con]=radarSplit(it.ein);
   const chips=[it.ort,(RF.find(x=>x[0]===it.kat)||[])[1],it.quelle,it.vertrag,it.found?'found '+fmtD(it.found):''].filter(Boolean);
   return'<div class="rcard rk'+(k?'':' rtop swipe')+'" style="--i:'+k+'" data-id="'+esc(it.id)+'"'+(k?' aria-hidden="true"':' id="rCard"')+'><span class="rbadge"></span>'
-    +'<div style="display:flex;gap:16px;align-items:flex-start"><div style="flex:1;min-width:0"><div class="rco">'+esc(shortCo(it.firma))+(radarIsNew(it)?' <i class="rnew"></i>':'')+'</div><div class="rtitle">'+esc(cleanPos(it.stelle)||'Untitled')+'</div></div><span class="rsc big" style="background:'+bg+';color:'+ink+'">'+esc(Math.round(it.score))+'</span></div>'
+    +'<div><div class="rtop1">'+pill(it.score)+'</div><div class="rco">'+esc(shortCo(it.firma))+(radarIsNew(it)?' <i class="rnew"></i>':'')+'</div><div class="rtitle">'+esc(cleanPos(it.stelle)||'Untitled')+'</div></div>'
     +'<div class="rchips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>'
     +(pro||con?'<div class="rpc'+(con?'':' one')+'"><div><div class="rlab g">Fits</div><div>'+esc(pro)+'</div></div>'+(con?'<div><div class="rlab o">Watch out</div><div>'+esc(con)+'</div></div>':'')+'</div>':'')
     +(/^https:\/\//.test(it.link)?'<a href="'+esc(it.link)+'" target="_blank" rel="noopener" class="btn rpost"'+(k?' tabindex="-1"':'')+'>Open posting '+IEXT+'</a>':'')+'</div>'}
@@ -163,8 +187,6 @@ function renderReview(dr){
   let h=(mob?mobHead(left+' left'+(later?' · '+later+' later':'')):'<div class="dh rhd"><button type="button" class="rback" data-rback="1">'+RICO.back+'All jobs</button><span style="flex:1"></span><span class="note" style="font-variant-numeric:tabular-nums">'+(it?left+' left'+(later?' · '+later+' later':''):'Done')+'</span><button type="button" class="rib" id="rX" aria-label="Close">'+RICO.x+'</button></div>')
     +'<div class="rbar"><i style="width:'+Math.round(acts/total*100)+'%"></i></div>';
   if(!it){h+='<div class="rcard rdone"><div class="rok">✓</div><b>All jobs reviewed</b><div class="note">'+(S.radarFill==='run'?'Looking for new jobs':S.radarFill==='ok'?'New jobs come in about twice a week':'You can close the radar now')+'</div><button type="button" class="btn pri" data-rback="1" style="margin-top:8px">Back to all jobs</button></div>';dr.innerHTML=h;return}
-  const[bg,ink]=radarTone(it.score);const[pro,con]=radarSplit(it.ein);
-  const chips=[it.ort,(RF.find(x=>x[0]===it.kat)||[])[1],it.quelle,it.vertrag,it.found?'found '+fmtD(it.found):''].filter(Boolean);
   h+='<div class="rstage" id="rStage"><span class="rhint l">← Hide</span><span class="rhint r">Later →</span>'+S.rq.slice(0,3).map((q,k)=>radarCardHTML(S.radar.find(r=>r.id===q),k)).reverse().join('')+'</div><div class="ract3"><button type="button" class="btn" data-ract="hide">'+(mob?'Hide':'← Hide')+'</button><button type="button" class="btn pri" data-ract="save">'+(mob?'Save':'↑ Save to list')+'</button>'+(mob?'':'<button type="button" class="btn" data-ract="later">Later →</button>')+'</div>'
     +(mob?'':'<div class="note" style="text-align:center">Drag or swipe the card, or use the arrow keys. Left hides, up saves, right comes back later.</div>');
   dr.innerHTML=h;bindSwipe();
@@ -264,16 +286,24 @@ function bindSwipe(){
     if(w.pk>6&&w.dec>=3&&m<w.pk*.6)return wEnd();
     clearTimeout(wt);wt=setTimeout(wEnd,70)},{passive:false,signal:AC.signal});
 }
-export async function radarSet(it,status){
+/* Eine Stelle vom Server bekommt erst mit der Entscheidung einen eigenen Eintrag, samt Bewertung. So lässt sich später zählen, welche Stufe gespeichert wird. */
+async function radarPatch(id,patch){
   if(!S.db)throw new Error('db');
-  await S.db.doc('radar/'+it.id).update({status,statusBy:'nils',statusAt:today});
-}
+  const ref=S.db.doc('radar/'+id),x=(S.radarDocs||[]).some(d=>d[0]===id)?null:(S.radarLive||[]).find(j=>j.id===id);
+  if(!x)return ref.update(patch);
+  const{id:_,...d}=x;await ref.set({...d,...patch})}
+export const radarSet=(it,status)=>radarPatch(it.id,{status,statusBy:'nils',statusAt:today});
+/* Aus dem Archiv zurück: der Server hat die Stelle in seiner letzten Antwort ausgelassen */
+async function radarBack(it){
+  await radarSet(it,'Neu');S.radarDone.delete(it.id);
+  if(S.radarLive&&!S.radarLive.some(j=>j.id===it.id)){const d=S.radarDocs.find(d=>d[0]===it.id);if(d)S.radarLive=[{id:it.id,...d[1],status:'Neu'},...S.radarLive]}
+  await S.radarLoad()}
 export async function radarKeep(it){
   if(!S.db)return toast('Saving is not possible right now');
   S.radarBusy.add(it.id);renderRadar();
   try{
     const id=radarAppId(it);const co=shortCo(it.firma);
-    await S.db.doc('apps/'+id).set({id,company:co,tab:co,legalName:it.firma||'',position:cleanPos(it.stelle),location:it.ort||'',link:/^https:\/\//.test(it.link)?it.link:'',category:RKAT[it.kat]||'Sonstige',prio:it.score>=85?'A':it.score>=70?'B':'C',phase:'merkliste',next:'',nextDue:'',contact:'',notes:it.ein?'Job radar, score '+Math.round(it.score)+'\n'+it.ein:'',learnings:'',lastMove:today,createdAt:today,events:[{date:today,title:'Saved from job radar',reply:false}],rounds:[],docs:[],radarUrl:it.id,score:it.score});
+    await S.db.doc('apps/'+id).set({id,company:co,tab:co,legalName:it.firma||'',position:cleanPos(it.stelle),location:it.ort||'',link:/^https:\/\//.test(it.link)?it.link:'',category:RKAT[it.kat]||'Sonstige',prio:it.score>=85?'A':it.score>=70?'B':'C',phase:'merkliste',next:'',nextDue:'',contact:'',notes:it.ein?'Job radar, '+tierOf(it.score)[1].toLowerCase()+'\n'+it.ein:'',learnings:'',lastMove:today,createdAt:today,events:[{date:today,title:'Saved from job radar',reply:false}],rounds:[],docs:[],radarUrl:it.id,score:it.score});
     S.radarDone.add(it.id);
     try{await radarSet(it,'In Job List');toast('Saved to list')}catch(e){toast('Saved to list, the radar could not be updated')}
   }catch(e){toast(e.code==='quota_exceeded'?'Storage full':'Could not save')}
@@ -284,7 +314,7 @@ export async function radarStatus(it,status,msg){
   try{await radarSet(it,status);S.radarDone.add(it.id);toast(msg)}catch(e){toast('Could not save')}
   S.radarBusy.delete(it.id);renderRadar();renderRadarBtn();
 }
-/* Check online: fetches every open posting (radar and list) and archives the ones that are gone */
+/* Check online: fetches the open postings (the first 50 of the radar and the list) and archives the ones that are gone */
 const CHK_OFF=['no longer accepting applications','not accepting applications','no longer available','job is no longer','position has been filled','job has expired','job posting has expired','this job has been removed','nimmt keine bewerbungen mehr','keine bewerbungen mehr angenommen','nicht mehr verfügbar','nicht mehr online','nicht mehr aktiv','bereits besetzt','stelle ist besetzt','anzeige ist abgelaufen','stellenanzeige ist abgelaufen','stellenangebot ist abgelaufen','bewerbungsportal geschlossen','bewerbungsphase ist beendet','bewerbungsphase beendet','bewerbungsfrist ist abgelaufen','seite nicht gefunden','page not found'];
 function chkLast(){let d='';try{d=localStorage.getItem('cockpit-chk')||''}catch(e){}return d?(d===today?'today':fmtD(d)):''}
 /* Entscheidung ohne KI aus dem Prüfmodus der Funktion google: Status, Ablaufdatum der Anzeige, Hinweistexte, Weiterleitung weg von der Anzeige. */
@@ -304,7 +334,7 @@ export async function checkOnline(){
   if(S.chk)return;if(!S.db){toast('Sign in to check');return}
   const ok=u=>/^https:\/\//.test(u||'');const key=u=>String(u).split('#')[0];
   const T=new Map();const add=(u,o)=>{const k=key(u);if(!T.has(k))T.set(k,[]);T.get(k).push(o)};
-  for(const r of radarOpenList())if(ok(r.link)&&!inCockpit(r))add(r.link,{r});
+  for(const r of radarOpenList().slice(0,PAGE))if(ok(r.link)&&!inCockpit(r))add(r.link,{r});
   for(const a of S.apps.values())if((a.phase==='merkliste'||a.phase==='anschreiben')&&ok(a.link))add(a.link,{a});
   const urls=[...T.keys()];if(!urls.length){toast('Nothing to check');return}
   let done=0,off=0,unk=0,err='';const offN=[];
@@ -318,7 +348,7 @@ export async function checkOnline(){
     for(const u of c){const v=res[u]||'?';if(v==='?')unk++;
       for(const o of T.get(u)){
         try{
-          if(o.r&&v==='off'){await S.db.doc('radar/'+o.r.id).update({status:'Offline',online:false,statusBy:'check',statusAt:today});S.radarDone.add(o.r.id);off++;offN.push(shortCo(o.r.firma))}
+          if(o.r&&v==='off'){await radarPatch(o.r.id,{status:'Offline',online:false,statusBy:'check',statusAt:today});S.radarDone.add(o.r.id);off++;offN.push(shortCo(o.r.firma))}
           if(o.a){const a=o.a;
             if(v==='off'&&!a.postingOffline){await S.db.doc('apps/'+a.id).update({postingOffline:today,events:[...(a.events||[]),{date:today,title:'Posting no longer online',reply:false}]});off++;offN.push(a.company)}
             else if(v==='on'&&a.postingOffline)await S.db.doc('apps/'+a.id).update({postingOffline:''})}
@@ -334,7 +364,7 @@ export async function checkOnline(){
 
 /* Start: initRadar */
 export function initRadar(){
-Object.assign(S,{radar:[],radarErr:null,radarLoaded:false,radarAt:null,radarDone:new Set(),radarBusy:new Set(),radarF:'alle',radarOpen:false,radarWide:new Set()});
+Object.assign(S,{radar:[],radarDocs:[],radarLive:null,rMax:PAGE,radarErr:null,radarLoaded:false,radarAt:null,radarDone:new Set(),radarBusy:new Set(),radarF:'alle',radarOpen:false,radarWide:new Set()});
 document.addEventListener('keydown',e=>{
   if(!S.radarOpen||S.radarView!=='review'||S.radarMode==='arch')return;
   const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.isContentEditable))return;
@@ -342,7 +372,8 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();radarAct(k);
 });
 $('drawer').addEventListener('click',e=>{
-  if(!S.radarOpen)return;const t=e.target.closest('[data-rf],[data-rx],[data-rm],[data-rh],[data-rd],[data-ro],[data-rr],[data-rmode],[data-raf],[data-rrev],[data-rgo],[data-rback],[data-ract],[data-rmenu]');if(!t)return;
+  if(!S.radarOpen)return;const t=e.target.closest('[data-rf],[data-rx],[data-rm],[data-rh],[data-rd],[data-ro],[data-rr],[data-rmode],[data-raf],[data-rrev],[data-rgo],[data-rback],[data-ract],[data-rmenu],[data-rmore]');if(!t)return;
+  if(t.dataset.rmore){S.rMax+=PAGE;renderRadar();return}
   if(t.dataset.rmenu){radarMenu();return}
   if(t.dataset.rrev){radarReview();return}
   if(t.dataset.rgo){radarReview(t.dataset.rgo);return}
@@ -350,10 +381,10 @@ $('drawer').addEventListener('click',e=>{
   if(t.dataset.ract){radarAct(t.dataset.ract);return}
   if(t.id==='rX')return;
   const get=v=>(S.radarAll||S.radar).find(r=>r.id===v);
-  if(t.dataset.rr){const it=get(t.dataset.rr);if(!it)return;S.radarBusy.add(it.id);renderRadar();radarSet(it,'Neu').then(()=>{S.radarDone.delete(it.id);toast('Back in the radar')}).catch(()=>toast('Could not save')).finally(()=>{S.radarBusy.delete(it.id);renderRadar();renderRadarBtn()});return}
+  if(t.dataset.rr){const it=get(t.dataset.rr);if(!it)return;S.radarBusy.add(it.id);renderRadar();radarBack(it).then(()=>toast('Back in the radar')).catch(()=>toast('Could not save')).finally(()=>{S.radarBusy.delete(it.id);renderRadar();renderRadarBtn()});return}
   if(t.dataset.rmode){S.radarMode=t.dataset.rmode;S.radarView='list';$('drawer').scrollTop=0;renderRadar();return}
   if(t.dataset.raf){S.radarAF=t.dataset.raf;renderRadar();return}
-  if(t.dataset.rf){S.radarF=t.dataset.rf;renderRadar();return}
+  if(t.dataset.rf){S.rMax=PAGE;S.radarF=t.dataset.rf;renderRadar();return}
   if(t.dataset.rx){const k=t.dataset.rx;S.radarWide.has(k)?S.radarWide.delete(k):S.radarWide.add(k);t.classList.toggle('clamp');return}
   if(t.dataset.ro){openDetail(t.dataset.ro);return}
   const it=get(t.dataset.rm||t.dataset.rh||t.dataset.rd);if(!it)return;
@@ -362,13 +393,13 @@ $('drawer').addEventListener('click',e=>{
   else radarStatus(it,'In Job List','Done');
 });
 $('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rX'))closeDetail()});
-$('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rChk'))checkOnline()});$('radarBtn').onclick=openRadar;addEventListener('profile',renderRadarBtn);
+$('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rChk'))checkOnline()});$('radarBtn').onclick=openRadar;addEventListener('profile',()=>{renderRadarBtn();peek()});
 
 (async()=>{
   const db=await getDb();
   if(!db){S.radarErr='The job radar is not available right now. Sign in again.';S.radarLoaded=true;renderRadarBtn();renderRadar();return}
   const show=snap=>{
-    S.radarAll=snap.docs.map(d=>mapDoc(d.id,JSON.parse(JSON.stringify(d.data()||{}))));S.radar=S.radarAll.filter(r=>r.status==='Neu'||r.status==='Interessant');
+    S.radarDocs=snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]);compose();
     S.radarErr=null;S.radarLoaded=true;S.radarAt=Date.now();renderRadarBtn();renderRadar();
   };
   S.radarLoad=async()=>show(await db.collection('radar').get()); // nach dem Füllen sofort zeigen, die Live-Meldung kann ausbleiben

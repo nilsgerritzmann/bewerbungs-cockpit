@@ -1,12 +1,11 @@
-// Karussell der Anmeldeseite. Die fünf Bilder sind echte Ausschnitte der App mit erfundenen Daten (web/img/login, je 1200 x 800).
+// Karussell der Anmeldeseite. Die vier Bilder zeigen echte Karten der App mit erfundenen Daten auf durchsichtigem Grund (web/img/login, je 1440 x 1000, ringsum 60 Pixel Platz für Schatten).
 // Ändert sich eine der Ansichten, muss ihr Bild neu aufgenommen und IMG_V hochgezählt werden.
-const IMG_V = 1;
+const IMG_V = 2;
 const SLIDES = [
-  { img: "pipeline", title: "All your applications in one place", text: "Add a job by link and always see your next step." },
+  { img: "pipeline", title: "All your applications in one place", text: "Add a job by link and always see the next step." },
   { img: "radar", title: "Swipe through jobs that fit", text: "New postings arrive scored. Save or hide them in seconds." },
   { img: "letter", title: "A cover letter for every job", text: "Your own letter, adapted to the role and the company." },
   { img: "interview", title: "Walk into every interview ready", text: "A practice plan for each round, so you know what is left." },
-  { img: "week", title: "Your week, planned", text: "Applications, practice and interviews in one calendar." },
 ];
 const src = (s) => new URL("../img/login/" + s.img + ".webp?i=" + IMG_V, import.meta.url).href;
 
@@ -17,7 +16,7 @@ const chev = (d) => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0
 export function slideShow() {
   const title = mk("h2", "lgst"), text = mk("p", "lgsx");
   const stage = mk("div", "lgstage"); stage.setAttribute("aria-hidden", "true");
-  const inner = mk("img", "lgshot"); inner.alt = ""; inner.loading = "lazy"; inner.width = 1200; inner.height = 800; stage.append(inner);
+  const inner = mk("img", "lgshot"); inner.alt = ""; inner.loading = "lazy"; inner.width = 1440; inner.height = 1000; stage.append(inner);
   const ctl = mk("div", "lgctl");
   const prev = mk("button", "lgarrow"); prev.type = "button"; prev.setAttribute("aria-label", "Previous slide"); prev.innerHTML = chev("M15 18l-6-6 6-6");
   const next = mk("button", "lgarrow"); next.type = "button"; next.setAttribute("aria-label", "Next slide"); next.innerHTML = chev("M9 18l6-6-6-6");

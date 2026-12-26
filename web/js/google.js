@@ -1,8 +1,8 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.161";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.161";
-import { fnName } from "./stage.js?v=1.3.161";
-import { failed } from "./track.js?v=1.3.161";
+import { renewSession, supabase } from "./db.js?v=1.3.164";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.164";
+import { fnName } from "./stage.js?v=1.3.164";
+import { failed } from "./track.js?v=1.3.164";
 
 const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off"];
 const err = (code, message) => Object.assign(new Error(message), { code });
@@ -39,8 +39,10 @@ export async function callGoogle(server, tool, input) {
   }
 }
 
-/** Füllt den Job radar aus den gemeinsamen Stellen. Antwort: { state: "ok" | "profile", added }. */
+/** Füllt den Job radar aus den gemeinsamen Stellen. Antwort: { state: "ok" | "profile", jobs }, beste zuerst. */
 export const fillRadar = () => post("radar", {}).catch((e) => { throw QUIET.includes(e.code) ? e : failed("Job radar", e); });
+/** Dieselbe Liste ohne neue Suche und ohne KI, für die Zahl am Knopf. */
+export const listRadar = () => post("radar", { step: "list" });
 
 /** Offene Stellen in Kurzform und die Orte dazu, für das Fenster "Job search". Gilt zehn Minuten, dann wird neu geladen. */
 let pool = null, poolAt = 0;

@@ -1,19 +1,19 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.161";
-import { S } from "./core/state.js?v=1.3.161";
-import { user } from "./core/user.js?v=1.3.161";
-import { VERSION } from "./version.js?v=1.3.161";
-import { LOGO, local } from "./stage.js?v=1.3.161";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.161";
-import { slideShow } from "./slides.js?v=1.3.161";
-import { NAME, decorate } from "./brand.js?v=1.3.161";
-import { sample } from "./gemini.js?v=1.3.161";
-import { openSettings } from "./settings.js?v=1.3.161";
-import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.161";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.161";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.161";
-import { startTracking } from "./track.js?v=1.3.161";
-import { startIntroTour } from "./tour.js?v=1.3.161";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.164";
+import { S } from "./core/state.js?v=1.3.164";
+import { user } from "./core/user.js?v=1.3.164";
+import { VERSION } from "./version.js?v=1.3.164";
+import { LOGO, local } from "./stage.js?v=1.3.164";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.164";
+import { slideShow } from "./slides.js?v=1.3.164";
+import { NAME, decorate } from "./brand.js?v=1.3.164";
+import { sample } from "./gemini.js?v=1.3.164";
+import { openSettings } from "./settings.js?v=1.3.164";
+import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.164";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.164";
+import { cvField } from "./features/cvread.js?v=1.3.164";
+import { startTracking } from "./track.js?v=1.3.164";
+import { startIntroTour } from "./tour.js?v=1.3.164";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -173,8 +173,8 @@ async function boot() {
 boot();
 
 // ---------- Profile and setup ----------
-let step = 0, form = { name: "", city: "", text: "" }, ov = null;
-const STEPS = ["Profile", "Done"]; // Google is no step: it is an extra in the settings (features/extras.js)
+let step = 0, form = { name: "", city: "", text: "", cv: null }, ov = null;
+const STEPS = ["About you", "Done"]; // Google is no step: it is an extra in the settings (features/extras.js)
 
 function applyProfile() {
   const p = S.profile || {};
@@ -208,13 +208,13 @@ window.initProfile = () => {
   S.db.doc("meta/profile").onSnapshot((s) => {
     const d = s && s.exists ? s.data() : null;
     S.profile = d; applyProfile(); dispatchEvent(new Event("profile"));
-    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "" }; openOnb(0); }
+    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "", cv: d?.cv || null }; openOnb(0); }
   }, () => dispatchEvent(new Event("profile")));
 };
 
 async function saveProfile(done) {
   const cur = S.profile || {};
-  await S.db.doc("meta/profile").set({ ...cur, name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), done: !!done || !!cur.done, updated: Date.now() });
+  await S.db.doc("meta/profile").set({ ...cur, name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), cv: form.text.trim() ? form.cv : null, done: !!done || !!cur.done, updated: Date.now() });
 }
 
 function openOnb(s) {
@@ -234,8 +234,7 @@ function stepsBar() {
   return ol;
 }
 
-async function renderOnb() {
-  const my = ++renderOnb.n;
+function renderOnb() {
   const out = msgNode();
   const body = el("div", "ptp stbody");
   const back = btn("Back"), next = btn("Next", "pri");
@@ -244,11 +243,12 @@ async function renderOnb() {
   if (step === 0) {
     title = "Welcome";
     const name = input("text", "First and last name"), city = input("text", "e.g. Berlin");
-    const text = el("textarea", "fld"); text.rows = 9; text.placeholder = "CV as text or bullet points";
-    name.value = form.name; city.value = form.city; text.value = form.text;
-    name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value); text.oninput = () => (form.text = text.value);
-    body.append(card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters"), field("CV and profile", text, "Used for hints, cover letters and interview prep. Stays in your private area")));
-    next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save the profile"); next.disabled = false; } };
+    name.value = form.name; city.value = form.city;
+    // the CV comes first, it fills in name and city
+    const cv = cvField(form, (x) => { if (!name.value.trim() && x.name) name.value = form.name = x.name; if (!city.value.trim() && x.city) city.value = form.city = x.city; });
+    name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value);
+    body.append(el("p", "stlead", "Upload your CV and we fill in what we find. It stays in your private area."), cv, card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters")));
+    next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save, try again"); next.disabled = false; } };
   } else {
     title = "All set";
     // the tour is offered, not forced: people who start it themselves finish it far more often
@@ -268,7 +268,6 @@ async function renderOnb() {
   if (ov.firstChild) dr.style.animation = "none"; // no re-animation between steps
   ov.replaceChildren(dr);
 }
-renderOnb.n = 0;
 
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("#setupBtn") && typeof S !== "undefined" && S.db) openSettings();

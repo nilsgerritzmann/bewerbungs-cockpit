@@ -20,7 +20,7 @@ for (const width of [1440, 390]) test(`Einrichtung: ein Schritt, Google nur als 
   const next = (n) => page.getByRole("button", { name: n, exact: true }), done = page.locator(".obsteps li.done");
   await page.locator(".scrim input").first().fill("Lena Beispiel"); await next("Next").click();
   await expect(page.getByRole("heading", { name: "All set" })).toBeVisible(); await expect(page.getByText("Optional, connect Gmail or your Google Calendar later")).toBeVisible(); await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0);
-  await expect(done).toHaveCount(1); await expect(done).toHaveText("Profile"); await shot(page, "fertig-" + width);
+  await expect(done).toHaveCount(1); await expect(done).toHaveText("About you"); await shot(page, "fertig-" + width);
   await next("Not now").click();
   await expect(page.locator("#board .blank")).toContainText("Looks empty here"); await shot(page, "leer-" + width);
   if (width < 700) await tab(page, "today");

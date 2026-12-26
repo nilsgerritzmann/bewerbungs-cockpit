@@ -17,6 +17,7 @@ async function open(page, { apps, mails, docs = {}, full = false, ai = async () 
   const errors = [], prompts = []; page.on("pageerror", (e) => errors.push(e.message));
   if (!full) await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now())));
   const google = async ({ tool, input }) => {
+    if (tool === "status") return { connected: true, calendar: true, gmail: true, drafts: false, docs: true };
     if (tool === "search_threads") {
       if (error) return { __error: { error, status: 400 } };
       if (/in:sent/.test(input.query) && !/-in:sent/.test(input.query)) return { threads: [] };

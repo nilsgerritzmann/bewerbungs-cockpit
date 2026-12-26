@@ -10,6 +10,7 @@ const MAILS = {
   m3: { from: "Newsletter <news@example.com>", subject: "Neuigkeiten", text: "Nichts mit Bewerbungen." },
 };
 const gmail = (counter) => async ({ server, tool, input }) => {
+  if (tool === "status") return { connected: true, calendar: true, gmail: true, drafts: false, docs: true };
   // Zweite Suche nur nach Eingangsbestätigungen, hier ohne Treffer. Sie läuft öfter, kostet aber keine KI.
   if (server === "Gmail" && tool === "search_threads" && /for applying/.test(input.query)) { counter.conf = (counter.conf || 0) + 1; return { threads: [] }; }
   if (server === "Gmail" && tool === "search_threads") { counter.search++; counter.q = input.query; return { threads: Object.entries(MAILS).map(([id, m]) => ({ id: "t" + id, messages: [{ id, sender: m.from, subject: m.subject, snippet: m.text.slice(0, 40), date: NOW, labelIds: ["INBOX"] }] })) }; }

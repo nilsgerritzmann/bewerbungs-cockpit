@@ -18,7 +18,7 @@ test("Settings öffnen sofort, auch wenn Google noch nicht geantwortet hat", asy
   await d.getByRole("tab", { name: "Extras" }).click();
   await expect(d.getByText("Checking your Google connection")).toBeVisible();
   await expect(d.locator(".pfoot")).toHaveCount(0);
-  await d.getByRole("tab", { name: "Profile" }).click();
+  await d.getByRole("tab", { name: "Account" }).click();
   await d.getByPlaceholder("First and last name").fill("Neuer Name");
   answer();
   await expect(d.getByText("Checking your Google connection")).toHaveCount(0);

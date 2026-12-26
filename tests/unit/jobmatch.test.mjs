@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fromFeed, matchJob, rank } from "../../supabase/functions/_shared/jobmatch.ts";
+import { asks, freshness, fromFeed, matchJob, rank, STRONG } from "../../supabase/functions/_shared/jobmatch.ts";
 import { AREAS, entryKind, FIELD_KEYS, fieldOf, LABEL } from "../../supabase/functions/_shared/fields.ts";
 import { cityKey, km, placeOf } from "../../supabase/functions/_shared/geo.ts";
 import { fits, pickOf, placesIn, wanted } from "../../supabase/functions/_shared/searchrules.ts";
 
-const prefs = { tracks: ["cons"], cities: ["München"], degree: "master", languages: ["German", "English"], skills: ["Excel"], trainee: true };
+const prefs = { tracks: ["cons"], cities: ["München"], degree: "master", languages: ["German", "English"], terms: ["Excel", "Consulting"], studies: ["business"] };
 const job = (o = {}) => ({ id: 1, title: "Junior Consultant (m/w/d)", company: "Muster GmbH", cities: ["Munich"], topics: ["Consulting"], skills: ["Excel"], education: ["bachelor degree"], language: "German", level: "0-2", arrangement: "Hybrid", requirements: "Fluency in German and English is required.", ...o });
 const pick = (o) => ({ ...prefs, pick: pickOf({ pick: o }) });
 
@@ -20,16 +20,18 @@ test("Filialleitung, Pflege und Praktika erscheinen nicht, Bauleitung und Mechan
   for (const title of ["International Trainee Consulting", "Trainee Bauleitung", "Junior Mechanical Engineer", "Entwicklungsingenieur Mechatronik"]) assert.ok(matchJob(job({ title }), { ...prefs, tracks: [] }), title);
 });
 
-test("Zu viel Erfahrung, fremdes Fach und fehlende Sprache schließen aus", () => {
+test("Zu viel Erfahrung und fremdes Fach schließen aus, der CV senkt nur die Bewertung", () => {
   assert.equal(matchJob(job({ level: "2-5" }), prefs), null);
   assert.equal(matchJob(job({ title: "Trainee Treasury", topics: ["Finance & Accounting"] }), prefs), null);
-  assert.equal(matchJob(job(), { ...prefs, languages: ["English"] }), null);
-  assert.deepEqual(matchJob(job({ requirements: "French is a plus. German required." }), prefs).con, ["Asks for French"]);
+  const en = matchJob(job(), { ...prefs, languages: ["English"] }); assert.ok(en.score <= matchJob(job(), prefs).score - 15); assert.equal(en.con[0], "Asks for German");
+  assert.equal(matchJob(job({ requirements: "French is a plus. German required." }), prefs).con[0], "Asks for French");
+  const none = matchJob(job(), { ...prefs, terms: ["Chemistry"], studies: ["science"], degree: "bachelor" }); assert.ok(none && none.score < matchJob(job(), prefs).score);
+  assert.ok(matchJob(job(), { ...prefs, terms: [], studies: [] }).score < STRONG, "ohne CV kein Strong match");
 });
 
 test("Ort, Abschluss und Thema wirken auf den Score und stehen in der Begründung", () => {
   const top = matchJob(job(), prefs);
-  assert.ok(top.pro.includes(LABEL.cons) && top.pro.includes("In Munich") && top.pro.includes("Matches Excel"));
+  assert.ok(top.pro.includes(LABEL.cons) && top.pro.includes("In Munich") && top.pro.some((x) => x === "Your CV shows Excel"));
   const far = matchJob(job({ cities: ["Verl"] }), prefs);
   assert.ok(far.score < top.score && far.con.includes("Only in Verl"));
   assert.ok(matchJob(job({ cities: ["Garching bei München"] }), prefs).pro.some((x) => /^In Garching bei München, 1\d km from München$/.test(x)));
@@ -39,13 +41,21 @@ test("Ort, Abschluss und Thema wirken auf den Score und stehen in der Begründun
   assert.ok(matchJob(job({ cities: ["Deutschlandsberg"] }), prefs).con.includes("Location not stated"));
 });
 
-test("Rangliste ohne Doppelte, höchstens drei je Firma, Score höchstens 100", () => {
-  const list = [job({ id: 1, cities: ["Verl"] }), job({ id: 2, company: "Muster" }), ...["A", "B", "C", "D"].map((x, i) => job({ id: 10 + i, title: `Trainee Consulting ${x}`, company: "Viele AG", skills: ["Excel", "Excel basics", "MS Excel"] }))];
-  const r = rank(list, prefs);
+test("Kenntnisse: Schreibweisen und Sprachen treffen sich in festen Begriffen", () => {
+  const de = job({ title: "Junior Controller", skills: ["Bilanzanalyse"], requirements: "Erfahrung mit Projektsteuerung", tasks: "" }), en = job({ title: "Junior Controller", skills: ["Financial Statement Analysis"], requirements: "Project management", tasks: "" });
+  assert.deepEqual(asks(de).terms, asks(en).terms); assert.ok(asks(de).terms.includes("Financial analysis"));
+  for (const [t, no] of [["Research and R&D", "R"], ["Du bist sportlich", "SAP"], ["JavaScript", "Java"], ["Konstruktive Zusammenarbeit", "Mechanical design"]]) assert.ok(!asks(job({ title: "X", skills: [t], requirements: "", tasks: "" })).terms.includes(no), t + " ist nicht " + no);
+  const m = (terms) => matchJob(job({ skills: ["Excel", "Python", "SQL"] }), { ...prefs, terms }).score; assert.ok(m(["Python", "SQL"]) > m(["Python"]) && m(["Python"]) > m(["Excel"]) && m(["Excel"]) > m(["Chemistry"]));
+});
+
+test("Rangliste: alle passenden, keine Doppelten, eine Firma füllt nicht die Spitze, Frisches zuerst", () => {
+  const now = Date.parse("2026-12-26T00:00:00Z"), list = [job({ id: 1, cities: ["Verl"] }), job({ id: 2, company: "Muster" }), ...["A", "B", "C", "D", "E"].map((x, i) => job({ id: 10 + i, title: `Trainee Consulting ${x}`, company: "Viele AG" })), job({ id: 30, company: "Eine AG" })];
+  const r = rank(list, prefs, { now });
   assert.equal(r.filter((m) => m.job.company.startsWith("Muster")).length, 1);
   assert.equal(r.find((m) => m.job.company.startsWith("Muster")).job.id, 2, "die Anzeige am Wunschort gewinnt");
-  assert.equal(r.filter((m) => m.job.company === "Viele AG").length, 3);
-  assert.ok(r.every((m, i) => m.score <= 100 && (!i || r[i - 1].score >= m.score)));
+  assert.equal(r.filter((m) => m.job.company === "Viele AG").length, 5, "keine fehlt"); assert.ok(r.findIndex((m) => m.job.company === "Eine AG") < 6 && r.at(-1).job.company === "Viele AG"); assert.ok(r.every((m) => m.score <= 100 && !("at" in m)));
+  const two = rank([job({ id: 1, company: "Alt", posted: "2026-11-20T00:00:00Z" }), job({ id: 2, company: "Neu", posted: "2026-12-25T00:00:00Z" })], prefs, { now }); assert.deepEqual(two.map((m) => m.job.id), [2, 1]); assert.equal(two[0].score, two[1].score, "Frische ändert die Bewertung nicht");
+  assert.equal(freshness({ posted: "2026-12-25T00:00:00Z", until: "2026-12-30T00:00:00Z" }, now), 6); assert.equal(freshness({}, now), 0); assert.equal(rank(Array.from({ length: 400 }, (_, i) => job({ id: i, company: "Firma " + i })), prefs).length, 300);
 });
 
 test("Datensatz der Quelle wird ohne Ansprechpartner übernommen", () => {
@@ -95,11 +105,7 @@ test("Auswahl aus dem Profil: Unbekanntes fällt weg, ohne Auswahl null", () => 
   assert.deepEqual(placesIn(["Bonn", "Berlin"], p.places), ["Bonn"]); assert.equal(fits(job(), "control", p), "", "Ort passt nicht");
 });
 
-test("Rangliste: dieselbe Stelle auf Deutsch und Englisch nur einmal, jeder gewählte Bereich kommt vor", () => {
+test("Rangliste: dieselbe Stelle auf Deutsch und Englisch nur einmal", () => {
   const two = rank([job({ id: 1, title: "Trainee HR Business Partner", topics: ["Human Resources"] }), job({ id: 2, title: "Graduate Program HR", topics: ["Human Resources"], language: "English" })], { ...prefs, tracks: ["hr"] });
   assert.equal(two.length, 1);
-  const many = Array.from({ length: 30 }, (_, i) => job({ id: i + 10, company: "Beratung " + i })), hr = Array.from({ length: 8 }, (_, i) => job({ id: i + 100, company: "Firma " + i, title: "Trainee HR", topics: ["Human Resources"], cities: ["Kiel"] }));
-  for (const tracks of [["hr", "cons"], ["cons", "hr"]]) { const r = rank([...many, ...hr], { ...prefs, tracks }); assert.equal(r.length, 20); assert.equal(r.filter((m) => m.track === "hr").length, 5); assert.ok(r.every((m, i) => !i || r[i - 1].score >= m.score)); }
-  const rot = Array.from({ length: 12 }, (_, i) => job({ id: i + 200, company: "Haus " + i, title: "Management Trainee" }));
-  assert.equal(rank(rot, prefs).length, 5, "Rotation füllt die Liste nicht auf"); assert.equal(rank(rot, { ...prefs, tracks: [] }).length, 12);
 });
