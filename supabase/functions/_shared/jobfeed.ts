@@ -33,13 +33,6 @@ async function store(run: any, kind: R.Run) {
   return keep.length;
 }
 
-/** Fachrichtungen, die Nutzer in den letzten 60 Tagen gewählt haben. Nur diese festen Begriffe gehen in die Suche, keine Texte und keine Nutzer. */
-async function chosen(): Promise<unknown[]> {
-  const { data, error } = await admin().from("documents").select("tracks:data->prefs->tracks").eq("path", R.STATE).gte("data->>at", new Date(Date.now() - 60 * R.DAY).toISOString()).limit(1000);
-  if (error) console.log("chosen tracks not read", error.message); // dann eben mit den festen Titeln
-  return (data ?? []).map((d: any) => d.tracks ?? []);
-}
-
 /** Firmen aus den gratis gelesenen Listen */
 async function direct(): Promise<string[]> {
   const { data, error } = await admin().from("shared_jobs").select("company").like("source", "board:%").is("gone_at", null).limit(1000);
@@ -75,7 +68,7 @@ async function search(): Promise<string> {
       // Vor dem Start vormerken: Bricht die Funktion ab, geht es frühestens in einer Stunde weiter, und dann zuerst mit diesem Lauf
       if (/ jobs$/.test(s.note)) kind = R.nextRun(s.note); // nach einem Fehlschlag dieselbe Art noch einmal
       must(await db.from("shared_jobs_run").update({ next_start: new Date(at + 3600e3).toISOString(), note: kind + ", started" }).eq("source", R.SOURCE));
-      const query = R.without(kind === "employers" ? R.bigQuery() : R.queryFor(await chosen()), await direct());
+      const query = R.without(kind === "employers" ? R.bigQuery() : R.openQuery(), await direct());
       run = (await api(`/actors/${ACTOR}/runs?${new URLSearchParams(START)}`, { method: "POST", body: JSON.stringify(query) })).data;
       if (going(run)) return await wait(5 * 60000, "still running");
       if (run.status !== "SUCCEEDED") return await wait(RETRY, "run " + run.status);

@@ -1,6 +1,6 @@
 // Regeln des Job radars ohne Deno und Netz, damit die Tests sie laden können: Zeilen für shared_jobs, Wünsche aus dem Profil, KI-Aufträge, Einträge für den Nutzer.
 import { companyKey } from "./company.ts";
-import { areaOf, type Field, FIELD_KEYS, fieldOf, LABEL } from "./fields.ts";
+import { areaOf, fieldOf } from "./fields.ts";
 import { GOOD, type Job, fromFeed, type Match, type Prefs, realPlaces, STRONG } from "./jobmatch.ts";
 import { pickOf, placesIn, wanted } from "./searchrules.ts";
 import { EMPLOYERS } from "./employers.ts";
@@ -8,56 +8,19 @@ import { found, foundStudies, STUDIES, studiesOf, termList, termsOf } from "./te
 
 export const SOURCE = "fantastic", DAY = 864e5;
 /** Suchauftrag an die Quelle. Die Quelle liefert die neuesten zuerst. 200 Stellen sind das Minimum der Quelle und kosten im Gratistarif 0,60 $. Alle vier Tage sind das höchstens etwa 4,70 $ im Monat, 5 $ sind frei.
- * Die Titel decken alle Fachrichtungen für Masterabsolventen ab, nicht nur Beratung und Finance. */
+ * Gesucht wird nach Erfahrung (0 bis 2 Jahre) und Bereich, nie nach Wörtern wie Trainee oder Consultant im Titel (Nils, 27.12.2026). */
 export const QUERY = {
   limit: 200, locationSearch: ["Germany"], aiEmploymentTypeFilter: ["FULL_TIME"], aiExperienceLevelFilter: ["0-2"], removeAgency: true, descriptionType: "text",
-  titleSearch: ["Trainee:*", "Graduate", "Junior Consultant", "Associate Consultant", "Inhouse Consultant", "Berufseinsteiger:*", "Absolvent:*", "Young Professional:*", "Direkteinstieg", "Junior Controller", "Junior Analyst", "Junior Berater", "Junior Auditor", "Junior Project Manager", "Junior Projektmanager",
-    "Junior Engineer", "Junior Ingenieur:*", "Junior Projektingenieur:*", "Junior Entwicklungsingenieur:*", "Entwicklungsingenieur:*", "Junior Prozessingenieur:*", "Junior Process Engineer", "Junior Quality Engineer", "Junior Electrical Engineer", "Junior Mechanical Engineer", "Junior Konstrukteur:*", "Junior Bauingenieur:*", "Junior Bauleit:*",
-    "Junior Software:*", "Junior Data:*", "Junior Developer", "Junior Business Analyst", "Junior Product Manager", "Junior Produktmanager:*", "Junior Marketing:*", "Junior HR", "Junior Personal:*", "Junior Einkäufer:*", "Junior Supply Chain:*", "Junior Logisti:*", "Junior Sustainability:*", "Junior Regulatory:*", "Junior Clinical:*",
-    "Junior Scientist", "Junior Chemi:*", "Junior Legal:*", "Junior Jurist:*", "Wirtschaftsjurist:*", "Junior Referent:*", "Junior Strategy:*", "Junior Java:*", "Junior Web:*", "Junior Full:*"],
+  aiTaxonomiesFilter: ["Consulting", "Finance & Accounting", "Management & Leadership", "Human Resources", "Sales", "Marketing", "Legal", "Engineering", "Science & Research", "Logistics", "Manufacturing", "Data & Analytics", "Software", "Technology", "Energy", "Construction", "Environmental & Sustainability", "Creative & Media", "Government & Public Sector", "Education"],
   titleExclusionSearch: ["Filiale:*", "Filial:*", "Kaufmann", "Residenzleitung", "Pflege:*", "Intensivpflege", "Grünpflege", "Finanzvertrieb", "Area Manager", "Areamanager:*", "Tierarzt", "Möbelverkäufer", "Servicetechniker", "Mechatroniker", "Mechanic", "Fachinformatiker", "Sozialarbeiter:*", "Rooms Division", "Shift Manager", "Agenturpartner", "Industriekaufmann", "Handelsfachwirt", "Objektbetreuer:*"],
 };
-/** Zusätzliche Titel je Fach, sobald ein Nutzer es gewählt hat. Auch ohne "Junior", weil die Quelle nur 0 bis 2 Jahre Erfahrung liefert. */
-const MORE: Record<Field, string[]> = {
-  cons: ["Consultant", "Berater", "Business Analyst", "Strategy Analyst"],
-  itcons: ["IT Consultant", "SAP Consultant", "Technology Consultant", "Junior IT Consultant"],
-  control: ["Controller", "Financial Analyst", "Accountant", "Finance Manager"],
-  audit: ["Audit Associate", "Tax Associate", "Audit Assistant", "Steuerassistent:*", "Prüfungsassistent:*"],
-  bank: ["Risk Analyst", "Risikomanager", "Kreditanalyst:*", "Treasury Analyst", "Underwriter", "Actuar:*", "Aktuar:*"],
-  deals: ["M&A Analyst", "Transaction Services", "Investment Analyst", "Valuation Analyst"],
-  sales: ["Junior Sales:*", "Junior Account Manager", "Junior Key Account Manager", "Business Development Manager", "Vertriebsingenieur:*"],
-  marketing: ["Marketing Manager", "Brand Manager", "Content Manager", "Communications Manager"],
-  creative: ["Junior Designer", "UX Designer", "Junior Redakteur:*", "Volontär:*", "Junior Art Director"],
-  logi: ["Supply Chain Manager", "Supply Chain Analyst", "Einkäufer:*", "Logistikplaner:*"],
-  prod: ["Prozessmanager:*", "Prozessingenieur:*", "Produktionsplaner:*", "Qualitätsingenieur:*", "Process Engineer"],
-  mech: ["Mechanical Engineer", "Konstruktionsingenieur:*", "Automatisierungsingenieur:*", "Projektingenieur:*"],
-  elec: ["Electrical Engineer", "Elektroingenieur:*", "Planungsingenieur:*", "Hardware Engineer"],
-  build: ["Bauingenieur:*", "Bauleiter:*", "Real Estate Analyst", "Architekt:*"],
-  rnd: ["Versuchsingenieur:*", "R&D Engineer", "Development Engineer", "Research Engineer"],
-  software: ["Software Engineer", "Softwareentwickler:*", "Frontend Developer", "Backend Developer"],
-  itsys: ["IT Security:*", "Cloud Engineer", "System Engineer", "IT Specialist"],
-  data: ["Data Analyst", "Data Scientist", "Data Engineer", "Machine Learning Engineer"],
-  strat: ["Strategy Manager", "Corporate Development:*", "Inhouse Consultant"],
-  pmx: ["Project Manager", "Projektmanager:*", "Projektkoordinator:*"],
-  product: ["Product Manager", "Produktmanager:*", "Product Owner"],
-  hr: ["HR Manager", "HR Specialist", "Personalreferent:*", "Recruiter:*", "People Partner"],
-  chem: ["Chemiker:*", "Biologe:*", "Laboringenieur:*", "Scientist"],
-  health: ["Clinical Research Associate", "Regulatory Affairs:*", "GMP Specialist", "Medical Advisor"],
-  env: ["Umweltingenieur:*", "Sustainability Manager", "Nachhaltigkeitsmanager:*", "EHS Specialist"],
-  law: ["Jurist:*", "Legal Counsel", "Compliance Officer", "Compliance Manager"],
-  public: ["Public Affairs:*", "Policy Officer", "Policy Advisor"],
-  edu: ["Bildungsreferent:*", "Instructional Designer", "Learning Designer"],
-};
-/** Suchauftrag mit allem, was die Nutzer zusammen gewählt haben. Menge und Kosten bleiben gleich. Orte brauchen nichts, gesucht wird in ganz Deutschland. */
-export function queryFor(chosen: unknown[]) {
-  const want = new Set(chosen.flat());
-  return { ...QUERY, titleSearch: [...new Set([...QUERY.titleSearch, ...FIELD_KEYS.filter((t) => want.has(t)).flatMap((t) => MORE[t])])] };
-}
-// Einstiegsstellen großer Arbeitgeber ohne Studium: Zustellung, Lager, Verkauf, Handwerk. Ohne Suchtitel füllten sie sonst den ganzen Lauf
+// Einstiegsstellen ohne Studium: Zustellung, Lager, Verkauf, Handwerk. Ohne Suchtitel füllten sie sonst den ganzen Lauf
 const NO_OFFICE = ["Zusteller:*", "Postbote:*", "Kurier:*", "Fahrer:*", "Driver", "Berufskraftfahrer:*", "Lager:*", "Kommissionier:*", "Sortierer:*", "Warehouse Associate", "Warehouse Operative", "Verkäufer:*", "Verkaufsberater:*", "Verkaufsmitarbeiter:*", "Sales Associate", "Store:*", "Kassierer:*", "Aushilfe:*", "Minijob:*", "Monteur:*", "Elektroniker:*", "Elektriker:*", "Industriemechaniker:*", "Mechaniker:*", "Schlosser:*", "Schweißer:*", "Lackierer:*", "Maschinenbediener:*", "Anlagenführer:*", "Produktionsmitarbeiter:*", "Produktionshelfer:*", "Chemikant:*", "Koch", "Köchin", "Servicekraft", "Reinigungskraft", "Sicherheitsmitarbeiter:*", "Flugbegleiter:*", "Cabin Crew",
   "Ausbildung:*", "Auszubildende:*", "Azubi:*", "Duales Studium", "Werkstudent:*", "Working Student", "Praktikum:*", "Praktikant:*", "Intern", "Internship", "Senior", "Lead", "Head of", "Director"];
-/** Jeder zweite Lauf: nur große Arbeitgeber, dafür ohne Suchtitel. Menge und Kosten wie beim Lauf nach Fächern. */
-export const bigQuery = () => { const { titleSearch: _, ...q } = QUERY; return { ...q, organizationSearch: EMPLOYERS, titleExclusionSearch: [...new Set([...QUERY.titleExclusionSearch, ...NO_OFFICE])] }; };
+/** Lauf nach Bereichen: ganz Deutschland */
+export const openQuery = () => ({ ...QUERY, titleExclusionSearch: [...new Set([...QUERY.titleExclusionSearch, ...NO_OFFICE])] });
+/** Jeder zweite Lauf: nur große Arbeitgeber, auch außerhalb der Bereiche. Menge und Kosten gleich. */
+export const bigQuery = () => { const { aiTaxonomiesFilter: _, ...q } = openQuery(); return { ...q, organizationSearch: EMPLOYERS }; };
 /** Firmen, deren Stellen wir gratis direkt lesen, bezahlen wir nicht noch einmal */
 export const without = <T extends object>(q: T, companies: string[]) => { const l = [...new Set(companies.map((c) => c.trim()).filter((c) => c.length > 2))].slice(0, 300); return l.length ? { ...q, organizationExclusionSearch: l } : q; };
 export type Run = "fields" | "employers";
@@ -65,7 +28,7 @@ export type Run = "fields" | "employers";
 export const runOf = (note: unknown): Run => (/^employers/.test(String(note ?? "")) ? "employers" : "fields");
 export const nextRun = (note: unknown): Run => (runOf(note) === "employers" ? "fields" : "employers");
 
-/** Diese Titel sucht jeder Lauf nach Fächern. Nur bei ihnen heißt ein Fehlen, dass es die Stelle nicht mehr gibt. */
+/** Trainee- und Graduate-Programme bleiben lange offen. Nur bei ihnen heißt ein Fehlen, dass es die Stelle nicht mehr gibt. */
 export const ALWAYS = ["trainee", "graduate", "absolvent", "berufseinsteiger", "young professional"];
 /** Nur diese Felder holen wir ab. Namen von Ansprechpartnern und der volle Text bleiben bei der Quelle. */
 export const FIELDS = ["id", "title", "organization", "url", "date_posted", "date_valid_through", "cities_derived", "countries_derived", "ai_taxonomies_a", "ai_key_skills", "ai_education", "ai_job_language", "ai_experience_level", "ai_work_arrangement", "ai_requirements_summary", "ai_core_responsibilities"];
