@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockBackend } from "./helpers.js";
+import { fakeSession, mockBackend } from "./helpers.js";
 
 // Einrichtung neuer Nutzer (js/onboard.js): fünf Seiten, Antworten landen in meta/profile, danach fragt das Job radar nicht noch einmal
 const saved = (m) => m.sets.filter((x) => x.path === "meta/profile").at(-1)?.data;
@@ -67,4 +67,24 @@ for (const [width, height] of [[360, 640], [375, 667], [390, 844], [768, 1024], 
   };
   await check("hallo"); await b(page, "Set it up in 2 minutes").click(); await check("cv"); await page.getByLabel("Name").fill("Lena Beispiel"); await b(page, "Continue").click(); await b(page, "Finance").click(); await check("bereiche");
   await b(page, "Continue").click(); await b(page, "Cologne").click(); await b(page, "Düsseldorf").click(); await check("orte"); await b(page, "Continue").click(); await check("ende");
+});
+
+// Zwischen Anmeldung und Einrichtung darf das Cockpit nie zu sehen sein, auch wenn das Profil langsam kommt
+const watch = (page) => page.addInitScript(() => { const look = () => { const n = document.getElementById("newBtn"); if (n && !document.querySelector(".ob, #loginPage") && getComputedStyle(n).visibility === "visible" && n.getClientRects().length) window.peeked = true; requestAnimationFrame(look); }; requestAnimationFrame(look); });
+const slowProfile = (page) => page.route("**/rest/v1/documents*", async (r) => { await new Promise((ok) => setTimeout(ok, 900)); await r.fallback(); });
+
+for (const width of [1440, 390]) test(`Nach dem Anmelden direkt die Einrichtung (${width})`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width < 700 ? 844 : 900 }); await watch(page); await mockBackend(page, { docs: {}, signedIn: false }); await slowProfile(page);
+  await page.route("**/auth/v1/token*", (r) => r.fulfill({ json: fakeSession() }));
+  await page.goto("/"); await page.getByLabel("Email").fill("test@example.com"); await page.getByLabel("Password", { exact: true }).fill("geheim123"); await page.locator(".lgbtn").click();
+  await page.waitForTimeout(400); await expect(page.locator("#loginPage")).toBeVisible(); await expect(page.locator(".lgbtn")).toBeDisabled(); await shot(page, "0-wartet-" + width);
+  await expect(page.getByRole("heading", { name: "From job ad to job offer" })).toBeFocused(); await expect(page.locator("#loginPage")).toHaveCount(0); expect(await page.evaluate(() => window.peeked)).toBeUndefined();
+});
+
+test("Schon angemeldet: neue Nutzer sehen kein Cockpit, fertige sehen es beim nächsten Mal sofort", async ({ page }) => {
+  await watch(page); await mockBackend(page, { docs: {} }); await slowProfile(page);
+  await page.goto("/"); await expect(page.locator(".ob")).toBeVisible(); expect(await page.evaluate(() => window.peeked)).toBeUndefined();
+  await page.unrouteAll({ behavior: "ignoreErrors" }); await mockBackend(page, { docs: { "meta/profile": { name: "Lena", done: true } } });
+  await page.reload(); await expect(page.locator("#newBtn")).toBeVisible(); await expect(page.locator("html")).not.toHaveClass(/starting/);
+  await slowProfile(page); await page.reload(); await expect(page.locator("#newBtn")).toBeVisible({ timeout: 700 });
 });

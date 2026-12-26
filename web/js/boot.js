@@ -1,20 +1,20 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.173";
-import { S } from "./core/state.js?v=1.3.173";
-import { user } from "./core/user.js?v=1.3.173";
-import { VERSION } from "./version.js?v=1.3.173";
-import { LOGO, local } from "./stage.js?v=1.3.173";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.173";
-import { slideShow } from "./slides.js?v=1.3.173";
-import { NAME, decorate } from "./brand.js?v=1.3.173";
-import { sample } from "./gemini.js?v=1.3.173";
-import { openSettings } from "./settings.js?v=1.3.173";
-import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.173";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.173";
-import { openRadar } from "./features/radar.js?v=1.3.173";
-import { openSetup } from "./onboard.js?v=1.3.173";
-import { startTracking } from "./track.js?v=1.3.173";
-import { startIntroTour } from "./tour.js?v=1.3.173";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.174";
+import { S } from "./core/state.js?v=1.3.174";
+import { user } from "./core/user.js?v=1.3.174";
+import { VERSION } from "./version.js?v=1.3.174";
+import { LOGO, local } from "./stage.js?v=1.3.174";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.174";
+import { slideShow } from "./slides.js?v=1.3.174";
+import { NAME, decorate } from "./brand.js?v=1.3.174";
+import { sample } from "./gemini.js?v=1.3.174";
+import { openSettings } from "./settings.js?v=1.3.174";
+import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.174";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.174";
+import { openRadar } from "./features/radar.js?v=1.3.174";
+import { openSetup } from "./onboard.js?v=1.3.174";
+import { startTracking } from "./track.js?v=1.3.174";
+import { startIntroTour } from "./tour.js?v=1.3.174";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -109,9 +109,11 @@ function showLogin(note, reset) {
     if (mode === "new") return savePw();
     const up = mode === "up";
     const { data, error } = await (up ? auth.signUp : auth.signIn)(email.value.trim(), pw.value);
+    // signed in: the page stays as it is until start() knows what to show
+    if (!error && data.session) return;
     go.disabled = false;
     if (error) { setMsg(msg, false, /invalid login/i.test(error.message) ? "Email or password is wrong" : authErr(error)); return; }
-    if (!data.session) setMsg(msg, true, "We sent you an email. Confirm it, then sign in. No email? Check spam, or sign in if you already have an account"); else setMsg(msg, null, "");
+    setMsg(msg, true, "We sent you an email. Confirm it, then sign in. No email? Check spam, or sign in if you already have an account");
   };
 
   // right: the four slides that show what the tool does
@@ -128,10 +130,18 @@ function toAdmin(s) {
   localStorage.setItem(local("admin-auth"), JSON.stringify(s)); localStorage.removeItem(supabase.auth.storageKey);
   location.replace("admin.html");
 }
+// A new user goes from the sign in straight to the setup: the cockpit stays hidden (html.starting, see settings.css) until the profile is here.
+// Whoever finished the setup on this device sees the cockpit at once.
+let doneKey = "", revealTimer = 0;
+function reveal() { clearTimeout(revealTimer); overlay?.remove(); overlay = null; document.documentElement.classList.remove("starting"); }
 function start(s) {
   if (started) return;
   if (s?.user?.app_metadata?.admin) return toAdmin(s);
-  started = true; overlay?.remove(); overlay = null; document.documentElement.classList.remove("signed-out");
+  started = true;
+  doneKey = local("setup-done:" + s.user.id);
+  if (localStorage.getItem(doneKey)) reveal();
+  else { document.documentElement.classList.add("starting"); revealTimer = setTimeout(reveal, 8000); } // never stay hidden if the profile does not arrive
+  document.documentElement.classList.remove("signed-out");
   startTracking();
   C.sample = sample;
   C.google = withOwnCalendar(callGoogle, db);
@@ -187,8 +197,10 @@ window.initProfile = () => {
   S.db.doc("meta/profile").onSnapshot((s) => {
     const d = s && s.exists ? s.data() : null;
     S.profile = d; applyProfile(); dispatchEvent(new Event("profile"));
+    if (d?.done) localStorage.setItem(doneKey, "1"); else localStorage.removeItem(doneKey);
+    reveal(); // the setup opens in the same step, so the cockpit is never painted in between
     if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; openSetup({ profile: d || {}, save: saveSetup, signOut: () => auth.signOut(), then: (way) => NEXT[way]() }); }
-  }, () => dispatchEvent(new Event("profile")));
+  }, () => { reveal(); dispatchEvent(new Event("profile")); });
 };
 
 async function saveSetup(form, done) {
