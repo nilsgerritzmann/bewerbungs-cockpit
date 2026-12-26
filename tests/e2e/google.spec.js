@@ -92,7 +92,7 @@ for (const width of [1440, 390]) test("Eigene Dateien in Einstellungen und Einri
   const docs = { ...APPS, "meta/profile": { name: "Test User", done: true }, ...LETTERS };
   await mockBackend(page, { docs, google: (q) => (q.tool === "status" ? status(true, true, true) : q.tool === "import_file" ? { id: "neu000000001", name: q.input.name, url: "https://drive.google.com/x" } : {}) });
   await page.goto("/"); await settings(page); const box = page.locator("#stDrawer .psec").filter({ hasText: "Your documents" });
-  await expect(box.locator(".strow").nth(0)).toContainText("From your application to Beta GmbH"); await expect(box.locator(".strow").nth(1)).toContainText("PDF or Word file, optional");
+  await expect(box.locator(".strow").nth(0)).toContainText("From your application to Beta GmbH"); await expect(box.locator(".strow").nth(1)).toContainText("Word or PDF file, gets copied to each application");
   const c = page.waitForEvent("filechooser"); await box.getByRole("button", { name: "Choose CV" }).click(); await (await c).setFiles({ name: "Mein CV.pdf", mimeType: "application/pdf", buffer: Buffer.from("x") });
   await expect(box.locator(".strow").nth(1)).toContainText("Mein CV.pdf"); await expect(box.getByRole("button", { name: "Replace CV" })).toBeVisible(); await box.scrollIntoViewIfNeeded(); await shot("settings");
   docs["meta/profile"].done = false; await page.goto("/?google=connected"); await expect(page.getByText("Add your latest cover letter and CV")).toBeVisible(); await expect(page.getByRole("button", { name: "Replace cover letter" })).toBeVisible(); await shot("onboarding");

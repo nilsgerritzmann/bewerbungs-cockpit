@@ -1,4 +1,4 @@
-// Stellen für alle Nutzer holen: höchstens alle vier Tage eine bezahlte Suche, ausgelöst vom ersten Nutzer, der den Job radar öffnet. Öffnet ihn niemand, kostet es nichts.
+// Stellen für alle Nutzer holen: höchstens alle vier Tage eine bezahlte Suche, abwechselnd nach Fächern und nach großen Arbeitgebern, ausgelöst vom ersten Nutzer, der den Job radar öffnet. Öffnet ihn niemand, kostet es nichts.
 // Quelle: Apify-Actor fantastic-jobs/career-site-job-listing-feed. Bedingungen (developer.fantastic.jobs/terms, gelesen 25.12.2026): Zeigen im eigenen Produkt erlaubt (9.5),
 // kein Weiterverkauf als Datenbank (9.1), beanstandete Anzeigen binnen 30 Tagen entfernen (9.8).
 import { admin } from "./crypto.ts";
@@ -17,7 +17,7 @@ async function api(path: string, init: RequestInit = {}) {
 }
 const must = ({ error }: { error: any }) => { if (error) throw new Error("shared_jobs " + error.message); };
 
-async function store(run: any) {
+async function store(run: any, kind: R.Run) {
   const db = admin(), now = new Date().toISOString();
   const items: any[] = await api(`/datasets/${encodeURIComponent(run.defaultDatasetId)}/items?clean=true&format=json&limit=1000&fields=${R.FIELDS.join(",")}`);
   const rows = [...new Map(items.map((x) => R.rowOf(x, now)).filter((r) => !!r).map((r) => [r!.source_id, r!])).values()];
@@ -27,7 +27,7 @@ async function store(run: any) {
   must({ error });
   const no = new Set((blocked ?? []).map((b: any) => b.source_id)), keep = rows.filter((r) => !no.has(r.source_id));
   for (let i = 0; i < keep.length; i += 200) must(await db.from("shared_jobs").upsert(keep.slice(i, i + 200), { onConflict: "source,source_id" }));
-  const since = R.goneSince(rows);
+  const since = kind === "fields" ? R.goneSince(rows) : null; // der Lauf nach Arbeitgebern sagt nichts über die übrigen Firmen
   if (since) must(await db.from("shared_jobs").update({ gone_at: now }).eq("source", R.SOURCE).is("gone_at", null).lt("last_seen", now).gte("posted_at", since).or(R.ALWAYS.map((t) => `title.ilike.*${t}*`).join()));
   await addBoards(keep.map((r) => r.url)).catch((e) => console.log("boards not added", e.message));
   return keep.length;
@@ -38,6 +38,13 @@ async function chosen(): Promise<unknown[]> {
   const { data, error } = await admin().from("documents").select("tracks:data->prefs->tracks").eq("path", R.STATE).gte("data->>at", new Date(Date.now() - 60 * R.DAY).toISOString()).limit(1000);
   if (error) console.log("chosen tracks not read", error.message); // dann eben mit den festen Titeln
   return (data ?? []).map((d: any) => d.tracks ?? []);
+}
+
+/** Firmen aus den gratis gelesenen Listen */
+async function direct(): Promise<string[]> {
+  const { data, error } = await admin().from("shared_jobs").select("company").like("source", "board:%").is("gone_at", null).limit(1000);
+  if (error) console.log("direct companies not read", error.message);
+  return (data ?? []).map((d: any) => String(d.company ?? ""));
 }
 
 /** Liefert den Stand der gemeinsamen Stellen und sucht vorher neu, wenn es an der Zeit ist. Wirft nur, wenn die Tabellen fehlen. */
@@ -57,7 +64,8 @@ async function search(): Promise<string> {
   if (!mine?.length) return last;
   const done = async (o: Record<string, unknown>) => must(await db.from("shared_jobs_run").update({ locked_until: now, ...o }).eq("source", R.SOURCE));
   try {
-    const wait = async (ms: number, note: string) => { await done({ next_start: new Date(at + ms).toISOString(), note }); return last; };
+    let kind: R.Run = R.runOf(s.note); // ein noch nicht übernommener Lauf ist der, den der Vermerk nennt
+    const wait = async (ms: number, note: string) => { await done({ next_start: new Date(at + ms).toISOString(), note: kind + ", " + note }); return last; };
     const going = (r: any) => r?.status === "READY" || r?.status === "RUNNING";
     // Ein bezahlter Lauf, der noch nicht übernommen ist (etwa nach einem Abbruch), geht vor. Nach einem Fehlschlag einen Tag Pause
     let run = (await api(`/actors/${ACTOR}/runs/last`).catch((e) => { if (/ 404 /.test(e.message)) return null; throw e; }))?.data;
@@ -65,16 +73,18 @@ async function search(): Promise<string> {
     if (run && run.status !== "SUCCEEDED" && at - Date.parse(run.startedAt) < RETRY) return await wait(RETRY, "run " + run.status);
     if (run?.status !== "SUCCEEDED" || run.id === s.last_run_id || at - Date.parse(run.finishedAt) > EVERY) {
       // Vor dem Start vormerken: Bricht die Funktion ab, geht es frühestens in einer Stunde weiter, und dann zuerst mit diesem Lauf
-      must(await db.from("shared_jobs_run").update({ next_start: new Date(at + 3600e3).toISOString() }).eq("source", R.SOURCE));
-      run = (await api(`/actors/${ACTOR}/runs?${new URLSearchParams(START)}`, { method: "POST", body: JSON.stringify(R.queryFor(await chosen())) })).data;
+      if (/ jobs$/.test(s.note)) kind = R.nextRun(s.note); // nach einem Fehlschlag dieselbe Art noch einmal
+      must(await db.from("shared_jobs_run").update({ next_start: new Date(at + 3600e3).toISOString(), note: kind + ", started" }).eq("source", R.SOURCE));
+      const query = R.without(kind === "employers" ? R.bigQuery() : R.queryFor(await chosen()), await direct());
+      run = (await api(`/actors/${ACTOR}/runs?${new URLSearchParams(START)}`, { method: "POST", body: JSON.stringify(query) })).data;
       if (going(run)) return await wait(5 * 60000, "still running");
       if (run.status !== "SUCCEEDED") return await wait(RETRY, "run " + run.status);
     }
-    const n = await store(run), next = Math.max(at + 3600e3, Date.parse(run.finishedAt) + EVERY);
-    await done({ last_run_id: run.id, imported_at: now, next_start: new Date(next).toISOString(), note: n + " jobs" });
+    const n = await store(run, kind), next = Math.max(at + 3600e3, Date.parse(run.finishedAt) + EVERY);
+    await done({ last_run_id: run.id, imported_at: now, next_start: new Date(next).toISOString(), note: `${kind}, ${n} jobs` });
     return now;
   } catch (e) {
-    const note = String((e as Error).message).slice(0, 200);
+    const note = R.runOf((await db.from("shared_jobs_run").select("note").eq("source", R.SOURCE).maybeSingle()).data?.note) + ", " + String((e as Error).message).slice(0, 200);
     console.log("job feed failed", note);
     await done({ next_start: new Date(at + RETRY).toISOString(), note }).catch(() => {});
     return last;
@@ -85,7 +95,7 @@ async function search(): Promise<string> {
 export async function openJobs() {
   const db = admin(), since = (days: number) => new Date(Date.now() - days * R.DAY).toISOString(), out: any[] = [];
   const list = async (q: (from: number) => any) => { for (let i = 0; i < 4; i++) { const { data, error } = await q(i * 1000); if (error) throw error; out.push(...data ?? []); if ((data ?? []).length < 1000) return; } };
-  const base = () => db.from("shared_jobs").select("id,source,url,title,company,cities,language,level,facts,valid_until").is("gone_at", null).order("posted_at", { ascending: false }).order("id");
+  const base = () => db.from("shared_jobs").select("id,source,url,title,company,cities,language,level,facts,posted_at,valid_until,first_seen").is("gone_at", null).order("posted_at", { ascending: false }).order("id");
   await Promise.all([list((n) => base().eq("source", R.SOURCE).gte("posted_at", since(45)).range(n, n + 999)), list((n) => base().like("source", "board:%").gte("posted_at", since(180)).gte("last_seen", since(14)).range(n, n + 999))]);
   return out.filter((r) => !r.valid_until || Date.parse(r.valid_until) > Date.now() - R.DAY).map(R.jobOf);
 }

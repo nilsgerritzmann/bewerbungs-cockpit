@@ -1,18 +1,19 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.162";
-import { S } from "./core/state.js?v=1.3.162";
-import { user } from "./core/user.js?v=1.3.162";
-import { VERSION } from "./version.js?v=1.3.162";
-import { LOGO, local } from "./stage.js?v=1.3.162";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.162";
-import { slideShow } from "./slides.js?v=1.3.162";
-import { NAME, decorate } from "./brand.js?v=1.3.162";
-import { sample } from "./gemini.js?v=1.3.162";
-import { openSettings } from "./settings.js?v=1.3.162";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.162";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.162";
-import { startTracking } from "./track.js?v=1.3.162";
-import { startIntroTour } from "./tour.js?v=1.3.162";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.163";
+import { S } from "./core/state.js?v=1.3.163";
+import { user } from "./core/user.js?v=1.3.163";
+import { VERSION } from "./version.js?v=1.3.163";
+import { LOGO, local } from "./stage.js?v=1.3.163";
+import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.163";
+import { slideShow } from "./slides.js?v=1.3.163";
+import { NAME, decorate } from "./brand.js?v=1.3.163";
+import { sample } from "./gemini.js?v=1.3.163";
+import { openSettings } from "./settings.js?v=1.3.163";
+import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.163";
+import { fileRows, library } from "./features/basefiles.js?v=1.3.163";
+import { cvField } from "./features/cvread.js?v=1.3.163";
+import { startTracking } from "./track.js?v=1.3.163";
+import { startIntroTour } from "./tour.js?v=1.3.163";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -172,8 +173,8 @@ async function boot() {
 boot();
 
 // ---------- Profile and setup ----------
-let step = 0, form = { name: "", city: "", text: "" }, ov = null;
-const STEPS = ["Profile", "Google", "Done"];
+let step = 0, form = { name: "", city: "", text: "", cv: null }, ov = null;
+const STEPS = ["About you", "Google", "Done"];
 const skipped = new Set(); // steps left with "Skip for now" get no check
 
 function applyProfile() {
@@ -208,13 +209,13 @@ window.initProfile = () => {
   S.db.doc("meta/profile").onSnapshot((s) => {
     const d = s && s.exists ? s.data() : null;
     S.profile = d; applyProfile(); dispatchEvent(new Event("profile"));
-    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "" }; openOnb(googleBack && d ? 1 : 0); }
+    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "", cv: d?.cv || null }; openOnb(googleBack && d ? 1 : 0); }
   }, () => dispatchEvent(new Event("profile")));
 };
 
 async function saveProfile(done) {
   const cur = S.profile || {};
-  await S.db.doc("meta/profile").set({ ...cur, name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), done: !!done || !!cur.done, updated: Date.now() });
+  await S.db.doc("meta/profile").set({ ...cur, name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), cv: form.text.trim() ? form.cv : null, done: !!done || !!cur.done, updated: Date.now() });
 }
 
 function openOnb(s) {
@@ -244,11 +245,12 @@ async function renderOnb() {
   if (step === 0) {
     title = "Welcome";
     const name = input("text", "First and last name"), city = input("text", "e.g. Berlin");
-    const text = el("textarea", "fld"); text.rows = 9; text.placeholder = "CV as text or bullet points";
-    name.value = form.name; city.value = form.city; text.value = form.text;
-    name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value); text.oninput = () => (form.text = text.value);
-    body.append(card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters"), field("CV and profile", text, "Used for hints, cover letters and interview prep. Stays in your private area")));
-    next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save the profile"); next.disabled = false; } };
+    name.value = form.name; city.value = form.city;
+    // the CV comes first, it fills in name and city
+    const cv = cvField(form, (x) => { if (!name.value.trim() && x.name) name.value = form.name = x.name; if (!city.value.trim() && x.city) city.value = form.city = x.city; });
+    name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value);
+    body.append(el("p", "stlead", "Upload your CV and we fill in what we find. It stays in your private area."), cv, card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters")));
+    next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save, try again"); next.disabled = false; } };
   } else if (step === 1) {
     gs = await googleStatus().catch(() => ({}));
     const lib = gs.docs ? await library().catch(() => null) : null;
@@ -272,7 +274,7 @@ async function renderOnb() {
     gs = await googleStatus().catch(() => ({}));
     if (my !== renderOnb.n) return;
     const r = ([n, v, skip]) => row(n, null, v ? chip("Done", "ok") : chip(skip || "Skipped"));
-    body.append(list(...[["Profile", !!form.name || !!S.profile?.name], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail], ["Google Docs", !!gs.docs]].map(r)));
+    body.append(list(...[["About you", !!form.name || !!S.profile?.name], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail], ["Google Docs", !!gs.docs]].map(r)));
     // the tour is offered, not forced: people who start it themselves finish it far more often
     body.append(el("p", "note stlead", "Want a quick look around? Five short steps show you where everything is."));
     next.textContent = "Show me around";

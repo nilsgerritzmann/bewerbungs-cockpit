@@ -1,8 +1,9 @@
 // Aktionen der Adminseite, die der Browser nicht selbst darf. Die Zahlen liest admin.html direkt über admin_data (Migration 0006).
-// Body: { action: "limits" } oder { action: "block" | "unblock", user: <id> }
+// Body: { action: "limits" }, { action: "radar" } oder { action: "block" | "unblock", user: <id> }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { admin, cors, json, userIdFrom } from "../_shared/crypto.ts";
 import { limits } from "../_shared/ai.ts";
+import { tally } from "../_shared/radarrules.ts";
 
 /** Fragt die Datenbank mit dem Token des Aufrufers. Sie prüft Eintrag in app_admins und Anmeldung in zwei Schritten. */
 async function isAdmin(req: Request): Promise<boolean> {
@@ -19,6 +20,16 @@ Deno.serve(async (req) => {
   const { action, user } = await req.json().catch(() => ({}));
 
   if (action === "limits") return json({ ...limits(), central: !!Deno.env.get("GEMINI_API_KEY") });
+  // Job radar: wie oft welche Stufe gespeichert und ausgeblendet wird, nur Summen über alle Nutzer
+  if (action === "radar") {
+    const rows: any[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await admin().from("documents").select("status:data->>status,score:data->>score").like("path", "radar/job-%").in("data->>status", ["In Job List", "Nicht relevant"]).order("user_id").order("path").range(from, from + 999);
+      if (error) return json({ error: "failed", message: error.message }, 500);
+      rows.push(...data); if (data.length < 1000) break;
+    }
+    return json({ tiers: tally(rows) });
+  }
   if (action !== "block" && action !== "unblock") return json({ error: "bad_action" }, 400);
   if (typeof user !== "string" || !/^[0-9a-f-]{36}$/i.test(user)) return json({ error: "bad_user" }, 400);
 

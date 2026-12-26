@@ -1,16 +1,17 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.162";
-import { S } from "./core/state.js?v=1.3.162";
-import { manage } from "./gemini.js?v=1.3.162";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.162";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.162";
-import { VERSION, RELEASED } from "./version.js?v=1.3.162";
-import { mailLog } from "./features/maillog.js?v=1.3.162";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.162";
-import { fileRows, library } from "./features/basefiles.js?v=1.3.162";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.162";
-import { startIntroTour } from "./tour.js?v=1.3.162";
+import { supabase, auth } from "./db.js?v=1.3.163";
+import { S } from "./core/state.js?v=1.3.163";
+import { manage } from "./gemini.js?v=1.3.163";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.163";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.163";
+import { VERSION, RELEASED } from "./version.js?v=1.3.163";
+import { mailLog } from "./features/maillog.js?v=1.3.163";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.163";
+import { fileRows, importFile, library } from "./features/basefiles.js?v=1.3.163";
+import { cvField, cvPatch } from "./features/cvread.js?v=1.3.163";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.163";
+import { startIntroTour } from "./tour.js?v=1.3.163";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -26,7 +27,6 @@ const MORE = () => icon('<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12"
 
 const CHEV = () => icon('<path d="M9 6l6 6-6 6"/>');
 const NAV_ICONS = {
-  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   jobs: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   google: '<path d="M9 15l6-6M10.5 6.5l1.5-1.5a5 5 0 017 7l-1.5 1.5M13.5 17.5L12 19a5 5 0 01-7-7l1.5-1.5"/>',
   tour: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -37,7 +37,6 @@ const fmtDate = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric",
 
 function btn(txt, cls) { const b = el("button", "btn" + (cls ? " " + cls : ""), txt); b.type = "button"; return b; }
 function input(value, ph, type = "text") { const i = el("input", "fld"); i.type = type; i.value = value || ""; i.placeholder = ph || ""; return i; }
-function area(value, ph, rows = 4) { const i = el("textarea", "fld"); i.rows = rows; i.value = value || ""; i.placeholder = ph || ""; return i; }
 function field(label, control, hint) {
   const w = el("label", "stf"); w.append(el("span", "stfl", label), control);
   if (hint) w.append(typeof hint === "string" ? el("span", "note", hint) : hint);
@@ -139,7 +138,7 @@ export function openSettings(tab, { ask } = {}) {
   const setMenu = (on) => { menu.hidden = !on; more.setAttribute("aria-expanded", String(on)); };
   more.onclick = () => setMenu(menu.hidden);
   // the menu only holds Google actions, so it shows on the Google page and only while something is connected
-  let current = "profile";
+  let current = "account";
   const paintMenu = () => { pmw.hidden = current !== "google" || !state.g.connected; if (pmw.hidden) setMenu(false); paintRoot(); };
 
   // header: the title names the page. A phone starts with the list of pages, there it says "Settings" and the arrow leads back to it
@@ -150,7 +149,7 @@ export function openSettings(tab, { ask } = {}) {
   dh.append(dht, dha, back);
 
   // ---- side bar, only on a wide window
-  const TABS = [["profile", "Profile"], ["jobs", "Job search"], ["google", "Google"], ["account", "Account"]];
+  const TABS = [["account", "Account"], ["jobs", "Job search"], ["google", "Google"]];
   const side = el("nav", "stside"); side.setAttribute("aria-label", "Settings pages");
   const tabs = el("div", "stnav"); tabs.setAttribute("role", "tablist");
   const tabBtns = {};
@@ -160,42 +159,42 @@ export function openSettings(tab, { ask } = {}) {
 
   // ---- start list, only on a phone
   const root = el("div", "stroot"), rootFoot = el("p", "note stlead", "Version " + VERSION + ", " + fmtDate(RELEASED));
-  const meRow = goRow("", () => show("profile"), { cls: "stme" }), face = el("span", "stface"), mailLine = el("span", "note");
+  const meRow = goRow("", () => show("account"), { cls: "stme" }), face = el("span", "stface"), mailLine = el("span", "note");
   face.setAttribute("aria-hidden", "true"); meRow.prepend(face); meRow.querySelector(".strt").append(mailLine);
   const gRow = navRow("google", "Google", () => show("google"));
   root.append(list(meRow),
-    list(navRow("jobs", "Job search", () => show("jobs")), gRow, navRow("account", "Account", () => show("account"))),
+    list(navRow("jobs", "Job search", () => show("jobs")), gRow),
     list(navRow("tour", "Intro tour", () => runTour()), navRow("privacy", "Privacy", null, { href: "privacy.html" })), rootFoot);
   const runTour = () => { closeSettings(); setTimeout(startIntroTour, 300); };
   let myName = p.name || "";
   const paintRoot = () => {
     const name = myName;
-    meRow.querySelector(".stt").textContent = name || "Profile"; face.replaceChildren(name ? initials(name) : icon(NAV_ICONS.profile));
+    meRow.querySelector(".stt").textContent = name || "Account"; face.replaceChildren(name ? initials(name) : icon(NAV_ICONS.account));
     gRow.val.textContent = state.g.connected ? "Connected" : state.g.connected === undefined ? "" : "Not connected";
   };
 
-  // ---- panel: profile
   const panels = {};
+  // ---- name, city and CV, the top of the account page
+  const own = {};
   {
     const name = input(p.name, "First and last name"), city = input(p.city, "e.g. Berlin");
-    const text = area(p.text, "CV as text or bullet points", 9);
+    const mine = { text: p.text || "", cv: p.cv || null };
+    // an upload counts at once. With Google Drive the file also becomes the CV that every application gets a copy of
+    const cv = cvField(mine, async (x, file) => { await mergeProfile(cvPatch(x)); if (state.g.docs) importFile("cv", file).catch((e) => console.warn("cv drive", e)); });
     const saveFoot = () => {
       const msg = msgNode(); const save = btn("Save", "pri sm");
       save.onclick = async () => {
         if (!name.value.trim()) { say(msg, false, "Enter your name first"); name.focus(); return; }
         save.disabled = true; say(msg, null, "Saving");
         try {
-          await mergeProfile({ name: name.value.trim(), city: city.value.trim(), text: text.value.trim(), done: true });
+          await mergeProfile({ name: name.value.trim(), city: city.value.trim(), text: mine.text.trim(), cv: mine.text.trim() ? mine.cv : null, done: true });
           say(msg, true, "Saved"); myName = name.value.trim(); paintRoot();
         } catch { say(msg, false, "Could not save, try again"); }
         save.disabled = false;
       };
       const f = foot(msg, save); f.classList.add("stsave"); return f;
     };
-    const you = el("div", "ptp stbody stfill");
-    const cv = field("CV and profile", text); cv.classList.add("stgrow");
-    you.append(pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), cv);
-    panels.profile = { node: you, foot: saveFoot() };
+    own.nodes = [pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), cv]; own.foot = saveFoot();
     panels.jobs = jobSearch({ search: sr, save: (search) => mergeProfile({ search }), start: ask && (() => { if (ui !== me) return; closeSettings(); ask(); }) });
   }
 
@@ -273,7 +272,7 @@ export function openSettings(tab, { ask } = {}) {
           ...["base", "nd", "ds", "files", "overrides", "mobile", "brand"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "brand", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "drag", "drive", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();
@@ -286,7 +285,7 @@ export function openSettings(tab, { ask } = {}) {
         el("p", "note stlead", "Press and hold the button, then confirm once more on the next screen."));
       subView("Delete data or account", "", b);
     };
-    const node = el("div", "ptp stbody stacc");
+    const node = el("div", "ptp stbody");
     let mail = row("Email", null, el("span", "stval", "Loading"));
     auth.session().catch(() => null).then((s) => {
       session = s;
@@ -295,7 +294,7 @@ export function openSettings(tab, { ask } = {}) {
     });
     // one flat list on a wide window, groups on a phone where tour and privacy already stand in the start list
     const group = (cls, ...rows) => { const l = list(...rows); l.classList.add(cls); return l; };
-    node.append(
+    const rows = el("div", "stacc"); rows.append(
       group("stg1", mail),
       group("stg4", goRow("Sign out", () => auth.signOut())),
       group("stg2",
@@ -304,15 +303,15 @@ export function openSettings(tab, { ask } = {}) {
         goRow("Privacy", null, { href: "privacy.html", cls: "stdesk" }),
         reload),
       group("stg3", goRow("Delete data or account", deletePage, { cls: "stred" })));
-    panels.account = { node, foot: null };
+    node.append(...own.nodes, rows);
+    panels.account = { node, foot: own.foot };
   }
 
   // ---- assemble and switch pages
   const panes = el("div", "stpanes"); panes.append(...TABS.map(([id]) => panels[id].node));
   drawer.append(...(ask ? [] : [side]), dh, root, panes);
   const show = (id) => {
-    if (id === "about") id = "account";
-    if (!panels[id]) id = "profile";
+    if (!panels[id]) id = "account";
     current = id; drawer.classList.remove("root");
     for (const [t, label] of TABS) { panels[t].node.hidden = t !== id; const on = t === id; tabBtns[t].classList.toggle("on", on); tabBtns[t].setAttribute("aria-selected", String(on)); if (on) page.textContent = ask ? "Job radar" : label; }
     drawer.querySelectorAll(":scope > .pfoot").forEach((f) => f.remove());
@@ -321,7 +320,7 @@ export function openSettings(tab, { ask } = {}) {
     if (id === "jobs" && panels.jobs.load) { const { load } = panels.jobs; panels.jobs.load = null; load(); }
   };
   tabs.onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) show(b.dataset.t); };
-  const toRoot = () => { show("profile"); drawer.classList.add("root"); };
+  const toRoot = () => { show("account"); drawer.classList.add("root"); };
   back.onclick = ask ? closeSettings : toRoot; if (ask) back.setAttribute("aria-label", "Back");
   if (tab) show(tab); else toRoot();
   loadGoogle();

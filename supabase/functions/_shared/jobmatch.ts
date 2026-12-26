@@ -3,21 +3,25 @@
 
 import { AREAS, areaOf, type Field, fieldOf, isTrainee, LABEL, topicField } from "./fields.ts";
 import { cityKey, km, placeOf, plain } from "./geo.ts";
+import { found, foundStudies, weightOf } from "./terms.ts";
 import { fits, placesIn, type PickedPlace, type Search, wanted } from "./searchrules.ts";
 
 export type Job = {
   id: string | number; title: string; company: string; cities?: string[] | null; topics?: string[] | null; skills?: string[] | null;
   education?: string[] | null; language?: string | null; level?: string | null; arrangement?: string | null; requirements?: string | null;
+  tasks?: string | null; posted?: string | null; until?: string | null;
 };
 export type Prefs = {
-  tracks: Field[]; cities?: string[]; degree?: "bachelor" | "master" | ""; languages?: string[]; skills?: string[]; trainee?: boolean;
+  tracks: Field[]; cities?: string[]; degree?: "bachelor" | "master" | ""; languages?: string[];
+  /** Kenntnisse und Studienfächer aus dem CV, in den festen Begriffen aus terms.ts */
+  terms?: string[]; studies?: string[];
   /** Auswahl des Nutzers. Ist sie da, filtert sie hart und tracks folgt aus ihr. Ohne sie hat die KI Freitexte gelesen. */
   pick?: Search | null;
 };
 export type Match = { score: number; track: Field | "rot" | ""; pro: string[]; con: string[] };
 
 // Titel, die unter Trainee laufen, für Hochschulabsolventen im Büro aber nicht gemeint sind
-const OUT = /filial|kaufmann -frau|kaufmann frau|kauffrau|residenzleitung|pflege|einrichtungsleit|mechanic\b|mechanik|mechatronike|servicetechnik|verkaeufer|area ?manager|shift manager|agenturpartner|finanzvertrieb|tierarzt|rooms division|fachinformatiker|kaeltetechnik|store manag|ausbildung|auszubild|werkstudent|praktik|intern(ship)?\b|(industrie|buero|aussenhandels)kaufmann|fachwirt|objektbetreuer|zum operator|location management|management candidate/;
+const OUT = /filial|kaufmann -frau|kaufmann frau|kauffrau|residenzleitung|pflege|einrichtungsleit|mechanic\b|mechanik|mechatronike|servicetechnik|verkaeufer|area ?manager|shift manager|agenturpartner|finanzvertrieb|tierarzt|rooms division|fachinformatiker|kaeltetechnik|store manag|ausbildung|auszubild|werkstudent|praktik|intern(ship)?\b|(industrie|buero|aussenhandels)kaufmann|fachwirt|objektbetreuer|zum operator|location management|management candidate|zusteller|postbote|kurier|\bfahrer|kraftfahr|lagerist|lagermitarbeit|lagerhelfer|kommissionier|monteur|elektroniker\b|elektriker|maschinenbedien|anlagenfuehrer|produktionsmitarbeit|produktionshelf|schweisser|schlosser|kassier|servicekraft|reinigungskraft|flugbegleit|cabin crew/;
 /** Verlangte Sprachen aus dem kurzen Anforderungstext und der Sprache der Anzeige */
 function needs(j: Job): string[] {
   const r = plain(j.requirements), out = new Set<string>();
@@ -39,48 +43,71 @@ function near(hit: string[], wish: PickedPlace[]): string {
 /** Titel und Stufen, die für Hochschulabsolventen nicht gemeint sind */
 export const suitable = (j: Pick<Job, "title" | "level">) => !OUT.test(plain(j.title)) && !(j.level && !/^0/.test(j.level));
 
-/** null heißt: Diese Stelle gar nicht zeigen. */
+const both = (l: string[]) => l.join(", ").replace(/, ([^,]*)$/, " and $1");
+type Asked = { terms: string[]; studies: string[] };
+const asked = new WeakMap<Job, Asked>();
+/** Was die Stelle verlangt, in festen Begriffen */
+export function asks(j: Job): Asked {
+  let a = asked.get(j);
+  if (!a) asked.set(j, a = { terms: found([j.title, ...(j.skills ?? []), j.requirements, j.tasks].filter(Boolean).join("\n"), 14), studies: foundStudies(j.requirements) });
+  return a;
+}
+/** Ab hier heißt eine Stelle "Strong match" und "Good match". Dieselben Grenzen stehen in web/js/features/radar.js. */
+export const STRONG = 85, GOOD = 70;
+
+/** null heißt: nicht zeigen. Das entscheidet nur die Auswahl des Nutzers. Der CV hebt oder senkt die Bewertung, blendet aber nichts aus.
+ * Punkte: Fach 36, Ort 20, Kenntnisse 22, Studienfach 6, Einstieg 8, Abschluss 8. */
 export function matchJob(j: Job, p: Prefs): Match | null {
   const t = plain(j.title);
   if (!suitable(j)) return null;
   const pro: string[] = [], con: string[] = [];
-  const langs = (p.languages ?? []).map(plain);
-  if (langs.length) for (const l of needs(j)) if (!langs.includes(l)) { if (l === "german" || l === "english") return null; con.push(`Asks for ${l[0].toUpperCase()}${l.slice(1)}`); }
-
   const places = realPlaces(j), { field, by } = fieldOf(j), pick = p.pick, tracks = pick ? wanted(pick) : p.tracks;
   const how = pick ? fits({ ...j, cities: places }, field, pick) : !tracks.length ? "open" : tracks.includes(field as Field) ? "field" : field === "rot" ? "rot" : "";
   if (!how) return null;
-  let score = { field: by === "title" ? 45 : 34, word: 40, rot: 26, open: 25 }[how];
+  let score = { field: by === "title" ? 36 : 29, word: 33, rot: 24, open: 24 }[how];
   if (how === "field") pro.push(LABEL[field as Field]);
   if (how === "word") pro.push("Your own words are in the title");
   if (how === "rot") pro.push("Rotation across areas");
   if (how === "field" && by === "title" && areaOf(field) !== "corp") { // Die Themen der Quelle bestätigen den Titel oder zeigen, dass der Kern ein anderer ist
     const about = (j.topics ?? []).map(topicField).filter((x): x is Field => !!x).slice(0, 3).map(areaOf), at = about.indexOf(areaOf(field));
-    if (about.length && at < 0) { score -= 12; con.push(`Mostly about ${AREAS[about[0]!][0]}`); } else if (at > 0) score -= 4;
+    if (about.length && at < 0) { score -= 10; con.push(`Mostly about ${AREAS[about[0]!][0]}`); } else if (at > 0) score -= 3;
   }
-  score -= 3 * Math.min(2, Math.max(0, areasOf(tracks).indexOf(areaOf(field)))); // die Bereiche stehen in der Reihenfolge der Wichtigkeit
+  score -= 2 * Math.min(2, Math.max(0, areasOf(tracks).indexOf(areaOf(field)))); // die Bereiche stehen in der Reihenfolge der Wichtigkeit
+
+  if (field && pick?.like.some((x) => fieldOf({ title: x }).field === field)) score += 3; // "Would you apply here" mit Ja beantwortet
+
+  // Kenntnisse: Wie viel von dem, was die Stelle verlangt, steht im CV
+  const cv = p.terms ?? [], a = asks(j), same = a.terms.filter((x) => cv.includes(x)), sum = (l: string[]) => l.reduce((n, x) => n + weightOf(x), 0);
+  if (!cv.length || !a.terms.length) score += 9; // nichts zu vergleichen
+  else score += Math.round(22 * Math.min(1, sum(same) / Math.min(4, Math.max(2, sum(a.terms) * 0.6))));
+  if (same.length) pro.push(`Your CV shows ${both([...same].sort((x, y) => weightOf(y) - weightOf(x)).slice(0, 3))}`);
+  const study = p.studies ?? [];
+  if (!study.length || !a.studies.length) score += 3;
+  else if (a.studies.some((x) => study.includes(x))) { score += 6; pro.push("Your degree subject fits"); }
 
   const wish: PickedPlace[] = pick ? pick.places : (p.cities ?? []).map((n) => ({ n, km: placeOf(n) ? 25 : 0 })), hit = placesIn(places, wish);
-  if (!wish.length) score += 12;
-  else if (hit.length) { score += 25; pro.push(near(hit, wish)); }
-  else if (/remote/i.test(j.arrangement ?? "")) { score += 15; pro.push("Remote possible"); }
-  else if (!places.length) { score += 10; con.push("Location not stated"); }
+  if (!wish.length) score += 19; // überall ist recht
+  else if (hit.length) { score += 20; pro.push(near(hit, wish)); }
+  else if (/remote/i.test(j.arrangement ?? "")) { score += 14; pro.push("Remote possible"); }
+  else if (!places.length) { score += 8; con.push("Location not stated"); }
   else con.push(`Only in ${places.slice(0, 2).join(" and ")}`);
 
-  if (isTrainee(j.title)) { score += p.trainee === false ? 6 : 12; pro.push("Programme for graduates"); }
-  else if (/junior|associate/.test(t)) { score += p.trainee ? 7 : 10; pro.push("Entry level"); }
+  if (isTrainee(j.title)) { score += 8; pro.push("Programme for graduates"); }
+  else if (/junior|associate/.test(t)) { score += 7; pro.push("Entry level"); }
+  else score += 3;
 
   const ed = (j.education ?? []).join(" ");
-  if (!ed || !p.degree) score += 6;
-  else if (/bachelor/.test(ed)) score += 10;
-  else if (/postgraduate/.test(ed)) { if (p.degree === "master") score += 10; else con.push("Asks for a master's degree"); }
+  if (!ed || !p.degree) score += 5;
+  else if (/bachelor/.test(ed)) score += 8;
+  else if (/postgraduate/.test(ed)) { if (p.degree === "master") score += 8; else { score -= 6; con.unshift("Asks for a master's degree"); } }
   else { score -= 8; con.push("No degree needed"); }
   if (p.degree && /quereinst/.test(t)) { score -= 8; con.push("Also open to career changers"); }
 
-  const mine = (p.skills ?? []).map(plain).filter(Boolean), theirs = (j.skills ?? []).map((s) => [s, plain(s)] as const);
-  const same = theirs.filter(([, s]) => mine.some((m) => s === m || ` ${s} `.includes(` ${m} `)));
-  score += Math.min(13, same.length * 5);
-  if (same.length) pro.push(`Matches ${same.slice(0, 3).map(([s]) => s).join(", ")}`);
+  const langs = (p.languages ?? []).map(plain);
+  if (langs.length) for (const l of needs(j)) if (!langs.includes(l)) { score -= l === "german" || l === "english" ? 20 : 6; con.unshift(`Asks for ${l[0].toUpperCase()}${l.slice(1)}`); }
+  const miss = a.terms.filter((x) => !cv.includes(x) && weightOf(x) === 1);
+  if (cv.length && miss.length && con.length < 2) con.push(`Also asks for ${both(miss.slice(0, 2))}`);
+  if (!cv.length) score = Math.min(score, STRONG - 1); // ohne CV wäre "Strong match" geraten
   return { score: Math.max(0, Math.min(100, score)), track: field, pro, con };
 }
 
@@ -88,37 +115,32 @@ export function matchJob(j: Job, p: Prefs): Match | null {
 const brand = (s: string) => plain(s).replace(/ (gmbh|ag|se|kg|kgaa|mbh|ltd|inc|plc|co kg|ev)\b.*$/, "");
 export const titleKey = (j: { title: string; company: string }) => brand(j.company) + "|" + plain(String(j.title).replace(/\([^)]*\)/g, " ").replace(/\b20\d\d\b/g, " "));
 
-/** Beste Stellen zuerst, gleiche Anzeigen derselben Firma nur einmal (die mit dem besten Ort), höchstens perCompany je Firma. */
-export function rank(jobs: Job[], p: Prefs, { limit = 20, min = 45, perCompany = 3 } = {}): (Match & { job: Job })[] {
-  const best = new Map<string, Match & { job: Job }>();
+const age = (iso: string | null | undefined, now: number) => (iso ? (now - Date.parse(iso)) / 864e5 : NaN);
+/** Frische zählt nur für die Reihenfolge: neu geschaltet oder bald zu Ende */
+export function freshness(j: Pick<Job, "posted" | "until">, now = Date.now()): number {
+  const d = age(j.posted, now), left = -age(j.until, now);
+  return (d <= 4 ? 4 : d <= 10 ? 2 : d > 45 ? -2 : 0) + (left >= 0 && left <= 10 ? 2 : 0);
+}
+/** Alle passenden Stellen, beste zuerst. Gleiche Anzeigen derselben Firma stehen nur einmal da (die mit dem besten Ort).
+ * Ab der vierten Stelle einer Firma rutschen weitere nach hinten, damit keine Firma die Liste füllt. */
+export function rank<T extends Job>(jobs: T[], p: Prefs, { limit = 300, now = Date.now() } = {}): (Match & { job: T })[] {
+  const best = new Map<string, Match & { job: T }>();
   for (const job of jobs) {
     const m = matchJob(job, p);
-    if (!m || m.score < min) continue;
+    if (!m) continue;
     const k = titleKey(job), old = best.get(k);
     if (!old || m.score > old.score) best.set(k, { ...m, job });
   }
-  const seen = new Map<string, number>();
   // Manche Firmen schalten dieselbe Stelle auf Deutsch und Englisch: gleiche Orte, gleiche Themen, andere Sprache
   const twins = new Map<string, string>();
-  const twin = ({ job }: Match & { job: Job }) => {
+  const twin = ({ job }: { job: T }) => {
     const k = [brand(job.company), [...(job.cities ?? [])].sort().join(), fieldOf(job).field || plain(job.title), (job.topics ?? [])[0] ?? ""].join("|"), l = plain(job.language), old = twins.get(k);
     if (old === undefined) twins.set(k, l);
     return !!(job.cities ?? []).length && !!old && !!l && old !== l;
   };
-  const all = [...best.values()].sort((a, b) => b.score - a.score || String(a.job.id).localeCompare(String(b.job.id))).filter((m) => {
-    if (twin(m)) return false;
-    const k = brand(m.job.company), n = seen.get(k) ?? 0;
-    seen.set(k, n + 1);
-    return n < perCompany;
-  });
-  // Jeder gewählte Bereich bekommt einen Mindestanteil, sonst verdrängt ein häufiger Bereich die anderen ganz
-  const areas = areasOf(p.pick ? wanted(p.pick) : p.tracks), share = areas.length > 1 ? Math.max(1, Math.floor(limit / (2 * areas.length))) : 0, sure = new Set<Match>();
-  for (const a of areas) for (const m of all.filter((m) => m.track && areaOf(m.track) === a && m.score >= 60).slice(0, share)) sure.add(m);
-  // Rotationsprogramme passen immer ein wenig. Mehr als ein Viertel der Plätze bekommen sie nicht.
-  let rot = 0;
-  const rest = all.filter((m) => !sure.has(m) && (m.track !== "rot" || !areas.length || ++rot <= limit / 4)).slice(0, Math.max(0, limit - sure.size));
-  for (const m of rest) sure.add(m);
-  return all.filter((m) => sure.has(m)).slice(0, limit);
+  const seen = new Map<string, number>(), by = (a: { at: number; job: T }, b: { at: number; job: T }) => b.at - a.at || String(a.job.id).localeCompare(String(b.job.id));
+  return [...best.values()].map((m) => ({ ...m, at: m.score + freshness(m.job, now) })).sort(by).filter((m) => !twin(m))
+    .map((m) => { const k = brand(m.job.company), n = seen.get(k) ?? 0; seen.set(k, n + 1); return { ...m, at: m.at - 8 * Math.max(0, n - 2) }; }).sort(by).slice(0, limit).map(({ at: _, ...m }) => m as Match & { job: T });
 }
 
 /** Datensatz der Quelle (Fantastic.jobs über Apify) in das eigene Format. Namen von Ansprechpartnern bleiben bewusst weg. */
