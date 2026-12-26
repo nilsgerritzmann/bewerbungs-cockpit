@@ -179,8 +179,8 @@ a{color:var(--blue)}
 @keyframes drIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}@keyframes drOut{to{opacity:0;transform:scale(.98)}}
 @media(prefers-reduced-motion:reduce){.scrim.on::before,.scrim.on .drawer,.scrim.bye::before,.scrim.bye .drawer{animation:none}}
 .drawer{width:min(680px,100%);max-height:100%;overflow:auto;background:var(--bg);padding:22px 24px;display:flex;flex-direction:column;gap:14px;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.45);overscroll-behavior:contain}
-.drawer::-webkit-scrollbar{width:16px}.drawer::-webkit-scrollbar-track{background:transparent;margin:18px 0}.drawer::-webkit-scrollbar-thumb{background:var(--line2);border:5px solid transparent;border-radius:10px;background-clip:padding-box}.drawer::-webkit-scrollbar-thumb:hover{background:var(--mute);background-clip:padding-box}.drawer::-webkit-scrollbar-corner{background:transparent}
-@supports not selector(::-webkit-scrollbar){.drawer{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}}
+/* Fenster ohne sichtbaren Scrollbalken, damit rechts in jedem Fenster gleich viel Platz ist */
+.drawer{scrollbar-width:none}.drawer::-webkit-scrollbar{display:none}
 .dh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-start}
 .dh h2{margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -365,7 +365,6 @@ select.fld{height:40px;-webkit-appearance:none;appearance:none;padding:8px 36px 
 /* Briefing type scale: 24 title, 16 section heading, 14 text, 12 meta */
 .bfacts,.brow,.bcard,.bgrp>summary,.btl,.bpill,.pfacts,.ptypes,.bgone{font-size:15px}.bsv{font-size:15px}.blab{font-size:13px}
 a.bav{text-decoration:none;cursor:pointer}a.bav:hover{box-shadow:0 0 0 2px var(--blue)}
-.drawer.pv{scrollbar-gutter:stable}
 .drawer .dh .ib{border-color:transparent;background:transparent;color:var(--mute)}.drawer .dh .ib:hover{background:var(--col);color:var(--ink)}
 .phx#dDel:hover{color:var(--red)}
 .drawer .dh.ph{position:static;margin-top:0;padding:0;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:0}
@@ -464,7 +463,7 @@ a.bav{text-decoration:none;cursor:pointer}a.bav:hover{box-shadow:0 0 0 2px var(-
 
 
 /* No jumping when the content gets shorter or longer (filters in the radar) */
-:root .drawer{scrollbar-gutter:stable both-edges;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:transform;contain:paint;isolation:isolate}
+:root .drawer{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:transform;contain:paint;isolation:isolate}
 /* While a window is open nothing behind it blurs or redraws: the glass layer goes flat under the dark overlay */
 body:has(.scrim.on) .top,body:has(.scrim.on) .fab,body:has(.scrim.on) .evp,body:has(.scrim.on) .as{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body:has(.scrim.on) .top{background:var(--panel)!important}
@@ -491,8 +490,7 @@ body:has(.scrim.on){background:var(--bg)!important}
 :root .drawer.dtl .rrow .btn{white-space:nowrap;flex:none}
 /* Mobile pass */
 @media(max-width:700px){
-  :root .drawer{scrollbar-gutter:auto;overflow-x:hidden}
-  :root .drawer::-webkit-scrollbar{width:0}
+  :root .drawer{overflow-x:hidden}
   :root[data-look] .top{position:relative;top:0}
   :root .drawer .dh:not(.ph){flex-wrap:nowrap;align-items:flex-start;margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
   :root .drawer .dh:not(.ph)>div:first-child{min-width:0;flex:1}
