@@ -216,7 +216,7 @@ export function buildEdits(st,ans,o){
   else if(slots.length){
     /* Zweiter Durchgang: Zeilen, die beim ersten Mal leer blieben, wieder füllen */
     if(o.again)for(let q;slots.length<addr.length&&(q=st.paras.find(p=>p.n===slots[slots.length-1].n+1))&&!q.text.trim()&&q.plain!==false;)slots.push(q);
-    const lines=addr.length?[...addr]:[o.company,one(o.location)].filter(Boolean);
+    const lines=addr.length?[...addr]:[o.company,one(String(o.location||'').split(',')[0].replace(/\s+and \d+ more$/,''))].filter(Boolean); // nur der erste Ort, nie "and 7 more"
     /* Stand im alten Brief eine Zeile mit dem Ansprechpartner, bekommt der neue sie auch */
     const at=slots.findIndex(p=>PERSON.test(p.text)),who=contactName(o.contact,st.lang);
     if(at>0&&who&&!lines.some(l=>PERSON.test(l)||l.includes(who)))lines.splice(Math.min(at,lines.length),0,who);
