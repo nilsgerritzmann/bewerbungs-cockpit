@@ -206,7 +206,7 @@ test("Rewrite: ein Wunsch ändert den jetzigen Text, der Kopf des Briefs bleibt"
 });
 test("Unterlagen-Ansicht: das Schließen-X sitzt wie in jedem Fenster (closex.spec.js)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await boot(page, { docs: { "starts/a2": DONE, ...BASE }, app: { phase: "anschreiben" } }); await review(page);
+  await boot(page, { docs: { "starts/a2": DONE, ...BASE }, app: { phase: "anschreiben" } }); await review(page); await expect(B(page, "More actions")).toBeVisible();
   await expect.poll(() => page.evaluate(() => { const d = document.querySelector("#drawer").getBoundingClientRect(), x = document.querySelector('#drawer button[aria-label="Close"]').getBoundingClientRect(), m = document.querySelector('#drawer button[aria-label="More actions"]').getBoundingClientRect(); return [Math.round(x.top - d.top), Math.round(d.right - x.right), m.right <= x.left]; })).toEqual([27, 27, true]);
 });
 test("Rewrite ohne Wunsch geht vom ursprünglichen Brief aus", async ({ page }) => {

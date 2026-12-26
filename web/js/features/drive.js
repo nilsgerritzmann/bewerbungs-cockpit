@@ -1,7 +1,7 @@
 // Dateien der Bewerbungen: Liste und Inhalte laden, benennen, ändern. Wo sie liegen (bei uns oder in Google Drive), regelt ownfiles.js. Die Ansichten stehen in files.js.
-import { S } from '../core/state.js?v=1.3.167';
-import { pad, toast, today } from '../core/util.js?v=1.3.167';
-import { DOCX, MAX, PDF, fileTool as call, isOwn } from './ownfiles.js?v=1.3.167';
+import { S } from '../core/state.js?v=1.3.168';
+import { pad, toast, today } from '../core/util.js?v=1.3.168';
+import { DOCX, MAX, PDF, fileTool as call, isOwn } from './ownfiles.js?v=1.3.168';
 export { DOCX, MAX, PDF, isOwn };
 export const GDOC='application/vnd.google-apps.document';
 const AUTH=/^(server_not_connected|needs_reauth)$/;
