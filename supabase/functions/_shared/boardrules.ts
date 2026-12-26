@@ -27,6 +27,8 @@ export function boardOf(url: unknown): string {
     if ((m = h.match(/^([\w-]+)\.recruitee\.com$/))) return "recruitee:" + m[1];
     if ((m = h.match(/^([\w-]+)\.(softgarden\.io|career\.softgarden\.de)$/)) && !/^(www|app|api|certificate)$/.test(m[1])) return "softgarden:" + m[1];
     if (/^[\w-]+\.jobs\.personio\.(de|com)$/.test(h)) return "personio:" + h;
+    if ((m = h.match(/^([\w-]+)\.teamtailor\.com$/)) && !/^(www|app|api|career|support|partner)$/.test(m[1])) return "teamtailor:" + m[1];
+    if (/^[\w-]+\.dvinci(-hr\.com|\.de)$/.test(h) && !/^(www|static)\./.test(h)) return "dvinci:" + h;
   } catch { /* keine Adresse */ }
   return "";
 }
@@ -70,6 +72,27 @@ const READ: Record<string, (name: string, get: Get) => Promise<Posting[]>> = {
         hint: [tag(head, "department"), tag(head, "occupationCategory").replace(/_/g, " ")].join(" "), entry: kind !== "intern" && (kind === "trainee" || tag(head, "seniority") === "entry-level" || tag(head, "yearsOfExperience") === "lt-1"), remote: places.length > 0 && places.every((o) => /remote/i.test(o)), text };
     });
   },
+};
+// Teamtailor und d.vinci veröffentlichen diese Listen für andere Systeme (support.teamtailor.com "RSS feed", d.vinci "Job Publication REST API", gelesen 27.12.2026)
+READ.teamtailor = async (n, get) => {
+  const out: Posting[] = [];
+  for (let o = 0; o < 1000; o += 100) {
+    const xml = String(await get(`https://${n}.teamtailor.com/jobs.rss?per_page=100&offset=${o}`));
+    if (!/<rss\b/.test(xml)) throw Object.assign(new Error("no feed"), { status: 404 });
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, x]) => x);
+    out.push(...items.map((x) => ({ id: tag(x, "guid") || urlKey(tag(x, "link")), title: tag(x, "title"), company: tag(x, "company_name"), url: tag(x, "link"),
+      places: [...x.matchAll(/<tt:location>([\s\S]*?)<\/tt:location>/g)].map(([, l]) => `${tag(l, "tt:city")}, ${tag(l, "tt:country")}`), posted: date(tag(x, "pubDate")), hint: tag(x, "tt:department"),
+      remote: /fully/i.test(tag(x, "remoteStatus")), text: tag(x, "description") })));
+    if (items.length < 100) break;
+  }
+  return out;
+};
+READ.dvinci = async (host, get) => {
+  const j = await get(`https://${host}/jobPublication/list.json`);
+  if (!Array.isArray(j)) throw Object.assign(new Error("no feed"), { status: 404 });
+  return j.map((p: any) => ({ id: String(p.id), title: p.position, company: "", url: p.jobPublicationURL,
+    places: arr(p.jobOpening?.locations).concat(p.jobOpening?.location ?? []).map((l: any) => { const c = l?.address?.country?.name ?? l?.country?.name ?? ""; return `${l?.address?.city || l?.name || ""}, ${/^(de|germany|deutschland)$/i.test(c) || (!c && /\.de$|dvinci/.test(host)) ? "Germany" : c}`; }),
+    posted: date(p.startDate ?? p.jobOpening?.createdDate), hint: String(p.jobOpening?.department ?? p.jobOpening?.categories?.[0]?.name ?? ""), text: textOf([p.introduction, p.tasks && "<h2>Aufgaben</h2>" + p.tasks, p.profile && "<h2>Profil</h2>" + p.profile, p.weOffer].filter(Boolean).join("\n")) }));
 };
 async function lever(host: string, n: string, get: Get): Promise<Posting[]> {
   return arr(await get(`https://${host}/v0/postings/${encodeURIComponent(n)}?mode=json`)).map((p) => ({ id: String(p.id), title: p.text, company: "", url: p.hostedUrl, places: (arr(p.categories?.allLocations).length ? arr(p.categories.allLocations) : [p.categories?.location ?? ""]).map((l: string) => l + (p.country === "DE" ? ", Germany" : "")), posted: date(p.createdAt),

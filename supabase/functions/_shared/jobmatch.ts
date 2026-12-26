@@ -123,7 +123,7 @@ export function freshness(j: Pick<Job, "posted" | "until">, now = Date.now()): n
 }
 /** Alle passenden Stellen, beste zuerst. Gleiche Anzeigen derselben Firma stehen nur einmal da (die mit dem besten Ort).
  * Ab der vierten Stelle einer Firma rutschen weitere nach hinten, damit keine Firma die Liste füllt. */
-export function rank<T extends Job>(jobs: T[], p: Prefs, { limit = 300, now = Date.now() } = {}): (Match & { job: T })[] {
+export function rank<T extends Job>(jobs: T[], p: Prefs, { limit = 500, now = Date.now() } = {}): (Match & { job: T })[] {
   const best = new Map<string, Match & { job: T }>();
   for (const job of jobs) {
     const m = matchJob(job, p);
