@@ -159,3 +159,8 @@ test("Zahlen und Sätze von der Webseite fallen auf und werden in einer weiteren
   const { r, calls } = await run([PLAN, paras({ ...GOOD, 7: bad }), judge({}, N - sentences(GOOD[7]).length + 1), { absaetze: [{ absatz: 4, saetze: [{ text: ok, beleg: "Birkenhof baut ein Werk in Bonn" }] }] }], O2);
   assert.equal(calls.length, 4); assert.match(calls[3][1], /Absatz 4 hat [^]*Die Länge passt[^]*Zahl von der Webseite/); assert.equal(r.ans.paragraphs[3].text, ok);
 });
+test("Antwort auf die einmalige Frage steht in jedem Auftrag und gilt als belegt, ohne sie ändert sich nichts", async () => {
+  const goal = "Ich will planen, weil ich im Lager 7 Touren verteilt habe.", { calls } = await run([PLAN, paras(GOOD), judge()], { ...O, goal });
+  assert.equal(calls.length, 3); for (const c of calls) assert.ok(c[1].includes(goal)); assert.deepEqual(lint(st, { ...GOOD, 5: GOOD[5] + " Im Lager habe ich 7 Touren verteilt." }, { ...O, goal }), []);
+  assert.equal(letterPrompt(st, { ...O, goal: "" }), letterPrompt(st, O)); assert.doesNotMatch(letterPrompt(st, O), /beruflich will/);
+});

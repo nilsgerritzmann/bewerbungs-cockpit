@@ -83,8 +83,8 @@ test("Practice: Start, Suche, Story öffnen und anlegen", async ({ page }) => {
 test("Tour wechselt die Seiten und endet beim Plus", async ({ page }) => {
   const { errors } = await open(page); await page.locator("#setupBtn").click(); await page.locator("#stDrawer").getByRole("button", { name: "Intro tour" }).click();
   const next = page.locator(".trc .pri"), seen = []; await expect(next).toBeVisible();
-  for (let i = 0; i < 5; i++) { seen.push(await page.locator("h1").textContent()); await page.waitForTimeout(500); const h = await page.locator(".trh").boundingBox(), c = await page.locator(".trc").boundingBox(); expect(h.width).toBeGreaterThan(20); if (h.height < 400) expect(h.y >= c.y + c.height || h.y + h.height <= c.y).toBe(true); await next.click(); }
-  expect(seen).toEqual(["Pipeline", "Today", "Today", "Today", "Pipeline"]); await expect(page.getByRole("heading", { name: "Save a new job" })).toBeVisible(); expect(errors).toEqual([]);
+  for (let i = 0; i < 4; i++) { seen.push(await page.locator("h1").textContent()); await page.waitForTimeout(500); const h = await page.locator(".trh").boundingBox(), c = await page.locator(".trc").boundingBox(); expect(h.width).toBeGreaterThan(20); if (h.height < 400) expect(h.y >= c.y + c.height || h.y + h.height <= c.y).toBe(true); await next.click(); }
+  expect(seen).toEqual(["Pipeline", "Today", "Today", "Pipeline"]); await expect(page.getByRole("heading", { name: "Save a new job" })).toBeVisible(); expect(errors).toEqual([]);
 });
 
 test("Am Rechner bleibt alles vom Handy unsichtbar", async ({ page }) => {

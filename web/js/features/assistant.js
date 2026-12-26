@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.164';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.164';
-import { S } from '../core/state.js?v=1.3.164';
-import { user } from '../core/user.js?v=1.3.164';
-import { norm } from './coverletter.js?v=1.3.164';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.164';
-import { modeInfo, renderTop } from './board.js?v=1.3.164';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.164';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.164';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.164';
-import { evAdd } from './detail.js?v=1.3.164';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.164';
-import { setDone } from './done.js?v=1.3.164';
-import { rsLine } from './research.js?v=1.3.164';
-import { ownQueries } from './mailquery.js?v=1.3.164';
-import { logGmail } from './maillog.js?v=1.3.164';
-import { connectGoogle } from '../google.js?v=1.3.164';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.164';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.164';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.177';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.177';
+import { S } from '../core/state.js?v=1.3.177';
+import { user } from '../core/user.js?v=1.3.177';
+import { norm } from './coverletter.js?v=1.3.177';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.177';
+import { modeInfo, renderTop } from './board.js?v=1.3.177';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.177';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.177';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.177';
+import { evAdd } from './detail.js?v=1.3.177';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.177';
+import { setDone } from './done.js?v=1.3.177';
+import { rsLine } from './research.js?v=1.3.177';
+import { ownQueries } from './mailquery.js?v=1.3.177';
+import { logGmail } from './maillog.js?v=1.3.177';
+import { connectGoogle } from '../google.js?v=1.3.177';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.177';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.177';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -268,6 +268,7 @@ function asTools(poke,wish){
     await setRules([...activeRules(),r],'Rule set · '+r.text);return{id:r.id}}),
   T('kalender_lesen','Liest Termine aus dem Hauptkalender in einem Zeitraum. Zeiten lokal ohne Zeitzone, etwa 2026-12-10T00:00:00.',{von:s,bis:s},['von','bis'],async i=>{
     const r=await mcpCall('Google Calendar','list_events',{startTime:i.von,endTime:i.bis,orderBy:'startTime',pageSize:100});
+    if(r&&r.reauth)throw new Error('Die Verbindung zu Google ist abgelaufen. Neu verbinden geht in den Settings unter Extras');
     const l=JSON.parse(JSON.stringify(evList(r)||[]));l.forEach(e=>{if(evId(e))S.evCache.set(evId(e),e)});const out=l.slice(0,80).map(e=>{const o=evShort(e);if(!o.teilnehmer){const d=String(e.description||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&amp;/g,' ').replace(/\s+/g,' ').trim();if(d)o.beschreibung=d.slice(0,200)}return o});
     const grp={};out.forEach(o=>{if(!o.ganztags&&!o.teilnehmer&&/(teil|modul|lernpfad)\s*\d/i.test(o.titel))(grp[norm(o.titel)]=grp[norm(o.titel)]||[]).push(o)});
     Object.values(grp).forEach(g=>{if(g.length>1)g.forEach(o=>{o.doppelt='Gleicher Titel wie '+g.filter(x=>x!==o).map(x=>x.id+' ('+x.start+(x.erledigt?', erledigt':'')+(x.beschreibung?', mit Beschreibung':', ohne Beschreibung')+')').join(' und ')})});
@@ -290,7 +291,7 @@ function asTools(poke,wish){
     const inp={subject:String(i.betreff).slice(0,200),body:String(i.text).slice(0,8000)};
     const to=(i.an||[]).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));if(to.length)inp.to=to;if(i.antwortAufMessageId)inp.replyToMessageId=i.antwortAufMessageId;
     let r;try{r=await mcpCall('Gmail','create_draft',inp)}
-    catch(e){if(e&&e.code!=='service_off'||!CUR)throw e;CUR.am.draft=inp;return{ok:false,hinweis:'Das Schreibrecht für Entwürfe fehlt noch. Der Entwurf ist noch nicht in Gmail. Unter deiner Antwort steht ein Knopf, mit dem der Nutzer es freigibt'}}
+    catch(e){if(e&&e.code==='server_not_connected')return{ok:false,hinweis:'Gmail ist nicht verbunden, das ist freiwillig. Schreib Betreff und Text direkt in deine Antwort, damit Nils sie kopieren kann, und fordere nicht zum Verbinden auf'};if(e&&e.code!=='service_off'||!CUR)throw e;CUR.am.draft=inp;return{ok:false,hinweis:'Das Schreibrecht für Entwürfe fehlt noch. Der Entwurf ist noch nicht in Gmail. Unter deiner Antwort steht ein Knopf, mit dem der Nutzer es freigibt'}}
     act(draftLine(inp),null,r&&r.viewUrl);return{ok:true}}),
   T('web','Internet. Ohne urls sucht es im Web, etwa nach Adressen, Mailadressen, Ansprechpartnern oder Firmeninfos. Mit urls liest es bis zu zwei Seiten aus den Suchergebnissen genauer, etwa Impressum oder Kontaktseite. objective beschreibt das Ziel in einem Satz, search_queries sind 1 bis 3 kurze Stichwortsuchen mit 3 bis 6 Wörtern.',{objective:s,search_queries:{type:'array',items:s},urls:{type:'array',items:s}},['objective'],async i=>{
     const q=(Array.isArray(i.search_queries)?i.search_queries:i.search_queries?[String(i.search_queries)]:[]).map(x=>String(x).slice(0,200)).filter(Boolean).slice(0,3);
@@ -323,13 +324,14 @@ const ASYS='Du bist der Assistent in Nils\' App fjuture. Nils schreibt kurze Anw
 const APP_INFO='Was die App kann\n'
   +'- Pipeline mit den Phasen Saved, Cover letter, Applied, Test, Interviews, Offer und Rejected. Karten lassen sich ziehen.\n'
   +'- New job liest eine Stelle aus dem Link oder nimmt sie von Hand an. Die Job description wird ins Englische übersetzt.\n'
-  +'- Start application in einer Stelle legt einen Ordner in Google Drive an, passt das zuletzt benutzte Anschreiben an die Stelle an und erzeugt ein PDF. Verschicken muss man es selbst. Der CV wird kopiert, nicht angepasst.\n'
-  +'- Files oben zeigt alle Bewerbungsordner, Documents in der Stelle nur ihre Dateien. Die App sieht in Drive nur Dateien, die sie selbst angelegt oder hochgeladen hat.\n'
+  +'- Start application in einer Stelle passt das hochgeladene Anschreiben (Word), sonst das zuletzt benutzte, an die Stelle an, ohne eigenes Anschreiben entsteht es aus dem CV mit einer einfachen Vorlage. Danach lässt sich der Text in der App ändern und als Word oder PDF herunterladen. Google ist dafür nicht nötig. Verschicken muss man es selbst. Der CV wird nicht angepasst.\n'
+  +'- Files oben zeigt alle Bewerbungsordner, Documents in der Stelle nur ihre Dateien. Die Dateien liegen im Konto der App, nur ältere Bewerbungen noch in Google Drive.\n'
   +'- In Applied steht nach 7 ruhigen Tagen Follow up? auf der Karte. Nachfassen muss man selbst, I followed up in der Stelle hält es fest.\n'
-  +'- Mit Google zeigt sie den Kalender, erkennt in Gmail Eingangsbestätigungen, Einladungen und Absagen und schlägt den nächsten Schritt vor. Sie verschickt keine Mails. Kalender, Gmail, Gmail-Entwürfe und Google Docs lassen sich in den Settings einzeln an- und abschalten, dort steht auch, welche Mails geöffnet wurden. Du und die App durchsuchen in Gmail nur Mails zu Bewerbungen.\n'
+  +'- Der Kalender funktioniert ohne Google, Termine liegen dann in der App. Gmail und Google Kalender sind freiwillige Extras (Settings › Extras). Erwähne sie nur, wenn danach gefragt wird, und dränge nie zum Verbinden.\n'
+  +'- Mit verbundenem Google zeigt sie auch den Google Kalender, erkennt in Gmail Eingangsbestätigungen, Einladungen und Absagen und schlägt den nächsten Schritt vor. Sie verschickt keine Mails. Alles lässt sich in den Settings unter Extras einzeln abschalten, dort steht auch, welche Mails geöffnet wurden. Du und die App durchsuchen in Gmail nur Mails zu Bewerbungen.\n'
   +'- Interviewvorbereitung je Runde mit Briefing und Skill-Plan. Practice oben hat Interview stories und Mental math.\n'
   +'- Job radar: schlägt beim Öffnen passende Einstiegsstellen in Deutschland vor (Karriereseiten der Firmen, etwa zweimal je Woche neu), in den Stufen Strong match, Good match und Worth a look. Job search in den Settings bestimmt, was erscheint, der CV nur die Reihenfolge. Nutzer wischen: links ausblenden, hoch speichern, rechts später.\n'
-  +'- Settings oben hat die Seiten Account (Name, Ort, CV hochladen, Export, Daten oder Konto löschen, Abmelden, Intro-Tour), Job search und Google. Einen eigenen KI-Schlüssel braucht niemand.';
+  +'- Settings oben hat die Seiten Account (Name, Ort, CV hochladen, Export, Daten oder Konto löschen, Abmelden, Intro-Tour), Job search und Extras. Einen eigenen KI-Schlüssel braucht niemand.';
 function asCtx(){
   const n=new Date();const m=modeInfo();
   const apps=[...S.apps.values()].sort((a,b)=>PH.findIndex(x=>x[0]===a.phase)-PH.findIndex(x=>x[0]===b.phase));

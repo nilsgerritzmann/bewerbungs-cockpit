@@ -15,12 +15,12 @@ const upload = async (page, name, buffer) => { const c = page.waitForEvent("file
 
 for (const width of [1440, 390]) test(`Einrichtung: CV hochladen füllt Name und Ort (${width})`, async ({ page }) => {
   await page.setViewportSize({ width, height: width < 700 ? 844 : 900 }); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  const m = await mockBackend(page, { docs: {} }); await page.goto("/"); const box = page.locator(".cvbox");
-  await expect(box).toContainText("Word or PDF file"); await shot(page, "setup-leer-" + width);
-  await upload(page, "scan.pdf", empty); await expect(box.locator(".note")).toContainText("it may be a scan"); await expect(box.locator("textarea")).toBeVisible(); await shot(page, "setup-scan-" + width);
-  await upload(page, "Lena CV.pdf", pdf); await expect(box.locator(".note")).toHaveText(/^Lena CV\.pdf, /); await expect(page.getByLabel("Name")).toHaveValue("Lena Beispiel"); await expect(page.getByLabel("City")).toHaveValue("Münster");
+  const m = await mockBackend(page, { docs: {} }); await page.goto("/"); await page.getByRole("button", { name: "Set it up in 2 minutes" }).click(); const box = page.locator("#obBox"), note = box.locator('[role="status"]');
+  await expect(box).toContainText("Word or PDF, or drop it here"); await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled(); await shot(page, "setup-leer-" + width);
+  await upload(page, "scan.pdf", empty); await expect(note).toContainText("it may be a scan"); await expect(box.locator("textarea")).toBeVisible(); await shot(page, "setup-scan-" + width);
+  await upload(page, "Lena CV.pdf", pdf); await expect(box).toContainText("Lena CV.pdf"); await expect(note).toHaveText("Ready to use"); await expect(page.getByLabel("Name")).toHaveValue("Lena Beispiel"); await expect(page.getByLabel("City")).toHaveValue("Münster");
   await box.getByRole("button", { name: "Hide text" }).click(); await shot(page, "setup-cv-" + width);
-  await page.getByRole("button", { name: "Next", exact: true }).click(); await expect(page.getByRole("button", { name: "Connect Google" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click(); await expect(page.getByRole("heading", { name: "What do you want to do" })).toBeVisible();
   const p = saved(m); expect([p.name, p.city, p.cv.file]).toEqual(["Lena Beispiel", "Münster", "Lena CV.pdf"]); expect(p.text).toContain("Praktikum Controlling mit Reporting"); expect(p.text).not.toMatch(/@|23456789/); expect(errors).toEqual([]);
 });
 
@@ -33,4 +33,8 @@ for (const width of [1440, 390]) test(`Settings: CV steht unter Account, eine ne
   let p = saved(m); expect([p.name, p.city, p.cv.file]).toEqual(["Jo Test", "Berlin", "Jonas.docx"]); expect(p.search).toEqual(search); expect(p.text).toContain("CATIA und SolidWorks"); expect(p.text).not.toContain("@");
   await box.getByRole("button", { name: "Show text" }).click(); await expect(box.locator("textarea")).toHaveValue(/Ansys/); await shot(page, "account-text-" + width); await box.locator("textarea").fill("Neuer Text"); await page.locator("#stDrawer .stsave .btn").click(); await expect(page.locator("#stDrawer .stmsg")).toHaveText("Saved");
   p = saved(m); expect([p.text, p.name]).toEqual(["Neuer Text", "Jo Test"]); expect(p.search).toEqual(search);
+});
+for (const width of [1440, 390]) test(`Einstellungen: Beweggrund für alle Anschreiben ändern (${width})`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width < 700 ? 844 : 900 }); const m = await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Jo Test", goal: "Alt", done: true } } }); await page.goto("/"); await page.locator("#setupBtn").click(); if (width < 700) await page.locator(".stme").click();
+  const f = page.getByLabel("What you want from your job"); await expect(f).toHaveValue("Alt"); await f.fill("Ich will planen, das habe ich im Verein gemerkt."); await shot(page, "settings-grund-" + width); await page.locator("#stDrawer").getByRole("button", { name: "Save", exact: true }).click(); await expect.poll(() => saved(m)?.goal).toBe("Ich will planen, das habe ich im Verein gemerkt."); expect(saved(m).name).toBe("Jo Test");
 });

@@ -27,15 +27,16 @@ export async function drive(uid: string, tool: string, i: any) {
       }
       return driveTree(all);
     }
-    case "read_file": { // PDF und Word im Original, Google-Dokumente als PDF
+    case "read_file": { // PDF und Word im Original, Google-Dokumente als PDF oder mit as "docx" als Word-Datei
       const f = await alive(uid, i.id); if (!f) throw new GoogleError("file_gone", "Die Datei gibt es in Google Drive nicht mehr.", 404);
-      const url = f.mimeType === GDOC ? `${DRIVE}/${f.id}/export?mimeType=${encodeURIComponent(PDF)}` : `${DRIVE}/${f.id}?alt=media`;
+      const out = i.as === "docx" ? DOCX : PDF;
+      const url = f.mimeType === GDOC ? `${DRIVE}/${f.id}/export?mimeType=${encodeURIComponent(out)}` : `${DRIVE}/${f.id}?alt=media`;
       const r = await fetch(url, { headers: { Authorization: `Bearer ${await accessToken(uid)}` } });
       if (!r.ok) throw new GoogleError("tool_error", "Die Datei konnte nicht gelesen werden (" + r.status + ").", 502);
       if (Number(r.headers.get("content-length") ?? 0) > MAX) { await r.body?.cancel(); throw new GoogleError("too_large", "Die Datei ist zu groß.", 413); }
       const bytes = new Uint8Array(await r.arrayBuffer());
       if (bytes.length > MAX) throw new GoogleError("too_large", "Die Datei ist zu groß.", 413);
-      return { mime: f.mimeType === GDOC ? PDF : f.mimeType, data: base64(bytes) };
+      return { mime: f.mimeType === GDOC ? out : f.mimeType, name: f.name, data: base64(bytes) };
     }
     case "add_file": { // neue Datei im Ordner, oder replace = Inhalt einer vorhandenen Datei austauschen
       const mime = i.mime === PDF ? PDF : i.mime === DOCX ? DOCX : "";

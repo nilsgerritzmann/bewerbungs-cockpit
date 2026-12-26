@@ -5,7 +5,7 @@ import { type Field, fieldOf } from "./fields.ts";
 import { urlKey } from "./radarrules.ts";
 
 /** Stelle aus einer Liste. text fehlt, wenn das System ihn nur einzeln liefert, dann führt detail zur Anzeige. */
-export type Posting = { id: string; title: string; company: string; url: string; places: string[]; posted: string | null; hint: string; entry?: boolean; remote?: boolean; text?: string; detail?: string };
+export type Posting = { id: string; title: string; company: string; url: string; places: string[]; posted: string | null; hint: string; entry?: boolean; remote?: boolean; text?: string; detail?: string; senior?: boolean };
 type Get = (url: string) => Promise<any>; // liest JSON, bei Personio Text. Wirft bei Fehlern mit { status }
 
 const arr = (x: any): any[] => Array.isArray(x) ? x : [];
@@ -37,11 +37,11 @@ const READ: Record<string, (name: string, get: Get) => Promise<Posting[]>> = {
     const base = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(n)}/postings`, out: any[] = [];
     for (let o = 0, total = 1; o < total && o < 1500; o += 100) { const j = await get(`${base}?country=de&limit=100&offset=${o}`); total = Number(j.totalFound) || 0; out.push(...arr(j.content)); }
     return out.map((p) => ({ id: String(p.id), title: p.name, company: p.company?.name, url: `https://jobs.smartrecruiters.com/${encodeURIComponent(p.company?.identifier ?? n)}/${p.id}`, places: [`${p.location?.city ?? ""}, Germany`], posted: date(p.releasedDate),
-      hint: [p.department?.label, p.function?.label].filter(Boolean).join(" "), entry: p.experienceLevel?.id === "entry_level" && !/part|temp/.test(p.typeOfEmployment?.id ?? ""), remote: !!p.location?.remote, detail: `${base}/${p.id}` }));
+      hint: [p.department?.label, p.function?.label].filter(Boolean).join(" "), entry: p.experienceLevel?.id === "entry_level" && !/part|temp/.test(p.typeOfEmployment?.id ?? ""), remote: !!p.location?.remote, detail: `${base}/${p.id}`, senior: /mid_senior|director|executive/.test(p.experienceLevel?.id ?? "") }));
   },
+  // content=true liefert alle Texte in einem Abruf
   async greenhouse(n, get) {
-    const base = `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(n)}/jobs`;
-    return arr((await get(base)).jobs).map((p) => ({ id: String(p.id), title: p.title, company: p.company_name, url: p.absolute_url, places: String(p.location?.name ?? "").split(/[;|]/), posted: date(p.first_published ?? p.updated_at), hint: "", remote: /remote/i.test(p.location?.name ?? ""), detail: `${base}/${p.id}` }));
+    return arr((await get(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(n)}/jobs?content=true`)).jobs).map((p) => ({ id: String(p.id), title: p.title, company: p.company_name, url: p.absolute_url, places: String(p.location?.name ?? "").split(/[;|]/), posted: date(p.first_published ?? p.updated_at), hint: "", remote: /remote/i.test(p.location?.name ?? ""), text: textOf(p.content) }));
   },
   lever: (n, get) => lever("api.lever.co", n, get), levereu: (n, get) => lever("api.eu.lever.co", n, get),
   async ashby(n, get) {
@@ -103,10 +103,19 @@ const START = /trainee|graduate|absolvent|berufseinst|direkteinst|(?<!quer)einst
 const NOT = /werkstud|working student|praktik|\bintern(ship)?\b|ausbildung|auszubild|\bazubi|dual(es|er|en)? stud|\blead\b|head of|teamleit|abschlussarbeit|thesis|bachelorarbeit|masterarbeit|initiativ|talent ?pool|speculative|unsolicited|workshop|aushilf|minijob/i;
 // Ohne Hinweis im Titel, etwa bei "Entwicklungsingenieur": Die Anzeige lädt Absolventen selbst ein
 const WELCOME = /(auch|gerne?|oder|als|für) (\p{L}+ ){0,3}(berufseinsteiger|berufsanfänger|absolvent)|(berufseinsteiger|berufsanfänger|absolvent)[^.\n]{0,70} (willkommen|geeignet)|recent graduates?|(recent|fresh|new) graduate|graduates (are )?welcome|entry[ -]level (position|role)/iu;
-/** "sure" steht im Titel, "maybe" braucht den Beleg im Text (Studium verlangt) */
+// Die Anzeige verlangt wenig Erfahrung: "erste Berufserfahrung", "0 bis 2 Jahre"
+const FIRST = /erste[nr]? (\p{L}+[ -]){0,2}(berufs|praxis|arbeits)?(erfahrung|praxis)|first (\p{L}+ ){0,2}(work |professional )?experience|initial (professional |work )?experience|(?<![\d.,])[01] ?(-|–|bis|to) ?[123] ?(jahre|years)/iu;
+// Zahl der Jahre nur zusammen mit "Erfahrung", sonst zählte "seit 30 Jahren am Markt" mit
+const N = "(?<![\\d.,])(?<![01] ?(?:-|–|bis|to) ?)([3-9]|1\\d|drei|vier|fünf|three|four|five)\\+?(?: ?(?:-|–|bis|to) ?\\d+)? ?(?:jahre[n]?|years?)";
+const YEARS = new RegExp(`${N}[^.\\n]{0,40}(erfahrung|praxis|experience)|(erfahrung|experience)[^.\\n]{0,30}${N}|mehrjährig|langjährig|several years`, "i");
+/** Kommt nach dem Titel überhaupt in Frage? Ausgeschlossen sind nur Praktikum, Ausbildung, Leitung und Senior. */
+export const possible = (p: Posting) => { const t = String(p.title ?? ""); return !!t && !NOT.test(t) && !(/senior/i.test(t) && !/junior/i.test(t)) && (!p.senior || START.test(t)); };
+/** "sure" steht im Titel. "maybe" braucht keinen Titel wie Trainee oder Junior: Das System oder der Anzeigentext nennt den Einstieg. */
 export function entryOf(p: Posting): "sure" | "maybe" | "" {
-  const t = String(p.title ?? "");
-  return !t || NOT.test(t) || (/senior/i.test(t) && !/junior/i.test(t)) ? "" : START.test(t) ? "sure" : (p.entry || (!!p.text && WELCOME.test(p.text))) && fieldOf({ title: t }).field ? "maybe" : "";
+  if (!possible(p)) return "";
+  if (START.test(p.title)) return "sure";
+  const t = p.text ?? "";
+  return p.entry || WELCOME.test(t) || (FIRST.test(t) && !YEARS.test(t)) ? "maybe" : "";
 }
 /** Firmen, die dieselben Stellen massenhaft für viele Orte schalten. Sie würden den Bestand fluten. */
 export const SKIP = ["recruitee:kbmarketinggmbh1"];
@@ -130,7 +139,7 @@ const section = (t: string, r: RegExp) => { const ls = t.split("\n"), i = ls.fin
 export function rowFrom(board: string, p: Posting, company: string, now: string) {
   const kind = entryOf(p), cities = germanCities(p.places), text = p.text ?? "";
   if (!kind || !cities || !p.id || !/^https:\/\//.test(p.url ?? "")) return null;
-  if (kind === "maybe" && (!STUDY.test(text) || /([3-9]|drei|fünf|three|five)\+?( bis | to |-)?\d* ?(jahre|years)/i.test(text))) return null;
+  if (kind === "maybe" && (!STUDY.test(text) || YEARS.test(text))) return null;
   const low = text.toLowerCase(), de = (low.match(/\b(und|die|der|mit|für|wir|du)\b/g) ?? []).length, en = (low.match(/\b(and|the|with|for|we|you|our)\b/g) ?? []).length, language = de + en < 10 ? "" : de > en ? "German" : "English";
   const asks = [/deutsch(kenntnis|e sprach)|deutsch und englisch|fließend\w* deutsch|verhandlungssicher\w* deutsch|deutsch (auf|in|fließend|mindestens|\(?[bc][12])|(fluent|business|native|excellent|good|strong)[\w -]{0,20} german|german (skills|language|proficiency|\(?[bc][12]|native|is required)/.test(low) && "German", /englischkenntnis|deutsch und englisch|fließend\w* englisch|englisch (auf|in|fließend|\(?[bc][12])|deutsch-? und englisch|(fluent|business|excellent|good|strong)[\w -]{0,20} english|english (skills|language|proficiency)/.test(low) && "English"].filter(Boolean).join(" and ");
   const need = section(text, /profil\b|mitbring|bringst|qualifi|anforderung|requirement|you bring|about you|your background|looking for|das hast du|überzeug/i), tasks = section(text, /aufgabe|erwartet|responsibilit|you.?ll do|what you will|your (role|mission|tasks)|deine rolle|was du (machst|tust)|tätigkeit/i);

@@ -1,14 +1,14 @@
 // Board: Pipeline, Kopfzeile, Archiv, Neue Stelle. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.164';
-import { placeOf } from '../core/country.js?v=1.3.164';
-import { S } from '../core/state.js?v=1.3.164';
-import { evTime, kind } from './calendar.js?v=1.3.164';
-import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.164';
-import { openDetail } from './detail.js?v=1.3.164';
-import { fillPending } from './job.js?v=1.3.164';
-import { renderToday } from './dashboard.js?v=1.3.164';
-import { renderList, renderPractice, syncNav } from './mobile.js?v=1.3.164';
-import { openManual } from './manual.js?v=1.3.164';
+import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.177';
+import { placeOf } from '../core/country.js?v=1.3.177';
+import { S } from '../core/state.js?v=1.3.177';
+import { evTime, kind } from './calendar.js?v=1.3.177';
+import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.177';
+import { openDetail } from './detail.js?v=1.3.177';
+import { fillPending } from './job.js?v=1.3.177';
+import { renderToday } from './dashboard.js?v=1.3.177';
+import { renderList, renderPractice, syncNav } from './mobile.js?v=1.3.177';
+import { openManual } from './manual.js?v=1.3.177';
 
 
 export function modeInfo(){
@@ -30,7 +30,7 @@ export function renderTop(){
   const md=$('mode');md.textContent=m[0];md.title=m[1];md.style.background=m[2];md.style.color=m[3];
   const dn=!!(S.daily.week||{})[today];$('pracOk').hidden=$('mathOk').hidden=!dn;
   {const t='Practice'+(dn?', mental math done today':'');$('pracBtn').title=t;$('pracBtn').setAttribute('aria-label',t)}
-  {const an=all.filter(a=>a.phase==='absage').length,ab=$('archBtn');ab.textContent=an+' rejected';ab.hidden=!an;if(an)$('sum').textContent+=' ·'}
+  {const an=all.filter(a=>a.phase==='absage').length,ab=$('archBtn');ab.textContent=an+' rejected';ab.hidden=!an}
   syncNav();renderPractice();
 }
 

@@ -21,7 +21,7 @@ export const POOL = {
 };
 
 /** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */
-export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null, list = null, pool = POOL } = {}) {
+export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null, list = null, pool = POOL, pdf = null, store = new Map() } = {}) {
   const calls = [];
   // Geschriebenes liegt über docs, denn ohne Realtime lädt die App nach eigenen Schreibzugriffen selbst neu. null heißt gelöscht.
   const written = new Map();
@@ -59,6 +59,16 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
       written.set(b.p_path, { ...current()[b.p_path], ...b.p_patch });
       return route.fulfill({ status: 204, body: "" });
     }
+    // Eigene Dateien: store ist der Speicher (Pfad → Inhalt), pdf der Umwandler
+    if (url.pathname.startsWith("/storage/v1/object/files")) {
+      const m = route.request().method(), path = decodeURIComponent(url.pathname.slice("/storage/v1/object/files/".length));
+      if (m === "DELETE") { for (const p of route.request().postDataJSON().prefixes) store.delete(p); return json([]); }
+      if (m === "GET") return store.has(path) ? route.fulfill({ status: 200, contentType: "application/octet-stream", body: store.get(path) }) : json({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);
+      // Der Browser schickt die Datei als Formular, der Inhalt steht zwischen dem letzten Kopf und der Grenze am Ende
+      const b = route.request().postDataBuffer(), end = b.lastIndexOf("\r\n--"), head = b.lastIndexOf("\r\n\r\n", b.indexOf("filename=") < 0 ? end : b.indexOf("\r\n\r\n", b.indexOf("filename=")));
+      store.set(path, b.subarray(head + 4, end)); return json({ Id: "x", Key: "files/" + path });
+    }
+    if (url.pathname === "/functions/v1/pdf" && pdf) { const r = await pdf(route.request().postDataJSON()); return r.error ? json({ error: r.error, message: r.error }, r.status || 502) : json(r); }
     if (url.pathname === "/functions/v1/google" && google) {
       const b = route.request().postDataJSON();
       const payload = await google(b);
@@ -91,7 +101,7 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
   // supabase-js kommt vom CDN. Ohne Zugang zu esm.sh zeigt SUPABASE_JS_FILE auf ein lokales Bündel.
   const sbFile = process.env.SUPABASE_JS_FILE;
   await page.route("**/esm.sh/**", (route) => (sbFile ? route.fulfill({ path: sbFile, contentType: "application/javascript" }) : route.continue()));
-  return { calls, patches, sets };
+  return { calls, patches, sets, store };
 }
 
 // Seite der unteren Leiste am Handy: today, pipeline, radar, practice, files

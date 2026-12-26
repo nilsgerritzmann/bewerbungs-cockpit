@@ -1,17 +1,19 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.164";
-import { S } from "./core/state.js?v=1.3.164";
-import { manage } from "./gemini.js?v=1.3.164";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.164";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.164";
-import { VERSION, RELEASED } from "./version.js?v=1.3.164";
-import { mailLog } from "./features/maillog.js?v=1.3.164";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.164";
-import { fileRows, importFile, library } from "./features/basefiles.js?v=1.3.164";
-import { cvField, cvPatch } from "./features/cvread.js?v=1.3.164";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.164";
-import { startIntroTour } from "./tour.js?v=1.3.164";
+import { supabase, auth } from "./db.js?v=1.3.177";
+import { S } from "./core/state.js?v=1.3.177";
+import { manage } from "./gemini.js?v=1.3.177";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.177";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.177";
+import { VERSION, RELEASED } from "./version.js?v=1.3.177";
+import { mailLog } from "./features/maillog.js?v=1.3.177";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.177";
+import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.177";
+import { zip } from "./features/docx.js?v=1.3.177";
+import { exportFiles } from "./features/ownfiles.js?v=1.3.177";
+import { cvField, cvPatch } from "./features/cvread.js?v=1.3.177";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.177";
+import { startIntroTour } from "./tour.js?v=1.3.177";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -149,7 +151,7 @@ export function openSettings(tab, { ask } = {}) {
   dh.append(dht, dha, back);
 
   // ---- side bar, only on a wide window
-  const TABS = [["account", "Account"], ["jobs", "Job search"], ["google", "Google"]];
+  const TABS = [["account", "Account"], ["jobs", "Job search"], ["google", "Extras"]];
   const side = el("nav", "stside"); side.setAttribute("aria-label", "Settings pages");
   const tabs = el("div", "stnav"); tabs.setAttribute("role", "tablist");
   const tabBtns = {};
@@ -161,7 +163,7 @@ export function openSettings(tab, { ask } = {}) {
   const root = el("div", "stroot"), rootFoot = el("p", "note stlead", "Version " + VERSION + ", " + fmtDate(RELEASED));
   const meRow = goRow("", () => show("account"), { cls: "stme" }), face = el("span", "stface"), mailLine = el("span", "note");
   face.setAttribute("aria-hidden", "true"); meRow.prepend(face); meRow.querySelector(".strt").append(mailLine);
-  const gRow = navRow("google", "Google", () => show("google"));
+  const gRow = navRow("google", "Extras", () => show("google"));
   root.append(list(meRow),
     list(navRow("jobs", "Job search", () => show("jobs")), gRow),
     list(navRow("tour", "Intro tour", () => runTour()), navRow("privacy", "Privacy", null, { href: "privacy.html" })), rootFoot);
@@ -170,7 +172,7 @@ export function openSettings(tab, { ask } = {}) {
   const paintRoot = () => {
     const name = myName;
     meRow.querySelector(".stt").textContent = name || "Account"; face.replaceChildren(name ? initials(name) : icon(NAV_ICONS.account));
-    gRow.val.textContent = state.g.connected ? "Connected" : state.g.connected === undefined ? "" : "Not connected";
+    gRow.val.textContent = state.g.connected ? "Connected" : state.g.connected === undefined ? "" : "Optional";
   };
 
   const panels = {};
@@ -178,27 +180,31 @@ export function openSettings(tab, { ask } = {}) {
   const own = {};
   {
     const name = input(p.name, "First and last name"), city = input(p.city, "e.g. Berlin");
+    const goal = el("textarea", "fld"); goal.rows = 3; goal.maxLength = 800; goal.value = p.goal || ""; goal.placeholder = "e.g. I want to plan events. At our school festival I noticed that I enjoy it.";
     const mine = { text: p.text || "", cv: p.cv || null };
-    // an upload counts at once. With Google Drive the file also becomes the CV that every application gets a copy of
-    const cv = cvField(mine, async (x, file) => { await mergeProfile(cvPatch(x)); if (state.g.docs) importFile("cv", file).catch((e) => console.warn("cv drive", e)); });
+    // an upload counts at once, the file itself goes along with every application
+    const cv = cvField(mine, async (x, file) => { await mergeProfile(cvPatch(x)); importFile("cv", file).catch((e) => console.warn("cv file", e)); });
+    // the cover letter that the next application starts from
+    const letter = el("div", "stcard"); letter.hidden = true;
+    usable().then((lib) => { letter.append(fileRow("letter", lib, TEMPLATE)); letter.hidden = false; }).catch((e) => console.warn("letter", e));
     const saveFoot = () => {
       const msg = msgNode(); const save = btn("Save", "pri sm");
       save.onclick = async () => {
         if (!name.value.trim()) { say(msg, false, "Enter your name first"); name.focus(); return; }
         save.disabled = true; say(msg, null, "Saving");
         try {
-          await mergeProfile({ name: name.value.trim(), city: city.value.trim(), text: mine.text.trim(), cv: mine.text.trim() ? mine.cv : null, done: true });
+          await mergeProfile({ name: name.value.trim(), city: city.value.trim(), goal: goal.value.trim(), text: mine.text.trim(), cv: mine.text.trim() ? mine.cv : null, done: true });
           say(msg, true, "Saved"); myName = name.value.trim(); paintRoot();
         } catch { say(msg, false, "Could not save, try again"); }
         save.disabled = false;
       };
       const f = foot(msg, save); f.classList.add("stsave"); return f;
     };
-    own.nodes = [pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), cv]; own.foot = saveFoot();
+    own.nodes = [pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), field("What you want from your job and how you noticed it", goal, "Your cover letters use it as your reason"), cv, letter]; own.foot = saveFoot();
     panels.jobs = jobSearch({ search: sr, save: (search) => mergeProfile({ search }), start: ask && (() => { if (ui !== me) return; closeSettings(); ask(); }) });
   }
 
-  // ---- panel: Google, until the answer is there it says so
+  // ---- panel: Extras, the optional Google services. Until the answer is there it says so
   {
     const b = el("div", "ptp stbody"); const t = el("p", "note stlead", "Checking your Google connection"); t.setAttribute("role", "status"); b.append(t);
     panels.google = { node: b, foot: null };
@@ -210,39 +216,39 @@ export function openSettings(tab, { ask } = {}) {
     const pick = googlePicker(state.g, () => paintPick());
     const go = btn("Connect Google", "pri sm");
     const bottom = foot(msg, go);
-    // nothing to do: no text and no button, "Reconnect Google" waits in the menu
+    // nothing to do: no button, "Reconnect Google" waits in the menu
     const paintPick = () => {
-      const v = pick.view(); const quiet = v.label === "Reconnect Google" && !state.g.wide;
-      lead.textContent = v.lead; go.textContent = v.label; go.classList.toggle("pri", v.pri); go.disabled = v.off;
-      lead.hidden = bottom.hidden = quiet;
+      const v = pick.view();
+      lead.textContent = v.lead; go.textContent = v.label; go.disabled = false; msg.textContent = "";
+      bottom.hidden = !!v.idle; paintSteps();
     };
     const connect = async (fail) => { try { await connectGoogle(pick.parts()); } catch (e) { fail(e.message || "Could not start the connection"); } };
-    go.onclick = () => { go.disabled = true; say(msg, null, "Opening Google"); connect((t) => { go.disabled = false; say(msg, false, t); }); };
+    go.onclick = () => { if (pick.view().drop) { disconnect(); return; } go.disabled = true; say(msg, null, "Opening Google"); connect((t) => { go.disabled = false; say(msg, false, t); }); };
     miRe.onclick = () => { setMenu(false); flash("Opening Google"); connect(flash); };
 
     const note = () => el("p", "note stlead", "You only connect again if you change your Google password or do not use the app for six months.");
     const open = (d) => { d.open = true; d.classList.add("stpage-only"); return d; };
     const page = (title, ...kids) => { const b = el("div", "ptp stbody"); b.append(...kids); subView(title, "", b); };
-    const moreList = el("div", "stlist"), steps = el("div");
+    const moreList = el("div", "stlist"), steps = el("div"); steps.hidden = true;
     const paintMore = () => {
       const rows = [];
       if (state.g.gmail) rows.push(goRow("Mails the app opened", async () => { const items = await mailLog().catch(() => null); if (items) page("Mails the app opened", ...logView(items)); else flash("Could not load the list"); }));
       rows.push(goRow("What the app reads", () => page("What the app reads", open(googlePrivacy()))));
       if (state.g.connected) rows.push(goRow("How the Google screens look", () => page("How the Google screens look", googleGuide(), note())));
       moreList.replaceChildren(...rows);
-      // whoever still has to connect sees the steps right away
-      steps.replaceChildren(); steps.hidden = !!state.g.connected;
-      if (!state.g.connected) { const how = el("details", "stdet"); how.open = true; how.append(el("summary", null, "How the Google screens look"), googleGuide()); steps.append(how); }
+    };
+    // whoever switches something on for the first time sees what comes next
+    const paintSteps = () => {
+      const on = !state.g.connected && pick.parts().length > 0; if (on === !steps.hidden) return;
+      steps.replaceChildren(); steps.hidden = !on;
+      if (on) { const how = el("details", "stdet"); how.open = true; how.append(el("summary", null, "How the Google screens look"), googleGuide()); steps.append(how); }
     };
     const paint = () => { pick.paint(state.g); paintPick(); paintMore(); paintMenu(); };
     ui.googlePaint = paint;
 
     const node = el("div", "ptp stbody");
-    // cover letter and CV that every application starts from, needs Google Drive
-    const mine = heading("Your documents"); mine.hidden = true;
-    if (state.g.docs) library().then((lib) => { mine.append(list(...fileRows(lib))); mine.hidden = false; }).catch(() => {});
     const services = list(...pick.rows); services.classList.add("stsvc");
-    node.append(lead, services, steps, mine, heading("More", moreList));
+    node.append(lead, services, steps, heading("More", moreList));
     return { node, foot: bottom, paint };
   };
   const setGoogle = (p) => {
@@ -268,11 +274,11 @@ export function openSettings(tab, { ask } = {}) {
         for (const k of await caches?.keys?.() || []) await caches.delete(k);
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
-          "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2", "icons/fj/logo.svg",
-          ...["base", "nd", "ds", "files", "overrides", "mobile", "brand"].map((n) => "css/" + n + ".css"),
-          ...["app", "boot", "brand", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
+          "data/places.txt", "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2", "icons/fj/logo.svg",
+          ...["base", "nd", "ds", "files", "overrides", "mobile", "brand", "onboard"].map((n) => "css/" + n + ".css"),
+          ...["app", "boot", "brand", "db", "feedback", "gemini", "google", "gguide", "onboard", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "drag", "drive", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "docx", "drag", "drive", "extras", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "lettertext", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "owncal", "ownfiles", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();
@@ -343,8 +349,8 @@ export function openSettings(tab, { ask } = {}) {
   // ---- confirm views (delete)
   const confirmView = (kind) => {
     const cfg = kind === "account"
-      ? { title: "Delete account", action: "delete_account", done: "Account deleted, reloading", text: "This deletes your account and everything in it: applications, stories, notes and the Google connection. You cannot sign in with it again.", btn: "Delete account" }
-      : { title: "Delete my data", action: "delete_data", done: "Data deleted, reloading", text: "This deletes your applications, stories, notes and the Google connection. Your account and login stay.", btn: "Delete my data" };
+      ? { title: "Delete account", action: "delete_account", done: "Account deleted, reloading", text: "This deletes your account and everything in it: applications, files, stories, notes and the Google connection. You cannot sign in with it again.", btn: "Delete account" }
+      : { title: "Delete my data", action: "delete_data", done: "Data deleted, reloading", text: "This deletes your applications, files, stories, notes and the Google connection. Your account and login stay.", btn: "Delete my data" };
     const body = el("div", "ptp stbody"); body.append(card(el("p", "stp", cfg.text), el("p", "note", "You held the button. Confirm once more to delete.")));
     const msg = msgNode(); const cancel = btn("Cancel", "sm"); const go = btn(cfg.btn, "sm stdanger");
     const f = foot(msg, cancel, go); msg.textContent = "Export your data first if you want a copy";
@@ -358,10 +364,11 @@ export function openSettings(tab, { ask } = {}) {
   };
 
   // ---- menu actions
-  miGoo.onclick = async () => {
+  const disconnect = async () => {
     setMenu(false);
-    try { await googleDisconnect(); state.g = {}; ui?.googlePaint?.(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect"); }
+    try { await googleDisconnect(); state.g = { connected: false }; dispatchEvent(new CustomEvent("google-changed", { detail: "off" })); ui?.googlePaint?.(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect"); }
   };
+  miGoo.onclick = disconnect;
   const exportData = async () => {
     flash("Exporting");
     try {
@@ -369,8 +376,13 @@ export function openSettings(tab, { ask } = {}) {
       const all = []; for (let from = 0; ; from += 1000) { const { data, error } = await supabase.from("documents").select("path,data").range(from, from + 999); if (error) throw error; all.push(...data); if (data.length < 1000) break; }
       const docs = all.length;
       if (await feedbackAdmin() !== null) for (const r of await ownFeedback(session.user.id)) all.push({ path: "feedback", data: r });
-      const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 1)], { type: "application/json" })); a.download = "cockpit-export-" + new Date().toISOString().slice(0, 10) + ".json"; document.body.append(a); a.click(); a.remove();
-      flash(docs + " documents exported");
+      const text = JSON.stringify(all, null, 1), name = "cockpit-export-" + new Date().toISOString().slice(0, 10);
+      // letters, CVs and PDFs go along, then the export is a zip
+      const { files, missing } = await exportFiles();
+      let blob = new Blob([text], { type: "application/json" }), end = ".json";
+      if (files.length) { const z = await zip(); blob = new Blob([z.zipSync({ "data.json": z.strToU8(text), ...Object.fromEntries(files) }, { level: 1 })], { type: "application/zip" }); end = ".zip"; }
+      const a = el("a"); a.href = URL.createObjectURL(blob); a.download = name + end; document.body.append(a); a.click(); a.remove();
+      flash(missing ? missing + " files could not be read, the rest is exported" : docs + " entries" + (files.length ? " and " + files.length + " files" : "") + " exported");
     } catch { flash("Export failed"); }
   };
 

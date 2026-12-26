@@ -1,8 +1,8 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.164";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.164";
-import { fnName } from "./stage.js?v=1.3.164";
-import { failed } from "./track.js?v=1.3.164";
+import { renewSession, supabase } from "./db.js?v=1.3.177";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.177";
+import { fnName } from "./stage.js?v=1.3.177";
+import { failed } from "./track.js?v=1.3.177";
 
 const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off"];
 const err = (code, message) => Object.assign(new Error(message), { code });
@@ -39,6 +39,9 @@ export async function callGoogle(server, tool, input) {
   }
 }
 
+/** Word → PDF auf unserem Server. { docx, tries } als base64 und Text, siehe supabase/functions/pdf. Antwort: { pdf, pages, level }. */
+export const makePdf = (body) => post("pdf", body).catch((e) => { throw QUIET.includes(e.code) ? e : failed("PDF", e); });
+
 /** Füllt den Job radar aus den gemeinsamen Stellen. Antwort: { state: "ok" | "profile", jobs }, beste zuerst. */
 export const fillRadar = () => post("radar", {}).catch((e) => { throw QUIET.includes(e.code) ? e : failed("Job radar", e); });
 /** Dieselbe Liste ohne neue Suche und ohne KI, für die Zahl am Knopf. */
@@ -49,6 +52,14 @@ let pool = null, poolAt = 0;
 export function jobPool() {
   if (!pool || Date.now() - poolAt > 6e5) { poolAt = Date.now(); pool = post("radar", { step: "pool" }); pool.catch(() => { pool = null; }); }
   return pool;
+}
+
+let places;
+/** Alle deutschen Orte, größte zuerst: [Name, Breite, Länge, Bundesland]. Kopie der Liste in supabase/functions/_shared/geo.ts, ein Test vergleicht beide. Ohne Verbindung leer. */
+export function allPlaces() {
+  places ??= fetch(new URL("../data/places.txt", import.meta.url)).then((r) => (r.ok ? r.text() : Promise.reject(new Error("places " + r.status))))
+    .then((t) => t.trim().split(";").map((x) => { const [n, a, o, s] = x.split("|"); return [n, +a, +o, +s]; }));
+  return places.catch(() => { places = null; return []; });
 }
 
 /** Lässt den Server die nächsten Firmenlisten lesen, bis keine mehr fällig ist. Läuft im Hintergrund, Fehler stören niemanden. */

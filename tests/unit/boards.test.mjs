@@ -20,6 +20,10 @@ test("Nur Einstieg: Titel zählt sicher, sonst nur mit Beleg", () => {
   assert.equal(w("Entwicklungsingenieur Mechatronik", "Du hast Maschinenbau studiert. Auch Berufseinsteiger sind willkommen."), "maybe"); assert.equal(w("Projektingenieur Energie", "Berufseinsteiger:innen, Absolvent:innen und erfahrene Ingenieur:innen sind willkommen"), "maybe");
   assert.equal(w("Entwicklungsingenieur", "Fünf Jahre Erfahrung im Maschinenbau"), ""); assert.equal(w("Senior Engineer", "Auch Berufseinsteiger"), "");
   assert.equal(k("Controller", true), "maybe"); assert.equal(k("Haustechniker", true) === "sure", false);
+  // Kein Trainee oder Consultant im Titel nötig
+  assert.equal(w("Controller", "Du hast studiert und erste Berufserfahrung im Controlling."), "maybe"); assert.equal(w("Referent Strategie", "0 bis 2 Jahre, Studium"), "maybe"); assert.equal(w("Analyst", "First professional experience is a plus"), "maybe");
+  assert.equal(w("Controller", "Erste Erfahrung schön, mindestens 3 Jahre Berufserfahrung"), ""); assert.equal(w("Controller", "Mehrjährige Berufserfahrung, erste Praxis reicht nicht"), ""); assert.equal(w("Controller", "10-12 years"), "");
+  assert.equal(w("Controller", "Seit 30 Jahren am Markt. Erste Berufserfahrung genügt."), "maybe"); assert.equal(w("Controller", "1-3 Jahre Berufserfahrung"), "maybe");
 });
 
 test("Orte: nur Deutschland", () => {

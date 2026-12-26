@@ -23,17 +23,32 @@ Deno.serve(async (req) => {
     if (t?.refresh_token) await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: t.refresh_token }) }).catch(() => {});
   };
 
+  // Eigene Dateien (Bucket files). Vor dem Konto löschen: Supabase lehnt das Löschen eines Kontos ab, dem noch Dateien gehören.
+  const wipeFiles = async () => {
+    const box = sb.storage.from("files");
+    for (let n = 0; n < 50; n++) {
+      const { data, error } = await box.list(uid, { limit: 100 });
+      if (error) throw new Error(error.message);
+      if (!data?.length) return;
+      const { error: e } = await box.remove(data.map((f: any) => uid + "/" + f.name));
+      if (e) throw new Error(e.message);
+    }
+    throw new Error("files left");
+  };
+
   try {
     if (action === "delete_key") {
       await wipe("user_secrets", (q) => q.eq("kind", "gemini_key"));
     } else if (action === "delete_data") {
       await revokeGoogle();
+      await wipeFiles();
       await wipe("documents");
       await wipe("feedback").catch((e) => { if (!/feedback/.test(e.message)) throw e; }); // Tabelle fehlt, solange 0004 nicht ausgeführt ist
       await wipe("app_events").catch((e) => { if (!/app_events/.test(e.message)) throw e; }); // dasselbe für 0006
       await wipe("user_secrets");
     } else if (action === "delete_account") {
       await revokeGoogle();
+      await wipeFiles();
       await wipe("documents");
       await wipe("user_secrets");
       const { error } = await sb.auth.admin.deleteUser(uid);

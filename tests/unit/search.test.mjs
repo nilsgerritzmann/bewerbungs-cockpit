@@ -50,3 +50,11 @@ test("Ausschließen und Auswählen widersprechen sich nie", () => {
   const s = W.empty(); W.addField(s, "deals"); W.exclude(s, ["deals"]); assert.deepEqual([s.areas, s.fields, s.no, W.wantNames(s)], [["fin"], [], ["deals"], ["Finance"]]);
   W.exclude(s, AREAS.fin[1]); assert.deepEqual(s.areas, []); assert.deepEqual(W.noNames(s), ["Finance"]); W.addField(s, "bank"); assert.ok(!s.no.includes("bank")); W.addArea(s, "fin"); assert.deepEqual(s.no, []);
 });
+
+test("Ortsliste im Browser ist dieselbe wie auf dem Server, kleine Orte und Schreibweisen werden gefunden", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const list = (await readFile(new URL("../../web/data/places.txt", import.meta.url), "utf8")).trim().split(";").map((x) => { const [n, a, o, s] = x.split("|"); return [n, +a, +o, +s]; });
+  assert.deepEqual(list, GEO);
+  for (const q of ["Künzelsau", "kunzelsau", "Kuenzelsau"]) assert.deepEqual(W.findPlaces(q)[0], [{ n: "Künzelsau", km: 30 }]);
+  assert.deepEqual(W.findPlaces("Dotternh")[0], [{ n: "Dotternhausen", km: 30 }]); assert.equal(W.stateAt(48.14, 11.58), 2); assert.equal(W.stateAt(50.12, 8.68), 5);
+});

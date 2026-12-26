@@ -1,13 +1,16 @@
 // Karten im Board in eine andere Phase ziehen. Maus: ziehen. Touch: gedrückt halten, dann ziehen, damit Wischen und Tippen frei bleiben.
-import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.164';
-import { S } from '../core/state.js?v=1.3.164';
-import { el } from '../core/ui.js?v=1.3.164';
-import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.164';
-import { renderAll } from './dashboard.js?v=1.3.164';
-import { evAdd } from './detail.js?v=1.3.164';
+import { googleOn } from './extras.js?v=1.3.177';
+import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.177';
+import { S } from '../core/state.js?v=1.3.177';
+import { el } from '../core/ui.js?v=1.3.177';
+import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.177';
+import { renderAll } from './dashboard.js?v=1.3.177';
+import { evAdd } from './detail.js?v=1.3.177';
 
 /* Was sich beim Wechsel in eine Phase mit ändert, gleich wie bei den Knöpfen im Detailfenster */
 const NEXT={merkliste:'',anschreiben:'Adapt and send cover letter',beworben:'Waiting for a reply',test:'Prepare the test',interviews:'Prepare the interview',angebot:'Review the offer',absage:''};
+/* Ohne Gmail zählt der Schritt aus Applied heraus als Antwort der Firma (This week, Replies). Mit Gmail zählt die Mail. */
+const REPLY=['test','interviews','angebot','absage'];
 const EVENT={anschreiben:'Application started',beworben:'Applied',absage:'Rejection'};
 const HOLD=350,SLOP=6,EDGE=56;
 
@@ -23,7 +26,7 @@ export async function moveApp(id,phase){
   const a=S.apps.get(id);if(!a||a.phase===phase||!PHN[phase])return;
   if(!S.db)return toast('Saving is not possible right now');
   const undo={phase:a.phase,next:a.next||'',nextDue:a.nextDue||'',lastMove:a.lastMove||'',appliedAt:a.appliedAt||'',events:a.events||[]};
-  const patch={phase,next:NEXT[phase],nextDue:'',lastMove:today,events:evAdd(a,EVENT[phase]||'Phase: '+PHN[phase])};
+  const patch={phase,next:NEXT[phase],nextDue:'',lastMove:today,events:evAdd(a,EVENT[phase]||'Phase: '+PHN[phase],a.phase==='beworben'&&REPLY.includes(phase)&&!googleOn('gmail'))};
   if(phase==='beworben'&&(!a.appliedAt||['merkliste','anschreiben'].includes(a.phase)))patch.appliedAt=today;
   if(await write(id,patch))toastUndo('Moved to '+PHN[phase],()=>write(id,undo));
 }

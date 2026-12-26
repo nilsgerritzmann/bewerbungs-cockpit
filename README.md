@@ -1,7 +1,7 @@
 # Application Tracker als Web-App
 
 Statisches Frontend (`web/`) mit Supabase für Konten und Daten. KI über Gemini mit dem
-eigenen kostenlosen Key jedes Nutzers. Gmail, Kalender und Anschreiben in Google Docs über Google-Login.
+eigenen kostenlosen Key jedes Nutzers. Gmail und Kalender auf Wunsch über Google-Login.
 
 ## Online
 Die App liegt als statische Seite auf GitHub Pages (Ordner `web/`, Deployment per Action bei jedem Push auf `main`).
@@ -39,6 +39,10 @@ Was auf `test` liegt, geht zusammen live. Eilige Reparaturen dürfen direkt auf 
 
 Beim ersten Öffnen kommen die Fragen aus "Job search", erst mit gespeicherter Auswahl (`search.pick`) zeigt und sucht der Radar etwas. Danach liefert beim Öffnen die Funktion `radar` alle passenden Stellen aus der gemeinsamen Tabelle `shared_jobs` (Migration 0008), beste zuerst. Die Auswahl blendet aus, der CV sortiert nur. Bewertet wird per Skript (`jobmatch.ts`, feste Begriffe in `terms.ts`), die KI liest nur den CV, einmal je Fassung. Gespeichert wird eine Stelle erst, wenn jemand sie nimmt oder ausblendet, auf der Adminseite steht unter Usage, wie oft das je Stufe passiert. Neue Stellen holt `_shared/jobfeed.ts` höchstens alle vier Tage für alle über Apify, nur die neuesten und mit Kostengrenze je Lauf. Fachrichtungen, die Nutzer gewählt haben, bekommen dabei zusätzliche Suchtitel (`queryFor`). Jeder zweite Lauf sucht stattdessen nur bei großen Arbeitgebern (`employers.ts`). Firmen, deren Liste gratis gelesen wird, sind von der bezahlten Suche ausgenommen. Dazu liest `_shared/boardfeed.ts` die öffentlichen Stellenlisten vieler Firmen gratis direkt (SmartRecruiters, Personio, Recruitee, Greenhouse, Lever, Ashby, softgarden). Startliste in `boardlist.ts`, neue Firmen kommen aus der Apify-Suche von selbst dazu. Nötig sind das SQL und das Secret `APIFY_TOKEN`, ohne beides zeigt der Radar nur vorhandene Einträge.
 Beanstandet eine Firma eine Anzeige: `update shared_jobs set gone_at = now(), facts = facts || '{"blocked":true}' where url = '…';` Sie kommt dann auch bei späteren Suchen nicht wieder.
+
+## Dateien und PDF
+
+Anschreiben, CV und PDFs liegen im privaten Bucket `files` (Migration 0009), Angaben dazu in den Dokumenten `files/<id>` (`features/ownfiles.js`). Den Text einer Word-Datei tauscht der Browser (`features/docx.js`), das Layout bleibt. PDFs macht Gotenberg auf Google Cloud Run (Dienst `pdf`, höchstens eine Instanz), erreichbar nur über die Function `pdf` mit Anmeldung und Tagesgrenze. Nötig ist das Secret `PDF_SECRET`, dasselbe Passwort wie auf Cloud Run. Ältere Bewerbungen bleiben in Google Drive und laufen weiter über die Function `google`.
 
 ## Stand
 - [x] Datenmodell mit Row-Level-Security (`supabase/migrations/`), getestet mit `supabase/tests/rls_test.sql`

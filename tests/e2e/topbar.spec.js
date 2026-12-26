@@ -52,7 +52,7 @@ test("Practice-Menü mit Tastatur und Klick daneben", async ({ page }) => {
 
 test("Rejections am Rechner: Zahl öffnet die Liste, ohne Absagen keine Zahl", async ({ page }) => {
   await open(page);
-  await expect(page.locator("#sumW")).toHaveText("2 active · 1 saved ·2 rejected");
+  await expect(page.locator("#sumW")).toHaveText(/^2 active · 1 saved·2 rejected·Mode /);
   await page.locator("#archBtn").click();
   await expect(page.locator("#drawer")).toContainText("Nein AG");
   await page.unrouteAll();

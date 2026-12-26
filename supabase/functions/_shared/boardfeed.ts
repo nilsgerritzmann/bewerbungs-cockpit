@@ -1,11 +1,11 @@
 // Stellen gratis direkt aus den öffentlichen Listen der Firmen lesen (boardrules.ts). Jede Firma ist eine Zeile in shared_jobs_run mit source "board:<system>:<name>",
 // neue kommen von selbst dazu, sobald die bezahlte Suche eine Stelle dort findet. Die Zeile "boards" merkt den Stand der Startliste und wann zuletzt etwas Neues kam.
 import { admin } from "./crypto.ts";
-import { type Posting, boardOf, detailText, entryOf, germanCities, readBoard, rowFrom, SKIP, trim } from "./boardrules.ts";
+import { type Posting, boardOf, detailText, entryOf, germanCities, readBoard, rowFrom, possible, SKIP, trim } from "./boardrules.ts";
 import { BOARDS, LIST } from "./boardlist.ts";
 import { DAY } from "./radarrules.ts";
 
-const EVERY = 3.5 * DAY, BATCH = 8, DETAILS = 25;
+const EVERY = 3.5 * DAY, BATCH = 8, DETAILS = 40;
 const must = <T>({ data, error }: { data: T; error: any }) => { if (error) throw new Error("boards " + error.message); return data; };
 
 async function get(url: string) {
@@ -29,6 +29,7 @@ async function setup() {
   await addBoards((must(await db.from("shared_jobs").select("url").eq("source", "fantastic").order("id", { ascending: false }).limit(1000)) as any[]).map((r) => r.url));
   // Bekannte Firmen gleich neu lesen, damit geänderte Auswahlregeln sofort gelten
   must(await db.from("shared_jobs_run").update({ next_start: new Date(0).toISOString() }).like("source", "board:%").not("imported_at", "is", null));
+  must(await db.from("shared_jobs_run").update({ last_run_id: "" }).like("source", "board:%"));
   must(await db.from("shared_jobs_run").update({ next_start: new Date(0).toISOString() }).in("source", SKIP.map((n) => "board:" + n)));
   must(await db.from("shared_jobs_run").upsert({ source: "boards", note: LIST }, { onConflict: "source" }));
 }
@@ -37,9 +38,14 @@ async function pull(source: string) {
   const db = admin(), board = source.slice("board:".length), now = new Date().toISOString();
   const all = SKIP.includes(board) ? [] : await readBoard(board, get);
   const known = new Map((must(await db.from("shared_jobs").select("source_id,gone_at,blocked:facts->>blocked,company").eq("source", source).limit(1000)) as any[]).map((r) => [r.source_id, r]));
+  // Anzeigen, deren Text schon gelesen ist und nicht passt, nicht noch einmal öffnen. Sie stehen in der Zeile der Firma.
+  const state = must(await db.from("shared_jobs_run").select("last_run_id").eq("source", source).maybeSingle()) as any;
+  const no = new Set<string>(String(state?.last_run_id ?? "").split(",").filter(Boolean));
   // Bekannte zuerst, dann sichere Treffer, der Rest zufällig, damit jede Runde andere prüft
   const order = (p: Posting) => (known.has(p.id) && !known.get(p.id).gone_at ? 2 : 0) + (entryOf(p) === "sure" ? 1 : 0) + Math.random() / 2;
-  const hits = trim(all.filter((p) => entryOf(p) && germanCities(p.places)).map((p) => ({ p, k: order(p) })).sort((a, b) => b.k - a.k).map((x) => x.p));
+  // Ohne Text in der Liste (SmartRecruiters) entscheidet erst die einzelne Anzeige
+  const can = all.filter((p) => (p.detail ? possible(p) && !no.has(p.id) : entryOf(p)) && germanCities(p.places));
+  const hits = trim(can.map((p) => ({ p, k: order(p) })).sort((a, b) => b.k - a.k).map((x) => x.p));
   // Ohne eigenen Firmennamen (Lever, Ashby) hilft die bezahlte Suche, sonst der Name des Boards
   const slug = board.slice(board.indexOf(":") + 1).replace(/\.jobs\.personio\..*$/, ""), name = [...known.values()][0]?.company ?? (all[0]?.company || slug.split(/[-_.]/).map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" "));
   const again = hits.filter((p) => known.has(p.id) && known.get(p.id).blocked !== "true").map((p) => p.id), fresh = hits.filter((p) => !known.has(p.id)), open = fresh.filter((p) => p.detail).slice(0, DETAILS);
@@ -47,9 +53,13 @@ async function pull(source: string) {
   const rows = [...new Map(fresh.filter((p) => p.text !== undefined).map((p) => rowFrom(board, p, p.company || name, now)).filter((r) => !!r).map((r) => [r!.source_id, r!])).values()];
   if (rows.length) must(await db.from("shared_jobs").upsert(rows, { onConflict: "source,source_id" }));
   for (let i = 0; i < again.length; i += 100) must(await db.from("shared_jobs").update({ last_seen: now, gone_at: null }).eq("source", source).in("source_id", again.slice(i, i + 100)));
+  const taken = new Set(rows.map((r) => r.source_id)), here = new Set(all.map((p) => p.id));
+  const rejected = open.filter((p) => p.text !== undefined && !taken.has(p.id)).map((p) => p.id);
+  must(await db.from("shared_jobs_run").update({ last_run_id: [...no, ...rejected].filter((id) => here.has(id)).join(",") }).eq("source", source));
   // Die Liste ist vollständig: Was fehlt, ist nicht mehr online
   if (known.size) must(await db.from("shared_jobs").update({ gone_at: now }).eq("source", source).is("gone_at", null).lt("last_seen", now));
-  const left = fresh.filter((p) => p.detail && entryOf(p) === "sure").length - open.filter((p) => entryOf(p) === "sure").length; // große Firmen in mehreren Schritten
+  // Große Firmen in mehreren Schritten: noch ungelesene, und Platz, den abgelehnte frei gemacht haben
+  const left = fresh.filter((p) => p.detail).length - open.length + (rejected.length && can.length > hits.length ? 1 : 0);
   return { added: rows.length, all: all.length, left };
 }
 

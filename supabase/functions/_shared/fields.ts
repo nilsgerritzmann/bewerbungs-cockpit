@@ -63,9 +63,12 @@ const THEME = new Set<Field>(["strat", "pmx", "mech", "sales", "control", "logi"
 const GRADUATE = /trainee|graduate|absolvent|berufseinstieg|traineeprogramm/;
 export const isTrainee = (title: string) => /trainee|graduate|absolvent|berufseinstieg|berufseinsteiger/.test(plain(title));
 
+// Verkauf von Geldanlagen und Vorsorge an Privatkunden heißt "Beratung", gehört aber zum Vertrieb
+const RETAIL = /(finanz|vorsorge|vermögens)berat/;
 /** Genau ein Fach je Stelle. "rot" ist ein Programm durch mehrere Abteilungen, "" heißt nicht erkannt. */
 export function fieldOf(j: { title: string; topics?: string[] | null }): { field: Field | "rot" | ""; by: "title" | "topic" | "" } {
   const t = String(j.title ?? "").toLowerCase().replace(/\([mwdfxi/ *|,]+\)|\ball genders\b/g, " "), hit = TITLE.find(([, r]) => r.test(t))?.[0], consult = CONSULT.test(t);
+  if (RETAIL.test(t)) return { field: "sales", by: "title" };
   if (hit) return { field: !consult ? hit : THEME.has(hit) ? "cons" : DIGITAL.has(hit) ? "itcons" : hit, by: "title" };
   if (consult) return { field: "cons", by: "title" };
   const general = /management|manager|führung|general|360/.test(t), top = topicField((j.topics ?? [])[0]);
