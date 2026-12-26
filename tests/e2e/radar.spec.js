@@ -82,10 +82,11 @@ test("Drei Stufen, Reihenfolge des Servers, 50 auf einmal, Altes bleibt", async 
   await page.locator("#drawer .rback").click(); await expect(g.locator("h3").first()).toHaveText("Strong match 6"); expect(errors).toEqual([]);
 });
 
-test("Zahl am Knopf: still nach dem Start geladen, zählt nur Neues seit dem letzten Besuch", async ({ page }) => {
+test("Zahl am Knopf: still nach dem Start geladen, zählt alle offenen Stellen auch nach einem Besuch", async ({ page }) => {
   let calls = 0; const list = [...live(1, 2), { id: "job-3", ...job(3, { gefundenAm: "2026-01-01" }) }], n = page.locator("#radarN");
   await open(page, { stay: true, list, radar: async () => { calls++; return { state: "ok", jobs: list }; } });
-  await expect(n).toHaveText("3"); expect(calls).toBe(0); // vor dem ersten Besuch ist alles neu
-  await page.evaluate(() => localStorage.setItem("cockpit-radar-seen", "2026-02-01")); await page.reload(); await expect(n).toHaveText("2");
-  await page.locator("#radarBtn").click(); await expect(page.locator(".rrow")).toHaveCount(3); await expect(n).toBeHidden(); await page.reload(); await page.waitForTimeout(2500); await expect(n).toBeHidden(); expect(calls).toBe(1);
+  await expect(n).toHaveText("3"); expect(calls).toBe(0);
+  await page.locator("#radarBtn").click(); await expect(page.locator(".rrow")).toHaveCount(3); await expect(n).toHaveText("3"); await page.reload(); await expect(n).toHaveText("3"); expect(calls).toBe(1);
+  await page.locator("#radarBtn").click(); await page.locator('[data-rh="job-1"]').click(); await expect(n).toHaveText("2"); await expect(page.locator(".rrow")).toHaveCount(2);
+  await page.locator('[data-rm="job-2"]').click(); await expect(n).toHaveText("1"); // Knöpfe in der Liste wirken auch bei Stellen, die noch keinen eigenen Eintrag haben
 });

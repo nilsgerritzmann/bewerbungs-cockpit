@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.165';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.165';
-import { S } from '../core/state.js?v=1.3.165';
-import { user } from '../core/user.js?v=1.3.165';
-import { norm } from './coverletter.js?v=1.3.165';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.165';
-import { modeInfo, renderTop } from './board.js?v=1.3.165';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.165';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.165';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.165';
-import { evAdd } from './detail.js?v=1.3.165';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.165';
-import { setDone } from './done.js?v=1.3.165';
-import { rsLine } from './research.js?v=1.3.165';
-import { ownQueries } from './mailquery.js?v=1.3.165';
-import { logGmail } from './maillog.js?v=1.3.165';
-import { connectGoogle } from '../google.js?v=1.3.165';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.165';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.165';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.166';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.166';
+import { S } from '../core/state.js?v=1.3.166';
+import { user } from '../core/user.js?v=1.3.166';
+import { norm } from './coverletter.js?v=1.3.166';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.166';
+import { modeInfo, renderTop } from './board.js?v=1.3.166';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.166';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.166';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.166';
+import { evAdd } from './detail.js?v=1.3.166';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.166';
+import { setDone } from './done.js?v=1.3.166';
+import { rsLine } from './research.js?v=1.3.166';
+import { ownQueries } from './mailquery.js?v=1.3.166';
+import { logGmail } from './maillog.js?v=1.3.166';
+import { connectGoogle } from '../google.js?v=1.3.166';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.166';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.166';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);

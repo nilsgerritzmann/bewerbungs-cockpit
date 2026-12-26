@@ -1,17 +1,17 @@
 // Mail-Scan und Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.165';
-import { S } from '../core/state.js?v=1.3.165';
-import { anorm } from './calendar.js?v=1.3.165';
-import { APP_WORDS, inboxQueries, mailCoMatch } from './mailquery.js?v=1.3.165';
-import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.165';
-import { PLAN_CATS } from './plan.js?v=1.3.165';
-import { renderAll, renderSugg } from './dashboard.js?v=1.3.165';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.165';
-import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.165';
-import { confKind, confMatch } from './mailconf.js?v=1.3.165';
-import { addRound } from './prep.js?v=1.3.165';
-import { evAdd, ndLearn } from './detail.js?v=1.3.165';
-import {local} from '../stage.js?v=1.3.165';
+import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.166';
+import { S } from '../core/state.js?v=1.3.166';
+import { anorm } from './calendar.js?v=1.3.166';
+import { APP_WORDS, inboxQueries, mailCoMatch } from './mailquery.js?v=1.3.166';
+import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.166';
+import { PLAN_CATS } from './plan.js?v=1.3.166';
+import { renderAll, renderSugg } from './dashboard.js?v=1.3.166';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.166';
+import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.166';
+import { confKind, confMatch } from './mailconf.js?v=1.3.166';
+import { addRound } from './prep.js?v=1.3.166';
+import { evAdd, ndLearn } from './detail.js?v=1.3.166';
+import {local} from '../stage.js?v=1.3.166';
 
 /* Mail scan, at most every two hours: asks Gmail only for mails of the last 7 days that name a company on the board (mailquery.js), other mails are never loaded. Mails that belong to an application become suggestions. Already seen mails are remembered in meta/mailSeen. */
 const MAIL_REJ=/absage|leider|bedauer|nicht beruecksichtigen|nicht weiter|nicht in die engere|andere kandidat|anderen bewerber|gegen (sie|dich) entschieden|fuer andere|unfortunately|regret|not moving forward|not be moving|other candidates/;

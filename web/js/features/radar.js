@@ -1,17 +1,17 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.165';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.165';
-import { norm } from './coverletter.js?v=1.3.165';
-import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.165';
-import { MOB } from './board.js?v=1.3.165';
-import { sheet } from './mobile.js?v=1.3.165';
-import { anorm } from './calendar.js?v=1.3.165';
-import { mcpCall } from './assistant.js?v=1.3.165';
-import { renderAll } from './dashboard.js?v=1.3.165';
-import { openDetail } from './detail.js?v=1.3.165';
-import { getDb } from '../core/bridge.js?v=1.3.165';
-import { fillRadar, listRadar, readBoards } from '../google.js?v=1.3.165';
-import { openSettings } from '../settings.js?v=1.3.165';
+import { S } from '../core/state.js?v=1.3.166';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.166';
+import { norm } from './coverletter.js?v=1.3.166';
+import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.166';
+import { MOB } from './board.js?v=1.3.166';
+import { sheet } from './mobile.js?v=1.3.166';
+import { anorm } from './calendar.js?v=1.3.166';
+import { mcpCall } from './assistant.js?v=1.3.166';
+import { renderAll } from './dashboard.js?v=1.3.166';
+import { openDetail } from './detail.js?v=1.3.166';
+import { getDb } from '../core/bridge.js?v=1.3.166';
+import { fillRadar, listRadar, readBoards } from '../google.js?v=1.3.166';
+import { openSettings } from '../settings.js?v=1.3.166';
 
 
 /* Job-Radar: Die Liste kommt fertig sortiert vom Server (Funktion radar) und wird nicht gespeichert. In der Sammlung radar stehen nur die Stellen, die der Nutzer gespeichert oder ausgeblendet hat, dazu ältere Vorschläge.
@@ -49,11 +49,11 @@ export function inCockpit(it){
 }
 export function radarOpenList(){return S.radar.filter(r=>r.id&&!S.radarDone.has(r.id))}
 const seenDay=()=>{try{return localStorage.getItem('cockpit-radar-seen')||''}catch(e){return''}};
-/* Die Zahl am Knopf zählt nur, was seit dem letzten Besuch dazugekommen ist */
+/* Die Zahl am Knopf zählt alle offenen Stellen, die noch nicht gespeichert oder ausgeblendet sind (Nils, 26.12.) */
 export function renderRadarBtn(){
   const b=$('radarBtn');if(!b)return;
-  const last=seenDay(),n=radarOpenList().filter(r=>r.status==='Neu'&&(!last||!r.found||r.found>last)&&!inCockpit(r)).length;
-  const rb=$('radarN');const show=S.radarLoaded&&n&&answered();rb.textContent=n>99?'99+':n;rb.hidden=!show;const t='Job radar'+(show?', '+n+' new':'');b.title=t;b.setAttribute('aria-label',t);
+  const n=radarOpenList().filter(r=>r.status==='Neu'&&!inCockpit(r)).length;
+  const rb=$('radarN');const show=S.radarLoaded&&n&&answered();rb.textContent=n>99?'99+':n;rb.hidden=!show;const t='Job radar'+(show?', '+n+' open':'');b.title=t;b.setAttribute('aria-label',t);
   const m=$('mRadarN');m.textContent=rb.textContent;m.hidden=!show;
 }
 /* Holt die Liste. Ob dafür gesucht wird, entscheidet der Server, die Bewertung macht dort ein Skript. */
@@ -380,7 +380,7 @@ $('drawer').addEventListener('click',e=>{
   if(t.dataset.rback){S.radarView='list';S.rq=null;renderRadar();return}
   if(t.dataset.ract){radarAct(t.dataset.ract);return}
   if(t.id==='rX')return;
-  const get=v=>(S.radarAll||S.radar).find(r=>r.id===v);
+  const get=v=>S.radar.find(r=>r.id===v)||(S.radarAll||[]).find(r=>r.id===v); // neue Stellen vom Server stehen nur in S.radar, Archivierte nur in S.radarAll
   if(t.dataset.rr){const it=get(t.dataset.rr);if(!it)return;S.radarBusy.add(it.id);renderRadar();radarBack(it).then(()=>toast('Back in the radar')).catch(()=>toast('Could not save')).finally(()=>{S.radarBusy.delete(it.id);renderRadar();renderRadarBtn()});return}
   if(t.dataset.rmode){S.radarMode=t.dataset.rmode;S.radarView='list';$('drawer').scrollTop=0;renderRadar();return}
   if(t.dataset.raf){S.radarAF=t.dataset.raf;renderRadar();return}
