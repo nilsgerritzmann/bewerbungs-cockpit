@@ -1,11 +1,11 @@
 // Vergleicht zwei Stände des Anschreiben-Agenten mit echtem Gemini. Läuft im angemeldeten Testkonto in der Browserkonsole der App, nie im Build.
-// Aufruf: const c = await setup({ raw, oldV }); await c.run("handwerk", "neu"). c.out sammelt Texte, Token und Kosten, geschrieben wird nichts.
+// appV ist der Stand der geöffneten App, oldBase und oldV der alte Stand der Texte. Aufruf: const c = await setup({ raw, appV, oldBase, oldV }); await c.run("handwerk", "neu"). c.out sammelt Texte, Token und Kosten, geschrieben wird nichts.
 // Dollar je Million Token, Ein- und Ausgabe, wie in supabase/functions/_shared/usage.ts (3.6 und 3.8 Flash bis Ende 2026 halb)
 const PRICE = { "gemini-helium": [1.5, 7.5], "gemini-4-hydrogen": [1.5, 7.5], "gemini-3.8-flash": [0.75, 3.75], "gemini-3.6-flash": [0.75, 3.75], "gemini-3.5-flash-lite": [0.3, 2.5], "gemini-3.1-flash-lite": [0.25, 1.5] };
-export async function setup({ raw, base = location.pathname.replace(/[^/]*$/, ""), oldV, price = PRICE }) {
-  const load = (f) => import(location.origin + base + "js/" + f + "?v=" + oldV), text = async (f) => (await fetch(raw + f, { cache: "no-store" })).text(), blob = (t) => URL.createObjectURL(new Blob([t], { type: "text/javascript" }));
+export async function setup({ raw, base = location.pathname.replace(/[^/]*$/, ""), appV, oldBase = base, oldV, price = PRICE }) {
+  const load = (f) => import(location.origin + base + "js/" + f + "?v=" + appV), oldLoad = (f) => import(location.origin + oldBase + "js/" + f + "?v=" + oldV), text = async (f) => (await fetch(raw + f, { cache: "no-store" })).text(), blob = (t) => URL.createObjectURL(new Blob([t], { type: "text/javascript" }));
   const letterUrl = blob(await text("web/js/features/letter.js")), agentNew = await import(blob((await text("web/js/features/letteragent.js")).replace(/'\.\/letter\.js[^']*'/, "'" + letterUrl + "'")));
-  const { CASES } = await import(blob(await text("tests/cases/letters.js"))), old = await load("features/letter.js"), L = { alt: old, neu: await import(letterUrl) }, A = { alt: await load("features/letteragent.js"), neu: agentNew };
+  const { CASES } = await import(blob(await text("tests/cases/letters.js"))), old = await oldLoad("features/letter.js"), L = { alt: old, neu: await import(letterUrl) }, A = { alt: await oldLoad("features/letteragent.js"), neu: agentNew };
   const { sample } = await load("gemini.js"), out = [], tokens = [], facts = new Map();
   if (!window.__cmpFetch) { const f = window.__cmpFetch = window.fetch.bind(window); window.fetch = async (...a) => { const r = await f(...a); if (/functions\/v1\/gemini/.test(String(a[0]?.url ?? a[0]))) r.clone().json().then((j) => (window.__cmpTokens ??= []).push({ m: j.modelVersion, ...j.usageMetadata })).catch(() => {}); return r; }; }
   const real = async (id) => { // echter Fall aus dem Testkonto: gleiche Unterlagen wie in write() von coverletter.js
