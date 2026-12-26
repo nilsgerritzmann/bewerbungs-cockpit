@@ -193,7 +193,7 @@ window.initProfile = () => {
 
 async function saveSetup(form, done) {
   const cur = S.profile || {};
-  const next = { ...cur, name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), cv: form.text.trim() ? form.cv : null, done: done || !!cur.done, updated: Date.now(), ...(form.search ? { search: form.search } : {}) };
+  const next = { ...cur, name: form.name.trim(), city: form.city.trim(), text: form.text.trim(), goal: form.goal.trim(), cv: form.text.trim() ? form.cv : null, done: done || !!cur.done, updated: Date.now(), ...(form.search ? { search: form.search } : {}) };
   await S.db.doc("meta/profile").set(next);
   S.profile = next; applyProfile();
 }

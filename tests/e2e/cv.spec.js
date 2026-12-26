@@ -34,3 +34,7 @@ for (const width of [1440, 390]) test(`Settings: CV steht unter Account, eine ne
   await box.getByRole("button", { name: "Show text" }).click(); await expect(box.locator("textarea")).toHaveValue(/Ansys/); await shot(page, "account-text-" + width); await box.locator("textarea").fill("Neuer Text"); await page.locator("#stDrawer .stsave .btn").click(); await expect(page.locator("#stDrawer .stmsg")).toHaveText("Saved");
   p = saved(m); expect([p.text, p.name]).toEqual(["Neuer Text", "Jo Test"]); expect(p.search).toEqual(search);
 });
+for (const width of [1440, 390]) test(`Einstellungen: Beweggrund für alle Anschreiben ändern (${width})`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width < 700 ? 844 : 900 }); const m = await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Jo Test", goal: "Alt", done: true } } }); await page.goto("/"); await page.locator("#setupBtn").click(); if (width < 700) await page.locator(".stme").click();
+  const f = page.getByLabel("What you want from your job"); await expect(f).toHaveValue("Alt"); await f.fill("Ich will planen, das habe ich im Verein gemerkt."); await shot(page, "settings-grund-" + width); await page.locator("#stDrawer").getByRole("button", { name: "Save", exact: true }).click(); await expect.poll(() => saved(m)?.goal).toBe("Ich will planen, das habe ich im Verein gemerkt."); expect(saved(m).name).toBe("Jo Test");
+});

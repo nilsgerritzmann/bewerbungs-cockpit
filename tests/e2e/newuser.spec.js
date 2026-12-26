@@ -17,7 +17,7 @@ const shot = (page, n) => (process.env.SHOT ? page.screenshot({ path: `${process
 
 for (const width of [1440, 390]) test(`Einrichtung übersprungen: Google nur als Satz am Ende, danach hilft die leere Startseite weiter (${width})`, async ({ page }) => {
   const { errors } = await open(page, { width }); const btn = (n) => page.getByRole("button", { name: n, exact: true });
-  await btn("Set it up in 2 minutes").click(); await page.getByLabel("Name").fill("Lena Beispiel"); await btn("Continue").click(); await btn("Skip for now").click();
+  await btn("Set it up in 2 minutes").click(); await page.getByLabel("Name").fill("Lena Beispiel"); await btn("Continue").click(); await btn("Skip for now").click(); await btn("Skip for now").click();
   await expect(page.getByRole("heading", { name: "You are all set, Lena" })).toBeVisible(); await expect(page.getByText("Gmail and Google Calendar are optional")).toBeVisible(); await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0); await shot(page, "fertig-" + width);
   await btn("Add my first job").click(); await expect(page.getByRole("heading", { name: "Save a new job" })).toBeVisible(); await page.keyboard.press("Escape");
   await expect(page.locator("#board .blank")).toContainText("Looks empty here"); await shot(page, "leer-" + width);

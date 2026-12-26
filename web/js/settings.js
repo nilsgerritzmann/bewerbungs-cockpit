@@ -180,6 +180,7 @@ export function openSettings(tab, { ask } = {}) {
   const own = {};
   {
     const name = input(p.name, "First and last name"), city = input(p.city, "e.g. Berlin");
+    const goal = el("textarea", "fld"); goal.rows = 3; goal.maxLength = 800; goal.value = p.goal || ""; goal.placeholder = "e.g. I want to plan events. At our school festival I noticed that I enjoy it.";
     const mine = { text: p.text || "", cv: p.cv || null };
     // an upload counts at once, the file itself goes along with every application
     const cv = cvField(mine, async (x, file) => { await mergeProfile(cvPatch(x)); importFile("cv", file).catch((e) => console.warn("cv file", e)); });
@@ -192,14 +193,14 @@ export function openSettings(tab, { ask } = {}) {
         if (!name.value.trim()) { say(msg, false, "Enter your name first"); name.focus(); return; }
         save.disabled = true; say(msg, null, "Saving");
         try {
-          await mergeProfile({ name: name.value.trim(), city: city.value.trim(), text: mine.text.trim(), cv: mine.text.trim() ? mine.cv : null, done: true });
+          await mergeProfile({ name: name.value.trim(), city: city.value.trim(), goal: goal.value.trim(), text: mine.text.trim(), cv: mine.text.trim() ? mine.cv : null, done: true });
           say(msg, true, "Saved"); myName = name.value.trim(); paintRoot();
         } catch { say(msg, false, "Could not save, try again"); }
         save.disabled = false;
       };
       const f = foot(msg, save); f.classList.add("stsave"); return f;
     };
-    own.nodes = [pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), cv, letter]; own.foot = saveFoot();
+    own.nodes = [pair(field("Name", name), field("City", city, "Shows in the date of cover letters")), field("What you want from your job and how you noticed it", goal, "Your cover letters use it as your reason"), cv, letter]; own.foot = saveFoot();
     panels.jobs = jobSearch({ search: sr, save: (search) => mergeProfile({ search }), start: ask && (() => { if (ui !== me) return; closeSettings(); ask(); }) });
   }
 

@@ -1,4 +1,4 @@
-// Einrichtung für neue Nutzer: Begrüßung, CV, Bereiche, Orte, Abschluss. Jede Frage zeigt daneben, wofür die Antwort gut ist. Aussehen in css/onboard.css.
+// Einrichtung für neue Nutzer: Begrüßung, CV, Bereiche, Orte, Beweggrund, Abschluss. Jede Frage zeigt daneben, wofür die Antwort gut ist. Aussehen in css/onboard.css.
 // Bereiche und Orte sind dieselben Angaben wie im Fenster "Job search" (features/jobsearch.js), danach öffnet sich das Job radar ohne weitere Fragen.
 import * as Q from "./core/search.js?v=1.3.172";
 import { esc } from "./core/util.js?v=1.3.172";
@@ -45,7 +45,7 @@ function map(places) {
  * profile sind die gespeicherten Angaben. save(form, done) schreibt sie, then(way) läuft nach dem Schließen: "radar", "job" oder "tour".
  */
 export function openSetup({ profile, save, signOut, then }) {
-  const form = { name: profile.name || "", city: profile.city || "", text: profile.text || "", cv: profile.cv || null, search: null };
+  const form = { name: profile.name || "", city: profile.city || "", text: profile.text || "", goal: profile.goal || "", cv: profile.cv || null, search: null };
   const s = { ...Q.empty(), ...structuredClone(profile.search?.pick ?? {}) };
   let step = 0, jobs = null, last = s.areas.at(-1), paste = false, reading = "", cvErr = "", note = "", busy = false;
 
@@ -78,6 +78,12 @@ export function openSetup({ profile, save, signOut, then }) {
   const fieldView = () => `<div class="obst" style="--k:.5"><div class="obcap"><b>Your job radar</b><span>Swipe through jobs and save the ones you like</span></div>${deck()}<div style="position:absolute;top:446px;left:0;right:0;text-align:center">${pill() ? `<span class="obpill" role="status">${pill()}</span>` : ""}</div></div>`;
   const mapView = () => { const n = count(), l = names(); return `<div class="obst" style="--k:.4"><div class="obcap"><b role="status">${l.length ? (n === null ? "Your places" : n ? fit(n) : "No job fits right now") : "All of Germany"}</b><span>${l.length ? esc(l.length > 4 ? l.slice(0, 3).join(", ") + " and " + (l.length - 3) + " more" : l.join(", ")) : "Pick a place to narrow it down"}</span></div>${map(s.places)}</div>`; };
 
+  /** Ein Brief, in dem der Absatz über den Beweggrund die eigenen Worte zeigt */
+  const goalView = () => { const t = form.goal.trim(), row = (l, lit) => l.map((w) => `<i class="obl${lit ? " lit" : ""}" style="width:${w}%"></i>`).join("");
+    return `<div class="obst" style="--k:.46"><div class="obcap"><b>Your reason, in your words</b><span>It makes every cover letter sound like you</span></div>
+    <div class="obp" style="left:95px;top:130px;width:330px;height:370px;padding:30px 30px;transform:rotate(-2deg);overflow:hidden"><b>Dear Ms Weber,</b>${row([94, 58])}<div style="height:12px"></div>${row([100, 88, 96, 62])}
+    <div class="obwhy">${t ? `<span>${esc(t.length > 150 ? t.slice(0, 147).trimEnd() + "..." : t)}</span>` : row([92, 100, 70], true)}</div>${row([96, 84, 40])}</div></div>`; };
+
   // ---------- Erste und letzte Seite ----------
   const hello = () => `<button type="button" class="obout0" data-a="out">Sign out</button><div class="obhero"><div class="oblogo"><img src="${LOGO}" alt="">${NAME}</div><h1 tabindex="-1">From job ad to job offer, all in one place</h1><p class="oblead">${NAME} finds jobs that fit you and helps you all the way to the contract.</p>
     <ul class="obway">
@@ -94,7 +100,7 @@ export function openSetup({ profile, save, signOut, then }) {
   };
 
   // ---------- Fragen ----------
-  const bar = () => `<div class="obbar"><i class="on"></i><i class="${step > 1 ? "on" : ""}"></i><i class="${step > 2 ? "on" : ""}"></i><span class="obn">${step} of 3</span></div>`;
+  const bar = () => `<div class="obbar"><i class="on"></i><i class="${step > 1 ? "on" : ""}"></i><i class="${step > 2 ? "on" : ""}"></i><i class="${step > 3 ? "on" : ""}"></i><span class="obn">${step} of 4</span></div>`;
   const foot = (ok, skip) => `<div class="obfoot"><button type="button" class="obb txt" data-a="back"${busy ? " disabled" : ""}>Back</button><span class="obn${note ? " warn" : ""}" role="status">${esc(note)}</span>${skip ? '<button type="button" class="obb txt" data-a="skip">Skip for now</button>' : ""}<button type="button" class="obb pri" data-a="next"${ok && !busy ? "" : " disabled"}>Continue</button></div>`;
   const page = (title, lead, body, ...f) => `${bar()}<h2 tabindex="-1">${title}</h2><p class="oblead">${lead}</p><div class="obbody">${body}</div>${foot(...f)}`;
   const cvBox = () => {
@@ -115,10 +121,11 @@ export function openSetup({ profile, save, signOut, then }) {
     () => page("Where do you want to work", "Leave it open to search all of Germany.", `<div class="obfind"><label>${I(P.search, 18)}<input id="obQ" type="text" autocomplete="off" placeholder="Search any city or state" aria-label="Search any city or state"></label><div class="obhits" id="obHits"></div></div><div class="obchips">${placeChips()}</div>`
       + (s.places.some((p) => !p.s) ? `<div class="obkm"><div><label for="obKm">Distance around each city</label><output id="obKo" for="obKm">${kmText(Q.radius(s))}</output></div><input type="range" id="obKm" min="0" max="${Q.KM.max}" step="${Q.KM.step}" value="${Q.radius(s)}" aria-valuetext="${kmText(Q.radius(s))}"></div>` : "")
       + (s.places.length ? `<button type="button" class="obsw" data-a="remote" aria-pressed="${s.remote}">Also show remote jobs<i></i></button>` : ""), true),
+    () => page("What do you want from your job", "And how did you notice that? One or two sentences are enough. We use them for all your cover letters.", `<textarea id="obGoal" rows="6" maxlength="800" aria-label="What you want from your job and how you noticed it" placeholder="e.g. I want to plan events. At our school festival I noticed that I enjoy it most when many small parts have to fit together.">${esc(form.goal)}</textarea><p class="obn">You can change this in the settings at any time.</p>`, form.goal.trim(), !form.goal.trim()),
   ];
-  const look = () => { v.innerHTML = [hello, cvView, fieldView, mapView, finish][step](); };
+  const look = () => { v.innerHTML = [hello, cvView, fieldView, mapView, goalView, finish][step](); };
   function draw(fresh) {
-    const full = step === 0 || step === 4, act = root.contains(document.activeElement) ? document.activeElement : null, key = act?.dataset.a, val = act?.dataset.v, id = act?.id, top = q.querySelector(".obbody")?.scrollTop ?? 0;
+    const full = step === 0 || step === 5, act = root.contains(document.activeElement) ? document.activeElement : null, key = act?.dataset.a, val = act?.dataset.v, id = act?.id, top = q.querySelector(".obbody")?.scrollTop ?? 0;
     box.classList.toggle("full", full); q.innerHTML = full ? "" : ASK[step](); look();
     if (fresh) { if (full) v.lastElementChild.classList.add("obin"); else for (const n of q.children) if (n.className !== "obbar") n.classList.add("obin"); root.querySelector("h1,h2")?.focus({ preventScroll: true }); return; }
     const body = q.querySelector(".obbody"); if (body) body.scrollTop = top;
@@ -157,8 +164,8 @@ export function openSetup({ profile, save, signOut, then }) {
   const close = () => { for (const n of behind) n.inert = false; root.remove(); };
   const flip = (l, val) => { const i = l.indexOf(val); if (i < 0) l.push(val); else l.splice(i, 1); };
   const ACT = {
-    out: () => signOut(), go: () => go(1), back: () => go(step === 4 && !s.areas.length ? 2 : step - 1), skip: () => { s.places = []; s.entry = []; store(4, true); },
-    next: () => (step === 1 ? store(2, false) : step === 2 ? go(3) : store(4, true)), end: (way) => { close(); then(way); },
+    out: () => signOut(), go: () => go(1), back: () => go(step === 4 && !s.areas.length ? 2 : step - 1), skip: () => { if (step === 4) { form.goal = ""; store(5, true); return; } s.places = []; s.entry = []; go(4); },
+    next: () => (step === 1 ? store(2, false) : step < 4 ? go(step + 1) : store(5, true)), end: (way) => { close(); then(way); },
     cv: () => pick(".pdf,.docx", take), paste: () => { paste = !paste; draw(); if (paste) q.querySelector("#obCv").focus(); },
     area: (k) => { if (s.areas.includes(k)) { Q.dropArea(s, k); if (last === k) last = s.areas.at(-1); } else { Q.addArea(s, k); last = k; } draw(); }, entry: (k) => { flip(s.entry, k); draw(); },
     place: (n) => { const i = s.places.findIndex((p) => (p.s ? "s" + p.s : p.n) === n); if (i < 0) Q.addPlaces(s, [{ n, km: Q.KM.start }]); else s.places.splice(i, 1); draw(); }, remote: () => { s.remote = !s.remote; draw(); },
@@ -170,6 +177,7 @@ export function openSetup({ profile, save, signOut, then }) {
     if (t.id === "obName") { form.name = t.value; q.querySelector("[data-a=next]").disabled = !form.name.trim() || !!reading; look(); }
     else if (t.id === "obCity") { form.city = t.value; look(); }
     else if (t.id === "obCv") { form.text = t.value; look(); }
+    else if (t.id === "obGoal") { form.goal = t.value; const has = !!t.value.trim(), sk = q.querySelector("[data-a=skip]"); q.querySelector("[data-a=next]").disabled = !has; if (sk) sk.hidden = has; look(); }
     else if (t.id === "obQ") suggest();
     else if (t.id === "obKm") { Q.setRadius(s, +t.value); q.querySelector("#obKo").textContent = kmText(+t.value); t.setAttribute("aria-valuetext", kmText(+t.value)); look(); }
   });

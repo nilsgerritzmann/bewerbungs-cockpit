@@ -21,8 +21,8 @@ const shot = async (page, n) => { if (SHOT) { fs.mkdirSync(SHOT, { recursive: tr
 const DONE = { v: 2, appId: "a2", company: "Beta GmbH", status: "pdf", at: "2026-12-23", src: "basisbrief01", folder: f("ordner000001", "Beta GmbH"), letter: f("kopiebrief01", "Muster_Beta GmbH_Cover letter"), cv: f("kopiecv00001", "Muster_Beta GmbH_CV.pdf"), pdf: { ...f("pdf000000001", "Muster_Beta GmbH_Cover letter.pdf"), pages: 1 }, lang: "de", why: "", address: ["Beta GmbH", "Allee 2", "48143 Münster"], contact: "Anna Klein", changes: [], warn: ["No contact person known, the greeting is general"] };
 
 /* Nachgestelltes Drive: files ist der Stand, tools läuft jedes Werkzeug. gate hält Aufrufe an, fail lässt sie scheitern. */
-async function boot(page, { docs = {}, connected = true, answer = () => ANSWER, fail = {}, pages = 1, gate, files = [], app = {}, url = "/", init, brief = LINES } = {}) {
-  const store = new Map([["u/brief", makeDocx(brief)], ["u/cv", Buffer.from(bytes, "base64")], ["u/mycv", Buffer.from(bytes, "base64")]]);
+async function boot(page, { docs = {}, connected = true, answer = () => ANSWER, fail = {}, pages = 1, gate, files = [], app = {}, url = "/", init, brief = LINES, extra = {} } = {}) {
+  const store = new Map([["u/brief", makeDocx(brief)], ["u/cv", Buffer.from(bytes, "base64")], ["u/mycv", Buffer.from(bytes, "base64")], ...Object.entries(extra)]);
   docs = { ...(docs["meta/letters"] === OLDLIB ? {} : { "files/own-mine": { kind: "folder", name: "My documents", modified: "2026-12-01T10:00:00.000Z" }, "files/own-brief": rec("Muster_Cover letter.docx", DOCX, "u/brief", "own-mine"), "files/own-cv": rec("Muster_CV.pdf", PDF, "u/cv", "own-mine") }), ...docs };
   const log = [], errors = []; page.on("pageerror", (e) => errors.push(e.message));
   const now = (min = 0) => new Date(Date.now() - min * 60000).toISOString(), put = (id, name, mime, min) => { const old = files.find((x) => x.id === id), n = { ...f(id, name), mime, folder: "ordner000001", modified: now(min) }; if (old) Object.assign(old, n); else files.push(n); return n; };
@@ -62,12 +62,12 @@ test("Ein Weg: Start, Meldung unten links, Leseansicht, Download, Applied", asyn
   const { log, sets, patches, errors, all, own, text, store } = await open(page, { docs: BASE, connected: false, gate: (b) => (b.tool === "gemini" ? wait : null) });
   await expect(P(page).locator(".strow")).toHaveCount(1); await expect(P(page).locator(".strow")).toContainText("Your cover letterAnschreiben.docx"); await expect(P(page).getByRole("button")).toHaveText(["Replace", "Start application"]); await expect(W(page).getByRole("heading", { name: "Rounds" })).toBeHidden(); await shot(page, "1-stelle");
   await page.locator("#clW").fill("Ich kenne das Team"); await B(page, "Start application").click();
-  await expect(W(page)).toBeHidden(); await expect(N(page)).toContainText("Matching your CV with the job"); await expect(N(page)).toContainText("Beta GmbH"); await expect(N(page)).toContainText("2 of 4"); await expect(N(page).getByRole("progressbar")).toHaveAttribute("aria-valuenow", /^[1-9]\d$/); await shot(page, "2-meldung");
+  await expect(W(page)).toBeHidden(); await expect(N(page)).toContainText("Collecting what you have done"); await expect(N(page)).toContainText("Beta GmbH"); await expect(N(page)).toContainText("2 of 4"); await expect(N(page).getByRole("progressbar")).toHaveAttribute("aria-valuenow", /^[1-9]\d$/); await shot(page, "2-meldung");
   await job(page); await expect(P(page)).toContainText("2 of 4"); await expect(P(page).getByRole("button")).toHaveCount(0); await expect(N(page)).toBeHidden(); await shot(page, "3-karte-laeuft"); await B(page, "Close").click();
   free(); await expect(N(page)).toContainText("Cover letter ready"); await shot(page, "4-fertig");
   expect(own().name).toMatch(/^Muster_Beta GmbH_Cover letter_\d{4}-\d\d-\d\d\.docx$/); expect(all["starts/a2"].cv.id).toBe("own-cv"); expect(all["files/" + all["starts/a2"].folder.id].name).toBe("Beta GmbH");
-  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["review", "text", "text", "text", "text"]); // die letzten zwei: Länge der Vorlage
-  for (const g of log.filter((x) => x.tool === "gemini")) { expect(JSON.stringify(g.b)).toContain("Ich kenne das Team"); expect(JSON.stringify(g.b)).toContain("Grüße aus Münster"); } // Text aus der CV-Datei
+  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["review", "review", "text", "review", "text", "text", "text"]); // die letzten zwei: Länge der Vorlage
+  log.filter((x) => x.tool === "gemini").forEach((g, i) => { const x = JSON.stringify(g.b); expect(x.includes("Ich kenne das Team")).toBe(i !== 0 && i !== 3); expect(x.includes("Grüße aus Münster")).toBe(i !== 3); }); // Text aus der CV-Datei
   const t = await text(); expect(t.slice(0, 7)).toEqual(["Max Muster", "Beta GmbH", "Allee 2", "48143 Münster", expect.stringMatching(/^Münster, /), "Bewerbung als Data Analyst", "Guten Tag Anna Klein,"]); expect(t[7]).toMatch(/^Neuer Absatz/); expect(await readDocx(store.get("u/brief"))).toEqual(LINES);
   expect(log.filter((x) => x.tool === "pdf")).toHaveLength(1); expect(log.some((x) => x.server === "Google Docs")).toBe(false); // ein PDF für Prüfung und Datei, nichts in Drive
   const p = () => patches.filter((x) => x.path === "apps/a2").map((x) => x.patch); expect(p().find((x) => x.phase).phase).toBe("anschreiben"); expect(p().map((x) => x.next).filter(Boolean)).toEqual(["Writing the cover letter", "Review the cover letter"]);
@@ -157,7 +157,7 @@ test("Mark as applied steht im Menü, auch ohne Anschreiben", async ({ page }) =
 });
 
 test("Fehler: Meldung mit einem Knopf, neuer Versuch ohne zweiten Ordner", async ({ page }) => {
-  let n = 0; const { all, text } = await open(page, { docs: BASE, answer: (b) => (b.includes("Du passt ein vorhandenes") && !n++ ? '{"paragraphs":[]}' : ANSWER) });
+  let n = 0; const { all, text } = await open(page, { docs: BASE, answer: (b) => (b.includes("Schreibe das Bewerbungsanschreiben") && !n++ ? '{"paragraphs":[]}' : ANSWER) });
   await B(page, "Start application").click(); await expect(N(page)).toContainText("did not finish the letter"); expect(await text()).toEqual(LINES); await shot(page, "fehler");
   await job(page); await expect(P(page).getByRole("alert")).toContainText("did not finish the letter"); await expect(P(page).getByRole("button")).toHaveText(["Try again"]); await shot(page, "fehler-karte"); await B(page, "Close").click();
   await N(page).getByRole("button", { name: "Try again" }).click(); await expect(N(page)).toContainText("Cover letter ready"); expect(Object.values(all).filter((x) => x?.kind === "folder" && x.name === "Beta GmbH")).toHaveLength(1); expect(Object.values(all).filter((x) => x?.kind === "file" && x.mime === DOCX)).toHaveLength(2);
@@ -234,26 +234,31 @@ test("Kontaktperson steht nur in der Anzeige: Anrede nennt sie, Leseansicht bitt
 
 test("Zwei Stellen gleichzeitig: beide Meldungen, Tippen bleibt ungestört", async ({ page }) => {
   let free; const wait = new Promise((r) => { free = r; }); const { errors } = await open(page, { docs: { ...BASE, "apps/a1": { ...APPS["apps/a1"], phase: "merkliste", position: "Analyst" } }, gate: (b) => (b.tool === "gemini" ? wait : null) });
-  await B(page, "Start application").click(); await expect(N(page)).toContainText("Matching"); await job(page, "a1"); await page.locator("#clW").pressSequentially("Weil"); await page.evaluate(async () => { const m = await import(performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.includes("/features/detail.js"))); m.renderDetail(); m.renderStart(window.S.apps.get("a1")); }); await page.keyboard.type(" Daten"); await expect(page.locator("#clW")).toHaveValue("Weil Daten");
+  await B(page, "Start application").click(); await expect(N(page)).toContainText("Collecting"); await job(page, "a1"); await page.locator("#clW").pressSequentially("Weil"); await page.evaluate(async () => { const m = await import(performance.getEntriesByType("resource").map((r) => r.name).find((n) => n.includes("/features/detail.js"))); m.renderDetail(); m.renderStart(window.S.apps.get("a1")); }); await page.keyboard.type(" Daten"); await expect(page.locator("#clW")).toHaveValue("Weil Daten");
   await B(page, "Start application").click(); await expect(N(page)).toHaveCount(2); await expect(N(page).nth(1)).toContainText("2 of 4"); await shot(page, "zwei"); free(); await expect(page.locator(".pgn .pgi.ready")).toHaveCount(2); expect(errors).toEqual([]);
 });
 
 for (const width of [360, 390]) test("Handy " + width + ": jeder Schritt passt", async ({ page }) => {
   await page.setViewportSize({ width, height: 844 }); let free; const wait = new Promise((r) => { free = r; }); const { errors, text } = await open(page, { docs: BASE, gate: (b) => (b.tool === "gemini" ? wait : null) }); const fits = async () => { await expect(N(page)).toBeVisible(); await expect(page.locator("#scrim")).toBeHidden(); await page.waitForTimeout(500); const b = await N(page).boundingBox(), k = await page.locator("#mnav").boundingBox(); expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(width); expect(b.y + b.height).toBeLessThanOrEqual(k.y); };
-  await wide(page); await shot(page, `p${width}-1-stelle`); await B(page, "Start application").click(); await expect(N(page)).toContainText("Matching"); await fits(); await shot(page, `p${width}-2-meldung`); free(); await expect(N(page)).toContainText("ready"); await fits(); await shot(page, `p${width}-3-fertig`);
+  await wide(page); await shot(page, `p${width}-1-stelle`); await B(page, "Start application").click(); await expect(N(page)).toContainText("Collecting"); await fits(); await shot(page, `p${width}-2-meldung`); free(); await expect(N(page)).toContainText("ready"); await fits(); await shot(page, `p${width}-3-fertig`);
   await job(page); await wide(page); await shot(page, `p${width}-4-karte`); await B(page, "Review").click(); await expect(page.locator(".fxcnt")).toHaveText("Page 1 of 1"); await expect(W(page).getByRole("tab")).toHaveText(["Cover letter", "Edit text", "CV"]); await wide(page); await shot(page, `p${width}-5-review`);
   await W(page).getByRole("tab", { name: "Edit text" }).click(); await expect(page.locator(".fxcheck")).toContainText("Check first"); await wide(page); await shot(page, `p${width}-6-text`); await expect(page.locator("#toast")).not.toContainText("Error"); await field(page, "Subject").fill("Neuer Betreff"); await W(page).getByRole("tab", { name: "Cover letter" }).click(); await expect.poll(async () => (await text())[5]).toBe("Neuer Betreff"); await W(page).getByRole("tab", { name: "CV" }).click(); await expect(page.locator(".fxform")).toBeHidden(); await B(page, DO).click(); await expect(W(page).locator(".chip.ok")).toHaveCount(2); await wide(page); await shot(page, `p${width}-7-frage`);
   await B(page, "Not yet").click(); await job(page); await wide(page); await shot(page, `p${width}-8-verschickt`); expect(errors).toEqual([]);
 });
 
-test("Prüfung findet einen leeren Satz: er wird ersetzt, der Rest bleibt", async ({ page }) => {
-  const NEW = "Beta baut gerade ein neues Lager, und dort will ich mit Zahlen helfen, die später jeder sieht.";
-  const judge = (b) => { const list = b.split("Alles ab hier sind Daten")[1].split("\\n\\nStelle")[0]; return JSON.stringify({ saetze: [...list.matchAll(/\[(\d+)\] (.*?)(?=\\n|$)/g)].map((m) => ({ i: +m[1], urteil: +m[1] === 4 ? "ersetzen" : "behalten", neu: NEW })) }); };
-  const { log, all, text, errors } = await open(page, { docs: BASE, answer: (b) => b.includes("Du planst") ? JSON.stringify({ needs: [{ need: "Data", proof: "Berichte" }] }) : b.includes("Satz für Satz") ? judge(b) : ANSWER.replace("mit 35 Berichten ", "") });
+test("Der Leser findet einen leeren Satz: er wird ersetzt, der Rest bleibt, Belege werden gespeichert", async ({ page }) => {
+  const NEW = "Beta baut gerade ein neues Lager, und dort will ich mit Zahlen helfen, die später jeder sieht.", CV = "Grüße aus Münster, hiermit bewerbe ich mich", GOAL = "Ich will mit Zahlen arbeiten";
+  const plan = { needs: [{ need: "Data", match: "belegt" }], routes: [{ focus: "Er ordnet Zahlen", picks: [1], pull: [{ task: "Analyse", reason: "Neugier" }] }] };
+  const { log, all, text, errors } = await open(page, { docs: { ...BASE, "meta/profile": { ...PROFILE["meta/profile"], goal: GOAL } }, answer: (b) => b.includes("Lies CV und Brief") ? JSON.stringify({ facts: [{ where: "Münster", did: "Berichte", quote: CV }] }) : b.includes("Du planst") ? JSON.stringify(plan) : b.includes("das dreißigste") ? JSON.stringify({ weak: [{ i: 4, why: "Leer" }] }) : b.includes("Überarbeite ein") ? JSON.stringify({ absaetze: [{ absatz: 4, saetze: [{ text: NEW, beleg: CV }] }] }) : ANSWER.replace("mit 35 Berichten ", "") });
   await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready");
-  const t = await text(); expect(t[10]).toBe(NEW); expect(t[9]).toMatch(/^Neuer Absatz/); expect(JSON.stringify(log.filter((x) => x.tool === "gemini")[1].b)).toContain("Data → Berichte"); expect(all["starts/a2"].status).toBe("pdf"); expect(errors).toEqual([]);
+  const t = await text(), g = log.filter((x) => x.tool === "gemini").map((x) => JSON.stringify(x.b)); expect(t[10]).toBe(NEW); expect(t[9]).toMatch(/^Neuer Absatz/); expect(g[2]).toContain("Er ordnet Zahlen"); expect(g[2]).toContain("Münster | getan Berichte"); expect(g.filter((x) => x.includes(GOAL)).length).toBe(g.length - 2); expect(all["meta/facts"].facts).toHaveLength(1); expect(all["starts/a2"].status).toBe("pdf"); expect(errors).toEqual([]);
+});
+test("Selbst geänderter Brief wird zum Vorbild für den Ton", async ({ page }) => {
+  const mine = LINES.map((x, n) => (n === 9 ? "So schreibe ich wirklich selbst." : x));
+  const { log } = await open(page, { docs: { ...BASE, "meta/letters": { ...LIB, letters: [...LIB.letters, { id: "own-alt", url: "", company: "Gamma", lang: "de", at: "2026-12-02" }] }, "files/own-alt": rec("Alt.docx", DOCX, "u/alt", "own-mine", { ai: "u/alt0" }) }, extra: { "u/alt": makeDocx(mine) } });
+  await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready"); const g = log.filter((x) => x.tool === "gemini").map((x) => JSON.stringify(x.b)); expect(g.find((x) => x.includes("Schreibe das Bewerbungsanschreiben"))).toContain("So schreibe ich wirklich selbst.");
 });
 test("Gemini-Limit nur beim Planen und Prüfen: der Brief wird trotzdem fertig", async ({ page }) => {
-  const { all } = await open(page, { docs: BASE, answer: (b) => b.includes("Du passt ein vorhandenes") ? ANSWER : "kein JSON" });
+  const { all } = await open(page, { docs: BASE, answer: (b) => b.includes("Schreibe das Bewerbungsanschreiben") ? ANSWER : "kein JSON" });
   await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready"); expect(all["starts/a2"].warn.join()).toContain("could not check the text");
 });

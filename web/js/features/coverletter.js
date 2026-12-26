@@ -96,6 +96,15 @@ const findAddress=async a=>{try{const q=a.company+' '+(a.location||'');
   const r=await cockpit.google('Parallel Search','parallel_search',{objective:'Postal address (street, postcode, city) of the company '+q,queries:[a.company+' Impressum Anschrift',q+' Adresse'],maxResults:10,maxChars:14000});
   return pickAddress(r&&r.results,a.company,a.location)}catch(e){console.warn('address',e);return null}};
 
+/* Belege aus dem CV, einmal gesammelt und mit den Quellen abgeglichen (factKey). Ändert sich der CV, gilt der alte Stand nicht mehr. */
+const FACTS={get:async key=>{const s=await S.db.doc('meta/facts').get(),d=s.exists?s.data():{};return d.key===key?d.facts:null},set:(key,facts)=>S.db.doc('meta/facts').set({key,facts,at:today})};
+/* Fertige Briefe, an denen der Nutzer selbst geändert hat, zeigen seinen Ton am besten. Höchstens einer, der neueste. */
+async function ownLetters(lib,lang,skip){
+  const l=lib.letters.filter(x=>!x.file&&isOwn(x.id)&&!skip.includes(x.id)&&(!x.lang||x.lang===lang)).slice(0,10);if(!l.length)return[];
+  try{const {files}=await docs('list_files'),mine=l.find(x=>{const f=files.find(y=>y.id===x.id);return f&&f.ai&&f.rev!==f.ai});if(!mine)return[];
+    const b=structure((await docs('read_letter',{id:mine.id})).paras||[]);return b?[b.body.map(p=>p.text).join('\n')]:[]}
+  catch(e){console.warn('own letters',e);return[]}}
+
 const TOOLONG='The letter is longer than one page, shorten the text';
 /* Material sammeln, schreiben lassen, prüfen. Erst wenn die Antwort geprüft ist, wird ins Dokument geschrieben. */
 async function write(id,wish){
@@ -104,7 +113,7 @@ async function write(id,wish){
   const sample=tagged(await getSample(),{kind:'letter',job:id});if(!sample)throw coded('no_gemini_key');
   /* Steht im Feld kein Name, kennt ihn oft die gespeicherte Anzeige */
   const person=personOf(s.contact)?'':personIn(a.job,a.company);
-  const o={name:user.full,profile:user.profil,company:a.company,position:a.position,location:a.location,contact:person||s.contact,contactFound:!!person,why:s.why,address:s.address,posting:a.job&&!a.job.missing?jobPlain(a.job):'',date:today,again:s.status!=='copied',wish,blank:!!s.blank&&!wish};
+  const o={name:user.full,profile:user.profil,goal:String((S.profile||{}).goal||'').trim(),company:a.company,position:a.position,location:a.location,contact:person||s.contact,contactFound:!!person,why:s.why,address:s.address,posting:a.job&&!a.job.missing?jobPlain(a.job):'',date:today,again:s.status!=='copied',wish,blank:!!s.blank&&!wish};
   if(o.blank&&!hasCv())throw uiErr('Add your CV first, the letter builds on it');
   /* Neu schreiben ohne Wunsch: vom ursprünglichen Brief aus, sonst verliert der Text mit jedem Durchgang Einzelheiten. Ein Wunsch meint den jetzigen Text. */
   let base=null;if(o.again&&!wish&&!o.blank){const from=s.src||((await library()).letters.find(l=>l.file)||{}).id;
@@ -113,12 +122,14 @@ async function write(id,wish){
   /* Der hochgeladene Brief ist die Quelle für Fakten. Kopien davon verlieren mit jeder Bewerbung Einzelheiten. */
   const orig=async()=>{if(o.blank||!up||up.id===s.src||up.id===s.letter.id)return'';try{const b=structure((await docs('read_letter',{id:up.id})).paras||[]);return b?b.body.map(p=>p.text).join('\n'):''}catch(e){console.warn('original',e);return''}};
   if(!wish)step(id,'Reading your CV and the company website',0,.05);
-  const [cv,web,original,found]=await Promise.all([cvText(s.cv||lib.cv),wish?[]:companyWeb(a),wish?'':orig(),wish||s.address&&s.address.length?null:findAddress(a)]);
-  Object.assign(o,{cv,web,original,found,srcBody:o.blank?[]:src.body.map(p=>p.text)});
+  const [file,web,original,samples,found]=await Promise.all([cvText(s.cv||lib.cv),wish?[]:companyWeb(a),wish?'':orig(),wish?[]:ownLetters(lib,sx.lang,[s.letter.id,s.src]),wish||s.address&&s.address.length?null:findAddress(a)]);
+  /* Das Profil enthält den Text des CV noch einmal, einmal reicht */
+  const typed=String((S.profile||{}).text||'').trim(),cv=file||typed;if(cv&&typed)o.profile=o.profile.split(typed).join('(siehe CV)');
+  Object.assign(o,{cv,web,original,samples,found,srcBody:o.blank?[]:src.body.map(p=>p.text)});
   /* Ein Wunsch ändert gezielt eine Stelle, dafür reicht ein Aufruf. Sonst schreibt der Agent in mehreren Schritten. */
   const po=base?{...o,again:false}:o;
   const r=wish?{ans:parseAnswer((await sample(letterPrompt(src,po),{modelTier:'text',json:true,raw:true})).text),notes:[]}
-    :await compose({sample,st:src,o:po,step:async(t,part,to)=>{step(id,t,part,to);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()}).catch(()=>{})}});
+    :await compose({sample,st:src,o:po,cache:FACTS,step:async(t,part,to)=>{step(id,t,part,to);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()}).catch(()=>{})}});
   if(r.log)console.info('letter agent',r.log);
   let x;try{x=buildEdits(sx,base?toTarget(r.ans,base,sx):r.ans,o)}catch(e){throw uiErr('Gemini did not finish the letter')}
   x.warn=[...(o.blank?['Add your street and phone number to your contact details']:[]),...r.notes,...x.warn];
