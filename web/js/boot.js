@@ -1,20 +1,20 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.171";
-import { S } from "./core/state.js?v=1.3.171";
-import { user } from "./core/user.js?v=1.3.171";
-import { VERSION } from "./version.js?v=1.3.171";
-import { LOGO, local } from "./stage.js?v=1.3.171";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.171";
-import { slideShow } from "./slides.js?v=1.3.171";
-import { NAME, decorate } from "./brand.js?v=1.3.171";
-import { sample } from "./gemini.js?v=1.3.171";
-import { openSettings } from "./settings.js?v=1.3.171";
-import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.171";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.171";
-import { openRadar } from "./features/radar.js?v=1.3.171";
-import { openSetup } from "./onboard.js?v=1.3.171";
-import { startTracking } from "./track.js?v=1.3.171";
-import { startIntroTour } from "./tour.js?v=1.3.171";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.172";
+import { S } from "./core/state.js?v=1.3.172";
+import { user } from "./core/user.js?v=1.3.172";
+import { VERSION } from "./version.js?v=1.3.172";
+import { LOGO, local } from "./stage.js?v=1.3.172";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.172";
+import { slideShow } from "./slides.js?v=1.3.172";
+import { NAME, decorate } from "./brand.js?v=1.3.172";
+import { sample } from "./gemini.js?v=1.3.172";
+import { openSettings } from "./settings.js?v=1.3.172";
+import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.172";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.172";
+import { openRadar } from "./features/radar.js?v=1.3.172";
+import { openSetup } from "./onboard.js?v=1.3.172";
+import { startTracking } from "./track.js?v=1.3.172";
+import { startIntroTour } from "./tour.js?v=1.3.172";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -65,7 +65,8 @@ function showLogin(note, reset) {
   const msg = msgNode(); msg.classList.add("lgmsg");
   const go = el("button", "btn pri lgbtn"); go.type = "submit";
   const swap = el("p", "lgswap"); const swapTxt = el("span"); const swapB = el("button", "lglink"); swapB.type = "button"; swap.append(swapTxt, document.createTextNode(" "), swapB);
-  form.append(brand, title, lead, emailF, pwF, pw2F, forgot, go, msg, swap);
+  const legal = el("a", "lglegal", "Privacy policy"); legal.href = "privacy.html"; legal.target = "_blank"; legal.rel = "noopener noreferrer";
+  form.append(brand, title, lead, emailF, pwF, pw2F, forgot, go, msg, swap, legal);
   let mode = "in";
   const setMode = (m) => {
     mode = m; const t = LOGIN[m], fresh = m === "up" || m === "new";

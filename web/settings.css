@@ -74,6 +74,7 @@ html.signed-out body { background: var(--bg, #EEF2FC); }
 .lgbtn { width: 100%; justify-content: center; margin-top: 8px; }
 .lgmsg { min-height: 18px; }
 .lgswap { margin: 0; font-size: 15px; color: var(--mute); }
+.lglegal { align-self: flex-start; font-size: 13px; color: var(--mute); }
 .lglink { background: none; border: 0; padding: 0; font: inherit; font-weight: 400; color: var(--blue); cursor: pointer; }
 .lgforgot { align-self: flex-start; font-size: 15px; }
 .lgforgot[hidden] { display: none; }

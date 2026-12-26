@@ -1,19 +1,19 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.171";
-import { S } from "./core/state.js?v=1.3.171";
-import { manage } from "./gemini.js?v=1.3.171";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.171";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.171";
-import { VERSION, RELEASED } from "./version.js?v=1.3.171";
-import { mailLog } from "./features/maillog.js?v=1.3.171";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.171";
-import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.171";
-import { zip } from "./features/docx.js?v=1.3.171";
-import { exportFiles } from "./features/ownfiles.js?v=1.3.171";
-import { cvField, cvPatch } from "./features/cvread.js?v=1.3.171";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.171";
-import { startIntroTour } from "./tour.js?v=1.3.171";
+import { supabase, auth } from "./db.js?v=1.3.172";
+import { S } from "./core/state.js?v=1.3.172";
+import { manage } from "./gemini.js?v=1.3.172";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.172";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.172";
+import { VERSION, RELEASED } from "./version.js?v=1.3.172";
+import { mailLog } from "./features/maillog.js?v=1.3.172";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.172";
+import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.172";
+import { zip } from "./features/docx.js?v=1.3.172";
+import { exportFiles } from "./features/ownfiles.js?v=1.3.172";
+import { cvField, cvPatch } from "./features/cvread.js?v=1.3.172";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.172";
+import { startIntroTour } from "./tour.js?v=1.3.172";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -32,6 +32,7 @@ const NAV_ICONS = {
   jobs: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   google: '<path d="M9 15l6-6M10.5 6.5l1.5-1.5a5 5 0 017 7l-1.5 1.5M13.5 17.5L12 19a5 5 0 01-7-7l1.5-1.5"/>',
   tour: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  privacy: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   account: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.2-2.2 3.2-3.5 5.5-3.5s4.3 1.3 5.5 3.5"/>',
 };
 const fmtDate = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -49,9 +50,10 @@ function row(title, sub, ...trail) {
   const end = el("div", "stend"); end.append(...trail); r.append(tx, end); return r;
 }
 const list = (...rows) => { const c = el("div", "stlist"); c.append(...rows); return c; };
-/** A whole row that does something. */
-function goRow(title, onClick, { cls } = {}) {
-  const r = el("button", "strow stgo" + (cls ? " " + cls : "")); r.type = "button"; r.onclick = onClick;
+/** A whole row that does something. With href it is a link into a new tab. */
+function goRow(title, onClick, { href, cls } = {}) {
+  const r = el(href ? "a" : "button", "strow stgo" + (cls ? " " + cls : ""));
+  if (href) { r.href = href; r.target = "_blank"; r.rel = "noopener"; } else { r.type = "button"; r.onclick = onClick; }
   const tx = el("span", "strt"); tx.append(el("span", "stt", title)); r.append(tx, CHEV()); return r;
 }
 /** Row of the start list on a phone: icon tile, name, state on the right. */
@@ -164,7 +166,7 @@ export function openSettings(tab, { ask } = {}) {
   const gRow = navRow("google", "Extras", () => show("google"));
   root.append(list(meRow),
     list(navRow("jobs", "Job search", () => show("jobs")), gRow),
-    list(navRow("tour", "Intro tour", () => runTour())), rootFoot);
+    list(navRow("tour", "Intro tour", () => runTour()), navRow("privacy", "Privacy", null, { href: "privacy.html" })), rootFoot);
   const runTour = () => { closeSettings(); setTimeout(startIntroTour, 300); };
   let myName = p.name || "";
   const paintRoot = () => {
@@ -295,7 +297,7 @@ export function openSettings(tab, { ask } = {}) {
       const next = row("Email", s?.user?.created_at ? "Member since " + fmtDate(s.user.created_at) : null, el("span", "stval", s?.user?.email || "Not signed in"));
       mail.replaceWith(next); mail = next; mailLine.textContent = s?.user?.email || "";
     });
-    // one flat list on a wide window, groups on a phone where the tour already stands in the start list
+    // one flat list on a wide window, groups on a phone where tour and privacy already stand in the start list
     const group = (cls, ...rows) => { const l = list(...rows); l.classList.add(cls); return l; };
     const rows = el("div", "stacc"); rows.append(
       group("stg1", mail),
@@ -303,6 +305,7 @@ export function openSettings(tab, { ask } = {}) {
       group("stg2",
         goRow("Export my data", () => exportData()),
         goRow("Intro tour", () => runTour(), { cls: "stdesk" }),
+        goRow("Privacy", null, { href: "privacy.html", cls: "stdesk" }),
         reload),
       group("stg3", goRow("Delete data or account", deletePage, { cls: "stred" })));
     node.append(...own.nodes, rows);

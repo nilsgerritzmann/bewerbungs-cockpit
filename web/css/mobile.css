@@ -202,7 +202,7 @@
   #stDrawer .stroot .strow:has(.sttile){--in:58px}
   #stDrawer .sttile{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--blue);color:#fff}
   #stDrawer .sttile[data-i=google]{background:var(--grn)}
-  #stDrawer .sttile[data-i=account]{background:var(--mute)}
+  #stDrawer .sttile:is([data-i=account],[data-i=privacy]){background:var(--mute)}
   #stDrawer .stgo>.stval{color:var(--mute)}
   #stDrawer .stme{padding:14px 16px;gap:16px}
   #stDrawer .stface{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--blueBg);color:var(--blueInk);font-size:15px;font-weight:600}

@@ -1,14 +1,35 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Datenschutz, Application Tracker</title><link rel="icon" href="icons/logo.svg">
-<style>body{margin:0;background:#F4F6FB;color:#161A2B;font:15px/1.6 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}main{max-width:720px;margin:0 auto;padding:40px 24px 64px}h1{font-size:24px;line-height:1.3;margin:0 0 8px}h2{font-size:15px;margin:32px 0 8px}p,ul{margin:0 0 12px}ul{padding-left:20px}a{color:#0A5FE0}small{font-size:13px;color:#5B6178}</style></head>
-<body><main>
-<h1>Datenschutz</h1><p><small>Application Tracker, Stand 26. Dezember 2026</small></p>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Datenschutz, fjuture</title><meta name="theme-color" content="#FFFFFF"><link rel="icon" href="icons/fj/logo.svg">
+<style>
+@font-face{font-family:Manrope;font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/fonts/manrope-latin.woff2) format("woff2")}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:#fff;color:#10231B;font:15px/1.6 Manrope,-apple-system,system-ui,sans-serif;overflow-wrap:break-word}
+.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:40px;padding-bottom:16px;border-bottom:1px solid #E8E8EB}
+.brand{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:700;letter-spacing:-.04em}
+.brand i{width:6px;height:6px;border-radius:50%;background:#C8F25C;margin-left:-5px;align-self:flex-end;margin-bottom:11px}
+.back{display:inline-flex;align-items:center;height:40px;padding:0 16px;border:1px solid rgba(20,20,22,.14);border-radius:10px;color:#10231B;text-decoration:none;white-space:nowrap}
+.back:hover{background:#F6F6F7}
+h1{font-size:24px;line-height:1.3;letter-spacing:-.02em;margin:32px 0 4px}
+h2{font-size:15px;font-weight:700;margin:32px 0 8px}
+p,ul{margin:0 0 12px}ul{padding-left:20px}li{margin-bottom:8px}
+a{color:#14513A;text-underline-offset:2px}a:focus-visible{outline:2px solid #14513A;outline-offset:2px}
+.stand{font-size:13px;color:#62646B;margin:0}
+</style></head>
+<body><div class="wrap">
+<header><span class="brand"><img src="icons/fj/logo.svg" alt="" width="32" height="32">fjuture<i></i></span><a class="back" href="./">Zur App</a></header>
+<main>
+<h1>Datenschutz</h1><p class="stand">Stand 26. Dezember 2026</p>
 <h2>Wer verantwortlich ist</h2>
-<p>Nils Gerritzmann betreibt den Application Tracker als privates, kostenloses Projekt. Kontakt: <a href="mailto:applicationtracker.auth@gmail.com">applicationtracker.auth@gmail.com</a></p>
+<p>Nils Gerritzmann betreibt fjuture (früher Application Tracker) als privates, kostenloses Projekt. Kontakt: <a href="mailto:applicationtracker.auth@gmail.com">applicationtracker.auth@gmail.com</a></p>
 <h2>Was gespeichert wird</h2>
-<p>Dein Konto (E-Mail-Adresse und verschlüsseltes Passwort) und alles, was du in der App anlegst, etwa Profil, Stellen, Termine, Notizen und Vorbereitungen. Die Daten liegen bei Supabase in Frankfurt. Jedes Konto sieht nur die eigenen Daten. Dein Gemini-Schlüssel und die Google-Verbindung werden zusätzlich verschlüsselt gespeichert. Deine hochgeladenen Anschreiben und CVs und die Dateien deiner Bewerbungen liegen in einem privaten Speicher bei Supabase in Frankfurt, nur dein Konto kann sie öffnen. Je KI-Aufruf speichert die App Zeitpunkt, Modell, Umfang, geschätzte Kosten, die Art der Aufgabe und eine Kennung der Stelle, ohne Inhalte, um Grenzen einzuhalten und die Kosten zu berechnen. Beim Löschen deines Kontos wird die Verbindung zu dir entfernt, die Zahlen bleiben für die Monatssumme.</p>
+<p>Dein Konto (E-Mail-Adresse und verschlüsseltes Passwort) und alles, was du in der App anlegst, etwa Profil, Stellen, Termine, Notizen und Vorbereitungen. Die Daten liegen bei Supabase in Frankfurt. Jedes Konto sieht nur die eigenen Daten. Die Google-Verbindung und ein früher hinterlegter eigener Gemini-Schlüssel werden zusätzlich verschlüsselt gespeichert. Deine hochgeladenen Anschreiben und CVs und die Dateien deiner Bewerbungen liegen in einem privaten Speicher bei Supabase in Frankfurt, nur dein Konto kann sie öffnen. Je KI-Aufruf speichert die App Zeitpunkt, Modell, Umfang, geschätzte Kosten, die Art der Aufgabe und eine Kennung der Stelle, ohne Inhalte, um Grenzen einzuhalten und die Kosten zu berechnen. Beim Löschen deines Kontos wird die Verbindung zu dir entfernt, die Zahlen bleiben für die Monatssumme.</p>
 <h2>Assistent und Wünsche</h2>
-<p>Was du dem Assistenten schreibst, geht mit dem Stand deiner Bewerbungen, deinen Terminen und deinem Profil an Google Gemini, über den Schlüssel der App oder über deinen eigenen. Der Chatverlauf liegt in deinem Konto. Wünsche an Nils Gerritzmann verschickst du selbst mit dem Knopf „Send to Nils“. Übermittelt werden der Text, deine E-Mail-Adresse, der Zeitpunkt und die Version der App, sonst nichts aus dem Chat.</p>
+<p>Was du dem Assistenten schreibst, geht mit dem Stand deiner Bewerbungen, deinen Terminen und deinem Profil an Google Gemini. Der Chatverlauf liegt in deinem Konto. Wünsche an Nils Gerritzmann verschickst du selbst mit dem Knopf „Send to Nils“. Übermittelt werden der Text, deine E-Mail-Adresse, der Zeitpunkt und die Version der App, sonst nichts aus dem Chat.</p>
+<h2>Jobsuche</h2>
+<p>Deine Angaben zur Jobsuche, etwa Bereiche und Orte, liegen in deinem Konto. Die Stellen werden für alle Konten gemeinsam gesucht und gespeichert. In diese Suche gehen aus deinen Angaben nur die gewählten Fachrichtungen als feste Begriffe ein, ohne Namen und ohne eigene Texte. Ob eine Stelle zu dir passt, berechnet unser Server ohne KI. Dafür liest Google Gemini deinen CV einmal je Fassung.</p>
+<h2>Gemeinsame Recherche</h2>
+<p>Was die App über eine Firma und ihr Bewerbungsverfahren aus öffentlichen Quellen herausfindet, kann sie für alle Konten speichern, damit nicht jeder neu suchen muss. Dorthin gehen nur Firma, Art der Stelle und Land. Dein Profil, deine Mails, deine Notizen und die Namen deiner Gesprächspartner werden nicht geteilt.</p>
 <h2>Nutzung und Fehler</h2>
 <p>Die App zählt je Konto und Tag, welche Funktionen wie oft genutzt werden und welche Fehler auftreten, etwa „Files geöffnet, dreimal“ oder eine gekürzte Fehlermeldung mit der Version der App. Inhalte wie Stellen, Texte, Mails oder Namen werden dabei nicht erfasst. Nils Gerritzmann sieht diese Zahlen zusammen mit deiner E-Mail-Adresse, dem Datum der Anmeldung, der letzten Aktivität, der Zahl deiner Stellen und den KI-Kosten. Das dient dazu, die App zu verbessern, Fehler zu beheben und Kosten zu kalkulieren (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Du kannst dem per E-Mail widersprechen. Es gibt keine Cookies dafür und keine Weitergabe an Dritte. Mit „Delete my data“ werden die Zähler gelöscht.</p>
 <h2>Google-Verbindung, freiwillig</h2>
@@ -23,8 +44,11 @@
 <ul>
 <li>Supabase für Anmeldung, Datenbank und Server.</li>
 <li>Google Cloud Run in Belgien wandelt deine Word-Dateien in PDFs um. Die Datei wird dafür kurz übertragen und danach nicht aufbewahrt.</li>
-<li>Google Gemini über den Schlüssel der App oder über deinen eigenen. Je nach Funktion gehen Stellenanzeigen, dein Profil, dein Anschreiben, der Text deines CV ohne Kontaktzeilen oder Texte aus Bewerbungsmails dorthin, beim Assistenten auch deine Nachrichten, Bewerbungen und Termine. Es gelten Googles Bedingungen für den verwendeten Schlüssel.</li>
+<li>Google Gemini für alle KI-Funktionen. Je nach Funktion gehen Stellenanzeigen, dein Profil, dein Anschreiben, der Text deines CV ohne Kontaktzeilen oder Texte aus Bewerbungsmails dorthin, beim Assistenten auch deine Nachrichten, Bewerbungen und Termine. Es gelten Googles Bedingungen für die Gemini API.</li>
 <li>Parallel Web Systems zum Lesen von Stellenanzeigen und öffentlichen Seiten für die Interview-Vorbereitung und zum Suchen der Firmenanschrift und von Angaben über das Unternehmen für das Anschreiben. Dorthin gehen Links und Suchbegriffe wie Firmen- und Personennamen.</li>
+<li>Apify durchsucht für die Jobsuche die Karriereseiten von Firmen und erhält dabei nur Suchbegriffe, keine Angaben zu dir.</li>
+<li>DuckDuckGo, Bing und Google News erhalten für die Recherche Suchbegriffe wie Firmen- und Personennamen von unserem Server.</li>
+<li>Google (Gmail) verschickt die Mails zur Bestätigung deiner Adresse und zum Zurücksetzen des Passworts.</li>
 <li>GitHub Pages, esm.sh und Google Fonts liefern Teile der Webseite aus und erhalten dabei technisch deine IP-Adresse.</li>
 </ul>
 <p>Einige dieser Anbieter verarbeiten Daten auch in den USA.</p>
@@ -33,4 +57,4 @@
 <p>Die Daten werden verarbeitet, um dir die App bereitzustellen, und bei der Google-Verbindung mit deiner Einwilligung. Sie bleiben gespeichert, bis du sie löschst.</p>
 <h2>Löschen und deine Rechte</h2>
 <p>In den Einstellungen unter Account kannst du deine Daten samt Dateien exportieren, alle Daten löschen oder dein Konto löschen. Google trennst du in den Einstellungen oder in deinem <a href="https://myaccount.google.com/permissions">Google-Konto</a>. Mit den Daten oder dem Konto werden auch deine Dateien in der App gelöscht. Dateien in deinem Google Drive bleiben dir erhalten und werden dort von dir gelöscht. Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Übertragbarkeit und Widerruf und kannst dich bei einer Datenschutzbehörde beschweren.</p>
-</main></body></html>
+</main></div></body></html>

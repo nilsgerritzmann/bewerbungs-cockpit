@@ -87,8 +87,9 @@ export function googlePrivacy() {
     "Without Gmail everything else works. You then move jobs forward yourself.",
     "Without Google Calendar your events stay in the app.",
   ].forEach((t) => ul.append(el("li", null, t)));
+  const a = el("a", null, "Privacy policy"); a.href = "privacy.html"; a.target = "_blank"; a.rel = "noopener noreferrer";
   const b = el("a", null, "Google account"); b.href = "https://myaccount.google.com/permissions"; b.target = "_blank"; b.rel = "noopener noreferrer";
-  const p = el("p", "note stlead"); p.append("You can also remove the app in your ", b, ".");
+  const p = el("p", "note stlead"); p.append("You can also remove the app in your ", b, ". More in the ", a, ".");
   d.append(el("summary", null, "What the app reads"), ul, p); return d;
 }
 
