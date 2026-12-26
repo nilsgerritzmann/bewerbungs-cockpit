@@ -25,7 +25,7 @@ test("Oberfläche und Server kommen bei jeder Auswahl zum selben Ergebnis", () =
 
 test("Orte: Umgangsname, Bundesland, deutsche Schreibweise, Unbekanntes", () => {
   const f = (q) => W.findPlaces(q)[0];
-  assert.deepEqual(f("Rhein-Main"), [{ n: "Frankfurt", km: 50 }]); assert.deepEqual(f("NRW"), [{ s: 7 }]); assert.deepEqual(f("süddeutsch"), [{ s: 1 }, { s: 2 }]); assert.deepEqual(f("münch"), [{ n: "Munich", km: 25 }]); assert.deepEqual(W.findPlaces("Atlantis"), []); assert.deepEqual(W.findPlaces("a"), []);
+  assert.deepEqual(f("Rhein-Main"), [{ n: "Frankfurt", km: 50 }]); assert.deepEqual(f("NRW"), [{ s: 7 }]); assert.deepEqual(f("süddeutsch"), [{ s: 1 }, { s: 2 }]); assert.deepEqual(f("münch"), [{ n: "Munich", km: 30 }]); assert.deepEqual(W.findPlaces("Atlantis"), []); assert.deepEqual(W.findPlaces("a"), []);
 });
 
 test("Wörter werden zu Fächern", () => {
@@ -37,10 +37,13 @@ test("Wörter werden zu Fächern", () => {
 
 test("Alte Freitexte: alles Erkannte wird Auswahl, der Rest bleibt stehen", () => {
   const s = W.fromText({ roles: "Trainee finance and controlling, Datenerzähler", industries: "Food", locations: "München, Rhein-Main, Atlantis, remote in Germany", mode: "hybrid", notes: "no pure audit, international team" });
-  assert.deepEqual([s.areas, s.fields, s.words, s.no], [["fin"], [], ["Datenerzähler"], ["audit"]]); assert.deepEqual(s.places, [{ n: "Munich", km: 25 }, { n: "Frankfurt", km: 50 }]);
+  assert.deepEqual([s.areas, s.fields, s.words, s.no], [["fin"], [], ["Datenerzähler"], ["audit"]]); assert.deepEqual(s.places, [{ n: "Munich", km: 30 }, { n: "Frankfurt", km: 30 }], "ein Umkreis für alle");
+  const mix = { places: [{ n: "Munich", km: 25 }, { s: 7 }, { n: "Frankfurt", km: 50 }] }; assert.equal(W.radius(mix), 50); assert.equal(W.radius({ places: [{ n: "Munich", km: 25 }] }), 30); assert.equal(W.radius({ places: [{ n: "Munich", km: 0 }] }), 0); assert.equal(W.radius({ places: [{ s: 7 }] }), 30);
+  W.setRadius(mix, 0); assert.deepEqual(mix.places, [{ n: "Munich", km: 0 }, { s: 7 }, { n: "Frankfurt", km: 0 }]); W.addPlaces(mix, [{ n: "Berlin", km: 30 }]); assert.equal(mix.places[3].km, 0, "neuer Ort bekommt den eingestellten Umkreis");
+  assert.match(W.placesShort(mix.places), /^Munich, .+, Frankfurt, Berlin$/); assert.match(W.placesShort([...mix.places, { n: "Leipzig", km: 0 }]), /^Munich, .+, Frankfurt and 2 more$/);
   for (const x of ["trainee programmes preferred", "Food", "hybrid", "place Atlantis", "no pure audit, international team"]) assert.ok(s.wish.includes(x), x);
   assert.deepEqual(W.fromText(undefined), W.empty()); assert.deepEqual(W.fromText({ locations: "Deutschland" }), W.empty());
-  const t = W.toText(s); assert.equal(t.roles, "Finance, Datenerzähler"); assert.match(t.locations, /Munich and 25 km around/); assert.match(t.notes, /^no Audit and tax, /);
+  const t = W.toText(s); assert.equal(t.roles, "Finance, Datenerzähler"); assert.match(t.locations, /Munich and 30 km around/); assert.match(t.notes, /^no Audit and tax, /);
 });
 
 test("Ausschließen und Auswählen widersprechen sich nie", () => {

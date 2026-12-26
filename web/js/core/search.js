@@ -48,7 +48,7 @@ const CITY = { Munich: "münchen muenchen", Cologne: "köln koeln", Nuremberg: "
 // Umgangsnamen für Gegenden, übersetzt in etwas Genaues
 const SAY = [["rhein-main rhein main rheinmain rhine-main", "Frankfurt", 50], ["ruhrgebiet ruhrpott ruhr area", "Essen", 50], ["raum stuttgart großraum stuttgart region stuttgart", "Stuttgart", 50], ["raum münchen großraum münchen oberbayern", "Munich", 50], ["raum köln rheinland", "Cologne", 50], ["raum hamburg", "Hamburg", 50], ["raum berlin", "Berlin", 50], ["rhein-neckar rhein neckar", "Mannheim", 50],
   ["süddeutschland southern germany", [1, 2]], ["norddeutschland northern germany", [3, 4, 6, 10, 12]], ["ostdeutschland eastern germany", [11, 12, 13, 14, 15, 16]]];
-export const POPULAR = ["Munich", "Hamburg", "Frankfurt", "Berlin", "Stuttgart", "Düsseldorf", "Cologne", "Leipzig"], RADIUS = [0, 25, 50, 100];
+export const POPULAR = ["Munich", "Hamburg", "Frankfurt", "Berlin", "Stuttgart", "Düsseldorf", "Cologne", "Leipzig"], KM = { step: 10, max: 100, start: 30 };
 
 const low = (s) => String(s ?? "").toLowerCase().trim(), padded = (s) => " " + low(s) + " ";
 export const areaOf = (f) => Object.keys(AREAS).find((a) => AREAS[a][1].includes(f));
@@ -79,8 +79,13 @@ const km = (a, b) => { const q = Math.PI / 180, x = (b[2] - a[2]) * q * Math.cos
 export const inside = (city, p) => { const g = at.get(city); return p.s ? g?.[3] === p.s : city === p.n || (!!g && at.has(p.n) && km(at.get(p.n), g) <= p.km); };
 export const stateName = (s) => STATES[s][0].replace(/ state$/, "");
 export const placeName = (p) => (p.s ? stateName(p.s) : p.n + (p.km ? " and " + p.km + " km around" : ""));
+/** Ein Umkreis gilt für alle Städte, Bundesländer haben keinen. Ältere Angaben je Stadt: der größte zählt, aufgerundet auf die Schritte des Reglers. */
+export const radius = (s) => { const l = s.places.filter((p) => !p.s).map((p) => p.km); return l.length ? Math.min(KM.max, Math.ceil(Math.max(...l) / KM.step) * KM.step) : KM.start; };
+export const setRadius = (s, r) => { for (const p of s.places) if (!p.s) p.km = r; };
+/** Orte für die Übersicht: höchstens vier Namen, der Umkreis steht getrennt und nur einmal da */
+export const placesShort = (list) => { const n = list.map((p) => (p.s ? stateName(p.s) : p.n)); return n.length > 4 ? n.slice(0, 3).join(", ") + " and " + (n.length - 3) + " more" : n.join(", "); };
 const samePlace = (a, b) => (a.s ? a.s === b.s : a.n === b.n);
-export const addPlaces = (s, list) => { for (const p of list) if (!s.places.some((x) => samePlace(x, p))) s.places.push(p); };
+export const addPlaces = (s, list) => { const r = s.places.some((p) => !p.s) ? radius(s) : null; for (const p of list) if (!s.places.some((x) => samePlace(x, p))) s.places.push(p); setRadius(s, r ?? radius(s)); };
 const starts = (words, q) => padded(words).includes(" " + q);
 /** Vorschläge zu einer Eingabe. Jeder Vorschlag ist eine Liste von Orten, weil "Süddeutschland" zwei Länder sind. */
 export function findPlaces(text, exact = false) {
@@ -88,7 +93,7 @@ export function findPlaces(text, exact = false) {
   const hit = (words) => (exact ? padded(words).includes(" " + q + " ") : starts(words, q));
   const say = SAY.filter((x) => hit(x[0])).map((x) => (Array.isArray(x[1]) ? x[1].map((s) => ({ s })) : [{ n: x[1], km: x[2] }]));
   const states = Object.keys(STATES).map(Number).filter((k) => !/ state$/.test(STATES[k][0]) && hit(STATES[k][0] + " " + STATES[k][1])).map((s) => [{ s }]);
-  const cities = [...at.keys()].filter((n) => (exact ? low(n) === q : low(n).startsWith(q)) || hit(CITY[n] ?? "")).slice(0, 5).map((n) => [{ n, km: 25 }]);
+  const cities = [...at.keys()].filter((n) => (exact ? low(n) === q : low(n).startsWith(q)) || hit(CITY[n] ?? "")).slice(0, 5).map((n) => [{ n, km: KM.start }]);
   return [...say.filter((l) => l[0].s || !cities.some((c) => c[0].n === l[0].n)), ...states, ...cities].slice(0, 6);
 }
 

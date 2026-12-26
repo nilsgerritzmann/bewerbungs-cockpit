@@ -1,17 +1,17 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.158';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.158';
-import { norm } from './coverletter.js?v=1.3.158';
-import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.158';
-import { MOB } from './board.js?v=1.3.158';
-import { sheet } from './mobile.js?v=1.3.158';
-import { anorm } from './calendar.js?v=1.3.158';
-import { mcpCall } from './assistant.js?v=1.3.158';
-import { renderAll } from './dashboard.js?v=1.3.158';
-import { openDetail } from './detail.js?v=1.3.158';
-import { getDb } from '../core/bridge.js?v=1.3.158';
-import { fillRadar, readBoards } from '../google.js?v=1.3.158';
-import { openSettings } from '../settings.js?v=1.3.158';
+import { S } from '../core/state.js?v=1.3.159';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.159';
+import { norm } from './coverletter.js?v=1.3.159';
+import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.159';
+import { MOB } from './board.js?v=1.3.159';
+import { sheet } from './mobile.js?v=1.3.159';
+import { anorm } from './calendar.js?v=1.3.159';
+import { mcpCall } from './assistant.js?v=1.3.159';
+import { renderAll } from './dashboard.js?v=1.3.159';
+import { openDetail } from './detail.js?v=1.3.159';
+import { getDb } from '../core/bridge.js?v=1.3.159';
+import { fillRadar, readBoards } from '../google.js?v=1.3.159';
+import { openSettings } from '../settings.js?v=1.3.159';
 
 
 /* Job-Radar: lives in the cockpit database (collection radar). The server function radar adds new jobs when the radar is opened and when all are reviewed. */

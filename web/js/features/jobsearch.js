@@ -1,8 +1,8 @@
 // Fenster "Job search": in vier Schritten auswählen statt frei schreiben, danach eine Übersicht zum Ändern.
 // Die Regeln stehen in core/search.js. Gespeichert wird in meta/profile, search.pick, dazu dieselben Angaben als Text für die KI.
-import { esc } from "../core/util.js?v=1.3.158";
-import { jobPool } from "../google.js?v=1.3.158";
-import * as Q from "../core/search.js?v=1.3.158";
+import { esc } from "../core/util.js?v=1.3.159";
+import { jobPool } from "../google.js?v=1.3.159";
+import * as Q from "../core/search.js?v=1.3.159";
 
 const STEPS = ["Fields", "Places", "Not wanted", "Check"];
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
@@ -33,14 +33,22 @@ export function jobSearch({ search, save, start: begin }) {
     + (s.words.length ? group("Your own words", chips(s.words.map((w) => chip("word", w, w, true, count((j) => j[1].toLowerCase().includes(w.toLowerCase()))))), '<p class="note">We look for these words in job titles.</p>') : "")
     + group("How do you want to start", chips(Object.entries(Q.ENTRY).map(([k, n]) => chip("entry", k, n, s.entry.includes(k), count((j) => j[5] === k)))), '<p class="note">Pick nothing if all are fine.</p>');
 
-  const places = () => head("Where do you want to work", s.places.length ? "Set how far you would go around each city." : "Right now we search all of Germany. Add a place to narrow it down.") + find("Search a city, state or area")
-    + (s.places.length ? `<div class="stlist">${s.places.map((p, i) => {
-      const n = p.s ? Q.stateName(p.s) : p.n, here = jobs.filter((j) => j[3].some((c) => Q.inside(c, p))), other = {};
-      for (const j of here) for (const c of j[3]) if (c !== p.n && Q.inside(c, p)) other[c] = (other[c] ?? 0) + 1;
-      const o = Object.keys(other).sort((a, b) => other[b] - other[a]);
-      return `<div class="jsa"><div class="strow"><span class="strt stt">${esc(n)}</span><span class="note">${jobsN(here.length)}</span><button type="button" class="ib" data-a="drop" data-v="${i}" aria-label="Remove ${esc(n)}">${CROSS}</button></div><div class="jsu">${p.s ? "" : `<div class="jsk" role="group" aria-label="Distance from ${esc(n)}">${Q.RADIUS.map((k) => `<button type="button" data-a="km" data-v="${i}|${k}" class="${p.km === k ? "on" : ""}" aria-pressed="${p.km === k}">${k ? k + " km" : "City only"}</button>`).join("")}</div>`}<p class="note">${o.length ? "Includes " + esc(o.slice(0, 4).join(", ")) + (o.length > 4 ? " and " + (o.length - 4) + " more" : "") : p.s || p.km ? "No jobs in other places here right now" : "Only jobs in the city itself"}</p></div></div>`;
-    }).join("")}</div>` : "")
-    + group("Popular", chips(Q.POPULAR.filter((c) => !s.places.some((p) => p.n === c)).map((c) => chip("place", JSON.stringify([{ n: c, km: 25 }]), c, false, count((j) => j[3].includes(c))))))
+  /** Orte als Knöpfe mit Zahl, darunter was der Umkreis noch dazunimmt. Folgt dem Regler, während man zieht. */
+  const picked = () => {
+    const other = {};
+    for (const j of jobs) for (const c of j[3]) if (!s.places.some((p) => p.n === c) && s.places.some((p) => Q.inside(c, p))) other[c] = (other[c] ?? 0) + 1;
+    const o = Object.keys(other).sort((a, b) => other[b] - other[a]);
+    return chips(s.places.map((p, i) => { const n = p.s ? Q.stateName(p.s) : p.n; return `<button type="button" class="jsc on" data-a="drop" data-v="${i}" aria-label="Remove ${esc(n)}">${esc(n)}<i>${count((j) => j[3].some((c) => Q.inside(c, p)))}</i>${CROSS}</button>`; }))
+      + `<p class="note">${o.length ? "Also includes " + esc(o.slice(0, 4).join(", ")) + (o.length > 4 ? " and " + (o.length - 4) + " more" : "") : "No jobs in other places here right now"}</p>`;
+  };
+  const kmText = (r) => (r ? r + " km" : "City only");
+  const slider = () => {
+    const r = Q.radius(s), n = Q.KM.max / Q.KM.step; Q.setRadius(s, r);
+    return `<div class="jsk"><div class="jskh"><label for="jsKm">Distance around each city</label><output id="jsKo" for="jsKm">${kmText(r)}</output></div><input type="range" id="jsKm" min="0" max="${Q.KM.max}" step="${Q.KM.step}" value="${r}" aria-valuetext="${kmText(r)}" style="--p:${r / Q.KM.max}"><div class="jskt" aria-hidden="true">${"<i></i>".repeat(n + 1)}</div></div>`;
+  };
+  const places = () => head("Where do you want to work", s.places.length ? "Add as many places as you like." : "Right now we search all of Germany. Add a place to narrow it down.") + find("Search a city, state or area")
+    + (s.places.length ? `<section class="jsg" id="jsP">${picked()}</section>${s.places.some((p) => !p.s) ? slider() : ""}` : "")
+    + group("Popular", chips(Q.POPULAR.filter((c) => !s.places.some((p) => p.n === c)).map((c) => chip("place", JSON.stringify([{ n: c, km: Q.KM.start }]), c, false, count((j) => j[3].includes(c))))))
     + (s.places.length ? chips([chip("remote", "1", "Also remote jobs", s.remote, count((j) => j[6]))]) : "");
 
   const not = () => {
@@ -54,9 +62,13 @@ export function jobSearch({ search, save, start: begin }) {
       + `<label class="stf"><span class="stfl">Available from</span><input class="fld" id="jsD" type="text" maxlength="60" placeholder="e.g. now, from 1 Apr" value="${esc(start)}"></label>`;
   };
 
+  const around = () => {
+    const c = s.places.filter((p) => !p.s), r = Math.max(0, ...c.map((p) => p.km));
+    return [c.length ? (r ? `${r} km around ${c.length > 1 ? "each city" : "the city"}` : "City only") : "", s.places.length && s.remote ? "Remote jobs too" : ""].filter(Boolean).join(", ").replace(/, R/, ", r");
+  };
   const rows = () => {
     const row = (name, text, step, hint) => `<div class="strow"><div class="strt"><div class="note">${name}</div><div class="jsv">${esc(text)}</div>${hint ? `<div class="note">${hint}</div>` : ""}</div><div class="stend"><button type="button" class="btn sm" data-a="edit" data-v="${step}" aria-label="Edit ${name.toLowerCase()}">Edit</button></div></div>`;
-    return `<div class="stlist">${row("Fields", Q.wantNames(s).join(", ") || "Open for everything", 0)}${row("Start", s.entry.map((k) => Q.ENTRY[k]).join(", ") || "Trainee or direct entry", 0)}${row("Places", [...s.places.map(Q.placeName), ...(s.places.length && s.remote ? ["remote"] : [])].join(", ") || "Anywhere in Germany", 1)}${row("Not wanted", [...Q.noNames(s), ...s.hide].join(", ") || "Nothing excluded", 2)}${row("Wishes", [s.wish, start ? "start " + start : ""].filter(Boolean).join(", ") || "None", 2, s.wish ? "Not a filter. We read it when we rate each job" : "")}</div>`;
+    return `<div class="stlist">${row("Fields", Q.wantNames(s).join(", ") || "Open for everything", 0)}${row("Start", s.entry.map((k) => Q.ENTRY[k]).join(", ") || "Trainee or direct entry", 0)}${row("Places", Q.placesShort(s.places) || "Anywhere in Germany", 1, around())}${row("Not wanted", [...Q.noNames(s), ...s.hide].join(", ") || "Nothing excluded", 2)}${row("Wishes", [s.wish, start ? "start " + start : ""].filter(Boolean).join(", ") || "None", 2, s.wish ? "Not a filter. We read it when we rate each job" : "")}</div>`;
   };
   const check = () => {
     const show = Q.found(jobs, s).slice(0, 5);
@@ -69,6 +81,13 @@ export function jobSearch({ search, save, start: begin }) {
   const summary = () => `<p class="note stlead">Change it any time. The job radar follows when you open it next.</p>` + rows();
   const PAGES = [fields, places, not, check];
 
+  const fitting = (n) => `<i></i>${jobsN(n)} ${n === 1 ? "fits" : "fit"}`;
+  /** Beim Ziehen bleibt der Regler stehen, nur Zahlen und Orte daneben ändern sich */
+  const slide = (i) => {
+    const r = +i.value; Q.setRadius(s, r); i.style.setProperty("--p", r / Q.KM.max); i.setAttribute("aria-valuetext", kmText(r));
+    node.querySelector("#jsKo").textContent = kmText(r); node.querySelector("#jsP").innerHTML = picked(); note = ""; foot.querySelector(".jsn").innerHTML = fitting(Q.found(jobs, s).length);
+  };
+
   function draw(top) {
     const act = document.activeElement, key = node.contains(act) || foot.contains(act) ? act.dataset : null;
     if (view === "load") node.innerHTML = '<p class="note stlead" role="status">Loading your job search</p>';
@@ -76,7 +95,7 @@ export function jobSearch({ search, save, start: begin }) {
     else node.innerHTML = view === "sum" ? summary() : PAGES[view]();
     const n = Q.found(jobs, s).length, b = (a, t, pri) => `<button type="button" class="btn sm${pri ? " pri" : ""}" data-a="${a}"${busy ? " disabled" : ""}>${t}</button>`;
     foot.hidden = typeof view === "string" && view !== "sum";
-    foot.innerHTML = `<span class="jsn" role="status">${note ? esc(note) : `<i></i>${jobsN(n)} ${n === 1 ? "fits" : "fit"}`}</span><span class="sp"></span>` + (view === "sum" ? "" : single ? b("cancel", "Cancel") + b("save", "Save", true) : (view ? b("back", "Back") : "") + (view === 3 ? b("save", begin ? "Start job radar" : "Save", true) : b("next", "Next", true)));
+    foot.innerHTML = `<span class="jsn" role="status">${note ? esc(note) : fitting(n)}</span><span class="sp"></span>` + (view === "sum" ? "" : single ? b("cancel", "Cancel") + b("save", "Save", true) : (view ? b("back", "Back") : "") + (view === 3 ? b("save", begin ? "Start job radar" : "Save", true) : b("next", "Next", true)));
     understood();
     if (top) { node.parentElement && (node.parentElement.scrollTop = 0); }
     else if (key?.a) [...node.querySelectorAll("[data-a]"), ...foot.querySelectorAll("[data-a]")].find((x) => x.dataset.a === key.a && x.dataset.v === key.v)?.focus({ preventScroll: true });
@@ -102,7 +121,7 @@ export function jobSearch({ search, save, start: begin }) {
     area: (v) => { lead = ""; if (s.areas.includes(v)) Q.dropArea(s, v); else Q.addArea(s, v); }, addarea: (v) => { lead = ""; Q.addArea(s, v); },
     field: (v) => { lead = ""; if (s.fields.includes(v)) toggle(s.fields, v); else Q.addField(s, v); }, addfield: (v) => { lead = ""; Q.addField(s, v); },
     addword: (v) => { if (!s.words.includes(v) && s.words.length < 10) s.words.push(v); }, word: (v) => toggle(s.words, v), entry: (v) => toggle(s.entry, v),
-    place: (v) => Q.addPlaces(s, JSON.parse(v)), drop: (v) => s.places.splice(+v, 1), km: (v) => { const [i, k] = v.split("|"); s.places[+i].km = +k; }, remote: () => { s.remote = !s.remote; },
+    place: (v) => Q.addPlaces(s, JSON.parse(v)), drop: (v) => s.places.splice(+v, 1), remote: () => { s.remote = !s.remote; },
     no: (v) => { if (s.no.includes(v)) toggle(s.no, v); else Q.exclude(s, [v]); }, noarea: (v) => { const l = Q.AREAS[v][1]; if (Q.isArea(s, v)) s.no = s.no.filter((f) => !l.includes(f)); else Q.exclude(s, l); }, hide: (v) => toggle(s.hide, v),
     ask: (v) => { ask = v; }, like: (v) => { toggle(s.like, v); s.like = s.like.slice(-10); },
     xfield: (v) => { Q.exclude(s, [v]); ask = null; }, xfirm: (v) => { s.hide.push(v); ask = null; }, xjob: (v) => { s.skip = [...s.skip, v].slice(-200); ask = null; },
@@ -118,7 +137,7 @@ export function jobSearch({ search, save, start: begin }) {
     draw(ACT[a](v) === true);
   };
   node.addEventListener("click", click); foot.addEventListener("click", click);
-  node.addEventListener("input", (e) => { if (e.target.id === "jsQ") suggest(); if (e.target.id === "jsW") { s.wish = e.target.value; understood(); } if (e.target.id === "jsD") start = e.target.value; });
+  node.addEventListener("input", (e) => { if (e.target.id === "jsQ") suggest(); if (e.target.id === "jsKm") slide(e.target); if (e.target.id === "jsW") { s.wish = e.target.value; understood(); } if (e.target.id === "jsD") start = e.target.value; });
   node.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "jsQ") { e.preventDefault(); node.querySelector("#jsS button")?.click(); } });
 
   async function load() {
@@ -127,7 +146,7 @@ export function jobSearch({ search, save, start: begin }) {
     jobs = pool.jobs ?? []; Q.setPlaces(pool.geo);
     const wrote = ["roles", "industries", "locations", "mode", "notes"].some((k) => String(old[k] ?? "").trim());
     if (old.pick) { s = { ...Q.empty(), ...structuredClone(old.pick) }; view = "sum"; }
-    else if (wrote) { s = Q.fromText(old); lead = "We carried over what you wrote before. Have a look and save it."; view = 3; if (!s.areas.length && !s.words.length && pool.guess?.fields?.length) { const g = Q.fromFields(pool.guess.fields); s.areas = g.areas.filter((a) => !Q.isArea(s, a)); s.fields = g.fields.filter((f) => !s.no.includes(f)); } }
+    else if (wrote) { s = Q.fromText(old); Q.setRadius(s, Q.radius(s)); lead = "We carried over what you wrote before. Have a look and save it."; view = 3; if (!s.areas.length && !s.words.length && pool.guess?.fields?.length) { const g = Q.fromFields(pool.guess.fields); s.areas = g.areas.filter((a) => !Q.isArea(s, a)); s.fields = g.fields.filter((f) => !s.no.includes(f)); } }
     else { s = Q.fromFields(pool.guess?.fields); view = 0; if (s.areas.length) lead = "Based on your CV. Change it as you like."; }
     draw(true);
   }
