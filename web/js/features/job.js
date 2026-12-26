@@ -1,17 +1,17 @@
 // Stellenanzeige laden und neue Stellen befüllen. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.161';
-import { $, catN, errText, fmtD, host, toast } from '../core/util.js?v=1.3.161';
-import { mcpCall } from './assistant.js?v=1.3.161';
-import { rsJSON } from './research.js?v=1.3.161';
-import { renderDetail, save } from './detail.js?v=1.3.161';
-import { renderAll } from './dashboard.js?v=1.3.161';
-import { el } from '../core/ui.js?v=1.3.161';
-import { contactText } from './letter.js?v=1.3.161';
-import { openManual } from './manual.js?v=1.3.161';
-import { IEXT } from './radar.js?v=1.3.161';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.161';
-import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.161';
-import { foreignParts, isForeign } from '../core/lang.js?v=1.3.161';
+import { S } from '../core/state.js?v=1.3.162';
+import { $, catN, errText, fmtD, host, toast } from '../core/util.js?v=1.3.162';
+import { mcpCall } from './assistant.js?v=1.3.162';
+import { rsJSON } from './research.js?v=1.3.162';
+import { renderDetail, save } from './detail.js?v=1.3.162';
+import { renderAll } from './dashboard.js?v=1.3.162';
+import { el } from '../core/ui.js?v=1.3.162';
+import { contactText } from './letter.js?v=1.3.162';
+import { openManual } from './manual.js?v=1.3.162';
+import { IEXT } from './radar.js?v=1.3.162';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.162';
+import { countryFrom, normCountry, placeOf } from '../core/country.js?v=1.3.162';
+import { foreignParts, isForeign } from '../core/lang.js?v=1.3.162';
 
 
 /* Anzeige gliedern. Regeln gemeinsam für den Aufruf nur mit Anzeige (JOB_P) und den Sammelaufruf beim Befüllen (ALL_P). */

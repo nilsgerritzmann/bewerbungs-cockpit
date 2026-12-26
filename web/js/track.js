@@ -1,7 +1,7 @@
 // Counts what is used and what fails, once per day and entry. Table app_events, see supabase/migrations/0006_admin.sql.
 // Never put content in here: no companies, names, mails or server messages, only fixed labels, codes and places in the code.
-import { supabase } from "./db.js?v=1.3.161";
-import { VERSION } from "./version.js?v=1.3.161";
+import { supabase } from "./db.js?v=1.3.162";
+import { VERSION } from "./version.js?v=1.3.162";
 
 let off = false; // table not set up or no connection: stay quiet until the next visit
 async function log(kind, name, detail = "") {
