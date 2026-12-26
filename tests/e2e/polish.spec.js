@@ -15,7 +15,7 @@ test("Settings öffnen sofort, auch wenn Google noch nicht geantwortet hat", asy
   const d = page.locator("#stDrawer");
   await expect(d).toBeVisible({ timeout: 1000 });
   await expect(d.locator(".pfoot")).toHaveCount(1);
-  await d.getByRole("tab", { name: "Google" }).click();
+  await d.getByRole("tab", { name: "Extras" }).click();
   await expect(d.getByText("Checking your Google connection")).toBeVisible();
   await expect(d.locator(".pfoot")).toHaveCount(0);
   await d.getByRole("tab", { name: "Profile" }).click();
@@ -23,7 +23,7 @@ test("Settings öffnen sofort, auch wenn Google noch nicht geantwortet hat", asy
   answer();
   await expect(d.getByText("Checking your Google connection")).toHaveCount(0);
   await expect(d.getByPlaceholder("First and last name")).toHaveValue("Neuer Name"); // die späte Antwort stört das Tippen nicht
-  await d.getByRole("tab", { name: "Google" }).click();
+  await d.getByRole("tab", { name: "Extras" }).click();
   await expect(d.getByText("What the app reads")).toBeVisible();
   await expect(d.getByRole("button", { name: "More actions" })).toBeVisible();
 });
@@ -35,7 +35,7 @@ test("Settings: Google nicht erreichbar heißt nicht, dass Google getrennt ist",
   await expect(page.locator(".card, .mrow").first()).toBeVisible();
   await page.locator("#setupBtn").click();
   const d = page.locator("#stDrawer");
-  await d.getByRole("tab", { name: "Google" }).click();
+  await d.getByRole("tab", { name: "Extras" }).click();
   await expect(d.getByText("Google could not be checked right now")).toBeVisible();
   await expect(d.getByRole("button", { name: "Connect Google" })).toHaveCount(0);
   down = false;
@@ -53,8 +53,8 @@ test("Settings während des Ladens schließen und wieder öffnen", async ({ page
   await page.keyboard.press("Escape");
   await expect(page.locator("#stDrawer")).toHaveCount(0);
   await page.locator("#setupBtn").click();
-  await page.locator("#stDrawer").getByRole("tab", { name: "Google" }).click();
-  await expect(page.locator("#stDrawer").getByRole("button", { name: "Connect Google" })).toBeVisible();
+  await page.locator("#stDrawer").getByRole("tab", { name: "Extras" }).click();
+  await expect(page.locator("#stDrawer").getByRole("switch", { name: "Gmail" })).toBeVisible();
   await expect(page.locator("#stDrawer")).toHaveCount(1);
   expect(errors).toEqual([]);
 });

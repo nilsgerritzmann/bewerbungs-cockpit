@@ -581,3 +581,11 @@ body:has(.scrim.on) .pgs{display:none}
 @keyframes pgin{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:600px){.pgs{left:16px;right:16px;bottom:82px;width:auto}.pgr{gap:8px}body:has(#fab[hidden]) .pgs{bottom:16px}}
 @media(prefers-reduced-motion:reduce){.pgn{animation:none}.pgb>i{transition:none}}
+/* Without Gmail the suggestions leave the page and "This week" takes the whole row (features/extras.js) */
+.lay.nosugg>.pSugg{display:none!important}
+.lay.nosugg>.pStats{grid-column:1/-1}
+.sghint{display:flex;flex-direction:column;gap:8px;padding:6px 0}.sghint .sgb{margin:0}
+.evtime{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#calW{flex:none}
+.today #calMore{width:28px;margin-right:-8px}
+@media(max-width:700px){.sghint{padding:0 4px}}

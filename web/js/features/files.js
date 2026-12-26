@@ -219,7 +219,7 @@ export function openFiles(){
     if(D.data){if(file&&!D.data.files.some(f=>f.id===file)){file='';toast('This file is no longer in your Google Drive')}if(dir&&!D.data.folders.some(d=>d.id===dir))dir=''}
     const side=H.parentNode.querySelector('.fxside');H.textContent='';
     if(!D.data||!D.data.root){H.append(headLine());if(side)side.hidden=true;F.hidden=true;M.textContent='';
-      M.append(D.data?noFolder().length?blankState('folder','No documents yet','Create a folder for each application you already sent, then add your files there',makeBtn(noFolder())):blankState('folder','No documents yet','Start an application and its folder appears here with your cover letter and CV'):!D.err?skelRows(4):isAuth(D.err)?connectBox():failBox());return}
+      M.append(D.data?noFolder().length?blankState('folder','No documents yet','Create a folder for each application you already sent, then add your files there',makeBtn(noFolder())):blankState('folder','No documents yet','Start an application and its folder appears here with your cover letter and CV'):!D.err?skelRows(4):isAuth(D.err)?S.starts.size?connectBox():blankState('folder','No documents yet','Start an application and its folder appears here with your cover letter and CV'):failBox());return}
     if(side){side.hidden=false;const i=side.querySelector('input');if(i.value!==q)i.value=q}
     if(wide)H.append(headLine());
     else if(!dir&&!file)H.append(headLine(),field());

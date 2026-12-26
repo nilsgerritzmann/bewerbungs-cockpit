@@ -200,7 +200,6 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 #stDrawer .stlist { background: none; border-radius: 0; box-shadow: none; }
 #stDrawer .strow { min-height: 52px; box-sizing: border-box; padding: 8px 0; flex-wrap: nowrap; }
 #stDrawer .stt { font-weight: 400; }
-#stDrawer .stsvc .strt .note { display: none; }
 #stDrawer .stgo { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 #stDrawer .stgo:first-child { border-top: 0; }
 #stDrawer .stgo:hover .stt { color: var(--blue); }

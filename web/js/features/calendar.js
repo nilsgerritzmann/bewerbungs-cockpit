@@ -111,6 +111,15 @@ export function descFrag(html){
   walk(doc.body.firstChild,f);return f.childNodes.length?f:null}
 
 
+/* Neuer Termin, im Google Kalender oder ohne ihn in der App (owncal.js). true, wenn er gespeichert ist. */
+export async function addEvent(title,st,en){
+  try{const r=await mcpCall('Google Calendar','create_event',{summary:title.slice(0,120),startTime:locT(st),endTime:locT(en),notificationLevel:'NONE'});
+    const id=evId(r&&(r.event||r));const ev={id,summary:title.slice(0,120),start:{dateTime:locT(st)},end:{dateTime:locT(en)}};
+    const ds=iso(st),d0=new Date(ds+'T00:00:00'),list=(d0>=monday&&d0<WEND)?S.events:S.dayCache.get(ds);
+    if(list&&!(id&&list.some(x=>evId(x)===id)))list.push(ev);
+    calChanged();toast('Added · '+title);return true}
+  catch(x){toast(x&&x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not add the event');return false}}
+
 /* Start: initCalendar */
 export function initCalendar(){S.drag=null;S.justDrag=0;
 {
@@ -153,13 +162,6 @@ export function initCalendar(){S.drag=null;S.justDrag=0;
     if(!k.g){k.g=document.createElement('div');k.g.className='blk ghost';k.g.append(document.createElement('b'))}
     if(k.g.parentNode!==par)par.append(k.g);
     k.g.style.top=(HH+(a-tl.H0*60)/60*tl.ph)+'px';k.g.style.height=Math.max(4,(b-a)/60*tl.ph)+'px';k.g.firstChild.textContent=mm(a)+' to '+mm(b)};
-  async function save(title,st,en){
-    try{const r=await mcpCall('Google Calendar','create_event',{summary:title.slice(0,120),startTime:locT(st),endTime:locT(en),notificationLevel:'NONE'});
-      const id=evId(r&&(r.event||r));const ev={id,summary:title.slice(0,120),start:{dateTime:locT(st)},end:{dateTime:locT(en)}};
-      const ds=iso(st),d0=new Date(ds+'T00:00:00'),list=(d0>=monday&&d0<WEND)?S.events:S.dayCache.get(ds);
-      if(list&&!(id&&list.some(x=>evId(x)===id)))list.push(ev);
-      calChanged();toast('Added · '+title)}
-    catch(x){toast(['server_not_connected','service_off'].includes(x&&x.code)?'Connect Google Calendar in the settings to add events':x&&x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not add the event')}}
   function pop(k){
     const a=Math.min(k.m0,k.m1),b=Math.max(k.m0,k.m1);const st=new Date(k.day),en=new Date(k.day);st.setHours(Math.floor(a/60),a%60,0,0);en.setHours(Math.floor(b/60),b%60,0,0);
     const p=document.createElement('div');p.className='evp';p.id='evPop';p.setAttribute('role','dialog');p.setAttribute('aria-label','New event');
@@ -168,7 +170,7 @@ export function initCalendar(){S.drag=null;S.justDrag=0;
     const inp=document.createElement('input');inp.type='text';inp.placeholder='Title';inp.maxLength=120;inp.setAttribute('aria-label','Title');inp.style.cssText='flex:1;min-width:0;height:40px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px';
     const ok=document.createElement('button');ok.type='button';ok.className='btn big pri';ok.title='Add';ok.setAttribute('aria-label','Add');ok.style.cssText='width:44px;height:40px;margin:0;flex:none;padding:0';
     ok.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-    const go=()=>{const title=inp.value.trim();if(!title){inp.focus();return}closePop();save(title,st,en)};
+    const go=()=>{const title=inp.value.trim();if(!title){inp.focus();return}closePop();addEvent(title,st,en)};
     ok.onclick=go;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
     row.append(inp,ok);p.append(w,row);document.body.append(p);k.pop=true;
     const r=k.g.getBoundingClientRect(),W=p.offsetWidth,H=p.offsetHeight;
@@ -199,8 +201,7 @@ export function initCalendar(){S.drag=null;S.justDrag=0;
   if(!mcp){S.calErr='Calendar is not available in this view.';renderToday();return}
   const range=()=>{tickNow();return{startTime:iso(monday)+'T00:00:00',endTime:iso(WEND)+'T00:00:00',orderBy:'startTime',pageSize:250}}; // bei jedem Abruf neu, die App bleibt oft über Nacht offen
   const w=mcp.watchTool('Google Calendar','list_events',range,ev=>{
-    if(ev.type==='data'){S.calErr=null;S.goOff=false;S.events=JSON.parse(JSON.stringify(evList(ev.result.payload)||[]));renderTop();renderToday();renderStats();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
-    else{const c=ev.error.code;S.goOff=c==='server_not_connected';renderSugg();if(['service_off','needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy','approval_required'].includes(c)){S.events=[]}
-      S.calErr=c==='service_off'?'Calendar is switched off. Connect it in the settings (gear).':c==='needs_reauth'?'Reconnect Google in the settings (gear).':c==='server_not_connected'?'Google is not connected. Connect it in the settings (gear).':c==='not_in_manifest'||c==='approval_required'?'Calendar access is not enabled for the cockpit.':'Calendar is not reachable right now.';renderToday();renderStats()}},{refetchInterval:300000});S.calFetch=w.refresh;
+    if(ev.type==='data'){S.calErr=ev.result.payload&&ev.result.payload.reauth?'Reconnect Google in the settings under Extras.':null;S.events=JSON.parse(JSON.stringify(evList(ev.result.payload)||[]));renderTop();renderToday();renderStats();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
+    else{const c=ev.error.code;S.calErr=c==='not_in_manifest'||c==='approval_required'?'Calendar access is not enabled for the cockpit.':'Calendar is not reachable right now.';renderToday();renderStats()}},{refetchInterval:300000});S.calFetch=w.refresh;
 })();
 }

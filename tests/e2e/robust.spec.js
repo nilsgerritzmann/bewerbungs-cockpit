@@ -136,12 +136,34 @@ test("Kalender: ein Tag, der nicht lud, bekommt beim Blättern einen neuen Versu
   await page.locator("#dPrev").click(); await expect(note).toHaveText("Nothing planned."); await page.locator("#dNext").click(); await expect(note).toHaveText("Nothing planned.");
 });
 
-test("Kalender ohne Google: neuer Termin sagt, was fehlt", async ({ page }) => {
-  await mockBackend(page, { docs: DONE, google: () => ({ __error: { error: "not_connected", status: 412 } }) });
-  await page.goto("/"); const r = await page.locator("#lane").boundingBox();
+// Eigene Termine ohne Google (features/owncal.js, extras.js)
+const OFF = (q) => (q.tool === "status" ? { connected: false } : { __error: { error: "not_connected", status: 412 } });
+test("Kalender ohne Google: ziehen, neu laden, verschieben, umbenennen, löschen", async ({ page }) => {
+  const { sets, patches, calls } = await mockBackend(page, { docs: DONE, google: OFF });
+  await page.goto("/"); await expect(page.locator("#todayNote")).toContainText("Nothing planned"); const r = await page.locator("#lane").boundingBox();
   await page.mouse.move(r.x + 60, r.y + 100); await page.mouse.down(); await page.mouse.move(r.x + 60, r.y + 170, { steps: 4 }); await page.mouse.up();
   await page.locator("#evPop input").fill("Call"); await page.keyboard.press("Enter");
-  await expect(page.locator("#toast")).toHaveText("Connect Google Calendar in the settings to add events");
+  await expect(page.locator("#toast")).toHaveText("Added · Call"); const own = sets.find((x) => x.path.startsWith("events/own-")); expect(own.data.start.dateTime).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:00[+-]\d\d:\d\d$/);
+  await page.reload(); const b = page.locator("#lane .blk"); await expect(b).toContainText("Call"); await b.click();
+  await page.getByRole("button", { name: "Edit event" }).click(); await page.getByLabel("Title").fill("Call Anna"); await page.keyboard.press("Enter");
+  await expect(page.locator("#toast")).toHaveText("Saved"); expect(patches.at(-1).path).toBe(own.path); expect(patches.at(-1).patch.summary).toBe("Call Anna");
+  await page.locator("#lane .blk").click(); await page.getByRole("button", { name: "+1 day" }).click(); await expect(page.locator("#lane .blk")).toHaveCount(0);
+  await page.locator("#dNext").click(); await expect(page.locator("#lane .blk")).toContainText("Call Anna"); await page.locator("#lane .blk").click();
+  await page.getByRole("button", { name: "Delete event" }).click(); await page.getByRole("button", { name: "Really delete" }).click(); await expect(page.locator("#toast")).toHaveText("Deleted");
+  expect(calls.some((c) => c.startsWith("DELETE"))).toBe(true); await page.reload(); await page.locator("#dNext").click(); await expect(page.locator("#lane .blk")).toHaveCount(0);
+});
+
+for (const width of [1440, 390]) test("Kalender-Menü: New event und Show my Google Calendar, verbunden nur New event, " + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 }); let on = false; const shot = async (n) => { if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${n}-${width}.png` }); };
+  const { sets } = await mockBackend(page, { docs: { ...DONE, ...APPS, "meta/extras": { gmail: "no" } }, google: (q) => (on ? (q.tool === "status" ? { connected: true, calendar: true } : { items: [] }) : OFF(q)) });
+  await page.goto("/"); const menu = page.getByRole("button", { name: "Calendar options" }).filter({ visible: true }), items = width < 700 ? page.locator(".mscard button") : page.locator("#calMenu button");
+  await menu.click(); await expect(items).toHaveText(["New event", "Show my Google Calendar"]); await shot("kalender-menue"); await items.nth(1).click(); await expect(page.getByRole("switch", { name: "Google Calendar" })).toBeVisible(); await page.keyboard.press("Escape"); await expect(page.locator("#stDrawer")).toHaveCount(0);
+  await menu.click(); await items.first().click(); const w = page.locator("#drawer"); await w.getByLabel("From").fill("13:00"); await w.getByLabel("To").fill("12:00"); await w.getByRole("button", { name: "Add" }).click(); await expect(w).toContainText("Enter a title");
+  await w.getByLabel("Title").fill("Interview Acme"); await w.getByRole("button", { name: "Add" }).click(); await expect(w).toContainText("The end must be after the start"); await shot("termin-neu");
+  await w.getByLabel("To").fill("14:00"); await w.getByRole("button", { name: "Add" }).click(); await expect(page.locator("#toast")).toHaveText("Added · Interview Acme"); expect(sets.filter((x) => x.path.startsWith("events/"))).toHaveLength(1);
+  await expect(width < 700 ? page.locator("#mDay") : page.locator("#lane")).toContainText("Interview Acme"); await page.waitForTimeout(300); await shot("termin-da");
+  on = true; await page.reload(); await expect.poll(() => page.evaluate(() => window.S.google?.calendar)).toBe(true); await expect(width < 700 ? page.locator("#mDay") : page.locator("#lane")).toContainText("Interview Acme"); // bleibt neben Google stehen
+  await menu.click(); await expect(items).toHaveText(["New event"]);
 });
 
 test("Handy: eine Stelle öffnet oben, auch nach einem gescrollten Formular", async ({ page }) => {

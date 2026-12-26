@@ -1,5 +1,6 @@
 // Handy-Ansicht (bis 700 px): untere Leiste, Seiten Today, Pipeline und Practice, Auswahlblatt von unten.
 // Radar und Files bleiben die Fenster vom Rechner und füllen am Handy die Seite über der Leiste. Aussehen in css/mobile.css.
+import { calSheet } from './extras.js?v=1.3.161';
 import { $, PH, PHN, days, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.161';
 import { S } from '../core/state.js?v=1.3.161';
 import { ASSISTANT_ON, asToggle } from './assistant.js?v=1.3.161';
@@ -70,7 +71,8 @@ export function renderDay(){
   const head=el('div','mwk'),arrow=(ic,label,n)=>{const b=el('button','ib');b.type='button';b.setAttribute('aria-label',label);b.innerHTML=svg(ic,20);b.onclick=()=>go(off+n);return b};
   head.append(el('span','note',ws.getDate()+(ws.getMonth()===we.getMonth()?'':' '+MN[ws.getMonth()])+' to '+we.getDate()+' '+MN[we.getMonth()]));
   if(off){const t=el('button','btn sm','Back to today');t.type='button';t.onclick=()=>go(0);head.append(t)}
-  head.append(arrow(IC.back,'Previous week',-7),arrow(IC.go,'Next week',7));
+  const dots=el('button','ib');dots.type='button';dots.setAttribute('aria-label','Calendar options');dots.innerHTML=svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',20);dots.onclick=calSheet;
+  head.append(arrow(IC.back,'Previous week',-7),arrow(IC.go,'Next week',7),dots);
   const strip=el('div','mdays');
   for(let k=0;k<7;k++){const d=plus(ws,k),b=el('button','',WN[k]),on=iso(d)===iso(sel),evs=agenda(d);b.type='button';b.append(el('b','',d.getDate()));
     b.setAttribute('aria-label',WN[k]+' '+d.getDate()+' '+MN[d.getMonth()]+(evs&&evs.length?', '+evs.length+(evs.length===1?' event':' events'):''));

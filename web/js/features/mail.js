@@ -131,7 +131,7 @@ async function confTidy(){
     if(s.conf==='done'?(!a||a.phase!=='beworben'||(days(s.at)||0)>3):(!a||!PRE.includes(a.phase)))try{await delSugg(s.id)}catch(e){}}
 }
 export async function mailScan(force){
-  if(mailBusy||!S.db||!S.dbReady||!S.apps.size)return;
+  if(mailBusy||!S.db||!S.dbReady||!S.apps.size||(S.google&&!S.google.gmail))return;
   const full=force||mailDue();
   if(!full&&!confDue())return;
   mailBusy=true;confLast=Date.now();if(full)mailLast=Date.now();const st=$('status');
@@ -212,8 +212,9 @@ export async function mailScan(force){
     st.textContent='Mails checked at '+hm+(moved.length?' · '+moved.length+' moved to Applied':'')+(n?' · '+n+' new suggestion'+(n>1?'s':''):moved.length?'':' · nothing new');
     tell(n);
   }catch(e){
-    const c=e&&e.code;S.mailOff=['service_off','needs_reauth','server_not_connected'].includes(c)?c:'';renderSugg();
-    if(full)st.textContent=c==='service_off'?'Gmail is switched off. Add news from companies yourself.':c==='needs_reauth'?'Reconnect Google in the settings (gear).':c==='server_not_connected'?'Google is not connected. Connect it in the settings (gear).':c==='not_in_manifest'||c==='approval_required'?'Gmail access is not enabled for the cockpit.':'Mails could not be read right now.';
+    const c=e&&e.code,off=['service_off','server_not_connected'].includes(c); // ohne Gmail ist nichts kaputt, also auch kein Hinweis
+    S.mailOff=c==='needs_reauth'?c:'';renderSugg();
+    if(full)st.textContent=off?'':c==='needs_reauth'?'Reconnect Google in the settings under Extras.':c==='not_in_manifest'||c==='approval_required'?'Gmail access is not enabled for the cockpit.':'Mails could not be read right now.';
   }finally{mailBusy=false}
 }
 

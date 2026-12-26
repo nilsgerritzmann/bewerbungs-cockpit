@@ -1,4 +1,5 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
+import { googleOn } from './extras.js?v=1.3.161';
 import { phaseRow } from './mobile.js?v=1.3.161';
 import { placeOf } from '../core/country.js?v=1.3.161';
 import { quietWeek } from './board.js?v=1.3.161';
@@ -132,7 +133,7 @@ export function renderDetail(){
   +'<section class="psec"'+(rounds?'':' hidden')+'><div class="psh"><h3>Rounds</h3><span class="note" id="rCnt"></span></div><div class="panel nd-card"><div class="nd-rl" id="rList"></div><div class="nd-add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="rNew" class="nd-in" placeholder="Add round" aria-label="Name of the new round"><button class="btn sm" id="rAdd" type="button">Add</button></div></div></section>'
   +(a.phase==='absage'?'':learn?LN_SEC:LN_SEC.replace('<section','<section hidden'))
   +'<div class="nd-g2"><section class="panel ctc nd-card" id="dCt"></section><section class="panel nd-card" id="dJob"></section></div></div>'
-  +'<div class="ptp" data-tp="hist"><div class="panel nd-card"><div id="dEv"></div></div><div class="note" style="margin-top:12px">Added automatically from Gmail.</div></div>'
+  +'<div class="ptp" data-tp="hist"><div class="panel nd-card"><div id="dEv"></div></div><div class="note" style="margin-top:12px">Added automatically as the job moves on.</div></div>'
   +'<div class="ptp" data-tp="docs"><div id="dDocs" class="fxdocs"></div></div>';
   redraw=false;
   const setTab=t=>{S.dTab={id:a.id,t};dr.querySelectorAll('[data-dt]').forEach(b=>{const on=b.dataset.dt===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});dr.querySelectorAll('.ptp').forEach(x=>x.hidden=x.dataset.tp!==t);if(t==='docs')showDocs(a)};
@@ -191,9 +192,9 @@ export function renderStart(a){
   const p=document.createElement('div');p.className='note';p.style.margin='4px 0 10px';el.append(p);
   const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
   const mv=(lab,patch,ev,pri,msg)=>{const b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.type='button';b.textContent=lab;
-    b.onclick=async()=>{b.disabled=true;if(await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev)}))toast(msg);else b.disabled=false};bar.append(b)};
+    b.onclick=async()=>{b.disabled=true;if(await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev,!!patch.phase&&!googleOn('gmail'))}))toast(msg);else b.disabled=false};bar.append(b)};
   const d=a.appliedAt?days(a.appliedAt):null,ago=d==null?'':d<=0?'Applied today. ':'Applied '+d+(d===1?' day':' days')+' ago. ';
-  p.textContent=ago+(quiet?'It has been quiet for '+days(a.lastMove)+' days. A short, friendly mail to your contact is fine now. ':'')+'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.';
+  p.textContent=ago+(quiet?'It has been quiet for '+days(a.lastMove)+' days. A short, friendly mail to your contact is fine now. ':'')+(googleOn('gmail')?'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.':'Once the company replies, move the job on here.');
   if(quiet)mv('I followed up',{},'Followed up',false,'Noted, the next reminder comes in a week');
   mv('Move to Test',{phase:'test',next:'Prepare the test'},'Phase: Test',false,'Moved to Test');
   mv('Move to Interviews',{phase:'interviews',next:'Prepare the interview'},'Phase: Interviews',true,'Moved to Interviews');

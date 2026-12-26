@@ -150,7 +150,7 @@ export function openSettings(tab, { ask } = {}) {
   dh.append(dht, dha, back);
 
   // ---- side bar, only on a wide window
-  const TABS = [["profile", "Profile"], ["jobs", "Job search"], ["google", "Google"], ["account", "Account"]];
+  const TABS = [["profile", "Profile"], ["jobs", "Job search"], ["google", "Extras"], ["account", "Account"]];
   const side = el("nav", "stside"); side.setAttribute("aria-label", "Settings pages");
   const tabs = el("div", "stnav"); tabs.setAttribute("role", "tablist");
   const tabBtns = {};
@@ -162,7 +162,7 @@ export function openSettings(tab, { ask } = {}) {
   const root = el("div", "stroot"), rootFoot = el("p", "note stlead", "Version " + VERSION + ", " + fmtDate(RELEASED));
   const meRow = goRow("", () => show("profile"), { cls: "stme" }), face = el("span", "stface"), mailLine = el("span", "note");
   face.setAttribute("aria-hidden", "true"); meRow.prepend(face); meRow.querySelector(".strt").append(mailLine);
-  const gRow = navRow("google", "Google", () => show("google"));
+  const gRow = navRow("google", "Extras", () => show("google"));
   root.append(list(meRow),
     list(navRow("jobs", "Job search", () => show("jobs")), gRow, navRow("account", "Account", () => show("account"))),
     list(navRow("tour", "Intro tour", () => runTour()), navRow("privacy", "Privacy", null, { href: "privacy.html" })), rootFoot);
@@ -171,7 +171,7 @@ export function openSettings(tab, { ask } = {}) {
   const paintRoot = () => {
     const name = myName;
     meRow.querySelector(".stt").textContent = name || "Profile"; face.replaceChildren(name ? initials(name) : icon(NAV_ICONS.profile));
-    gRow.val.textContent = state.g.connected ? "Connected" : state.g.connected === undefined ? "" : "Not connected";
+    gRow.val.textContent = state.g.connected ? "Connected" : state.g.connected === undefined ? "" : "Optional";
   };
 
   // ---- panel: profile
@@ -199,7 +199,7 @@ export function openSettings(tab, { ask } = {}) {
     panels.jobs = jobSearch({ search: sr, save: (search) => mergeProfile({ search }), start: ask && (() => { if (ui !== me) return; closeSettings(); ask(); }) });
   }
 
-  // ---- panel: Google, until the answer is there it says so
+  // ---- panel: Extras, the optional Google services. Until the answer is there it says so
   {
     const b = el("div", "ptp stbody"); const t = el("p", "note stlead", "Checking your Google connection"); t.setAttribute("role", "status"); b.append(t);
     panels.google = { node: b, foot: null };
@@ -211,29 +211,32 @@ export function openSettings(tab, { ask } = {}) {
     const pick = googlePicker(state.g, () => paintPick());
     const go = btn("Connect Google", "pri sm");
     const bottom = foot(msg, go);
-    // nothing to do: no text and no button, "Reconnect Google" waits in the menu
+    // nothing to do: no button, "Reconnect Google" waits in the menu
     const paintPick = () => {
-      const v = pick.view(); const quiet = v.label === "Reconnect Google" && !state.g.wide;
-      lead.textContent = v.lead; go.textContent = v.label; go.classList.toggle("pri", v.pri); go.disabled = v.off;
-      lead.hidden = bottom.hidden = quiet;
+      const v = pick.view();
+      lead.textContent = v.lead; go.textContent = v.label; go.disabled = false; msg.textContent = "";
+      bottom.hidden = !!v.idle; paintSteps();
     };
     const connect = async (fail) => { try { await connectGoogle(pick.parts()); } catch (e) { fail(e.message || "Could not start the connection"); } };
-    go.onclick = () => { go.disabled = true; say(msg, null, "Opening Google"); connect((t) => { go.disabled = false; say(msg, false, t); }); };
+    go.onclick = () => { if (pick.view().drop) { disconnect(); return; } go.disabled = true; say(msg, null, "Opening Google"); connect((t) => { go.disabled = false; say(msg, false, t); }); };
     miRe.onclick = () => { setMenu(false); flash("Opening Google"); connect(flash); };
 
     const note = () => el("p", "note stlead", "You only connect again if you change your Google password or do not use the app for six months.");
     const open = (d) => { d.open = true; d.classList.add("stpage-only"); return d; };
     const page = (title, ...kids) => { const b = el("div", "ptp stbody"); b.append(...kids); subView(title, "", b); };
-    const moreList = el("div", "stlist"), steps = el("div");
+    const moreList = el("div", "stlist"), steps = el("div"); steps.hidden = true;
     const paintMore = () => {
       const rows = [];
       if (state.g.gmail) rows.push(goRow("Mails the app opened", async () => { const items = await mailLog().catch(() => null); if (items) page("Mails the app opened", ...logView(items)); else flash("Could not load the list"); }));
       rows.push(goRow("What the app reads", () => page("What the app reads", open(googlePrivacy()))));
       if (state.g.connected) rows.push(goRow("How the Google screens look", () => page("How the Google screens look", googleGuide(), note())));
       moreList.replaceChildren(...rows);
-      // whoever still has to connect sees the steps right away
-      steps.replaceChildren(); steps.hidden = !!state.g.connected;
-      if (!state.g.connected) { const how = el("details", "stdet"); how.open = true; how.append(el("summary", null, "How the Google screens look"), googleGuide()); steps.append(how); }
+    };
+    // whoever switches something on for the first time sees what comes next
+    const paintSteps = () => {
+      const on = !state.g.connected && pick.parts().length > 0; if (on === !steps.hidden) return;
+      steps.replaceChildren(); steps.hidden = !on;
+      if (on) { const how = el("details", "stdet"); how.open = true; how.append(el("summary", null, "How the Google screens look"), googleGuide()); steps.append(how); }
     };
     const paint = () => { pick.paint(state.g); paintPick(); paintMore(); paintMenu(); };
     ui.googlePaint = paint;
@@ -273,7 +276,7 @@ export function openSettings(tab, { ask } = {}) {
           ...["base", "nd", "ds", "files", "overrides", "mobile", "brand"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "brand", "db", "feedback", "gemini", "google", "gguide", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "dashboard", "detail", "drag", "drive", "extras", "files", "job", "jobsearch", "letter", "letteragent", "letterfacts", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "owncal", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();
@@ -359,10 +362,11 @@ export function openSettings(tab, { ask } = {}) {
   };
 
   // ---- menu actions
-  miGoo.onclick = async () => {
+  const disconnect = async () => {
     setMenu(false);
-    try { await googleDisconnect(); state.g = {}; ui?.googlePaint?.(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect"); }
+    try { await googleDisconnect(); state.g = { connected: false }; dispatchEvent(new CustomEvent("google-changed", { detail: "off" })); ui?.googlePaint?.(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect"); }
   };
+  miGoo.onclick = disconnect;
   const exportData = async () => {
     flash("Exporting");
     try {

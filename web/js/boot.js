@@ -4,12 +4,13 @@ import { S } from "./core/state.js?v=1.3.161";
 import { user } from "./core/user.js?v=1.3.161";
 import { VERSION } from "./version.js?v=1.3.161";
 import { LOGO, local } from "./stage.js?v=1.3.161";
-import { googleGuide, googleMissing, googlePicker, googlePrivacy, missingText } from "./gguide.js?v=1.3.161";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.161";
 import { slideShow } from "./slides.js?v=1.3.161";
 import { NAME, decorate } from "./brand.js?v=1.3.161";
 import { sample } from "./gemini.js?v=1.3.161";
 import { openSettings } from "./settings.js?v=1.3.161";
-import { callGoogle, connectGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.161";
+import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.161";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.161";
 import { fileRows, library } from "./features/basefiles.js?v=1.3.161";
 import { startTracking } from "./track.js?v=1.3.161";
 import { startIntroTour } from "./tour.js?v=1.3.161";
@@ -151,7 +152,7 @@ function start(s) {
   started = true; overlay?.remove(); overlay = null; document.documentElement.classList.remove("signed-out");
   startTracking();
   C.sample = sample;
-  C.google = callGoogle;
+  C.google = withOwnCalendar(callGoogle, db);
   C.resolveDb({ doc: db.doc, collection: db.collection });
 }
 
@@ -173,8 +174,7 @@ boot();
 
 // ---------- Profile and setup ----------
 let step = 0, form = { name: "", city: "", text: "" }, ov = null;
-const STEPS = ["Profile", "Google", "Done"];
-const skipped = new Set(); // steps left with "Skip for now" get no check
+const STEPS = ["Profile", "Done"]; // Google is no step: it is an extra in the settings (features/extras.js)
 
 function applyProfile() {
   const p = S.profile || {};
@@ -204,11 +204,11 @@ async function googleReturnMsg() {
 }
 
 window.initProfile = () => {
-  if (googleBack) setTimeout(async () => { const m = await googleReturnMsg(); if (!ov || googleBack === "connected") say(...m); }, 600); // setup shows a failure in its own footer
+  if (googleBack) setTimeout(async () => { say(...await googleReturnMsg()); }, 600);
   S.db.doc("meta/profile").onSnapshot((s) => {
     const d = s && s.exists ? s.data() : null;
     S.profile = d; applyProfile(); dispatchEvent(new Event("profile"));
-    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "" }; openOnb(googleBack && d ? 1 : 0); }
+    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; form = { name: d?.name || "", city: d?.city || "", text: d?.text || "" }; openOnb(0); }
   }, () => dispatchEvent(new Event("profile")));
 };
 
@@ -228,8 +228,8 @@ const closeOnb = () => { ov?.remove(); ov = null; };
 function stepsBar() {
   const ol = el("ol", "obsteps"); ol.setAttribute("aria-label", "Setup progress");
   STEPS.forEach((n, i) => {
-    const li = el("li", i < step ? (skipped.has(i) ? "" : "done") : i === step ? "cur" : ""); if (i === step) li.setAttribute("aria-current", "step");
-    const lab = el("span", "obl"); if (i < step && !skipped.has(i)) lab.append(checkIcon()); lab.append(document.createTextNode(n)); li.append(lab); ol.append(li);
+    const li = el("li", i < step ? "done" : i === step ? "cur" : ""); if (i === step) li.setAttribute("aria-current", "step");
+    const lab = el("span", "obl"); if (i < step) lab.append(checkIcon()); lab.append(document.createTextNode(n)); li.append(lab); ol.append(li);
   });
   return ol;
 }
@@ -239,7 +239,7 @@ async function renderOnb() {
   const out = msgNode();
   const body = el("div", "ptp stbody");
   const back = btn("Back"), next = btn("Next", "pri");
-  let title = STEPS[step], sub = null, gs = {}, extra = null;
+  let title = STEPS[step], sub = null, extra = null;
 
   if (step === 0) {
     title = "Welcome";
@@ -249,32 +249,11 @@ async function renderOnb() {
     name.oninput = () => (form.name = name.value); city.oninput = () => (form.city = city.value); text.oninput = () => (form.text = text.value);
     body.append(card(field("Name", name), field("City", city, "Optional, shows in the date of cover letters"), field("CV and profile", text, "Used for hints, cover letters and interview prep. Stays in your private area")));
     next.onclick = async () => { if (!form.name.trim()) { setMsg(out, false, "Enter your name first"); name.focus(); return; } next.disabled = true; try { await saveProfile(false); openOnb(1); } catch { setMsg(out, false, "Could not save the profile"); next.disabled = false; } };
-  } else if (step === 1) {
-    gs = await googleStatus().catch(() => ({}));
-    const lib = gs.docs ? await library().catch(() => null) : null;
-    if (my !== renderOnb.n) return;
-    if (googleBack === "denied" || googleBack === "error") setMsg(out, false, GOOGLE_MSG[googleBack]);
-    // one button for all services, the switches decide what it asks Google for
-    const pick = googlePicker(gs, () => show()), lead = el("p", "stlead"), go = btn("Connect Google", "pri"); go.style.alignSelf = "flex-start";
-    const show = () => { const v = pick.view(); lead.textContent = v.lead; go.textContent = v.label; go.classList.toggle("pri", v.pri); go.disabled = v.off; };
-    go.onclick = async () => { go.disabled = true; setMsg(out, null, "Opening Google"); try { await connectGoogle(pick.parts()); } catch (e) { go.disabled = false; setMsg(out, false, e.message || "Could not start the connection"); } };
-    show();
-    body.append(lead, list(...pick.rows), go, card(googlePrivacy()));
-    if (!gs.connected) body.append(card(googleGuide()));
-    // with Drive connected the two files go in right here, so the first application starts with one click
-    if (lib) body.append(el("p", "stlead", "Add your latest cover letter and CV. The app adapts the letter for every application."), list(...fileRows(lib)));
-    body.append(el("p", "note stlead", "Google is optional. You can also connect it later in the settings."));
-    const has = !!(gs.calendar || gs.gmail || gs.docs);
-    next.textContent = has ? "Next" : "Skip for now"; next.classList.toggle("pri", has); // Connect Google is the main button until then
-    next.onclick = () => { skipped[has ? "delete" : "add"](1); openOnb(2); };
   } else {
     title = "All set";
-    gs = await googleStatus().catch(() => ({}));
-    if (my !== renderOnb.n) return;
-    const r = ([n, v, skip]) => row(n, null, v ? chip("Done", "ok") : chip(skip || "Skipped"));
-    body.append(list(...[["Profile", !!form.name || !!S.profile?.name], ["Calendar", !!gs.calendar], ["Gmail", !!gs.gmail], ["Google Docs", !!gs.docs]].map(r)));
     // the tour is offered, not forced: people who start it themselves finish it far more often
-    body.append(el("p", "note stlead", "Want a quick look around? Five short steps show you where everything is."));
+    body.append(el("p", "note stlead", "Want a quick look around? Four short steps show you where everything is."));
+    body.append(el("p", "note stlead", "Optional, connect Gmail or your Google Calendar later in the settings under Extras."));
     next.textContent = "Show me around";
     const later = btn("Not now");
     const finish = async (tour) => { next.disabled = later.disabled = true; try { await saveProfile(true); closeOnb(); if (tour) setTimeout(startIntroTour, 350); else say("Setup finished. The tour is in Settings, Account"); } catch { setMsg(out, false, "Could not save"); next.disabled = later.disabled = false; } };

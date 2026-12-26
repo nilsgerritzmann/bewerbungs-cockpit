@@ -8,11 +8,12 @@ import { closePop, openPop } from '../core/ui.js?v=1.3.161';
 import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.161';
 import { renderDay } from './mobile.js?v=1.3.161';
 import { renderDetail } from './detail.js?v=1.3.161';
+import { askGmail, gmailHint, googleOn } from './extras.js?v=1.3.161';
 
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
 export function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}
 async function loadDay(ds){if(S.dayLoading.has(ds))return;S.dayLoading.add(ds);
-  try{const n=new Date(ds+'T00:00:00');n.setDate(n.getDate()+1);const r=await mcpCall('Google Calendar','list_events',{startTime:ds+'T00:00:00',endTime:iso(n)+'T00:00:00',orderBy:'startTime',pageSize:100});S.dayCache.set(ds,JSON.parse(JSON.stringify(evList(r)||[])));S.dayErr.delete(ds)}
+  try{const n=new Date(ds+'T00:00:00');n.setDate(n.getDate()+1);const r=await mcpCall('Google Calendar','list_events',{startTime:ds+'T00:00:00',endTime:iso(n)+'T00:00:00',orderBy:'startTime',pageSize:100});S.dayCache.set(ds,JSON.parse(JSON.stringify(evList(r)||[])));S.dayErr.delete(ds);if(r&&r.reauth)S.dayErr.set(ds,'Reconnect Google in the settings under Extras.')}
   catch(e){S.dayCache.set(ds,[]);S.dayErr.set(ds,'This day could not be loaded.')}
   S.dayLoading.delete(ds);renderToday()}
 /* Tage, die nicht geladen werden konnten, bekommen beim Blättern und bei neuer Verbindung einen neuen Versuch */
@@ -56,7 +57,7 @@ export function renderStats(){
   const learnPlan=S.events.filter(e=>kind(e.summary)==='learn').reduce((h,e)=>{const s=evTime(e,'start'),en=evTime(e,'end');const sun=new Date(monday);sun.setDate(sun.getDate()+7);return s&&en&&s>=monday&&s<sun?h+(en-s)/36e5:h},0);
   const wdays=Math.min(5,((now.getDay()+6)%7)+1);const kd=Object.keys(S.daily.week||{}).filter(k=>k>=mon&&S.daily.week[k]).length;
   const fmt=x=>(Math.round(x*10)/10).toLocaleString('en-GB');
-  const st=[['Applications sent',String(sent),'Goal 4 per week',sent/4],['Replies',String(replies),'from Gmail',Math.min(1,replies/5)],['Learning',fmt(learnH)+' h',learnPlan?'of '+fmt(learnPlan)+' h planned':'nothing planned yet',learnPlan?learnH/learnPlan:0],['Mental math',kd+' / '+wdays,kd>=wdays?'every day so far':'weekdays so far',kd/wdays]];
+  const st=[['Applications sent',String(sent),'Goal 4 per week',sent/4],['Replies',String(replies),googleOn('gmail')?'from Gmail':'from companies',Math.min(1,replies/5)],['Learning',fmt(learnH)+' h',learnPlan?'of '+fmt(learnPlan)+' h planned':'nothing planned yet',learnPlan?learnH/learnPlan:0],['Mental math',kd+' / '+wdays,kd>=wdays?'every day so far':'weekdays so far',kd/wdays]];
   $('stats').innerHTML=st.map(s=>'<div class="st"><div class="note" style="font-size:13px">'+s[0]+'</div><div class="v">'+esc(s[1])+'</div><div class="bar"><i style="width:'+Math.round(Math.min(1,s[3])*100)+'%"></i></div><div class="note" style="margin-top:6px">'+esc(s[2])+'</div></div>').join('');
   $('kw').textContent='Week '+isoWk(now)+' · Mon to today';
 }
@@ -95,11 +96,14 @@ function renderWeek(){
   $('allDay').hidden=true;
   $('todayNote').textContent=S.calErr||(loading?'Loading this week…':total+' event'+(total===1?'':'s')+' this week. Click a block to see its notes.');
 }
-/* Warum hier nichts ankommen kann, solange Gmail fehlt */
-const SG_OFF={server_not_connected:'Connect Google in the settings (gear) and replies from companies show up here.',service_off:'Gmail is switched off. Switch it on in the settings (gear) to see replies from companies here.',needs_reauth:'Reconnect Google in the settings (gear) to see replies from companies here.'};
+/* Ohne Gmail gibt es das Feld nicht, außer es liegt noch etwas darin oder der eine Hinweis steht an (extras.js) */
+const SG_OFF={needs_reauth:'Reconnect Google in the settings under Extras to see replies from companies here.'};
 export function renderSugg(){
-  const el=$('sugg');
-  if(!S.sugg.length){el.innerHTML='<div class="note" style="padding:6px 0">'+(SG_OFF[S.goOff?'server_not_connected':S.mailOff]||'Nothing new. Gmail is checked when you open the app.')+'</div>';return}
+  const el=$('sugg'),ask=!S.sugg.length&&askGmail();
+  document.querySelector('.lay').classList.toggle('nosugg',!S.sugg.length&&!ask&&!googleOn('gmail'));
+  document.querySelector('.pSugg h2').textContent=googleOn('gmail')?'Suggestions from Gmail':'Suggestions';
+  if(ask){if(!el.querySelector('.sghint'))el.replaceChildren(gmailHint());return}
+  if(!S.sugg.length){el.innerHTML='<div class="note" style="padding:6px 0">'+(SG_OFF[S.mailOff]||(googleOn('gmail')?'Nothing new. Gmail is checked when you open the app.':'Nothing new.'))+'</div>';return}
   const sgInfo=s=>{const p=s.patch||{};const co=s.company||(s.newApp&&s.newApp.company)||'';
     const ti=s.title||(s.newApp?'New job':p.phase?'Phase: '+(PHN[p.phase]||p.phase):p.rounds?'Interview round':p.next?'Next step':'Update');
     const ac=s.action||(s.newApp?'Add job':p.rounds?'Add round':p.phase?'Move to '+(PHN[p.phase]||p.phase):'Apply');

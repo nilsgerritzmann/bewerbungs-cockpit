@@ -9,19 +9,22 @@ const open = async (page, st, { done = true, url = "/", parts = null } = {}) => 
   await page.goto(url);
 };
 const sw = (page, name) => page.getByRole("switch", { name, exact: true });
-const settings = async (page) => { await page.click("#setupBtn"); await page.locator("#stDrawer").getByText("Google", { exact: true }).filter({ visible: true }).first().click(); };
+const settings = async (page) => { await page.click("#setupBtn"); await page.locator("#stDrawer").getByText("Extras", { exact: true }).filter({ visible: true }).first().click(); };
 
-test("Einstellungen: nichts verbunden zeigt die Bildanleitung offen", async ({ page }) => {
-  await open(page, status(false, false, false)); await settings(page);
-  await expect(page.getByText("Choose what you want to connect")).toBeVisible();
-  await expect(page.getByText("Tick every box", { exact: true })).toBeVisible();
+test("Extras: nichts ist vorgewählt, nur Gmail und Kalender stehen da, die Anleitung kommt erst mit dem Einschalten", async ({ page }) => {
+  await open(page, status(false, false, false)); await settings(page); const rows = page.locator("#stDrawer .stsvc .strow").filter({ visible: true });
+  await expect(page.getByText("These are optional.")).toBeVisible(); await expect(rows).toHaveCount(2); await expect(rows.nth(0)).toContainText("Reads only mails about your applications");
+  await expect(sw(page, "Gmail")).not.toBeChecked(); await expect(sw(page, "Google Calendar")).not.toBeChecked();
+  await expect(page.locator("#stDrawer > .pfoot")).toBeHidden(); await expect(page.getByText("Tick every box", { exact: true })).toHaveCount(0);
+  await sw(page, "Gmail").check(); await expect(page.getByText("Tick every box", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect Google", exact: true })).toBeVisible();
+  await sw(page, "Gmail").uncheck(); await expect(page.locator("#stDrawer > .pfoot")).toBeHidden(); await expect(page.getByText("Tick every box", { exact: true })).toHaveCount(0);
 });
 
-test("Einstellungen: nur zwei Dienste verbunden, der dritte lässt sich dazuschalten", async ({ page }) => {
-  await open(page, status(true, true, false)); await settings(page);
-  await expect(page.locator("#stDrawer > .pfoot")).toBeHidden(); await expect(sw(page, "Google Docs")).not.toBeChecked();
-  await sw(page, "Google Docs").check(); await expect(page.getByText("Google asks once more for the services that are switched on.")).toBeVisible();
+test("Extras: Gmail verbunden, der Kalender lässt sich dazuschalten", async ({ page }) => {
+  await open(page, status(false, true, false)); await settings(page);
+  await expect(page.locator("#stDrawer > .pfoot")).toBeHidden(); await expect(sw(page, "Google Calendar")).not.toBeChecked(); await expect(sw(page, "Google Docs")).toBeHidden();
+  await sw(page, "Google Calendar").check(); await expect(page.getByText("Google asks once more for the services that are switched on.")).toBeVisible();
   await expect(page.locator("#stDrawer").getByRole("button", { name: /Google$/ }).filter({ visible: true })).toHaveCount(1); // ein Knopf für alle Dienste
 });
 
@@ -42,18 +45,16 @@ test("Rückkehr nach einem einzelnen Dienst meldet Erfolg", async ({ page }) => 
   await expect(page.getByText("Google is connected.")).toBeVisible();
 });
 
-test("Einrichtung: Abbruch steht einmal da, ohne Meldung über den Knöpfen", async ({ page }) => {
-  await open(page, status(false, false, false), { done: false, url: "/?google=denied" });
-  await expect(page.getByText("Tick every box", { exact: true })).toBeVisible();
-  await page.waitForTimeout(900);
+test("Rückkehr mit Abbruch: eine Meldung, sonst nichts", async ({ page }) => {
+  await open(page, status(false, false, false), { url: "/?google=denied" });
   await expect(page.getByText("The Google connection was cancelled.")).toHaveCount(1);
 });
 
-test("Gmail abwählen fragt nur den Rest an, ganz ohne Dienst geht es nicht", async ({ page }) => {
+test("Gmail abwählen fragt nur den Rest an, ohne Dienst wird getrennt", async ({ page }) => {
   await open(page, status(true, true, true)); await settings(page);
   await sw(page, "Gmail").uncheck(); await expect(page.getByText("Google removes the old access")).toBeVisible();
-  await sw(page, "Calendar").uncheck(); await sw(page, "Google Docs").uncheck(); await expect(page.getByRole("button", { name: "Update Google" })).toBeDisabled();
-  await sw(page, "Calendar").check(); await sw(page, "Google Docs").check();
+  await sw(page, "Google Calendar").uncheck(); await sw(page, "Google Docs").uncheck(); await expect(page.locator("#stDrawer > .pfoot").getByRole("button", { name: "Disconnect Google" })).toBeVisible();
+  await sw(page, "Google Calendar").check(); await sw(page, "Google Docs").check();
   const req = page.waitForRequest("**/functions/v1/google-auth-start"); await page.getByRole("button", { name: "Update Google" }).click();
   expect((await req).postDataJSON().parts).toEqual(["calendar", "docs"]);
 });
@@ -63,31 +64,67 @@ test("Altes, weites Kalenderrecht: Hinweis auf einmal neu verbinden", async ({ p
   await expect(page.getByText("reconnect once to give up the rest")).toBeVisible();
 });
 
-for (const width of [1440, 390]) test("Google-Tab und Einrichtung passen in die Breite, " + width, async ({ page }) => {
+for (const width of [1440, 390]) test("Extras passen in die Breite, " + width, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 }); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   const shot = async (n) => { if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${n}-${width}.png` }); };
   const fits = () => page.evaluate(() => [...document.querySelectorAll(".ds-pop .drawer")].every((d) => d.scrollWidth <= d.clientWidth + 1));
   await open(page, status(true, false, true)); await settings(page); await shot("tab-teil");
   await page.getByText("What the app reads").click(); await expect(page.getByText("The app never sends mails.")).toBeVisible(); await page.getByText("The app never sends mails.").scrollIntoViewIfNeeded(); await shot("tab-offen"); expect(await fits()).toBe(true);
-  await page.unrouteAll({ behavior: "ignoreErrors" }); await open(page, status(false, false, false), { done: false, url: "/?google=denied" });
-  await expect(sw(page, "Gmail")).toBeChecked(); await page.waitForTimeout(500); await shot("einrichtung"); expect(await fits()).toBe(true); expect(errors).toEqual([]);
+  await page.unrouteAll({ behavior: "ignoreErrors" }); await open(page, status(false, false, false)); await settings(page); await shot("extras-aus");
+  await sw(page, "Gmail").check(); await page.waitForTimeout(300); await shot("extras-an"); expect(await fits()).toBe(true); expect(errors).toEqual([]);
 });
 
-test("Ohne Gmail und Kalender: ruhiger Hinweis statt Aufforderung zum Neuverbinden", async ({ page }) => {
-  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true } }, google: (q) => (q.tool === "status" ? status(false, false, true) : /Gmail|Calendar/.test(q.server) ? { __error: { error: "scope_missing", status: 412 } } : {}) });
-  await page.goto("/"); await expect(page.locator("#status")).toContainText("Gmail is switched off"); await expect(page.locator("#todayNote")).toContainText("Calendar is switched off");
+test("Gmail und Kalender aus: keine Aufforderung auf der Startseite, der Kalender läuft in der App", async ({ page }) => {
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true }, "meta/extras": { gmail: "no" } }, google: (q) => (q.tool === "status" ? status(false, false, true) : /Gmail|Calendar/.test(q.server) ? { __error: { error: "scope_missing", status: 412 } } : {}) });
+  await page.goto("/"); await expect(page.locator("#todayNote")).toContainText("Nothing planned"); await expect(page.locator(".pSugg")).toBeHidden(); await page.waitForTimeout(1500);
+  await expect(page.locator(".wrap")).not.toContainText(/Google|Gmail|switched off|Connect/);
 });
 
-test("Ein Klick fragt alle drei Dienste zusammen an", async ({ page }) => {
-  await open(page, status(false, false, false)); await settings(page);
+test("Es wird nur angefragt, was eingeschaltet ist", async ({ page }) => {
+  await open(page, status(false, false, false)); await settings(page); await sw(page, "Google Calendar").check();
   const req = page.waitForRequest("**/functions/v1/google-auth-start");
   await page.getByRole("button", { name: "Connect Google", exact: true }).click();
-  expect((await req).postDataJSON().parts).toEqual(["calendar", "gmail", "docs"]);
+  expect((await req).postDataJSON().parts).toEqual(["calendar"]);
 });
 
-// Anschreiben und CV liegen in Einrichtung und Einstellungen, sobald Google Docs verbunden ist (features/basefiles.js)
+test("Alles aus: der Knopf trennt Google, danach kommt kein Hinweis", async ({ page }) => {
+  let on = true; const tools = [];
+  const { sets } = await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true } }, google: (q) => { tools.push(q.tool); if (q.tool === "disconnect") { on = false; return {}; } return q.tool === "status" ? status(false, on, false) : on ? {} : { __error: { error: "not_connected", status: 412 } }; } });
+  await page.goto("/"); await expect(page.locator(".pSugg h2")).toHaveText("Suggestions from Gmail"); await settings(page); await sw(page, "Gmail").uncheck();
+  await page.locator("#stDrawer > .pfoot").getByRole("button", { name: "Disconnect Google" }).click(); await expect.poll(() => tools.includes("disconnect")).toBe(true);
+  await expect(page.getByText("These are optional.")).toBeVisible(); await page.keyboard.press("Escape");
+  await expect(page.locator(".pSugg")).toBeHidden(); expect(sets.filter((x) => x.path === "meta/extras").at(-1).data).toEqual({ gmail: "no" });
+});
+
+// Der eine Hinweis auf Gmail (features/extras.js): erst nach der ersten Bewerbung, Ablehnen gilt für immer
+for (const width of [1440, 390]) test("Hinweis auf Gmail: einmal nach der ersten Bewerbung, No thanks gilt für immer, " + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 }); const shot = async (n) => { if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${n}-${width}.png` }); };
+  const { sets } = await mockBackend(page, { docs: { "apps/a2": APPS["apps/a2"], "meta/profile": { name: "Test User", done: true } }, google: (q) => (q.tool === "status" ? status(false, false, false) : { __error: { error: "not_connected", status: 412 } }) });
+  const go = async (p) => { if (width < 700) await page.locator(`[data-nav="${p}"]`).click(); };
+  await page.goto("/"); await expect.poll(() => page.evaluate(() => !!window.S.google)).toBe(true); await go("today"); await expect(page.locator(".pSugg")).toBeHidden(); await shot("vor-bewerbung");
+  await go("pipeline"); if (width < 700) await page.locator('[data-mtab="merkliste"]').click();
+  await page.locator('[data-open="a2"]').click(); await page.locator("#dMore").click(); await page.locator("#dAp").click(); await go("today");
+  const hint = page.locator(".pSugg"); await expect(hint).toContainText("Want replies from companies to show up here?"); await page.waitForTimeout(400); await shot("hinweis");
+  await hint.getByRole("button", { name: "Connect Gmail" }).click(); await expect(sw(page, "Gmail")).toBeVisible(); await page.keyboard.press("Escape"); await expect(page.locator("#stDrawer")).toHaveCount(0);
+  await hint.getByRole("button", { name: "No thanks" }).click(); await expect(hint).toBeHidden(); expect(sets.find((x) => x.path === "meta/extras").data).toEqual({ gmail: "no" });
+  await page.reload(); await expect.poll(() => page.evaluate(() => window.S.gmailAsk)).toBe("no"); await go("today"); await expect(hint).toBeHidden(); await shot("abgelehnt");
+});
+
+test("Hinweis auf Gmail bleibt aus, wenn Gmail schon verbunden war", async ({ page }) => {
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true }, "meta/extras": { gmail: "had" } }, google: (q) => (q.tool === "status" ? status(false, false, false) : { __error: { error: "not_connected", status: 412 } }) });
+  await page.goto("/"); await expect.poll(() => page.evaluate(() => window.S.gmailAsk)).toBe("had"); await expect(page.locator(".pSugg")).toBeHidden();
+});
+
+test("Abgelaufene Verbindung: die Startseite bittet um Neuverbinden, Termine aus der App bleiben", async ({ page }) => {
+  const d = new Date(), z = (n) => String(n).padStart(2, "0"), at = (h) => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${h}:00:00`;
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true }, "events/own-1": { summary: "Prepare case", start: { dateTime: at(11) }, end: { dateTime: at(12) } } }, google: (q) => (q.tool === "status" ? status(true, true, false) : { __error: { error: "needs_reauth", status: 412 } }) });
+  await page.goto("/"); await expect(page.locator("#todayNote")).toContainText("Reconnect Google in the settings under Extras"); await expect(page.locator("#lane")).toContainText("Prepare case");
+  await expect(page.locator("#sugg")).toContainText("Reconnect Google");
+});
+
+// Anschreiben und CV liegen in den Einstellungen, sobald Google Docs verbunden ist (features/basefiles.js)
 const LETTERS = { "meta/letters": { letters: [{ id: "brief0000001", company: "Beta GmbH", at: "2026-12-20" }, { id: "brief0000002", file: "Anschreiben.docx", at: "2026-12-01" }], cv: null } };
-for (const width of [1440, 390]) test("Eigene Dateien in Einstellungen und Einrichtung, " + width, async ({ page }) => {
+for (const width of [1440, 390]) test("Eigene Dateien in den Einstellungen, " + width, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 }); const shot = async (n) => { if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${n}-${width}.png` }); };
   const docs = { ...APPS, "meta/profile": { name: "Test User", done: true }, ...LETTERS };
   await mockBackend(page, { docs, google: (q) => (q.tool === "status" ? status(true, true, true) : q.tool === "import_file" ? { id: "neu000000001", name: q.input.name, url: "https://drive.google.com/x" } : {}) });
@@ -95,7 +132,6 @@ for (const width of [1440, 390]) test("Eigene Dateien in Einstellungen und Einri
   await expect(box.locator(".strow").nth(0)).toContainText("From your application to Beta GmbH"); await expect(box.locator(".strow").nth(1)).toContainText("PDF or Word file, optional");
   const c = page.waitForEvent("filechooser"); await box.getByRole("button", { name: "Choose CV" }).click(); await (await c).setFiles({ name: "Mein CV.pdf", mimeType: "application/pdf", buffer: Buffer.from("x") });
   await expect(box.locator(".strow").nth(1)).toContainText("Mein CV.pdf"); await expect(box.getByRole("button", { name: "Replace CV" })).toBeVisible(); await box.scrollIntoViewIfNeeded(); await shot("settings");
-  docs["meta/profile"].done = false; await page.goto("/?google=connected"); await expect(page.getByText("Add your latest cover letter and CV")).toBeVisible(); await expect(page.getByRole("button", { name: "Replace cover letter" })).toBeVisible(); await shot("onboarding");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

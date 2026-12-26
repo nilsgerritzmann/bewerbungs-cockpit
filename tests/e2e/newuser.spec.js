@@ -15,36 +15,18 @@ async function open(page, { docs = {}, width = 1440, ai = 412, code = "no_gemini
 }
 const shot = (page, n) => (process.env.SHOT ? page.screenshot({ path: `${process.env.SHOT}/${n}.png` }) : null);
 
-for (const width of [1440, 390]) test(`Einrichtung: übersprungene Schritte bekommen keinen Haken, danach hilft die leere Startseite weiter (${width})`, async ({ page }) => {
+for (const width of [1440, 390]) test(`Einrichtung: ein Schritt, Google nur als Satz am Ende, danach hilft die leere Startseite weiter (${width})`, async ({ page }) => {
   const { errors } = await open(page, { width });
   const next = (n) => page.getByRole("button", { name: n, exact: true }), done = page.locator(".obsteps li.done");
   await page.locator(".scrim input").first().fill("Lena Beispiel"); await next("Next").click();
-  await expect(next("Connect Google")).toHaveClass(/pri/); await expect(next("Skip for now")).not.toHaveClass(/pri/); await shot(page, "google-" + width);
-  await next("Skip for now").click(); await expect(page.getByRole("heading", { name: "All set" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "All set" })).toBeVisible(); await expect(page.getByText("Optional, connect Gmail or your Google Calendar later")).toBeVisible(); await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0);
   await expect(done).toHaveCount(1); await expect(done).toHaveText("Profile"); await shot(page, "fertig-" + width);
   await next("Not now").click();
   await expect(page.locator("#board .blank")).toContainText("Looks empty here"); await shot(page, "leer-" + width);
   if (width < 700) await tab(page, "today");
-  await expect(page.locator("#sugg")).toBeVisible(); await expect(page.locator("#sugg")).toContainText("Connect Google in the settings"); await shot(page, "leer-heute-" + width);
+  await expect(page.locator(".pSugg")).toBeHidden(); await expect(page.locator(".wrap")).not.toContainText(/Google|Gmail/); await shot(page, "leer-heute-" + width);
   if (width < 700) await tab(page, "pipeline");
   await page.getByRole("button", { name: "Add your first job" }).click(); await expect(page.getByRole("heading", { name: "Save a new job" })).toBeVisible();
-  expect(errors).toEqual([]);
-});
-
-for (const width of [1440, 390]) test(`Einrichtung: kein KI-Schritt, Haken an den Dateien (${width})`, async ({ page }) => {
-  await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
-  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  const file = { id: "brief0000001", file: "Anschreiben.docx", at: "2026-12-20" };
-  await mockBackend(page, { docs: { "meta/letters": { letters: [file], cv: null } }, google: ({ tool }) => (tool === "status" ? { connected: true, calendar: true, gmail: true, drafts: true, docs: true } : {}) });
-  await page.goto("/");
-  const next = (n) => page.getByRole("button", { name: n, exact: true }), steps = page.locator(".obsteps li");
-  await expect(steps).toHaveText(["Profile", "Google", "Done"]);
-  await page.locator(".scrim input").first().fill("Lena Beispiel"); await next("Next").click();
-  await expect(page.getByRole("img", { name: "Added" })).toHaveCount(1); await expect(page.getByRole("button", { name: "Choose CV" })).toBeVisible(); await expect(steps).toHaveCount(3);
-  await page.getByRole("button", { name: "Replace cover letter" }).scrollIntoViewIfNeeded(); await shot(page, "dateien-" + width);
-  await next("Back").click(); await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible(); await next("Next").click();
-  await next("Next").click(); await expect(page.getByRole("heading", { name: "All set" })).toBeVisible();
-  await expect(page.locator(".scrim .strow")).toHaveCount(4); await shot(page, "fertig-ki-" + width);
   expect(errors).toEqual([]);
 });
 

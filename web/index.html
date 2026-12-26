@@ -60,7 +60,7 @@ document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest
     <div class="board" id="board"></div>
     <section class="panel today">
       <div id="mDay"></div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px"><h2 style="margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="todayH">Today</h2><div class="dnav"><button type="button" id="dPrev" aria-label="Previous day">‹</button><button type="button" id="dToday">Today</button><button type="button" id="dNext" aria-label="Next day">›</button><button type="button" id="calExp" class="xb" aria-expanded="false" aria-label="Expand calendar" title="Expand calendar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px"><h2 style="margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="todayH">Today</h2><div class="dnav"><button type="button" id="dPrev" aria-label="Previous day">‹</button><button type="button" id="dToday">Today</button><button type="button" id="dNext" aria-label="Next day">›</button><button type="button" id="calExp" class="xb" aria-expanded="false" aria-label="Expand calendar" title="Expand calendar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div><span class="pmw" id="calW"><button type="button" class="ib" id="calMore" aria-label="Calendar options" title="Calendar options" aria-haspopup="menu" aria-expanded="false" aria-controls="calMenu"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button><div class="pmenu" id="calMenu" role="menu" aria-label="Calendar options" hidden></div></span></div>
       <div class="note" id="todayNote" style="margin-bottom:12px">Loading calendar…</div><div class="adl" id="allDay" hidden></div>
       <div class="tl"><div class="hrs" id="hrs"></div><div class="lane" id="lane"></div></div>
     </section>
@@ -69,7 +69,7 @@ document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest
       <div class="stats" id="stats"></div>
     </section>
     <section class="panel pSugg">
-      <h2>Suggestions from Gmail</h2>
+      <h2>Suggestions</h2>
       <div id="sugg"></div>
     </section>
     <section id="pracP" aria-label="Practice"></section>

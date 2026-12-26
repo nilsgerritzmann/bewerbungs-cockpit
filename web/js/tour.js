@@ -1,4 +1,4 @@
-// Intro tour: five short steps that put a soft spotlight on one part of the cockpit and explain it in a small card.
+// Intro tour: four short steps that put a soft spotlight on one part of the cockpit and explain it in a small card.
 // Best practice it follows: at most five steps, progress dots, back and close on every step, short verb-first copy,
 // ends with a real action, keyboard (arrows, Enter, Escape), started by the person, replayable from Settings → Account.
 
@@ -12,19 +12,17 @@ const visible = (n) => { if (!n) return false; const r = n.getBoundingClientRect
 
 const STEPS = [
   { target: ["#board"], title: "Your applications", text: "Every job you save becomes a card. It moves from Saved to Offer as things progress. Open a card to see details and the next step.", side: "bottom" },
-  { target: [".panel.today"], title: "Your day", text: "With Google connected, your calendar shows up here. Open an event to mark it done or move it.", side: "left" },
-  { target: [".panel.pSugg"], title: "Replies from companies", text: "With Google connected, the app finds company emails in Gmail and suggests what to do with that job. You confirm with one click.", side: "top" },
-  { target: ["#radarBtn", "#pracBtn", "#filesBtn", "#setupBtn"], title: "Tools up here", text: "Job radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings has your profile and Google.", side: "bottom" },
+  { target: [".panel.today"], title: "Your day", text: "Your calendar for interviews and preparation. Drag across a free time to add an event. Open one to mark it done or move it.", side: "left" },
+  { target: ["#radarBtn", "#pracBtn", "#filesBtn", "#setupBtn"], title: "Tools up here", text: "Job radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings has your profile and optional extras.", side: "bottom" },
   { target: ["#newBtn"], title: "Add your first job", text: "Paste the link to a job posting and the app fills in company, role and details. No link? Type them in yourself.", side: "bottom", action: "Add first job" },
 ];
 
 // Phone: the parts sit on several pages, so each step opens its page first (features/mobile.js)
 const PHONE = [
   { ...STEPS[0], page: "pipeline", text: "Every job you save shows up here, sorted by phase. Tap a job to see details and the next step." },
-  { ...STEPS[1], page: "today", text: "With Google connected, your calendar shows up here. Tap an event to mark it done or move it." },
-  { ...STEPS[2], page: "today", text: STEPS[2].text.replace("one click", "one tap") },
+  { ...STEPS[1], page: "today", text: "Your calendar for interviews and preparation. The three dots add an event. Tap one to mark it done or move it." },
   { target: ["#mnav"], page: "today", title: "Everything else", text: "Radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings sits at the top of Today." },
-  { ...STEPS[4], page: "pipeline" },
+  { ...STEPS[3], page: "pipeline" },
 ];
 
 const PAD = 8, GAP = 14, EDGE = 16;

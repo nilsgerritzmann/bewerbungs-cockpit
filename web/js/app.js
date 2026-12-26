@@ -19,6 +19,7 @@ import { countryFill } from './features/country.js?v=1.3.161';
 import { initFiles } from './features/files.js?v=1.3.161';
 import { initMobile } from './features/mobile.js?v=1.3.161';
 import { initCoverletter } from './features/coverletter.js?v=1.3.161';
+import { initExtras } from './features/extras.js?v=1.3.161';
 window.addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t){t.textContent='Error: '+String(e.message||e.error||'').slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
 window.addEventListener('unhandledrejection',e=>{try{const t=document.getElementById('toast');const r=e.reason||{};if(t){t.textContent='Error: '+String((r.code?r.code+' ':'')+(r.message||r)).slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
 
@@ -54,6 +55,7 @@ function main(){
   initCoverletter();
   initFiles();
   initMobile();
+  initExtras();
   initData();
   renderAll();
 }

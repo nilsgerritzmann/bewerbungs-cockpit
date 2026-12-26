@@ -2,7 +2,7 @@
 // Ändert sich eine der Ansichten, muss ihr Bild neu aufgenommen und IMG_V hochgezählt werden.
 const IMG_V = 1;
 const SLIDES = [
-  { img: "pipeline", title: "All your applications in one place", text: "Add a job by link. Gmail replies suggest your next step." },
+  { img: "pipeline", title: "All your applications in one place", text: "Add a job by link and always see your next step." },
   { img: "radar", title: "Swipe through jobs that fit", text: "New postings arrive scored. Save or hide them in seconds." },
   { img: "letter", title: "A cover letter for every job", text: "Your own letter, adapted to the role and the company." },
   { img: "interview", title: "Walk into every interview ready", text: "A practice plan for each round, so you know what is left." },

@@ -36,42 +36,42 @@ function screenAllow() {
   return m;
 }
 
-const NAMES = { calendar: "Calendar", gmail: "Gmail", drafts: "Gmail drafts", docs: "Google Docs" };
+const NAMES = { calendar: "Google Calendar", gmail: "Gmail", drafts: "Gmail drafts", docs: "Google Docs" };
 export const googleMissing = (status, parts) => parts.filter((k) => !status[k]).map((k) => NAMES[k]);
 const names = (list) => (list.length > 1 ? list.slice(0, -1).join(", ") + " and " + list[list.length - 1] : list[0]);
 export const missingText = (list) => names(list) + (list.length > 1 ? " are" : " is") + " not connected. Connect again and tick every box at Google.";
 
-/** What each service does, for the list with the switches. */
+/** What each service brings and what the app reads for it. Gmail drafts and Google Docs are asked for where they are needed, so they only show once connected. */
 const GOOGLE_ITEMS = [
-  ["calendar", "Calendar", "Shows your day and saves the changes you make here. Only calendars you own"],
-  ["gmail", "Gmail", "Finds mails about your applications and skips all others. Never sends, changes or deletes mails"],
-  ["drafts", "Gmail drafts", "Lets the assistant save drafts. The app asks when you first need it"],
-  ["docs", "Google Docs", "Creates a folder, cover letter and PDF per application. Sees only its own files"],
+  ["gmail", "Gmail", "Suggests the next step when a company replies. Reads only mails about your applications and never sends, changes or deletes any"],
+  ["calendar", "Google Calendar", "Shows your Google events next to the ones you add here. Reads and changes only calendars you own"],
+  ["drafts", "Gmail drafts", "Lets the assistant save drafts, you send them yourself", true],
+  ["docs", "Google Docs", "Holds the folder, cover letter and PDF of each application. Sees only its own files", true],
 ];
 
 /** One switch per service and one button for all of them. rows go into a list, paint(status) shows a new state. */
 export function googlePicker(status, onChange) {
-  const sw = {}; let st = status;
-  const rows = GOOGLE_ITEMS.map(([k, name, desc]) => {
+  const sw = {}, late = {}; let st = status;
+  const rows = GOOGLE_ITEMS.map(([k, name, desc, needed]) => {
     const r = el("label", "strow"), tx = el("div", "strt"), end = el("div", "stend");
     const i = sw[k] = el("input", "stsw"); i.type = "checkbox"; i.setAttribute("role", "switch"); i.setAttribute("aria-label", name); i.onchange = () => onChange();
+    if (needed) late[k] = r;
     tx.append(el("div", "stt", name), el("div", "note", desc)); end.append(i); r.append(tx, end); return r;
   });
   const keys = Object.keys(sw), any = () => keys.some((k) => st[k]);
   const parts = () => keys.filter((k) => sw[k].checked);
   const changed = () => keys.some((k) => sw[k].checked !== !!st[k]);
-  const paint = (next) => { st = next; for (const k of keys) { sw[k].checked = any() ? !!st[k] : k !== "drafts"; } };
+  const paint = (next) => { st = next; for (const k of keys) { sw[k].checked = !!st[k]; if (late[k]) late[k].hidden = !st[k]; } };
   paint(status);
   return {
     rows, parts, paint,
-    /** label, whether the button matters now, and the text above it */
+    /** idle: nothing to do, no button. drop: the button disconnects everything. lead is the text above the switches. */
     view() {
-      const p = parts(), dropped = keys.filter((k) => st[k] && !sw[k].checked);
-      if (!any()) return { label: "Connect Google", pri: true, off: !p.length, lead: p.length ? "Choose what you want to connect. One sign in at Google is enough." : "Switch on at least one service to connect Google." };
-      if (!p.length) return { label: "Update Google", pri: false, off: true, lead: "To remove all services, choose Disconnect Google in the menu at the top." };
-      if (changed()) return { label: "Update Google", pri: true, off: false, lead: dropped.length ? "Google removes the old access and asks once more for the services that stay on." : "Google asks once more for the services that are switched on." };
-      const on = keys.filter((k) => st[k]).map((k) => NAMES[k]);
-      return { label: "Reconnect Google", pri: false, off: false, lead: st.wide ? "The app now needs less access. Switch off what you do not use and reconnect once to give up the rest." : names(on) + (on.length > 1 ? " are" : " is") + " connected. If something stops loading, reconnect here." };
+      const p = parts(), dropped = keys.filter((k) => st[k] && !sw[k].checked), calm = "These are optional. Switch on what helps you, switch it off again at any time.";
+      if (!changed()) return st.wide ? { label: "Reconnect Google", lead: "The app now needs less access to your calendar. Reconnect once to give up the rest." } : { label: "Reconnect Google", idle: true, lead: calm };
+      if (!any()) return { label: "Connect Google", lead: "Google asks you to sign in once and shows what you allow." };
+      if (!p.length) return { label: "Disconnect Google", drop: true, lead: "The app then has no access to your Google account." };
+      return { label: "Update Google", lead: dropped.length ? "Google removes the old access and asks once more for the services that stay on." : "Google asks once more for the services that are switched on." };
     },
   };
 }
@@ -85,6 +85,7 @@ export function googlePrivacy() {
     "The app never sends mails. Drafts wait in Gmail until you send them.",
     "Google has no smaller permission for Gmail, so its screen speaks of all your mails, and with drafts also of sending. The limits above are built into the app.",
     "Without Gmail everything else works. You then move jobs forward yourself.",
+    "Without Google Calendar your events stay in the app.",
   ].forEach((t) => ul.append(el("li", null, t)));
   const a = el("a", null, "Privacy policy"); a.href = "privacy.html"; a.target = "_blank"; a.rel = "noopener noreferrer";
   const b = el("a", null, "Google account"); b.href = "https://myaccount.google.com/permissions"; b.target = "_blank"; b.rel = "noopener noreferrer";
