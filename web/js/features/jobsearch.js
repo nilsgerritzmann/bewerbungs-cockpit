@@ -1,8 +1,8 @@
 // Fenster "Job search": in vier Schritten auswählen statt frei schreiben, danach eine Übersicht zum Ändern.
 // Die Regeln stehen in core/search.js. Gespeichert wird in meta/profile, search.pick, dazu dieselben Angaben als Text für die KI.
-import { esc } from "../core/util.js?v=1.3.168";
-import { allPlaces, jobPool } from "../google.js?v=1.3.168";
-import * as Q from "../core/search.js?v=1.3.168";
+import { esc } from "../core/util.js?v=1.3.170";
+import { allPlaces, jobPool } from "../google.js?v=1.3.170";
+import * as Q from "../core/search.js?v=1.3.170";
 
 const STEPS = ["Fields", "Places", "Not wanted", "Check"];
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';

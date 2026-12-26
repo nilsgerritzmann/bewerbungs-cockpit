@@ -1,7 +1,7 @@
 // Material für den Agenten: Text des CV aus der Datei und Fakten über das Unternehmen aus der Suche. Bleibt nur im Speicher dieser Seite.
-import { groupOf, pickWeb } from './letter.js?v=1.3.168';
-import { pdfText } from './pdfview.js?v=1.3.168';
-import { fileTool } from './ownfiles.js?v=1.3.168';
+import { groupOf, pickWeb } from './letter.js?v=1.3.170';
+import { pdfText } from './pdfview.js?v=1.3.170';
+import { fileTool } from './ownfiles.js?v=1.3.170';
 
 const cache=new Map(),PDF='application/pdf';
 /* word/document.xml aus einer Word-Datei holen, ohne Bibliothek */
