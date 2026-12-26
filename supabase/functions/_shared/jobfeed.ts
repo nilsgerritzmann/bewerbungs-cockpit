@@ -35,9 +35,14 @@ async function store(run: any, kind: R.Run) {
 
 /** Firmen aus den gratis gelesenen Listen */
 async function direct(): Promise<string[]> {
-  const { data, error } = await admin().from("shared_jobs").select("company").like("source", "board:%").is("gone_at", null).limit(1000);
-  if (error) console.log("direct companies not read", error.message);
-  return (data ?? []).map((d: any) => String(d.company ?? ""));
+  const out: string[] = [];
+  for (let i = 0; i < 25; i++) {
+    const { data, error } = await admin().from("shared_jobs").select("company").like("source", "board:%").is("gone_at", null).order("id").range(i * 1000, i * 1000 + 999);
+    if (error) console.log("direct companies not read", error.message);
+    out.push(...(data ?? []).map((d: any) => String(d.company ?? "")));
+    if ((data ?? []).length < 1000) break;
+  }
+  return out;
 }
 
 /** Liefert den Stand der gemeinsamen Stellen und sucht vorher neu, wenn es an der Zeit ist. Wirft nur, wenn die Tabellen fehlen. */
@@ -87,7 +92,7 @@ async function search(): Promise<string> {
 /** Alle offenen Stellen. Direkt gelesene Listen sind vollständig, dort zählt nur, ob die Stelle noch dabei ist, bei der bezahlten Suche auch das Alter. */
 export async function openJobs() {
   const db = admin(), since = (days: number) => new Date(Date.now() - days * R.DAY).toISOString(), out: any[] = [];
-  const list = async (q: (from: number) => any) => { for (let i = 0; i < 4; i++) { const { data, error } = await q(i * 1000); if (error) throw error; out.push(...data ?? []); if ((data ?? []).length < 1000) return; } };
+  const list = async (q: (from: number) => any) => { for (let i = 0; i < 25; i++) { const { data, error } = await q(i * 1000); if (error) throw error; out.push(...data ?? []); if ((data ?? []).length < 1000) return; } };
   const base = () => db.from("shared_jobs").select("id,source,url,title,company,cities,language,level,facts,posted_at,valid_until,first_seen").is("gone_at", null).order("posted_at", { ascending: false }).order("id");
   await Promise.all([list((n) => base().eq("source", R.SOURCE).gte("posted_at", since(45)).range(n, n + 999)), list((n) => base().like("source", "board:%").gte("posted_at", since(180)).gte("last_seen", since(14)).range(n, n + 999))]);
   return out.filter((r) => !r.valid_until || Date.parse(r.valid_until) > Date.now() - R.DAY).map(R.jobOf);

@@ -5,7 +5,7 @@ import { type Posting, boardOf, detailText, entryOf, germanCities, readBoard, ro
 import { BOARDS, LIST } from "./boardlist.ts";
 import { DAY } from "./radarrules.ts";
 
-const EVERY = 3.5 * DAY, BATCH = 8, DETAILS = 40;
+const EVERY = 0.9 * DAY, BATCH = 8, DETAILS = 40;
 const must = <T>({ data, error }: { data: T; error: any }) => { if (error) throw new Error("boards " + error.message); return data; };
 
 async function get(url: string) {
@@ -47,7 +47,7 @@ async function pull(source: string) {
   const can = all.filter((p) => (p.detail ? possible(p) && !no.has(p.id) : entryOf(p)) && germanCities(p.places));
   const hits = trim(can.map((p) => ({ p, k: order(p) })).sort((a, b) => b.k - a.k).map((x) => x.p));
   // Ohne eigenen Firmennamen (Lever, Ashby) hilft die bezahlte Suche, sonst der Name des Boards
-  const slug = board.slice(board.indexOf(":") + 1).replace(/\.jobs\.personio\..*$/, ""), name = [...known.values()][0]?.company ?? (all[0]?.company || slug.split(/[-_.]/).map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" "));
+  const slug = board.slice(board.indexOf(":") + 1).replace(/\.(jobs\.personio|dvinci-hr|dvinci)\..*$/, ""), name = [...known.values()][0]?.company ?? (all[0]?.company || slug.split(/[-_.]/).map((w) => w[0]?.toUpperCase() + w.slice(1)).join(" "));
   const again = hits.filter((p) => known.has(p.id) && known.get(p.id).blocked !== "true").map((p) => p.id), fresh = hits.filter((p) => !known.has(p.id)), open = fresh.filter((p) => p.detail).slice(0, DETAILS);
   await Promise.all([0, 1, 2, 3, 4].map(async (k) => { for (let i = k; i < open.length; i += 5) open[i].text = await get(open[i].detail!).then(detailText).catch(() => undefined); }));
   const rows = [...new Map(fresh.filter((p) => p.text !== undefined).map((p) => rowFrom(board, p, p.company || name, now)).filter((r) => !!r).map((r) => [r!.source_id, r!])).values()];

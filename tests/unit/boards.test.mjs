@@ -9,7 +9,7 @@ test("Board aus der Adresse einer Stelle", () => {
   const e = { "https://jobs.smartrecruiters.com/BoschGroup/744-x": "smartrecruiters:BoschGroup", "https://job-boards.eu.greenhouse.io/raisin/jobs/1": "greenhouse:raisin", "https://jobs.lever.co/finn/1": "lever:finn", "https://jobs.eu.lever.co/x-y/1": "levereu:x-y",
     "https://jobs.ashbyhq.com/enpal/1": "ashby:enpal", "https://mmg.recruitee.com/o/1": "recruitee:mmg", "https://oms.jobs.personio.com/job/1": "personio:oms.jobs.personio.com", "https://www.muster.de/jobs/1": "", "https://evil.com/jobs.lever.co/x": "", "quatsch": "", "https://boards.greenhouse.io/embed/job_app": "" };
   for (const [u, b] of Object.entries(e)) assert.equal(B.boardOf(u), b, u);
-  assert.equal(new Set(BOARDS).size, BOARDS.length); assert.ok(BOARDS.every((b) => /^(smartrecruiters|greenhouse|lever|ashby|recruitee|personio|softgarden):[\w.-]+$/.test(b)));
+  assert.equal(new Set(BOARDS).size, BOARDS.length); assert.ok(BOARDS.every((b) => /^(smartrecruiters|greenhouse|lever|ashby|recruitee|personio|softgarden|teamtailor|dvinci):[\w.-]+$/.test(b)));
 });
 
 test("Nur Einstieg: Titel zählt sicher, sonst nur mit Beleg", () => {
@@ -73,4 +73,15 @@ test("softgarden: Board aus beiden Adressen, Liste gelesen", async () => {
   const rows = all.map((p) => B.rowFrom("softgarden:m", p, p.company, "2026-12-25T00:00:00.000Z"));
   assert.equal(all.length, 2); assert.deepEqual(rows[0].cities, ["Marl"]); assert.equal(rows[0].company, "Muster AG"); assert.equal(rows[1], null);
   await assert.rejects(B.readBoard("softgarden:m", async () => ({})), (e) => e.status === 404);
+});
+
+test("Teamtailor und d.vinci: Board aus der Adresse, Liste gelesen", async () => {
+  assert.equal(B.boardOf("https://muster.teamtailor.com/jobs/1-x"), "teamtailor:muster"); assert.equal(B.boardOf("https://muster.dvinci-hr.com/de/jobs/5/x"), "dvinci:muster.dvinci-hr.com");
+  const rss = `<?xml version="1.0"?><rss version="2.0"><channel><item><title>Controller</title><description>&lt;p&gt;Studium, erste Berufserfahrung&lt;/p&gt;</description><pubDate>Thu, 12 Nov 2026 13:57:12 +0100</pubDate><link>https://muster.teamtailor.com/jobs/1</link><guid>g1</guid><company_name>Muster</company_name><tt:locations><tt:location><tt:city>Bonn</tt:city><tt:country>Germany</tt:country></tt:location></tt:locations></item></channel></rss>`;
+  const [t] = await B.readBoard("teamtailor:muster", async () => rss), r = B.rowFrom("teamtailor:muster", t, t.company, "2026-12-27T00:00:00.000Z");
+  assert.deepEqual([r.title, r.company, r.cities, r.source_id], ["Controller", "Muster", ["Bonn"], "g1"]);
+  const [d] = await B.readBoard("dvinci:muster.dvinci-hr.com", async () => [{ id: 5, position: "Trainee Finanzen", jobPublicationURL: "https://muster.dvinci-hr.com/de/jobs/5/x", startDate: "2026-12-01T00:00:00Z", profile: "<p>Studium</p>", jobOpening: { locations: [{ name: "Zentrale", address: { city: "Essen", country: { name: "Deutschland" } } }] } }]);
+  const q = B.rowFrom("dvinci:muster.dvinci-hr.com", d, "Muster", "2026-12-27T00:00:00.000Z");
+  assert.deepEqual([q.title, q.cities, q.source_id], ["Trainee Finanzen", ["Essen"], "5"]);
+  await assert.rejects(B.readBoard("teamtailor:x", async () => "<html></html>"), (e) => e.status === 404);
 });
