@@ -258,10 +258,19 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 #stDrawer .jsc.on{background:var(--blue);border-color:var(--blue);color:#fff}
 #stDrawer .jsc.on i{color:inherit;opacity:.75}
 #stDrawer .jsc.no{border-color:var(--red);color:var(--red);text-decoration:line-through}
-#stDrawer .jsk{display:flex;width:100%;max-width:360px;padding:3px;border-radius:10px;background:var(--hover);box-sizing:border-box}
-#stDrawer .jsk button{flex:1;height:30px;padding:0 4px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
-#stDrawer .jsk button.on{background:var(--panel);box-shadow:var(--shCard);font-weight:600}
-#stDrawer .jsr :is(button,.fld):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* Ein Regler für den Umkreis aller Städte, rastet auf den Strichen ein */
+#stDrawer .jsk{display:flex;flex-direction:column}
+#stDrawer .jskh{display:flex;justify-content:space-between;gap:12px;font-size:15px;line-height:22px}
+#stDrawer .jskh output{font-weight:600}
+#stDrawer .jsk input{appearance:none;-webkit-appearance:none;width:100%;height:32px;margin:0;background:none;cursor:pointer;touch-action:pan-y;--f:calc(12px + (100% - 24px)*var(--p,0));--t:linear-gradient(90deg,var(--blue) var(--f),var(--line2) var(--f))}
+#stDrawer .jsk input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--t)}
+#stDrawer .jsk input::-moz-range-track{height:4px;border-radius:2px;background:var(--t)}
+#stDrawer .jsk input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;box-sizing:border-box;border:2px solid var(--blue);border-radius:50%;background:var(--panel)}
+#stDrawer .jsk input::-moz-range-thumb{width:24px;height:24px;box-sizing:border-box;border:2px solid var(--blue);border-radius:50%;background:var(--panel)}
+#stDrawer .jskt{display:flex;justify-content:space-between;padding:0 11px}
+#stDrawer .jskt i{width:2px;height:6px;border-radius:1px;background:var(--line2)}
+#stDrawer .jsc svg{flex:none;width:14px;height:14px}
+#stDrawer .jsr :is(button,.fld,[type=range]):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #stDrawer .jsr button.strow:focus-visible,#stDrawer .jss>button:focus-visible{outline-offset:-2px}
 #stDrawer .jsv{font-size:15px;line-height:22px;overflow-wrap:anywhere}
 #stDrawer .jsy .btn.sm,:root[data-look] #stDrawer .jsy .btn.sm{min-width:52px}
@@ -274,7 +283,7 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
   #stDrawer .jsu{padding:0 16px 16px}
   #stDrawer .jsa:has(.jsx) .jsu{padding-left:48px}
   #stDrawer .jsc{min-height:40px;font-size:15px}
-  #stDrawer .jsk button{height:36px}
+  #stDrawer .jsk{padding:0 16px}
   #stDrawer .jss{border-color:transparent;border-radius:16px;box-shadow:var(--shCard)}
   #stDrawer .jss>button{min-height:48px;padding:8px 16px}
   :root[data-look] #stDrawer .jsq .fld{height:52px!important;border-radius:16px;padding:0 16px;font-size:16px}

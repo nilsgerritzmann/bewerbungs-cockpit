@@ -16,13 +16,16 @@ test("Neu: vier Schritte, Zahl der Stellen folgt, Auswahl wird gespeichert", asy
   await act(page, "area", "cons").click(); await expect(n).toHaveText("3 jobs fit"); await expect(act(page, "area", "cons")).toBeFocused();
   await page.locator("#jsQ").fill("Maschinenbau"); await page.locator("#jsQ").press("Enter"); await expect(n).toHaveText("4 jobs fit");
   await act(page, "next").click(); await page.locator("#jsQ").fill("münchen"); await page.locator("#jsS button").first().click(); await expect(n).toHaveText("3 jobs fit");
-  await act(page, "km", "0|0").click(); await expect(n).toHaveText("2 jobs fit"); await act(page, "km", "0|25").click();
+  const km = page.getByLabel("Distance around each city"); await expect(km).toHaveValue("30"); await expect(page.getByText("Also includes Garching bei München")).toBeVisible();
+  await km.press("Home"); await expect(n).toHaveText("2 jobs fit"); await expect(page.locator("#jsKo")).toHaveText("City only"); await km.press("ArrowRight"); await km.press("ArrowRight"); await expect(km).toHaveValue("20"); await expect(km).toBeFocused(); await expect(n).toHaveText("3 jobs fit");
+  await page.locator("#jsQ").fill("hamburg"); await page.locator("#jsS button").first().click(); await expect(page.getByLabel("Remove Hamburg")).toBeVisible(); await expect(km).toHaveCount(1); await expect(km).toHaveValue("20"); if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/orte.png" });
+  await page.getByLabel("Remove Hamburg").click(); await expect(page.getByLabel("Remove Hamburg")).toHaveCount(0);
   await act(page, "next").click(); await page.locator("#jsW").fill("kein SAP, internationales Team"); await expect(page.getByText("Understood, no IT and SAP consulting")).toBeVisible();
   await act(page, "next").click(); await expect(n).toHaveText("2 jobs fit");
   await act(page, "ask", "4").click(); await page.getByRole("button", { name: "Only this job" }).click(); await expect(n).toHaveText("1 job fits");
   await page.getByRole("button", { name: "Yes, Junior Consultant" }).click(); await act(page, "save").click();
   await expect(page.getByText("Change it any time")).toBeVisible();
-  const p = saved(m); assertPick(p.search.pick, { areas: ["cons", "eng"], fields: ["mech"], places: [{ n: "Munich", km: 25 }], no: ["itcons"], skip: ["4"], like: ["Junior Consultant"] });
+  const p = saved(m); assertPick(p.search.pick, { areas: ["cons", "eng"], fields: ["mech"], places: [{ n: "Munich", km: 20 }], no: ["itcons"], skip: ["4"], like: ["Junior Consultant"] });
   expect(p.name).toBe("Test User"); expect(p.text).toBe("CV"); expect(p.search.roles).toContain("Consulting"); expect(p.search.before).toBeUndefined();
 });
 const assertPick = (pick, want) => { for (const k in want) expect(pick[k], k).toEqual(want[k]); };
@@ -32,7 +35,7 @@ test("Alte Angaben werden übernommen und bleiben als Kopie erhalten", async ({ 
   const m = await open(page, { docs: profile(old) });
   await expect(page.getByText("We carried over what you wrote before")).toBeVisible(); expect(saved(m)).toBeUndefined();
   await act(page, "save").click(); await expect(page.getByText("Change it any time")).toBeVisible();
-  const s = saved(m).search; assertPick(s.pick, { areas: ["fin"], fields: ["control"], no: ["audit"], places: [{ n: "Hamburg", km: 25 }] });
+  const s = saved(m).search; assertPick(s.pick, { areas: ["fin"], fields: ["control"], no: ["audit"], places: [{ n: "Hamburg", km: 30 }] });
   expect(s.start).toBe("from 1 Apr"); expect(s.before).toEqual({ roles: old.roles, industries: old.industries, locations: old.locations, mode: old.mode, notes: old.notes }); expect(s.pick.wish).toContain("Food");
 });
 
@@ -60,8 +63,9 @@ test("Handy: jede Seite ohne seitliches Scrollen, Knöpfe nebeneinander", async 
   await page.locator("#stDrawer").count(); await page.evaluate(async () => { const v = document.querySelector('script[src*="boot.js"]').src.split("?")[1]; (await import("/js/settings.js?" + v)).openSettings("jobs"); });
   for (let i = 0; i < 4; i++) {
     await expect(page.locator("#stDrawer .obsteps li.cur")).toHaveCount(1);
-    if (i === 1) await act(page, "place").first().click();
+    if (i === 1) { for (let k = 0; k < 4; k++) await act(page, "place").first().click(); await expect(page.getByLabel("Distance around each city")).toHaveCount(1); if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/orte-handy.png" }); }
     expect(await page.locator("#stDrawer .stpanes").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    if (i === 3) { await expect(page.getByText(/^\S+, \S+, \S+, \S+$/)).toBeVisible(); await expect(page.getByText("30 km around each city, remote jobs too")).toBeVisible(); if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/check-handy.png" }); }
     if (i) { const a = await act(page, "back").boundingBox(), b = await act(page, i < 3 ? "next" : "save").boundingBox(); expect(Math.abs(a.y - b.y)).toBeLessThan(2); }
     if (i < 3) await act(page, "next").click();
   }
