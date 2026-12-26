@@ -21,7 +21,7 @@ for (const width of [1440, 390]) test(`Einrichtung: übersprungene Schritte beko
   await page.locator(".scrim input").first().fill("Lena Beispiel"); await next("Next").click();
   await expect(next("Connect Google")).toHaveClass(/pri/); await expect(next("Skip for now")).not.toHaveClass(/pri/); await shot(page, "google-" + width);
   await next("Skip for now").click(); await expect(page.getByRole("heading", { name: "All set" })).toBeVisible();
-  await expect(done).toHaveCount(1); await expect(done).toHaveText("Profile"); await shot(page, "fertig-" + width);
+  await expect(done).toHaveCount(1); await expect(done).toHaveText("About you"); await shot(page, "fertig-" + width);
   await next("Not now").click();
   await expect(page.locator("#board .blank")).toContainText("Looks empty here"); await shot(page, "leer-" + width);
   if (width < 700) await tab(page, "today");
@@ -38,7 +38,7 @@ for (const width of [1440, 390]) test(`Einrichtung: kein KI-Schritt, Haken an de
   await mockBackend(page, { docs: { "meta/letters": { letters: [file], cv: null } }, google: ({ tool }) => (tool === "status" ? { connected: true, calendar: true, gmail: true, drafts: true, docs: true } : {}) });
   await page.goto("/");
   const next = (n) => page.getByRole("button", { name: n, exact: true }), steps = page.locator(".obsteps li");
-  await expect(steps).toHaveText(["Profile", "Google", "Done"]);
+  await expect(steps).toHaveText(["About you", "Google", "Done"]);
   await page.locator(".scrim input").first().fill("Lena Beispiel"); await next("Next").click();
   await expect(page.getByRole("img", { name: "Added" })).toHaveCount(1); await expect(page.getByRole("button", { name: "Choose CV" })).toBeVisible(); await expect(steps).toHaveCount(3);
   await page.getByRole("button", { name: "Replace cover letter" }).scrollIntoViewIfNeeded(); await shot(page, "dateien-" + width);

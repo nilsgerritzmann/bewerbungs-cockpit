@@ -2,8 +2,8 @@
 // Best practice it follows: at most five steps, progress dots, back and close on every step, short verb-first copy,
 // ends with a real action, keyboard (arrows, Enter, Escape), started by the person, replayable from Settings → Account.
 
-import { MOB } from "./features/board.js?v=1.3.161";
-import { openPage } from "./features/mobile.js?v=1.3.161";
+import { MOB } from "./features/board.js?v=1.3.162";
+import { openPage } from "./features/mobile.js?v=1.3.162";
 
 const NS = "http://www.w3.org/2000/svg";
 const svg = (w, path, sw = 2) => { const s = document.createElementNS(NS, "svg"); for (const [k, v] of [["width", w], ["height", w], ["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", sw], ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"]]) s.setAttribute(k, String(v)); s.innerHTML = path; return s; };
@@ -14,7 +14,7 @@ const STEPS = [
   { target: ["#board"], title: "Your applications", text: "Every job you save becomes a card. It moves from Saved to Offer as things progress. Open a card to see details and the next step.", side: "bottom" },
   { target: [".panel.today"], title: "Your day", text: "With Google connected, your calendar shows up here. Open an event to mark it done or move it.", side: "left" },
   { target: [".panel.pSugg"], title: "Replies from companies", text: "With Google connected, the app finds company emails in Gmail and suggests what to do with that job. You confirm with one click.", side: "top" },
-  { target: ["#radarBtn", "#pracBtn", "#filesBtn", "#setupBtn"], title: "Tools up here", text: "Job radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings has your profile and Google.", side: "bottom" },
+  { target: ["#radarBtn", "#pracBtn", "#filesBtn", "#setupBtn"], title: "Tools up here", text: "Job radar suggests jobs. Practice trains interview answers and mental math. Files holds your documents. Settings has your CV, job search and Google.", side: "bottom" },
   { target: ["#newBtn"], title: "Add your first job", text: "Paste the link to a job posting and the app fills in company, role and details. No link? Type them in yourself.", side: "bottom", action: "Add first job" },
 ];
 

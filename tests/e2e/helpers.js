@@ -21,7 +21,7 @@ export const POOL = {
 };
 
 /** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */
-export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null, pool = POOL } = {}) {
+export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null, list = null, pool = POOL } = {}) {
   const calls = [];
   // Geschriebenes liegt über docs, denn ohne Realtime lädt die App nach eigenen Schreibzugriffen selbst neu. null heißt gelöscht.
   const written = new Map();
@@ -67,6 +67,8 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
     }
     if (url.pathname === "/functions/v1/radar" && (route.request().postData() || "").includes("boards")) return json({ added: 0, more: false });
     if (url.pathname === "/functions/v1/radar" && (route.request().postData() || "").includes("pool")) return pool ? json(pool) : json({ error: "tool_error", message: "mocked_off" }, 503);
+    // list: Antwort auf die stille Abfrage nach dem Start, für die Zahl am Knopf
+    if (url.pathname === "/functions/v1/radar" && (route.request().postData() || "").includes('"list"')) return list ? json({ state: "ok", jobs: list }) : json({ error: "tool_error", message: "mocked_off" }, 503);
     if (url.pathname === "/functions/v1/radar" && radar) { const r = await radar(docs); return r.error ? json(r, r.status || 500) : json(r); } // radar darf docs ergänzen wie der Server
     if (url.pathname === "/functions/v1/gemini" && gemini) {
       const text = await gemini(route.request().postDataJSON());

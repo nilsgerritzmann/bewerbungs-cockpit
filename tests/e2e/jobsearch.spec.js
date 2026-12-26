@@ -50,7 +50,7 @@ test("Gespeichert: Übersicht, einzeln ändern, Cancel verwirft", async ({ page 
 test("Nichts vorgewählt, auch nicht mit CV, Profil speichern lässt die Jobsuche in Ruhe", async ({ page }) => {
   const m = await open(page, { docs: profile() });
   await expect(act(page, "area", "eng")).toHaveAttribute("aria-pressed", "false"); await expect(page.locator('#stDrawer .jsr [aria-pressed="true"]')).toHaveCount(0);
-  await page.locator('#stDrawer [role=tab]', { hasText: "Profile" }).click(); await page.locator("#stDrawer .stsave .btn").click(); await expect(page.locator("#stDrawer .stmsg")).toHaveText("Saved"); expect(saved(m).search).toBeUndefined();
+  await page.locator('#stDrawer [role=tab]', { hasText: "Account" }).click(); await page.locator("#stDrawer .stsave .btn").click(); await expect(page.locator("#stDrawer .stmsg")).toHaveText("Saved"); expect(saved(m).search).toBeUndefined();
 });
 
 test("Ohne Verbindung: sagt es, ändert nichts, neuer Versuch möglich", async ({ page }) => {

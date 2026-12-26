@@ -1,8 +1,8 @@
 // Fenster "Job search": in vier Schritten auswählen statt frei schreiben, danach eine Übersicht zum Ändern.
 // Die Regeln stehen in core/search.js. Gespeichert wird in meta/profile, search.pick, dazu dieselben Angaben als Text für die KI.
-import { esc } from "../core/util.js?v=1.3.161";
-import { jobPool } from "../google.js?v=1.3.161";
-import * as Q from "../core/search.js?v=1.3.161";
+import { esc } from "../core/util.js?v=1.3.162";
+import { jobPool } from "../google.js?v=1.3.162";
+import * as Q from "../core/search.js?v=1.3.162";
 
 const STEPS = ["Fields", "Places", "Not wanted", "Check"];
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
@@ -100,7 +100,7 @@ export function jobSearch({ search, save, start: begin }) {
     if (top) { node.parentElement && (node.parentElement.scrollTop = 0); }
     else if (key?.a) [...node.querySelectorAll("[data-a]"), ...foot.querySelectorAll("[data-a]")].find((x) => x.dataset.a === key.a && x.dataset.v === key.v)?.focus({ preventScroll: true });
   }
-  const understood = () => { const r = node.querySelector("#jsR"); if (!r) return; const u = Q.unwanted(s.wish); r.innerHTML = u.map((x) => `<p class="note">Understood, no ${esc(x.fields.length > 1 ? Q.AREAS[Q.areaOf(x.fields[0])][0] : Q.LABEL[x.fields[0]])}</p>`).join("") + (s.wish.trim() && u.length < s.wish.split(/[,;\n]/).filter((x) => x.trim()).length ? '<p class="note">We read the rest when we rate each job, it is not a filter</p>' : ""); };
+  const understood = () => { const r = node.querySelector("#jsR"); if (!r) return; const u = Q.unwanted(s.wish); r.innerHTML = u.map((x) => `<p class="note">Understood, no ${esc(x.fields.length > 1 ? Q.AREAS[Q.areaOf(x.fields[0])][0] : Q.LABEL[x.fields[0]])}</p>`).join("") + (s.wish.trim() && u.length < s.wish.split(/[,;\n]/).filter((x) => x.trim()).length ? '<p class="note">The rest does not change the list, we use it for your cover letters</p>' : ""); };
   /** Ausschlüsse aus dem freien Feld werden echte Ausschlüsse, sobald man weitergeht */
   const settle = () => { if (view === 2) for (const u of Q.unwanted(s.wish)) Q.exclude(s, u.fields); };
   const suggest = () => {

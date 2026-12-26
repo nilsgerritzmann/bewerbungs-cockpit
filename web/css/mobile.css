@@ -213,7 +213,7 @@
   #stDrawer .stlead{padding:0 16px}
   #stDrawer .psec{gap:8px}
   #stDrawer .stgl,#stDrawer .stfl{margin:0;padding:0 16px;font-size:13px;line-height:20px;font-weight:600;color:var(--mute)}
-  #stDrawer .stg2{order:1}#stDrawer .stg3{order:2}#stDrawer .stg4{order:3}
+  #stDrawer .stacc{gap:16px}#stDrawer .stg2{order:1}#stDrawer .stg3{order:2}#stDrawer .stg4{order:3}
   #stDrawer .stg4 .strow{justify-content:center;color:var(--red)}
   #stDrawer .stg4 .stgo:hover .stt{color:var(--red)}
   #stDrawer .stg4 .strt{flex:none}#stDrawer .stg4 svg{display:none}

@@ -1,9 +1,9 @@
 // Admin page. Only for accounts in app_admins, after a sign-in in two steps. The database checks both (see 0006_admin.sql), this page only shows.
 // It keeps its own sign-in, so the normal account can stay signed in next to it.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.161";
-import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.161";
-import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.161";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.162";
+import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.162";
+import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.162";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: local("admin-auth"), detectSessionInUrl: false } });
 // where the app keeps its sign-in, see db.js: a name of its own in the test version, the default of supabase-js in the live app
@@ -130,7 +130,7 @@ function select(label, options, value, onChange) {
 }
 
 // ---------- Panels ----------
-let data = null, limits = null;
+let data = null, limits = null, tiers = null;
 const filters = () => {
   const f = el("div", "adfil");
   f.append(select("Period", PERIODS, view.period, (v) => { view.period = v; refresh(); }), select("User", [["", "All users"], ...data.users.map((u) => [u.id, u.email || "No email"])], view.user, (v) => { view.user = v; refresh(); }));
@@ -167,7 +167,8 @@ const PANELS = {
         timeChart({ title: "Runs per " + unit, note: period(), name: "Runs", points, key: "runs", fmt: int, whole: true }),
         barChart({ title: "Cost by workflow", note: period(), fmt: usd, rows: data.usage.map((x) => ({ name: KINDS[x.kind] || x.kind, value: Number(x.usd), sub: t.usd > 0 ? Math.round((x.usd / t.usd) * 100) + "%" : "" })) }),
         barChart({ title: "Most used features", note: "Times used", fmt: int, rows: data.features.slice(0, 10).map((x) => ({ name: x.name, value: Number(x.n), sub: int(x.users) + (Number(x.users) === 1 ? " user" : " users") })) })),
-      section("Workflows in numbers", data.usage.length ? table(heads, [...data.usage.map((x) => line(KINDS[x.kind] || x.kind, x)), { sum: true, cells: line("Total", { ...t, jobs: 0 }) }]) : empty("No AI use in this period."))];
+      section("Workflows in numbers", data.usage.length ? table(heads, [...data.usage.map((x) => line(KINDS[x.kind] || x.kind, x)), { sum: true, cells: line("Total", { ...t, jobs: 0 }) }]) : empty("No AI use in this period.")),
+      section("Job radar decisions, all time", tiers?.some((t) => t[1] + t[2]) ? table([["Match"], ["Saved", "num"], ["Hidden", "num"], ["Share saved", "num"]], tiers.map(([n, a, b]) => [n, int(a), int(b), a + b ? Math.round((a / (a + b)) * 100) + "%" : "None yet"])) : empty("Nobody has saved or hidden a job yet."))];
   },
   users() {
     const row = (u) => {
@@ -244,7 +245,7 @@ async function dashboard() {
   for (const [id, name] of TABS) { const b = el("button", null, name); b.type = "button"; b.dataset.t = id; b.setAttribute("role", "tab"); b.onclick = () => { view.tab = id; if (data) paint(); }; tabBar.append(b); }
   pane = el("div", "adpane"); pane.append(empty("Loading"));
   root.replaceChildren(head, tabBar, pane);
-  limits = await action({ action: "limits" }).catch(() => null);
+  [limits, tiers] = await Promise.all([action({ action: "limits" }).catch(() => null), action({ action: "radar" }).then((x) => x.tiers).catch(() => null)]);
   await refresh();
 }
 enter().catch(() => showGate({ title: "No connection", lead: "Reload the page to try again", signOut: true }));
