@@ -2,10 +2,10 @@
 // Zu jeder Datei gibt es ein Dokument files/<id>: kind, name, mime, folder, path, size, modified. Anschreiben zusätzlich ai (Fassung der App), level (wie eng das PDF gesetzt ist).
 // Jede neue Fassung bekommt einen neuen Pfad, sonst liefert der Zwischenspeicher von Supabase die alte.
 // Dateien aus der Zeit mit Google Drive behalten ihre Drive-id und laufen weiter über den Server.
-import { supabase } from '../db.js?v=1.3.169';
-import { S } from '../core/state.js?v=1.3.169';
-import { makePdf } from '../google.js?v=1.3.169';
-import { accept, edit, fit, moved, openDocx, packDocx, pdfFonts, plainLines } from './docx.js?v=1.3.169';
+import { supabase } from '../db.js?v=1.3.170';
+import { S } from '../core/state.js?v=1.3.170';
+import { makePdf } from '../google.js?v=1.3.170';
+import { accept, edit, fit, moved, openDocx, packDocx, pdfFonts, plainLines } from './docx.js?v=1.3.170';
 
 export const PDF='application/pdf',DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document',MAX=5242880;
 const MINE='own-mine',DAY=864e5,LEVELS=5;
