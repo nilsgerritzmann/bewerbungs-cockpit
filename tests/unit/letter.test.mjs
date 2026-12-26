@@ -174,3 +174,8 @@ test("Kontaktperson steht nur in der Anzeige", () => {
   assert.equal(contactText(j("Contact", "Recruiting Team", "jobs@firma.de"), "Firma"), "Recruiting Team, jobs@firma.de"); assert.equal(contactText(null), "");
   assert.equal(contactText(j("Contact", "Anna Weber, HR"), "Firma"), "Anna Weber, HR"); assert.equal(contactText(j("Contact", "Ms. Anna Weber (Recruiter) // a@b.de"), "Firma"), "Frau Anna Weber, Recruiter, a@b.de");
 });
+test("Ohne Adresse steht nur der erste Ort im Brief", () => {
+  for (const [location, want] of [["Frankfurt, Munich and 7 more", "Frankfurt"], ["Münster, Germany", "Münster"], ["Berlin and 2 more", "Berlin"]]) {
+    const r = buildEdits(structure(paras()), ans(), { ...O, contact: "", address: [], location }); assert.deepEqual([at(r, 4), at(r, 5)], ["Bosch GmbH", want]);
+  }
+});
