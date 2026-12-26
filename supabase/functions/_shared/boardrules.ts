@@ -90,8 +90,8 @@ READ.teamtailor = async (n, get) => {
 READ.dvinci = async (host, get) => {
   const j = await get(`https://${host}/jobPublication/list.json`);
   if (!Array.isArray(j)) throw Object.assign(new Error("no feed"), { status: 404 });
-  return j.map((p: any) => ({ id: String(p.id), title: p.position, company: "", url: p.jobPublicationURL,
-    places: arr(p.jobOpening?.locations).concat(p.jobOpening?.location ?? []).map((l: any) => { const c = l?.address?.country?.name ?? l?.country?.name ?? ""; return `${l?.address?.city || l?.name || ""}, ${/^(de|germany|deutschland)$/i.test(c) || (!c && /\.de$|dvinci/.test(host)) ? "Germany" : c}`; }),
+  return j.map((p: any) => ({ id: String(p.id), title: p.position, company: p.jobOpening?.company?.name ?? p.company?.name ?? "", url: p.jobPublicationURL,
+    places: (arr(p.jobOpening?.locations).length ? p.jobOpening.locations : String(p.jobOpening?.location ?? "").split(",").map((name) => ({ name: name.trim() }))).map((l: any) => { const c = l?.address?.country?.name ?? l?.country?.name ?? ""; return `${l?.address?.city || l?.name || ""}, ${/^(de|germany|deutschland)$/i.test(c) || (!c && /\.de$|dvinci/.test(host)) ? "Germany" : c}`; }),
     posted: date(p.startDate ?? p.jobOpening?.createdDate), hint: String(p.jobOpening?.department ?? p.jobOpening?.categories?.[0]?.name ?? ""), text: textOf([p.introduction, p.tasks && "<h2>Aufgaben</h2>" + p.tasks, p.profile && "<h2>Profil</h2>" + p.profile, p.weOffer].filter(Boolean).join("\n")) }));
 };
 async function lever(host: string, n: string, get: Get): Promise<Posting[]> {
