@@ -324,7 +324,7 @@ const ASYS='Du bist der Assistent in Nils\' App fjuture. Nils schreibt kurze Anw
 const APP_INFO='Was die App kann\n'
   +'- Pipeline mit den Phasen Saved, Cover letter, Applied, Test, Interviews, Offer und Rejected. Karten lassen sich ziehen.\n'
   +'- New job liest eine Stelle aus dem Link oder nimmt sie von Hand an. Die Job description wird ins Englische übersetzt.\n'
-  +'- Start application in einer Stelle passt das zuletzt benutzte oder hochgeladene Anschreiben (Word) an die Stelle an, ohne eigenes Anschreiben entsteht es aus dem CV mit einer einfachen Vorlage. Danach lässt sich der Text in der App ändern und als Word oder PDF herunterladen. Google ist dafür nicht nötig. Verschicken muss man es selbst. Der CV wird nicht angepasst.\n'
+  +'- Start application in einer Stelle passt das hochgeladene Anschreiben (Word), sonst das zuletzt benutzte, an die Stelle an, ohne eigenes Anschreiben entsteht es aus dem CV mit einer einfachen Vorlage. Danach lässt sich der Text in der App ändern und als Word oder PDF herunterladen. Google ist dafür nicht nötig. Verschicken muss man es selbst. Der CV wird nicht angepasst.\n'
   +'- Files oben zeigt alle Bewerbungsordner, Documents in der Stelle nur ihre Dateien. Die Dateien liegen im Konto der App, nur ältere Bewerbungen noch in Google Drive.\n'
   +'- In Applied steht nach 7 ruhigen Tagen Follow up? auf der Karte. Nachfassen muss man selbst, I followed up in der Stelle hält es fest.\n'
   +'- Der Kalender funktioniert ohne Google, Termine liegen dann in der App. Gmail und Google Kalender sind freiwillige Extras (Settings › Extras). Erwähne sie nur, wenn danach gefragt wird, und dränge nie zum Verbinden.\n'

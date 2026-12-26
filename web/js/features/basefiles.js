@@ -10,8 +10,9 @@ import { DOCX, MAX, PDF, adopt, fileTool, isOwn } from './ownfiles.js?v=1.3.170'
 import { pick, typeOf } from './drive.js?v=1.3.170';
 
 export const LIB=()=>S.db.doc('meta/letters');
-/* letters: neuestes zuerst, das erste ist die Grundlage der nächsten Bewerbung */
-export async function library(){const s=await LIB().get(),d=s.exists?s.data():{};return{letters:Array.isArray(d.letters)?d.letters:[],cv:d.cv||null}}
+/* Das erste Anschreiben ist die Grundlage der nächsten Bewerbung. Die eigene hochgeladene Vorlage geht immer vor, die neueste zuerst. Fertige Bewerbungen zählen nur, solange es keine gibt. */
+const first=l=>[...l.filter(x=>x.file),...l.filter(x=>!x.file)];
+export async function library(){const s=await LIB().get(),d=s.exists?s.data():{};return{letters:Array.isArray(d.letters)?first(d.letters):[],cv:d.cv||null}}
 /* Was die nächste Bewerbung wirklich nutzen kann. Dateien aus Google Drive zählen nur, solange die Verbindung steht. */
 export async function usable(){
   const lib=await library();if(lib.letters.every(l=>isOwn(l.id))&&(!lib.cv||isOwn(lib.cv.id)))return lib;
