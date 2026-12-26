@@ -58,3 +58,17 @@ for (const [name, selector] of [
     expect(errors).toEqual([]);
   });
 }
+
+test("Anmeldeseite: fünf Bilder, jedes lädt, am Handy ausgeblendet", async ({ page }) => {
+  await mockBackend(page, { signedIn: false });
+  await page.setViewportSize({ width: 1440, height: 900 }); await page.goto("/");
+  await expect(page.locator(".lgdot")).toHaveCount(5);
+  const seen = new Set();
+  for (let i = 0; i < 5; i++) {
+    await page.locator(".lgdot").nth(i).click();
+    await expect.poll(() => page.locator(".lgshot").evaluate((x) => x.complete && x.naturalWidth)).toBe(1200);
+    seen.add(await page.locator(".lgshot").getAttribute("src"));
+  }
+  expect(seen.size).toBe(5);
+  await page.setViewportSize({ width: 390, height: 844 }); await expect(page.locator(".lgside")).toBeHidden();
+});
