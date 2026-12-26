@@ -1,22 +1,22 @@
 // Start application: Ordner im Google Drive des Nutzers, Kopien von Anschreiben und CV, Anpassung des Anschreibens, PDF. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.163';
-import { toast, today } from '../core/util.js?v=1.3.163';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.163';
-import { user } from '../core/user.js?v=1.3.163';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.163';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.163';
-import { used } from '../track.js?v=1.3.163';
-import { connectGoogle, googleStatus } from '../google.js?v=1.3.163';
-import { LIB, fileRows, library } from './basefiles.js?v=1.3.163';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.163';
-import { moveApp } from './drag.js?v=1.3.163';
-import { renderAll } from './dashboard.js?v=1.3.163';
-import { openViewer } from './files.js?v=1.3.163';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.163';
-import { compose } from './letteragent.js?v=1.3.163';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.163';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, structure, toTarget } from './letter.js?v=1.3.163';
+import { S } from '../core/state.js?v=1.3.164';
+import { toast, today } from '../core/util.js?v=1.3.164';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.164';
+import { user } from '../core/user.js?v=1.3.164';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.164';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.164';
+import { used } from '../track.js?v=1.3.164';
+import { connectGoogle, googleStatus } from '../google.js?v=1.3.164';
+import { LIB, fileRows, library } from './basefiles.js?v=1.3.164';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.164';
+import { moveApp } from './drag.js?v=1.3.164';
+import { renderAll } from './dashboard.js?v=1.3.164';
+import { openViewer } from './files.js?v=1.3.164';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.164';
+import { compose } from './letteragent.js?v=1.3.164';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.164';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, structure, toTarget } from './letter.js?v=1.3.164';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
