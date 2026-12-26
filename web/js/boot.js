@@ -1,19 +1,19 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.176";
-import { S } from "./core/state.js?v=1.3.176";
-import { user } from "./core/user.js?v=1.3.176";
-import { VERSION } from "./version.js?v=1.3.176";
-import { LOGO, local } from "./stage.js?v=1.3.176";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.176";
-import { slideShow } from "./slides.js?v=1.3.176";
-import { NAME, decorate } from "./brand.js?v=1.3.176";
-import { sample } from "./gemini.js?v=1.3.176";
-import { openSettings } from "./settings.js?v=1.3.176";
-import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.176";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.176";
-import { openRadar } from "./features/radar.js?v=1.3.176";
-import { openSetup } from "./onboard.js?v=1.3.176";
-import { startTracking } from "./track.js?v=1.3.176";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.177";
+import { S } from "./core/state.js?v=1.3.177";
+import { user } from "./core/user.js?v=1.3.177";
+import { VERSION } from "./version.js?v=1.3.177";
+import { LOGO, local } from "./stage.js?v=1.3.177";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.177";
+import { slideShow } from "./slides.js?v=1.3.177";
+import { NAME, decorate } from "./brand.js?v=1.3.177";
+import { sample } from "./gemini.js?v=1.3.177";
+import { openSettings } from "./settings.js?v=1.3.177";
+import { callGoogle, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.177";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.177";
+import { openRadar } from "./features/radar.js?v=1.3.177";
+import { openSetup } from "./onboard.js?v=1.3.177";
+import { startTracking } from "./track.js?v=1.3.177";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

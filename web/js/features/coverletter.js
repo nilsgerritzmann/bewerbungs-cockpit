@@ -1,24 +1,24 @@
 // Start application: Ordner der Bewerbung, Kopie des Anschreibens oder unsere Vorlage, Anpassung an die Stelle, PDF. Die Dateien liegen bei uns (ownfiles.js), ältere Bewerbungen in Google Drive. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.176';
-import { toast, today } from '../core/util.js?v=1.3.176';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.176';
-import { user } from '../core/user.js?v=1.3.176';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.176';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.176';
-import { used } from '../track.js?v=1.3.176';
-import { supabase } from '../db.js?v=1.3.176';
-import { connectGoogle } from '../google.js?v=1.3.176';
-import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.176';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.176';
-import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.176';
-import { moveApp } from './drag.js?v=1.3.176';
-import { renderAll } from './dashboard.js?v=1.3.176';
-import { openViewer } from './files.js?v=1.3.176';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.176';
-import { compose } from './letteragent.js?v=1.3.176';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.176';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.176';
+import { S } from '../core/state.js?v=1.3.177';
+import { toast, today } from '../core/util.js?v=1.3.177';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.177';
+import { user } from '../core/user.js?v=1.3.177';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.177';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.177';
+import { used } from '../track.js?v=1.3.177';
+import { supabase } from '../db.js?v=1.3.177';
+import { connectGoogle } from '../google.js?v=1.3.177';
+import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.177';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.177';
+import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.177';
+import { moveApp } from './drag.js?v=1.3.177';
+import { renderAll } from './dashboard.js?v=1.3.177';
+import { openViewer } from './files.js?v=1.3.177';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.177';
+import { compose } from './letteragent.js?v=1.3.177';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.177';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.177';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
@@ -96,15 +96,6 @@ const findAddress=async a=>{try{const q=a.company+' '+(a.location||'');
   const r=await cockpit.google('Parallel Search','parallel_search',{objective:'Postal address (street, postcode, city) of the company '+q,queries:[a.company+' Impressum Anschrift',q+' Adresse'],maxResults:10,maxChars:14000});
   return pickAddress(r&&r.results,a.company,a.location)}catch(e){console.warn('address',e);return null}};
 
-/* Belege aus dem CV, einmal gesammelt und mit den Quellen abgeglichen (factKey). Ändert sich der CV, gilt der alte Stand nicht mehr. */
-const FACTS={get:async key=>{const s=await S.db.doc('meta/facts').get(),d=s.exists?s.data():{};return d.key===key?d.facts:null},set:(key,facts)=>S.db.doc('meta/facts').set({key,facts,at:today})};
-/* Fertige Briefe, an denen der Nutzer selbst geändert hat, zeigen seinen Ton am besten. Höchstens einer, der neueste. */
-async function ownLetters(lib,lang,skip){
-  const l=lib.letters.filter(x=>!x.file&&isOwn(x.id)&&!skip.includes(x.id)&&(!x.lang||x.lang===lang)).slice(0,10);if(!l.length)return[];
-  try{const {files}=await docs('list_files'),mine=l.find(x=>{const f=files.find(y=>y.id===x.id);return f&&f.ai&&f.rev!==f.ai});if(!mine)return[];
-    const b=structure((await docs('read_letter',{id:mine.id})).paras||[]);return b?[b.body.map(p=>p.text).join('\n')]:[]}
-  catch(e){console.warn('own letters',e);return[]}}
-
 const TOOLONG='The letter is longer than one page, shorten the text';
 /* Material sammeln, schreiben lassen, prüfen. Erst wenn die Antwort geprüft ist, wird ins Dokument geschrieben. */
 async function write(id,wish){
@@ -122,14 +113,12 @@ async function write(id,wish){
   /* Der hochgeladene Brief ist die Quelle für Fakten. Kopien davon verlieren mit jeder Bewerbung Einzelheiten. */
   const orig=async()=>{if(o.blank||!up||up.id===s.src||up.id===s.letter.id)return'';try{const b=structure((await docs('read_letter',{id:up.id})).paras||[]);return b?b.body.map(p=>p.text).join('\n'):''}catch(e){console.warn('original',e);return''}};
   if(!wish)step(id,'Reading your CV and the company website',0,.05);
-  const [file,web,original,samples,found]=await Promise.all([cvText(s.cv||lib.cv),wish?[]:companyWeb(a),wish?'':orig(),wish?[]:ownLetters(lib,sx.lang,[s.letter.id,s.src]),wish||s.address&&s.address.length?null:findAddress(a)]);
-  /* Das Profil enthält den Text des CV noch einmal, einmal reicht */
-  const typed=String((S.profile||{}).text||'').trim(),cv=file||typed;if(cv&&typed)o.profile=o.profile.split(typed).join('(siehe CV)');
-  Object.assign(o,{cv,web,original,samples,found,srcBody:o.blank?[]:src.body.map(p=>p.text)});
+  const [cv,web,original,found]=await Promise.all([cvText(s.cv||lib.cv),wish?[]:companyWeb(a),wish?'':orig(),wish||s.address&&s.address.length?null:findAddress(a)]);
+  Object.assign(o,{cv,web,original,found,srcBody:o.blank?[]:src.body.map(p=>p.text)});
   /* Ein Wunsch ändert gezielt eine Stelle, dafür reicht ein Aufruf. Sonst schreibt der Agent in mehreren Schritten. */
   const po=base?{...o,again:false}:o;
   const r=wish?{ans:parseAnswer((await sample(letterPrompt(src,po),{modelTier:'text',json:true,raw:true})).text),notes:[]}
-    :await compose({sample,st:src,o:po,cache:FACTS,step:async(t,part,to)=>{step(id,t,part,to);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()}).catch(()=>{})}});
+    :await compose({sample,st:src,o:po,step:async(t,part,to)=>{step(id,t,part,to);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()}).catch(()=>{})}});
   if(r.log)console.info('letter agent',r.log);
   let x;try{x=buildEdits(sx,base?toTarget(r.ans,base,sx):r.ans,o)}catch(e){throw uiErr('Gemini did not finish the letter')}
   x.warn=[...(o.blank?['Add your street and phone number to your contact details']:[]),...r.notes,...x.warn];
