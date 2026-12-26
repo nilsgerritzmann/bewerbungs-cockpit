@@ -180,3 +180,8 @@ test("Eigene Worte und eigene Briefe stehen im Auftrag, der Personaler sieht sie
   const o = { ...O, goal: "Ich will planen, weil ich im Lager gemerkt habe, dass mir das liegt.", samples: ["Mein eigener Ton."] }, { calls } = await run({}, o);
   for (const c of calls.filter((x) => x.k !== "facts")) assert.equal(c.p.includes("im Lager gemerkt"), c.k !== "read", c.k); assert.equal(calls.filter((c) => c.p.includes("Mein eigener Ton.")).length, 2); assert.deepEqual(lint(st, { ...GOOD, 6: "Im Lager habe ich gemerkt, dass mir das Planen liegt." }, o), []);
 });
+test("Verworfene Überarbeitung eines schwachen Satzes bekommt genau einen weiteren Versuch, sehr lange Sätze fallen auf", async () => {
+  const { of, r } = await run({ read: { weak: [{ i: 4, why: "Passt zu jedem Werk" }] }, revise: edit(4, [NEW, "Auszeichnung zum Gärtner"]), length: edit(4, [NEW, "12 Monatsberichte in Excel"]) });
+  assert.equal(of("length").length, 1); assert.match(of("length")[0], /Passt zu jedem Werk[^]*Der letzte Versuch galt nicht/); assert.equal(texts(r)[7], NEW);
+  assert.match(lint(st, { ...GOOD, 7: "Ich mag " + "das Werk und ".repeat(12) + "Bonn." }, O).map((i) => i.problem).join(), /Sehr langer Satz/);
+});

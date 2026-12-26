@@ -72,6 +72,7 @@ export function lint(st,text,o){
     const stiff=[...new Set((p.t.match(STIFF)||[]).map(x=>x.toLowerCase()))].filter(x=>!has(own,x));if(stiff.length)add(p.n,stiff[0],'Klingt nach Bewerbungsdeutsch: '+stiff.join(', ')+'. Sage es so einfach, wie man es im Gespräch sagen würde.');
     const reiz=(p.t.match(/(?<!\p{L})(?:reizt|interessiert|begeistert|freue|gefällt|beschäftigt)(?!\p{L})/giu)||[]).map(x=>x.toLowerCase()),twice=reiz.find((x,i)=>reiz.indexOf(x)!==i);if(twice)add(p.n,'','Das Wort '+twice+' kommt in einem Absatz mehrmals vor. Sage es einmal anders.');
     if(st.lang!=='en'&&/(?<!\p{L})nicht nur(?!\p{L})[^.]*(?<!\p{L})sondern(?!\p{L})/iu.test(p.t))add(p.n,'','Das Muster nicht nur, sondern auch klingt nach Vorlage. Sage geradeheraus, was gemeint ist.');
+    const far=sentences(p.t).find(x=>x.split(/\s+/).length>32);if(far&&p!==P[0])add(p.n,far.slice(0,60),'Sehr langer Satz. Teile ihn in zwei, die aufeinander aufbauen.');
     if(sentences(p.t).filter(x=>LINK.test(x)).length>1)add(p.n,'','Mehrere Sätze fangen mit Zudem, Außerdem oder Ähnlichem an, das klingt nach Liste. Verbinde sie über den Inhalt.');
     const spot=(p.t.match(/(?<!\p{L})(?:im|in der|in den|am|beim|vom|zum|zur) \p{Lu}\p{L}{4,}/gu)||[]),dup=spot.find((x,i)=>spot.indexOf(x)!==i&&!x.includes(firm));if(dup)add(p.n,'','Die Wendung '+dup+' steht zweimal im selben Absatz. Lass sie einmal weg oder sage es anders.');
     if(st.lang!=='en'){const past=[...new Set([...p.t.matchAll(PAST)].map(m=>m[1]||m[2]||m[3]).filter(x=>!NOPAST.test(x)))];if(past.length)add(p.n,past[0],'Präteritum: '+past.join(', ')+'. Schreibe den Satz im Perfekt.')}
@@ -115,13 +116,13 @@ export function readPrompt(st,text,o){
   +'Belege, bei denen unklar bleibt, wo und in welcher Rolle es war, was er selbst getan hat oder wozu es gut war\n'
   +'denselben Gedanken in zwei Absätzen\n'
   +'Stellen, an denen man stockt, weil sie verschachtelt, gestelzt oder ohne Verbindung zum Satz davor sind\n'
-  +'Ist ein Satz gut, nenne ihn nicht. Erfinde keine Schwächen.\n\n'
+  +'Den ersten und den letzten Absatz lässt du aus, die sind mit Absicht schlicht. Ist ein Satz gut, nenne ihn nicht. Erfinde keine Schwächen.\n\n'
   +'Antworte nur mit JSON {"remember":"","weak":[{"i":1,"why":""}]}'
   +DATA+jobBlock(o)+'\n\nBrief\n'+number(st,text).map(p=>p.list.map(x=>'['+x.i+'] '+x.t).join(' ')).join('\n\n')}
 /* Antwort → { remember, weak: [{ n, quote, problem }] } */
 export function cleanRead(st,text,x){
   const at=new Map(number(st,text).flatMap(p=>p.list.map(s=>[s.i,{n:p.n,t:s.t}])));
-  return{remember:T(x&&x.remember),weak:L(x&&x.weak).map(w=>({s:at.get(Number(w&&w.i)),why:T(w&&w.why,240)})).filter(w=>w.s&&w.why).slice(0,7).map(w=>({n:w.s.n,quote:w.s.t,problem:w.why}))}}
+  return{remember:T(x&&x.remember),weak:L(x&&x.weak).map(w=>({s:at.get(Number(w&&w.i)),why:T(w&&w.why,240)})).filter(w=>w.s&&w.why&&w.s.n!==st.body[0].n&&(st.body.length<4||w.s.n!==st.body[st.body.length-1].n)).slice(0,7).map(w=>({n:w.s.n,quote:w.s.t,problem:w.why}))}}
 
 /* ---------- 5 Überarbeiten ---------- */
 const src=(st,o)=>[oldText(st,o),o.original,o.cv,o.profile,o.why,o.goal,o.posting,o.position,...(o.web||[]).map(w=>w.title+' '+w.text)].join(' ').toLowerCase();
@@ -182,17 +183,19 @@ export async function compose({sample,st,o:given,step=()=>{},cache,rand=Math.ran
   await step('Reading it like a recruiter',.55,.65);
   const seen=cleanRead(st,text,(await soft('read',readPrompt(st,text,o),'review')).x);log.push({name:'seen',remember:seen.remember,weak:seen.weak.map(x=>x.problem)});
   await step('Improving the weak spots',.65,.85);
-  const f=await soft('revise',revisePrompt(st,text,[...issues,...seen.weak],p),'text');
+  let redo={};const f=await soft('revise',revisePrompt(st,text,[...issues,...seen.weak],p),'text');
   if(!f.x||!Array.isArray(f.x.absaetze))notes.push('Gemini could not check the text this time, read it carefully');
   else{
     const e=applyEdits(st,text,f.x,o),next=dropTongue(st,keepStart(st,e.text,o)),count=(t,n)=>lint(st,t,o).filter(i=>i.n===n).length;
     /* Behebt die neue Fassung einen Mangel, den der Code sieht, gilt sie ohne Vergleich */
     const pairs=st.body.filter(q=>next[q.n]!==text[q.n]&&(text[q.n]||'').length>250&&count(next,q.n)>=count(text,q.n)).map(q=>{const flip=rand()<.5;return{n:q.n,flip,show:flip?[next[q.n],text[q.n]]:[text[q.n],next[q.n]]}});
     if(pairs.length){const b=L(((await soft('pick',pickPrompt(st,pairs,o),'review')).x||{}).best),back=pairs.filter((q,i)=>Number(b[i])===(q.flip?2:1));for(const q of back)next[q.n]=text[q.n];log.push({name:'kept',old:back.length,of:pairs.length})}
+    /* Was der Leser schwach fand und die Überarbeitung nicht gültig ersetzt hat, bekommt noch einen Versuch */
+    redo=Object.fromEntries(Object.entries(e.why).filter(([n])=>seen.weak.some(x=>x.n===+n)).map(([n,w])=>[n,seen.weak.filter(x=>x.n===+n).map(x=>'„'+x.quote+'“ '+x.problem).join(' ')+' Der letzte Versuch galt nicht. '+w]));log.push({name:'rejected',why:e.why});
     text=next}
   /* 7 Bis zu zweimal nachbessern, bis jeder Absatz so lang ist wie in der Vorlage. Auch Absätze mit Mängeln, die nicht bleiben dürfen, gehen in diese Runde. */
-  const taken=t=>lint(st,t,o).filter(i=>/^(Zahl von|Wörtlich|Nur über|Mehr als zwei|Nicht belegt)/.test(i.problem)),todo=t=>{const l=offTarget(st,t,o),n=new Set(taken(t).map(i=>i.n));return targets(st,o).filter(g=>n.has(g.n)||l.some(x=>x.n===g.n))},reasons=t=>taken(t).reduce((w,i)=>({...w,[i.n]:[w[i.n],i.problem].filter(Boolean).join(' ')}),{});
-  let off=todo(text),why=reasons(text);if(off.length)await step(o.blank?'Matching the usual length':'Matching the length of your letter',.85,1);
+  const taken=t=>lint(st,t,o).filter(i=>/^(Zahl von|Wörtlich|Nur über|Mehr als zwei|Nicht belegt|Floskel|Sehr langer)/.test(i.problem)),todo=t=>{const l=offTarget(st,t,o),n=new Set([...taken(t).map(i=>i.n),...Object.keys(redo).map(Number)]);return targets(st,o).filter(g=>n.has(g.n)||l.some(x=>x.n===g.n))},reasons=t=>taken(t).reduce((w,i)=>({...w,[i.n]:[w[i.n],i.problem].filter(Boolean).join(' ')}),{});
+  let off=todo(text),why=reasons(text);for(const n in redo)why[n]=[why[n],redo[n]].filter(Boolean).join(' ');redo={};if(off.length)await step(o.blank?'Matching the usual length':'Matching the length of your letter',.85,1);
   for(let i=0;i<2&&off.length;i++){const f=await soft('length',lengthPrompt(st,text,off,p,why),'text');if(f.failed)break;const only=new Set(off.map(g=>g.n)),P=st.body.filter(q=>text[q.n]),ans={absaetze:L(f.x&&f.x.absaetze).filter(a=>only.has((P[Number(a&&a.absatz)-1]||{}).n))};({text,why}=applyEdits(st,text,ans,o));text=dropTongue(st,text);off=todo(text);why={...reasons(text),...why}}
   text=keepStart(st,text,o);
   const short=off.filter(g=>text[g.n].length<g.goal*.8);log.push({name:'size',of:targets(st,o).map(g=>[text[g.n].length,g.goal])});
