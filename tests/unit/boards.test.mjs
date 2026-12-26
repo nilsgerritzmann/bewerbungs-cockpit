@@ -80,8 +80,8 @@ test("Teamtailor und d.vinci: Board aus der Adresse, Liste gelesen", async () =>
   const rss = `<?xml version="1.0"?><rss version="2.0"><channel><item><title>Controller</title><description>&lt;p&gt;Studium, erste Berufserfahrung&lt;/p&gt;</description><pubDate>Thu, 12 Nov 2026 13:57:12 +0100</pubDate><link>https://muster.teamtailor.com/jobs/1</link><guid>g1</guid><company_name>Muster</company_name><tt:locations><tt:location><tt:city>Bonn</tt:city><tt:country>Germany</tt:country></tt:location></tt:locations></item></channel></rss>`;
   const [t] = await B.readBoard("teamtailor:muster", async () => rss), r = B.rowFrom("teamtailor:muster", t, t.company, "2026-12-27T00:00:00.000Z");
   assert.deepEqual([r.title, r.company, r.cities, r.source_id], ["Controller", "Muster", ["Bonn"], "g1"]);
-  const [d] = await B.readBoard("dvinci:muster.dvinci-hr.com", async () => [{ id: 5, position: "Trainee Finanzen", jobPublicationURL: "https://muster.dvinci-hr.com/de/jobs/5/x", startDate: "2026-12-01T00:00:00Z", profile: "<p>Studium</p>", jobOpening: { locations: [{ name: "Zentrale", address: { city: "Essen", country: { name: "Deutschland" } } }] } }]);
+  const [d] = await B.readBoard("dvinci:muster.dvinci-hr.com", async () => [{ id: 5, position: "Trainee Finanzen", jobPublicationURL: "https://muster.dvinci-hr.com/de/jobs/5/x", startDate: "2026-12-01T00:00:00Z", profile: "<p>Studium</p>", jobOpening: { company: { name: "Muster SE" }, location: "Essen", locations: [{ name: "Zentrale", address: { city: "Essen", country: { name: "Deutschland" } } }] } }]);
   const q = B.rowFrom("dvinci:muster.dvinci-hr.com", d, "Muster", "2026-12-27T00:00:00.000Z");
-  assert.deepEqual([q.title, q.cities, q.source_id], ["Trainee Finanzen", ["Essen"], "5"]);
+  assert.deepEqual([q.title, q.cities, q.source_id], ["Trainee Finanzen", ["Essen"], "5"]); assert.equal(d.company, "Muster SE");
   await assert.rejects(B.readBoard("teamtailor:x", async () => "<html></html>"), (e) => e.status === 404);
 });
