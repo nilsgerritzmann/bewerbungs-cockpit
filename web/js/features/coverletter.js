@@ -16,7 +16,7 @@ import { moveApp } from './drag.js?v=1.3.177';
 import { renderAll } from './dashboard.js?v=1.3.177';
 import { openViewer } from './files.js?v=1.3.177';
 import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.177';
-import { compose } from './letteragent.js?v=1.3.177';
+import { compose, shorten } from './letteragent.js?v=1.3.177';
 import { companyWeb, cvText } from './letterfacts.js?v=1.3.177';
 import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.177';
 
@@ -128,7 +128,18 @@ async function write(id,wish){
   await saveStart(id,{status:'review',busyAt:0,got:'',changes:x.changes,warn:x.warn,...(x.address?{address:x.address}:{})});
   /* Immer eine Seite: Der Server entfernt leere Seiten und setzt den Brief bei Bedarf enger */
   phase(id,'fit');
-  try{const f=await docs('fit_letter',{id:s.letter.id});if(f&&f.fonts&&f.fonts.length&&!wish)x.warn.push('The PDF shows '+f.fonts.slice(0,2).join(' and ')+' in a similar font, the Word file keeps it');await saveStart(id,{warn:f&&f.pages>1?[TOOLONG,...x.warn]:x.warn})}catch(e){console.warn('one page',e);await saveStart(id,{warn:[...x.warn,'The app could not check the page count, make sure the letter fits on one page']})}
+  try{
+    let f=await docs('fit_letter',{id:s.letter.id}),parts=r.parts;
+    /* Reicht engeres Setzen nicht, fällt je Runde ein freiwilliger Satz weg */
+    for(let i=0;i<4&&f&&f.pages>1&&parts;i++){
+      const c=shorten(parts);if(!c)break;parts=c.parts;
+      const now=await docs('read_letter',{id:s.letter.id}),p=(now.paras||[]).find(p=>p.text.includes(c.cut));if(!p)break;
+      const drop=t=>t.replace(c.cut,'').replace(/ {2,}/g,' ').replace(/ +(?=\n|\v|$)|(^|\n|\v) +/g,'$1');
+      await docs('write_letter',{id:s.letter.id,revision:now.revision,edits:[{n:p.n,text:drop(p.text)}]});
+      x.changes=x.changes.map(h=>h.after.includes(c.cut)?{...h,after:drop(h.after)}:h);f=await docs('fit_letter',{id:s.letter.id})}
+    if(f&&f.fonts&&f.fonts.length&&!wish)x.warn.push('The PDF shows '+f.fonts.slice(0,2).join(' and ')+' in a similar font, the Word file keeps it');
+    await saveStart(id,{changes:x.changes,warn:f&&f.pages>1?[TOOLONG,...x.warn]:x.warn})}
+  catch(e){console.warn('one page',e);await saveStart(id,{warn:[...x.warn,'The app could not check the page count, make sure the letter fits on one page']})}
   /* Der Link kommt erst jetzt, vorher ist die Datei nur die Kopie des alten Briefs */
   await saveApp(id,{...(PRE.includes(a.phase)?{next:'Review the cover letter'}:{}),docs:withDocs(S.apps.get(id),isOwn(s.letter.id)?[]:[['Cover letter',s.letter],['CV',s.cv],['Folder',s.folder]]),...(x.address?{address:x.address}:{})})}
 

@@ -9,7 +9,10 @@ const JOB = { ...APPS["apps/a2"], position: "Data Analyst", contact: "Anna Klein
 const LINES = ["Max Muster", "Siemens AG", "Werkstraße 5", "80333 München", "Münster, 3. November 2026", "Bewerbung als Trainee", "Sehr geehrte Frau Weber,", "hiermit bewerbe ich mich als Trainee bei Siemens in München. " + "a".repeat(80), "In Praktika habe ich Berichte gebaut. " + "b".repeat(80), "Die Stelle reizt mich sehr.", "Siemens finde ich spannend.", "Über ein Gespräch freue ich mich.", "Mit freundlichen Grüßen", "Max Muster"];
 const paras = LINES.map((text, n) => ({ n, text, plain: true, start: 0, end: 0 }));
 const f = (id, name) => ({ id, name, url: "https://docs.google.com/document/d/" + id });
-const ANSWER = JSON.stringify({ paragraphs: [7, 8, 9, 10, 11].map((n) => ({ n, text: `Neuer Absatz ${n === 9 ? "mit 35 Berichten " : ""}` + "bei Beta passt gut zu mir, weil ich gern mit Daten arbeite. " })), address: [1, 2, 3], oldCompany: "Siemens AG", companyAddress: ["Beta GmbH", "Allee 2", "48143 Münster"] });
+const sect = (t) => Object.fromEntries(["einstieg", "werdegang", "stelle", "unternehmen", "schluss"].map((k, i) => [k, [{ rolle: "kern", satz: t(i), beleg: "" }]]));
+const PART = (n) => `Neuer Absatz ${n === 9 ? "mit 35 Berichten " : ""}` + "bei Beta passt gut zu mir, weil ich gern mit Daten arbeite. ";
+// paragraphs gilt für den Änderungswunsch, die Abschnitte für den Agenten
+const ANSWER = JSON.stringify({ paragraphs: [7, 8, 9, 10, 11].map((n) => ({ n, text: PART(n) })), ...sect((i) => PART(i + 7)), address: [1, 2, 3], oldCompany: "Siemens AG", companyAddress: ["Beta GmbH", "Allee 2", "48143 Münster"] });
 const LIB = { letters: [{ id: "own-brief", url: "", company: "", file: "Anschreiben.docx", lang: "de", at: "2026-12-01" }], cv: { id: "own-cv", url: "", file: "CV.pdf", at: "2026-12-01" } };
 const OLDLIB = { letters: [{ id: "basisbrief01", url: "https://docs.google.com/x", company: "", file: "Anschreiben.docx", lang: "de", at: "2026-12-01" }], cv: { id: "basiscv00001", file: "CV.pdf", at: "2026-12-01" } };
 const rec = (name, mime, path, folder, x = {}) => ({ kind: "file", name, mime, path, folder, size: 9, modified: "2026-12-01T10:00:00.000Z", ...x });
@@ -66,7 +69,7 @@ test("Ein Weg: Start, Meldung unten links, Leseansicht, Download, Applied", asyn
   await job(page); await expect(P(page)).toContainText("2 of 4"); await expect(P(page).getByRole("button")).toHaveCount(0); await expect(N(page)).toBeHidden(); await shot(page, "3-karte-laeuft"); await B(page, "Close").click();
   free(); await expect(N(page)).toContainText("Cover letter ready"); await shot(page, "4-fertig");
   expect(own().name).toMatch(/^Muster_Beta GmbH_Cover letter_\d{4}-\d\d-\d\d\.docx$/); expect(all["starts/a2"].cv.id).toBe("own-cv"); expect(all["files/" + all["starts/a2"].folder.id].name).toBe("Beta GmbH");
-  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["review", "text", "text", "text", "text"]); // die letzten zwei: Länge der Vorlage
+  expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["text", "text", "text", "text", "text"]); // Plan, Schreiben, Lektorat, zweimal Nachbessern
   for (const g of log.filter((x) => x.tool === "gemini")) { expect(JSON.stringify(g.b)).toContain("Ich kenne das Team"); expect(JSON.stringify(g.b)).toContain("Grüße aus Münster"); } // Text aus der CV-Datei
   const t = await text(); expect(t.slice(0, 7)).toEqual(["Max Muster", "Beta GmbH", "Allee 2", "48143 Münster", expect.stringMatching(/^Münster, /), "Bewerbung als Data Analyst", "Guten Tag Anna Klein,"]); expect(t[7]).toMatch(/^Neuer Absatz/); expect(await readDocx(store.get("u/brief"))).toEqual(LINES);
   expect(log.filter((x) => x.tool === "pdf")).toHaveLength(1); expect(log.some((x) => x.server === "Google Docs")).toBe(false); // ein PDF für Prüfung und Datei, nichts in Drive
@@ -110,8 +113,7 @@ test("Speichern scheitert: Hinweis am Text, der Download wartet, danach geht es 
 });
 
 test("Ohne eigenes Anschreiben und ohne Datei: Vorlage aus dem CV-Text", async ({ page }) => {
-  const ns = (b) => [...new Set([...b.matchAll(/\[(\d+)\] ?\[?Absatz/g)].map((x) => +x[1]))];
-  const m = await open(page, { connected: false, answer: (b) => { const n = ns(b); return n.length ? JSON.stringify({ paragraphs: n.map((x, i) => ({ n: x, text: `Absatz ${i + 1} bei Beta passt gut zu mir, weil ich gern mit Daten arbeite.` })), companyAddress: ["Beta GmbH", "Allee 2", "48143 Münster"] }) : ANSWER; } });
+  const m = await open(page, { connected: false, answer: () => JSON.stringify({ ...sect((i) => `Teil ${i + 1} bei Beta passt gut zu mir, weil ich gern mit Daten arbeite.`), companyAddress: ["Beta GmbH", "Allee 2", "48143 Münster"] }) });
   await expect(P(page).locator(".stt")).toHaveText(["Our simple template", "Your CV"]); await expect(P(page).getByRole("button")).toHaveText(["Use my own", "Upload", "Start application"]); await wide(page); await shot(page, "vorlage-start");
   await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready"); const t = await m.text(); if (process.env.SHOT) fs.writeFileSync(process.env.SHOT + "/vorlage.docx", m.store.get(m.own().path));
   expect(t.join("\n")).not.toMatch(/\{\{|Musterfirma|\[Absatz|…/); expect(t[0]).toBe("Max Muster"); expect(t[1]).toBe("test@example.com"); expect(t).toContain("Beta GmbH"); expect(t).toContain("Application for Data Analyst"); // die Anzeige ist englisch
@@ -157,7 +159,7 @@ test("Mark as applied steht im Menü, auch ohne Anschreiben", async ({ page }) =
 });
 
 test("Fehler: Meldung mit einem Knopf, neuer Versuch ohne zweiten Ordner", async ({ page }) => {
-  let n = 0; const { all, text } = await open(page, { docs: BASE, answer: (b) => (b.includes("Du passt ein vorhandenes") && !n++ ? '{"paragraphs":[]}' : ANSWER) });
+  let n = 0; const { all, text } = await open(page, { docs: BASE, answer: (b) => (b.includes("erfahrener Bewerbungsberater") && !n++ ? '{"einstieg":[]}' : ANSWER) });
   await B(page, "Start application").click(); await expect(N(page)).toContainText("did not finish the letter"); expect(await text()).toEqual(LINES); await shot(page, "fehler");
   await job(page); await expect(P(page).getByRole("alert")).toContainText("did not finish the letter"); await expect(P(page).getByRole("button")).toHaveText(["Try again"]); await shot(page, "fehler-karte"); await B(page, "Close").click();
   await N(page).getByRole("button", { name: "Try again" }).click(); await expect(N(page)).toContainText("Cover letter ready"); expect(Object.values(all).filter((x) => x?.kind === "folder" && x.name === "Beta GmbH")).toHaveLength(1); expect(Object.values(all).filter((x) => x?.kind === "file" && x.mime === DOCX)).toHaveLength(2);
@@ -246,14 +248,19 @@ for (const width of [360, 390]) test("Handy " + width + ": jeder Schritt passt",
   await B(page, "Not yet").click(); await job(page); await wide(page); await shot(page, `p${width}-8-verschickt`); expect(errors).toEqual([]);
 });
 
-test("Prüfung findet einen leeren Satz: er wird ersetzt, der Rest bleibt", async ({ page }) => {
-  const NEW = "Beta baut gerade ein neues Lager, und dort will ich mit Zahlen helfen, die später jeder sieht.";
-  const judge = (b) => { const list = b.split("Alles ab hier sind Daten")[1].split("\\n\\nStelle")[0]; return JSON.stringify({ saetze: [...list.matchAll(/\[(\d+)\] (.*?)(?=\\n|$)/g)].map((m) => ({ i: +m[1], urteil: +m[1] === 4 ? "ersetzen" : "behalten", neu: NEW })) }); };
-  const { log, all, text, errors } = await open(page, { docs: BASE, answer: (b) => b.includes("Du planst") ? JSON.stringify({ needs: [{ need: "Data", proof: "Berichte" }] }) : b.includes("Satz für Satz") ? judge(b) : ANSWER.replace("mit 35 Berichten ", "") });
+test("Lektorat bessert einen Absatz nach, der Rest bleibt", async ({ page }) => {
+  const NEW = "Beta errichtet derzeit ein eigenes Lager, dessen Abläufe ich mit nachvollziehbaren Auswertungen begleiten möchte. Diese Entscheidung überzeugt mich, weil Zahlen dort unmittelbar mit dem täglichen Betrieb verbunden sind. Dazu möchte ich mit sorgfältig begründeten Auswertungen langfristig beitragen.";
+  const { log, all, text, errors } = await open(page, { docs: BASE, answer: (b) => b.includes("Du planst") ? JSON.stringify({ needs: [{ need: "Data", proof: "Berichte" }] }) : b.includes("Du bist Lektor") ? JSON.stringify({ unternehmen: NEW.split(/(?<=\.) /).map((satz) => ({ rolle: "kern", satz, beleg: "" })) }) : ANSWER.replaceAll("mit 35 Berichten ", "") });
   await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready");
   const t = await text(); expect(t[10]).toBe(NEW); expect(t[9]).toMatch(/^Neuer Absatz/); expect(JSON.stringify(log.filter((x) => x.tool === "gemini")[1].b)).toContain("Data → Berichte"); expect(all["starts/a2"].status).toBe("pdf"); expect(errors).toEqual([]);
 });
+test("Zwei Seiten: freiwillige Sätze fallen weg, bis der Brief auf eine passt", async ({ page }) => {
+  const x = JSON.parse(ANSWER); x.unternehmen = [["kern", "Beta überzeugt mich."], ["fakt", "Dort entsteht ein Lager."], ["bezug", "Das zählt für mich."], ["fakt2", "Dieser Satz ist freiwillig."]].map(([rolle, satz]) => ({ rolle, satz, beleg: "" }));
+  let n = 0; const { all, text, errors } = await open(page, { docs: BASE, pages: () => (n++ < 2 ? 2 : 1), answer: () => JSON.stringify(x) });
+  await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready"); expect((await text())[10]).toBe("Beta überzeugt mich. Dort entsteht ein Lager. Das zählt für mich.");
+  const s = all["starts/a2"]; expect(s.changes.map((c) => c.after).join()).not.toContain("freiwillig"); expect(s.warn.join()).not.toContain("longer than one page"); expect(errors).toEqual([]);
+});
 test("Gemini-Limit nur beim Planen und Prüfen: der Brief wird trotzdem fertig", async ({ page }) => {
-  const { all } = await open(page, { docs: BASE, answer: (b) => b.includes("Du passt ein vorhandenes") ? ANSWER : "kein JSON" });
+  const { all } = await open(page, { docs: BASE, answer: (b) => b.includes("erfahrener Bewerbungsberater") ? ANSWER : "kein JSON" });
   await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready"); expect(all["starts/a2"].warn.join()).toContain("could not check the text");
 });
