@@ -1,17 +1,17 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.157';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.157';
-import { norm } from './coverletter.js?v=1.3.157';
-import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.157';
-import { MOB } from './board.js?v=1.3.157';
-import { sheet } from './mobile.js?v=1.3.157';
-import { anorm } from './calendar.js?v=1.3.157';
-import { mcpCall } from './assistant.js?v=1.3.157';
-import { renderAll } from './dashboard.js?v=1.3.157';
-import { openDetail } from './detail.js?v=1.3.157';
-import { getDb } from '../core/bridge.js?v=1.3.157';
-import { fillRadar, readBoards } from '../google.js?v=1.3.157';
-import { openSettings } from '../settings.js?v=1.3.157';
+import { S } from '../core/state.js?v=1.3.158';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.158';
+import { norm } from './coverletter.js?v=1.3.158';
+import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.158';
+import { MOB } from './board.js?v=1.3.158';
+import { sheet } from './mobile.js?v=1.3.158';
+import { anorm } from './calendar.js?v=1.3.158';
+import { mcpCall } from './assistant.js?v=1.3.158';
+import { renderAll } from './dashboard.js?v=1.3.158';
+import { openDetail } from './detail.js?v=1.3.158';
+import { getDb } from '../core/bridge.js?v=1.3.158';
+import { fillRadar, readBoards } from '../google.js?v=1.3.158';
+import { openSettings } from '../settings.js?v=1.3.158';
 
 
 /* Job-Radar: lives in the cockpit database (collection radar). The server function radar adds new jobs when the radar is opened and when all are reviewed. */
@@ -34,7 +34,7 @@ export function radarOpenList(){return S.radar.filter(r=>r.id&&!S.radarDone.has(
 export function renderRadarBtn(){
   const b=$('radarBtn');if(!b)return;
   const n=radarOpenList().filter(r=>r.status==='Neu'&&!inCockpit(r)).length;
-  const rb=$('radarN');const show=S.radarLoaded&&n;rb.textContent=n>99?'99+':n;rb.hidden=!show;const t='Job radar'+(show?', '+n+' new':'');b.title=t;b.setAttribute('aria-label',t);
+  const rb=$('radarN');const show=S.radarLoaded&&n&&answered();rb.textContent=n>99?'99+':n;rb.hidden=!show;const t='Job radar'+(show?', '+n+' new':'');b.title=t;b.setAttribute('aria-label',t);
   const m=$('mRadarN');m.textContent=rb.textContent;m.hidden=!show;
 }
 /* Holt neue Stellen. Ob es etwas zu tun gibt, entscheidet der Server: gesucht wird höchstens einmal je Woche für alle, bewertet nur bei neuen Stellen, neuen Wünschen oder wenigen offenen Vorschlägen. */
@@ -50,11 +50,17 @@ export function radarFill(){
 function radarEmpty(){
   const b=(t,f)=>{const x=document.createElement('button');x.type='button';x.className='btn pri';x.textContent=t;x.onclick=f;return x};
   return{run:['Looking for jobs','We compare new jobs with your profile. This can take a minute'],
-    profile:['Tell us what you look for','Add your CV or the roles you want and we suggest matching jobs',b('Open job search',()=>{closeDetail();openSettings('jobs')})],
+    profile:['Tell us what you look for','Answer a few questions and we suggest matching jobs',b('Open job search',()=>{closeDetail();openSettings('jobs',{ask:showRadar})})],
     off:['No suggestions yet','The search for new jobs is not switched on yet'],
     error:['Could not load new jobs','Please try again in a moment',b('Try again',radarFill)]}[S.radarFill]
     ||['All reviewed','New jobs come in about twice a week']}
-export function openRadar(){S.open=null;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.radarOpen=true;S.radarView='list';S.radarMode='open';S.rq=null;S.rDrag=S.rFly=false;if(MOB.matches)startCards();
+/* Erst die Fragen aus "Job search", dann die Stellen. Ohne gespeicherte Auswahl öffnet sich das Radar nicht. */
+const answered=()=>!!S.profile?.search?.pick;
+const whenProfile=()=>S.profile===undefined?toast('Could not load your profile, try again in a moment'):openRadar();
+export function openRadar(){
+  if(S.profile===undefined){addEventListener('profile',whenProfile,{once:true});return}
+  if(answered())showRadar();else openSettings('jobs',{ask:showRadar})}
+function showRadar(){S.open=null;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.radarOpen=true;S.radarView='list';S.radarMode='open';S.rq=null;S.rDrag=S.rFly=false;if(MOB.matches)startCards();
   if(S.radarPrev==null){try{S.radarPrev=localStorage.getItem('cockpit-radar-seen')||'';localStorage.setItem('cockpit-radar-seen',today)}catch(e){S.radarPrev=''}}scrimOn();renderRadar();setTimeout(()=>$('drawer').focus({preventScroll:true}),0);radarFill()}
 /* Archive: only what was sorted out and is not in the cockpit. Saved jobs (In Job List) live on the bookmark list, duplicates are technical copies. */
 function radarReason(r){
@@ -356,7 +362,7 @@ $('drawer').addEventListener('click',e=>{
   else radarStatus(it,'In Job List','Done');
 });
 $('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rX'))closeDetail()});
-$('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rChk'))checkOnline()});$('radarBtn').onclick=openRadar;
+$('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rChk'))checkOnline()});$('radarBtn').onclick=openRadar;addEventListener('profile',renderRadarBtn);
 
 (async()=>{
   const db=await getDb();

@@ -12,7 +12,7 @@ test("ohne Login erscheint die Anmeldeseite, nicht das Cockpit", async ({ page }
 test("mit Login lädt das Board mit den Bewerbungen in der richtigen Phase", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test Nutzer", done: true } } });
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test Nutzer", done: true, search: { pick: { areas: ["fin"] } } } } });
   await page.goto("/");
   await expect(page.locator("#loginPage")).toHaveCount(0);
   await expect(page.locator('[data-col="beworben"] .card')).toContainText("Acme");
@@ -22,7 +22,7 @@ test("mit Login lädt das Board mit den Bewerbungen in der richtigen Phase", asy
 });
 
 test("Klick auf eine Karte öffnet den Detail-Drawer", async ({ page }) => {
-  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test Nutzer", done: true } } });
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test Nutzer", done: true, search: { pick: { areas: ["fin"] } } } } });
   await page.goto("/");
   await page.locator('[data-col="beworben"] .card').click();
   await expect(page.locator("#scrim")).toHaveClass(/on/);
@@ -48,7 +48,7 @@ for (const [name, selector] of [
   test(`Ansicht „${name}“ öffnet ohne JS-Fehler`, async ({ page }) => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await mockBackend(page, { docs: { ...APPS, "apps/a9": { ...APPS["apps/a1"], company: "Nein AG", phase: "absage" }, "meta/profile": { name: "Test Nutzer", done: true } } });
+    await mockBackend(page, { docs: { ...APPS, "apps/a9": { ...APPS["apps/a1"], company: "Nein AG", phase: "absage" }, "meta/profile": { name: "Test Nutzer", done: true, search: { pick: { areas: ["fin"] } } } } });
     await page.goto("/");
     await expect(page.locator('[data-col="beworben"] .card')).toBeVisible();
     if (["#storyBtn", "#mathBtn"].includes(selector)) await page.locator("#pracBtn").click();

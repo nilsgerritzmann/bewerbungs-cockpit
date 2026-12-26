@@ -8,7 +8,7 @@ const shot = (page, n) => (process.env.SHOT ? page.screenshot({ path: `${process
 async function open(page, { width = 1440, docs = {}, radar }) {
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width, height: width < 500 ? 844 : 900 });
-  const be = await mockBackend(page, { docs: { "meta/profile": { name: "Test Nutzer", done: true }, ...docs }, radar });
+  const be = await mockBackend(page, { docs: { "meta/profile": { name: "Test Nutzer", done: true, search: { pick: { areas: ["fin"] } } }, ...docs }, radar });
   await page.goto("/"); await (width < 700 ? tab(page, "radar") : page.locator("#radarBtn").click());
   return { errors, ...be };
 }
@@ -31,11 +31,30 @@ for (const width of [1440, 390]) test(`Neue Stellen kommen beim Öffnen und lass
   expect(calls).toBe(2); expect(errors).toEqual([]);
 });
 
-test("Ohne Angaben im Profil führt der Knopf dorthin", async ({ page }) => {
-  await open(page, { radar: async () => ({ state: "profile", added: 0 }) });
-  await expect(page.getByText("Tell us what you look for")).toBeVisible(); await shot(page, "profil");
-  await page.getByRole("button", { name: "Open job search" }).click();
-  await expect(page.getByText("What do you want to do")).toBeVisible();
+const ask = (page) => page.getByRole("dialog", { name: "Job radar" }), act = (page, a, v) => ask(page).locator(`[data-a="${a}"]${v ? `[data-v="${v}"]` : ""}`);
+for (const width of [1440, 390]) test(`Vor dem ersten Start kommen die Fragen, vorher wird nichts gesucht (${width})`, async ({ page }) => {
+  let calls = 0;
+  const { errors, sets } = await open(page, { width, docs: { "meta/profile": { name: "Test Nutzer", text: "CV", done: true }, "radar/x1": job(1) }, radar: async (docs) => { calls++; docs["radar/job-2"] = job(2); return { state: "ok", added: 1 }; } });
+  await expect(ask(page).getByText("Answer these questions first")).toBeVisible(); await expect(page.locator(width > 700 ? "#radarN" : "#mRadarN")).toBeHidden(); await expect(ask(page).getByRole("tab")).toHaveCount(0); await shot(page, "fragen-" + width);
+  await act(page, "next").click(); await expect(ask(page).getByText("Pick at least one area")).toBeVisible(); await expect(ask(page).getByText("What do you want to do")).toBeVisible(); await shot(page, "fragen-leer-" + width);
+  // Schließen startet nichts, beim nächsten Öffnen kommen die Fragen wieder
+  await ask(page).getByRole("button", { name: width > 700 ? "Close" : "Back", exact: true }).first().click(); await expect(ask(page)).toHaveCount(0); expect(calls).toBe(0);
+  await (width < 700 ? tab(page, "radar") : page.locator("#radarBtn").click());
+  await act(page, "area", "fin").click(); for (let i = 0; i < 3; i++) await act(page, "next").click();
+  await expect(ask(page).getByText("Did we get you right")).toBeVisible(); await shot(page, "fragen-ende-" + width); expect(calls).toBe(0);
+  await act(page, "save").click(); await expect(ask(page)).toHaveCount(0);
+  if (width > 700) await expect(page.locator(".rrow")).toHaveCount(2); else await expect(page.locator("#rCard")).toBeVisible(); // am Handy liegt die erste Karte schon da
+  await expect.poll(() => calls).toBe(1);
+  const p = sets.filter((x) => x.path === "meta/profile").at(-1).data; expect(p.search.pick.areas).toEqual(["fin"]); expect(p.text).toBe("CV");
+  // Danach geht das Radar direkt auf
+  if (width > 700) { await page.locator("#rX").click(); await page.locator("#radarBtn").click(); await expect(page.locator(".rrow")).toHaveCount(2); }
+  expect(errors).toEqual([]);
+});
+test("Alte Freitexte allein reichen nicht, sie sind aber schon übernommen", async ({ page }) => {
+  let calls = 0;
+  await open(page, { docs: { "meta/profile": { name: "Test Nutzer", done: true, search: { roles: "Controlling", locations: "Hamburg" } } }, radar: async () => { calls++; return { state: "ok", added: 0 }; } });
+  await expect(ask(page).getByText("We carried over what you wrote before")).toBeVisible(); expect(calls).toBe(0); await shot(page, "fragen-alt");
+  await page.getByRole("button", { name: "Start job radar" }).click(); await expect(page.locator("#drawer").getByText("All reviewed")).toBeVisible(); expect(calls).toBe(1);
 });
 
 test("Nicht eingerichtet und Fehler: vorhandene Einträge bleiben, leere Liste sagt es", async ({ page }) => {

@@ -6,7 +6,7 @@ const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ne
 const at = (h) => { const d = new Date(); d.setHours(h, 0, 0, 0); return d.toISOString(); };
 const job = (company, phase, o = {}) => ({ company, position: "Analyst", phase, prio: "B", location: "Berlin", country: "Germany", next: "", lastMove: iso(-2), rounds: [], events: [], docs: [], ...o });
 const story = (i) => ({ id: "s" + i, titel: "Story " + i, tags: i === 6 ? ["Conflict"] : [], status: "ready" });
-const DOCS = { "meta/profile": { name: "Test Nutzer", done: true },
+const DOCS = { "meta/profile": { name: "Test Nutzer", done: true, search: { pick: { areas: ["fin"] } } },
   "apps/iv": job("Nord AG", "interviews", { rounds: [{ name: "Interview 1", state: "next", prep: { facts: { date: iso(2) + "T10:00" } } }] }),
   "apps/ap": job("Muster GmbH", "beworben", { next: "Waiting for a reply", lastMove: iso(-9) }), "apps/own": job("Hafen SE", "beworben", { next: "Call Anna" }),
   "apps/sv": job("Zeta KG", "merkliste"), "apps/no": job("Kappa AG", "absage", { learnings: "Ask about the team" }),

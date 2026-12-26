@@ -1,8 +1,8 @@
 // Fenster "Job search": in vier Schritten auswählen statt frei schreiben, danach eine Übersicht zum Ändern.
 // Die Regeln stehen in core/search.js. Gespeichert wird in meta/profile, search.pick, dazu dieselben Angaben als Text für die KI.
-import { esc } from "../core/util.js?v=1.3.157";
-import { jobPool } from "../google.js?v=1.3.157";
-import * as Q from "../core/search.js?v=1.3.157";
+import { esc } from "../core/util.js?v=1.3.158";
+import { jobPool } from "../google.js?v=1.3.158";
+import * as Q from "../core/search.js?v=1.3.158";
 
 const STEPS = ["Fields", "Places", "Not wanted", "Check"];
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
@@ -10,8 +10,8 @@ const CROSS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" strok
 const jobsN = (n) => n + (n === 1 ? " job" : " jobs");
 const toggle = (l, v) => { const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else l.push(v); };
 
-/** search sind die gespeicherten Angaben, save schreibt sie. Liefert die Seite und ihre Fußzeile. */
-export function jobSearch({ search, save }) {
+/** search sind die gespeicherten Angaben, save schreibt sie. Mit start sind es die Fragen vor dem ersten Start des Job radars, start läuft nach dem Speichern. Liefert die Seite und ihre Fußzeile. */
+export function jobSearch({ search, save, start: begin }) {
   const node = document.createElement("div"); node.className = "ptp stbody jsr";
   const foot = document.createElement("div"); foot.className = "pfoot jsf"; foot.hidden = true;
   let old = search ?? {}, s = Q.empty(), start = old.start ?? "", jobs = [], lead = "";
@@ -22,7 +22,7 @@ export function jobSearch({ search, save }) {
   const chips = (list) => `<div class="jscs">${list.join("")}</div>`;
   const group = (title, ...html) => `<section class="jsg"><h3 class="stgl">${title}</h3>${html.join("")}</section>`;
   const find = (ph) => `<div class="jsq"><input class="fld" id="jsQ" type="text" autocomplete="off" placeholder="${ph}" aria-label="${ph}"><div class="jss" id="jsS"></div></div>`;
-  const head = (title, text) => `${single ? "" : `<ol class="obsteps">${STEPS.map((n, i) => `<li class="${i === view ? "cur" : i < view ? "done" : ""}"${i === view ? ' aria-current="step"' : ""}><span class="obl">${n}</span></li>`).join("")}</ol>`}<div class="jsh1"><h3>${title}</h3><p class="note">${text}</p></div>`;
+  const head = (title, text) => `${begin && (!view || lead) ? '<p class="note stlead">Answer these questions first, then the job radar looks for jobs.</p>' : ""}${single ? "" : `<ol class="obsteps">${STEPS.map((n, i) => `<li class="${i === view ? "cur" : i < view ? "done" : ""}"${i === view ? ' aria-current="step"' : ""}><span class="obl">${n}</span></li>`).join("")}</ol>`}<div class="jsh1"><h3>${title}</h3><p class="note">${text}</p></div>`;
   const jobLine = (j) => { const near = j[3].filter((c) => s.places.some((p) => Q.inside(c, p))); return `<div class="stt">${esc(j[1])}</div><div class="note">${esc(j[2])}${j[3].length ? ", " + esc([...near, ...j[3].filter((c) => !near.includes(c))].slice(0, 2).join(" and ")) : ""}</div>`; };
 
   const fields = () => head("What do you want to do", lead || "Pick one or more areas.") + find("Search a job title, e.g. Maschinenbau or M&A")
@@ -76,7 +76,7 @@ export function jobSearch({ search, save }) {
     else node.innerHTML = view === "sum" ? summary() : PAGES[view]();
     const n = Q.found(jobs, s).length, b = (a, t, pri) => `<button type="button" class="btn sm${pri ? " pri" : ""}" data-a="${a}"${busy ? " disabled" : ""}>${t}</button>`;
     foot.hidden = typeof view === "string" && view !== "sum";
-    foot.innerHTML = `<span class="jsn" role="status">${note ? esc(note) : `<i></i>${jobsN(n)} ${n === 1 ? "fits" : "fit"}`}</span><span class="sp"></span>` + (view === "sum" ? "" : single ? b("cancel", "Cancel") + b("save", "Save", true) : (view ? b("back", "Back") : "") + (view === 3 ? b("save", "Save", true) : b("next", "Next", true)));
+    foot.innerHTML = `<span class="jsn" role="status">${note ? esc(note) : `<i></i>${jobsN(n)} ${n === 1 ? "fits" : "fit"}`}</span><span class="sp"></span>` + (view === "sum" ? "" : single ? b("cancel", "Cancel") + b("save", "Save", true) : (view ? b("back", "Back") : "") + (view === 3 ? b("save", begin ? "Start job radar" : "Save", true) : b("next", "Next", true)));
     understood();
     if (top) { node.parentElement && (node.parentElement.scrollTop = 0); }
     else if (key?.a) [...node.querySelectorAll("[data-a]"), ...foot.querySelectorAll("[data-a]")].find((x) => x.dataset.a === key.a && x.dataset.v === key.v)?.focus({ preventScroll: true });
@@ -95,7 +95,7 @@ export function jobSearch({ search, save }) {
     settle(); busy = true; note = "Saving"; draw();
     const kept = old.before ?? (old.pick ? null : Object.fromEntries(["roles", "industries", "locations", "mode", "notes"].filter((k) => old[k]).map((k) => [k, old[k]])));
     const next = { ...Q.toText(s), start: start.trim(), pick: s, ...(kept && Object.keys(kept).length ? { before: kept } : {}) };
-    try { await save(next); old = structuredClone(next); s = structuredClone(s); view = "sum"; single = false; lead = ""; note = "Saved"; } catch { note = "Could not save, try again"; }
+    try { await save(next); if (begin) return void begin(); old = structuredClone(next); s = structuredClone(s); view = "sum"; single = false; lead = ""; note = "Saved"; } catch { note = "Could not save, try again"; }
     busy = false; draw(view === "sum"); setTimeout(() => { if (note === "Saved") { note = ""; draw(); } }, 2500);
   };
   const ACT = {
@@ -112,6 +112,7 @@ export function jobSearch({ search, save }) {
   const click = (e) => {
     const b = e.target.closest("[data-a]"); if (!b || busy) return;
     const { a, v } = b.dataset;
+    if (begin && (a === "save" || (a === "next" && !view)) && !s.areas.length && !s.words.length) { note = "Pick at least one area"; if (view) { view = 0; lead = ""; } draw(true); return; }
     if (a === "save") return void store(); if (a === "again") return void load();
     if (note && note !== "Saved") note = "";
     draw(ACT[a](v) === true);

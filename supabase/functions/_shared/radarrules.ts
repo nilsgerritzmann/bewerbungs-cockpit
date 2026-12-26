@@ -86,8 +86,8 @@ export const wishes = (p: any) => {
   const s = p?.search ?? {}, t = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
   return { pick: pickOf(s), roles: t(s.roles, 1000), industries: t(s.industries, 500), locations: t(s.locations, 500), mode: t(s.mode, 40), notes: t(s.notes, 1000), cv: t(p?.text, 12000) };
 };
-/** Ohne CV und ohne jede Angabe gibt es nichts zu suchen. Eine gespeicherte Auswahl zählt, auch wenn sie alles offen lässt. */
-export const nothing = (w: ReturnType<typeof wishes>) => !w.pick && !w.roles && w.cv.length < 80;
+/** Gesucht wird erst, wenn die Fragen aus "Job search" beantwortet sind. Eine gespeicherte Auswahl zählt, auch wenn sie alles offen lässt. */
+export const nothing = (w: ReturnType<typeof wishes>) => !w.pick;
 /** Kurzer Fingerabdruck: Nur wenn sich die Angaben ändern, liest die KI sie neu. */
 export const hashOf = (o: unknown) => { let a = 5381, b = 52711; for (const c of JSON.stringify(o)) { const n = c.codePointAt(0)!; a = (a * 33) ^ n | 0; b = (b * 31 + n) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 
