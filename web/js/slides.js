@@ -1,9 +1,9 @@
 // Karussell der Anmeldeseite. Die vier Bilder zeigen echte Karten der App mit erfundenen Daten auf durchsichtigem Grund (web/img/login, je 1440 x 1000, ringsum 60 Pixel Platz für Schatten).
 // Ändert sich eine der Ansichten, muss ihr Bild neu aufgenommen und IMG_V hochgezählt werden.
-const IMG_V = 2;
+const IMG_V = 3;
 const SLIDES = [
   { img: "pipeline", title: "All your applications in one place", text: "Add a job by link and always see the next step." },
-  { img: "radar", title: "Swipe through jobs that fit", text: "New postings arrive scored. Save or hide them in seconds." },
+  { img: "radar", title: "Swipe through jobs that fit", text: "See how well each one matches. Save or hide it in seconds." },
   { img: "letter", title: "A cover letter for every job", text: "Your own letter, adapted to the role and the company." },
   { img: "interview", title: "Walk into every interview ready", text: "A practice plan for each round, so you know what is left." },
 ];

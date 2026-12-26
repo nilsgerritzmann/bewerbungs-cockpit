@@ -589,5 +589,6 @@ body:has(.scrim.on) .pgs{display:none}
 .sghint{display:flex;flex-direction:column;gap:8px;padding:6px 0}.sghint .sgb{margin:0}
 .evtime{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #calW{flex:none}
-.today #calMore{width:28px;margin-right:-8px}
+:root[data-look] #calMore{width:28px;min-width:28px;padding:0;margin-right:-8px}
+@media(min-width:701px){:root[data-look] .today .dnav button{min-width:34px}}
 @media(max-width:700px){.sghint{padding:0 4px}}

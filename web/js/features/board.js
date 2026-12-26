@@ -1,14 +1,14 @@
 // Board: Pipeline, Kopfzeile, Archiv, Neue Stelle. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.164';
-import { placeOf } from '../core/country.js?v=1.3.164';
-import { S } from '../core/state.js?v=1.3.164';
-import { evTime, kind } from './calendar.js?v=1.3.164';
-import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.164';
-import { openDetail } from './detail.js?v=1.3.164';
-import { fillPending } from './job.js?v=1.3.164';
-import { renderToday } from './dashboard.js?v=1.3.164';
-import { renderList, renderPractice, syncNav } from './mobile.js?v=1.3.164';
-import { openManual } from './manual.js?v=1.3.164';
+import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.165';
+import { placeOf } from '../core/country.js?v=1.3.165';
+import { S } from '../core/state.js?v=1.3.165';
+import { evTime, kind } from './calendar.js?v=1.3.165';
+import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.165';
+import { openDetail } from './detail.js?v=1.3.165';
+import { fillPending } from './job.js?v=1.3.165';
+import { renderToday } from './dashboard.js?v=1.3.165';
+import { renderList, renderPractice, syncNav } from './mobile.js?v=1.3.165';
+import { openManual } from './manual.js?v=1.3.165';
 
 
 export function modeInfo(){

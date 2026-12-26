@@ -157,7 +157,9 @@ test("Explorer: Baum, Suche, Vorschau, Stelle öffnen", async ({ page }) => {
 
 test("Explorer: leer, Fehler und nicht verbunden", async ({ page }) => {
   const w = world(); w.root = null; w.folders = []; w.files = []; const fail = {}; await boot(page, { w, fail, st: null }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("No documents yet"); await shot(page, "explorer-empty"); await page.keyboard.press("Escape"); await expect(D(page)).toBeHidden();
-  fail.list_files = { error: "not_connected", status: 412 }; await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 60000; }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("Google is not connected"); await tidy(page); await shot(page, "explorer-off");
+  fail.list_files = { error: "not_connected", status: 412 }; await page.evaluate(() => { const n = Date.now; Date.now = () => n() + 60000; }); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("Start an application and its folder appears here"); await expect(D(page).getByRole("button", { name: "Connect Google" })).toHaveCount(0); await page.keyboard.press("Escape"); await expect(D(page)).toBeHidden();
+  // erst mit einer begonnenen Bewerbung fehlt hier etwas
+  await page.evaluate(() => window.S.starts.set("a2", { v: 2, status: "folder", folder: { id: "ordnerbeta01", name: "Beta GmbH", url: "https://drive.google.com/x" }, letter: null })); await page.locator("#filesBtn").click(); await expect(D(page)).toContainText("Google is not connected"); await tidy(page); await shot(page, "explorer-off");
 });
 
 test("Schon verschickt: Ordner im Tab anlegen, Datei hinzufügen und ansehen", async ({ page }) => {
