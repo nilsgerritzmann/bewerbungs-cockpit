@@ -44,3 +44,4 @@
 .pwdeck{position:relative;height:164px;margin-bottom:20px}.pwdeck>div{position:absolute;left:50%;top:12px;width:124px;height:140px;margin-left:-62px;box-sizing:border-box;padding:0 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 18px rgba(16,35,27,.1)}
 .pwdeck>div:nth-child(2){z-index:1}.pwdeck svg{color:var(--blue)}.pwdeck b{font-size:15px;line-height:20px;font-weight:600}
 @media(max-width:700px){.pwdeck>div{width:102px;margin-left:-51px;padding:0 6px}.pwdeck b{font-size:13px;line-height:18px}}
+[data-pass],#stP .btn.pri,#planB{position:relative}.pwsheen{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}.pwsheen i{position:absolute;inset:0;transform:translateX(-110%);background:linear-gradient(100deg,transparent 20%,rgba(200,242,92,.75) 50%,transparent 80%)}

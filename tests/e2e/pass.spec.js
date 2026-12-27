@@ -64,6 +64,12 @@ for (const size of ["desk", "phone"]) test(`Assistent und Interview-Vorbereitung
   await expect(page.locator("#drawer")).toContainText("Needs a pass"); await page.getByRole("button", { name: "Start deep research" }).click(); await expect(st(page)).toContainText("You need a pass to prepare for interviews"); expect(m.ai).toEqual([]); expect(m.errors).toEqual([]);
 });
 
+for (const size of ["desk", "phone"]) test(`Kauf über das Schild oben: grau bis zum Schluss, dann zurück und alles frei (${size})`, async ({ page }) => {
+  const m = await open(page, size); if (size === "phone") await page.click('#mnav [data-nav="pipeline"]'); const plan = page.locator("#planB"); await expect(plan).toHaveText("Free"); await plan.click();
+  await st(page).getByRole("checkbox").check(); await go(page).click(); await pay(page).getByRole("button", { name: "Pay" }).click(); await expect(won(page)).toBeVisible(); await expect(st(page)).toHaveCount(0);
+  await expect(plan).toHaveText("Free"); await won(page).getByRole("button", { name: "Continue" }).click(); await expect(plan).toHaveText("Pass"); await expect(page.locator(".pwsheen")).toHaveCount(0); expect(m.errors).toEqual([]);
+});
+
 test("Der Server lehnt ab: die Stelle nennt den Grund und führt zur Seite", async ({ page }) => {
   const m = await open(page, "desk", (at) => live(at)); await page.route("**/functions/v1/gemini", (r) => (r.request().postDataJSON().status ? r.fallback() : r.fulfill({ status: 402, json: { error: "no_pass", message: "You need a pass for this" } })));
   await page.route("**/functions/v1/google", (r) => r.fulfill({ status: 503, json: { error: "x" } })); m.s.until = null; await job(page); await start(page).click();

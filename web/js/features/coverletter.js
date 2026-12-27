@@ -1,26 +1,26 @@
 // Start application: Ordner der Bewerbung, Kopie des Anschreibens oder unsere Vorlage, Anpassung an die Stelle, PDF. Die Dateien liegen bei uns (ownfiles.js), ältere Bewerbungen in Google Drive. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.191';
-import { toast, today } from '../core/util.js?v=1.3.191';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.191';
-import { user } from '../core/user.js?v=1.3.191';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.191';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.191';
-import { used } from '../track.js?v=1.3.191';
-import { supabase } from '../db.js?v=1.3.191';
-import { needPass, passMissing, passNote } from '../core/pass.js?v=1.3.191';
-import { connectGoogle, loadPass } from '../google.js?v=1.3.191';
-import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.191';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.191';
-import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.191';
-import { moveApp } from './drag.js?v=1.3.191';
-import { renderAll } from './dashboard.js?v=1.3.191';
-import { openViewer } from './files.js?v=1.3.191';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.191';
-import { compose } from './letteragent.js?v=1.3.191';
-import { adapt, canAdapt } from './letteradapt.js?v=1.3.191';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.191';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.191';
+import { S } from '../core/state.js?v=1.3.192';
+import { toast, today } from '../core/util.js?v=1.3.192';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.192';
+import { user } from '../core/user.js?v=1.3.192';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.192';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.192';
+import { used } from '../track.js?v=1.3.192';
+import { supabase } from '../db.js?v=1.3.192';
+import { needPass, passLocked, passNote } from '../core/pass.js?v=1.3.192';
+import { connectGoogle, loadPass } from '../google.js?v=1.3.192';
+import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.192';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.192';
+import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.192';
+import { moveApp } from './drag.js?v=1.3.192';
+import { renderAll } from './dashboard.js?v=1.3.192';
+import { openViewer } from './files.js?v=1.3.192';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.192';
+import { compose } from './letteragent.js?v=1.3.192';
+import { adapt, canAdapt } from './letteradapt.js?v=1.3.192';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.192';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.192';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
@@ -179,7 +179,7 @@ export function letterPanel(a,box){
     const draw=()=>{files.textContent='';const lib=S.lib,own=lib&&lib.letters.length;b.disabled=!lib||!own&&!hasCv();if(!lib)return;
       files.append(fileRow('letter',lib,TEMPLATE,draw));if(!lib.cv)files.append(fileRow('cv',lib,hasCv()?{...NOCV,note:'Word or PDF file, to send along with the letter'}:NOCV,draw))};
     draw();usable().then(x=>{S.lib=x;if(files.isConnected)draw()},e=>{console.warn('library',e);S.lib=S.lib||{letters:[],cv:null};if(files.isConnected)draw()});
-    f.append(l,w);if(passMissing(id)){b.classList.add('lk');f.inert=files.inert=true}r.append(b);const pn=passNote(id);if(pn)r.append(el('span','note clpass',pn));box.append(el('h2','','Application'),f,files,r);return}
+    f.append(l,w);if(passLocked(id)){b.classList.add('lk');f.inert=files.inert=true}r.append(b);const pn=passNote(id);if(pn)r.append(el('span','note clpass',pn));box.append(el('h2','','Application'),f,files,r);return}
   if(s.status==='copied'){
     if(elsewhere(id,s)){line('Application','Writing the cover letter in another window');return}
     line('Application','The cover letter is not finished yet',btn('Continue','pri',()=>needPass(NEED,id)||go(id)));return}

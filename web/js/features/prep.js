@@ -1,16 +1,16 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.191';
-import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.191';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.191';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.191';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.191';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.191';
-import { evAdd, renderDetail } from './detail.js?v=1.3.191';
-import { invExtract, mailOf } from './mail.js?v=1.3.191';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.191';
-import { RS_PARTS, startResearch } from './research.js?v=1.3.191';
-import { jobBody } from './job.js?v=1.3.191';
-import { needPass, passMissing, passNote } from '../core/pass.js?v=1.3.191';
+import { S } from '../core/state.js?v=1.3.192';
+import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.192';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.192';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.192';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.192';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.192';
+import { evAdd, renderDetail } from './detail.js?v=1.3.192';
+import { invExtract, mailOf } from './mail.js?v=1.3.192';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.192';
+import { RS_PARTS, startResearch } from './research.js?v=1.3.192';
+import { jobBody } from './job.js?v=1.3.192';
+import { needPass, passLocked, passNote } from '../core/pass.js?v=1.3.192';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};
@@ -218,11 +218,11 @@ export function openPrep(appId,idx,from){
   const prog=rsProgress(appId,idx,()=>{if(dr.isConnected&&dr.contains(prog))openPrep(appId,idx,from)});
   const st=el('span','note',running?'Research is running.':ps.status==='researching'?'The last research was interrupted.':bf?'Briefing from '+fmtD(ps.researchedAt||'')+' · '+((bf.interview&&Array.isArray(bf.interview.questions))?bf.interview.questions.length:0)+' questions'+(bf.log&&bf.log.gaps&&bf.log.gaps.length?' · '+bf.log.gaps.length+' gaps':''):ps.researchError&&ps.researchError!=='stopped'?'Last attempt failed, '+errText(ps.researchError):passNote(appId)||'Takes about 3 to 6 minutes. Keep the cockpit open.');
   st.style.cssText='flex:1 1 200px;min-width:0';
-  const go=el('button','btn pri',running?'Research running…':bf||ps.status==='researching'?'Research again':'Start deep research');go.disabled=running;go.dataset.pass='';go.classList.toggle('lk',passMissing(appId));if(bf&&!running){const vb=el('button','btn','View briefing');vb.onclick=async()=>{upd();await flush();openBriefing(appId,idx)};foot.append(st,vb,go)}else foot.append(st,go);
+  const go=el('button','btn pri',running?'Research running…':bf||ps.status==='researching'?'Research again':'Start deep research');go.disabled=running;go.dataset.pass='';go.classList.toggle('lk',passLocked(appId));if(bf&&!running){const vb=el('button','btn','View briefing');vb.onclick=async()=>{upd();await flush();openBriefing(appId,idx)};foot.append(st,vb,go)}else foot.append(st,go);
   go.onclick=async()=>{upd();if(!await flush()||needPass('You need a pass to prepare for interviews',appId))return;
     go.disabled=true;go.textContent='Research running…';st.textContent='Research is running.';startResearch(appId,idx);prog.start()};
   // Kauf von hier aus: nur Knopf und Hinweis neu, sonst gingen ungespeicherte Eingaben verloren
-  const paid=()=>{if(!go.isConnected){removeEventListener('pass',paid);return}const miss=passMissing(appId);go.classList.toggle('lk',miss);if(st.textContent==='Needs a pass'&&!miss)st.textContent='Takes about 3 to 6 minutes. Keep the cockpit open.'};addEventListener('pass',paid);
+  const paid=()=>{if(!go.isConnected){removeEventListener('pass',paid);return}const miss=passLocked(appId);go.classList.toggle('lk',miss);if(st.textContent==='Needs a pass'&&!miss)st.textContent='Takes about 3 to 6 minutes. Keep the cockpit open.'};addEventListener('pass',paid);
   dr.append(dh,prog,facts,ip,np,foot);if(running)prog.start();drawerFocus();
 }
 /* Fortschritt der Recherche im Fenster. Liest den laufenden Lauf aus S.rs, der Chat bleibt zu. */

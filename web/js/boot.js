@@ -1,21 +1,21 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.191";
-import { S } from "./core/state.js?v=1.3.191";
-import { user } from "./core/user.js?v=1.3.191";
-import { VERSION } from "./version.js?v=1.3.191";
-import { LOGO, TEST, local } from "./stage.js?v=1.3.191";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.191";
-import { slideShow } from "./slides.js?v=1.3.191";
-import { NAME, decorate } from "./brand.js?v=1.3.191";
-import { sample } from "./gemini.js?v=1.3.191";
-import { openSettings } from "./settings.js?v=1.3.191";
-import { invite, redeemInvite } from "./invite.js?v=1.3.191";
-import { captcha } from "./captcha.js?v=1.3.191";
-import { callGoogle, googleFinished, googleStatus, loadPass, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.191";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.191";
-import { openSetup } from "./onboard.js?v=1.3.191";
-import { PRICE } from "./passpage.js?v=1.3.191";
-import { startTracking } from "./track.js?v=1.3.191";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.192";
+import { S } from "./core/state.js?v=1.3.192";
+import { user } from "./core/user.js?v=1.3.192";
+import { VERSION } from "./version.js?v=1.3.192";
+import { LOGO, TEST, local } from "./stage.js?v=1.3.192";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.192";
+import { slideShow } from "./slides.js?v=1.3.192";
+import { NAME, decorate } from "./brand.js?v=1.3.192";
+import { sample } from "./gemini.js?v=1.3.192";
+import { openSettings } from "./settings.js?v=1.3.192";
+import { invite, redeemInvite } from "./invite.js?v=1.3.192";
+import { captcha } from "./captcha.js?v=1.3.192";
+import { callGoogle, googleFinished, googleStatus, loadPass, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.192";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.192";
+import { openSetup } from "./onboard.js?v=1.3.192";
+import { PRICE } from "./passpage.js?v=1.3.192";
+import { startTracking } from "./track.js?v=1.3.192";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

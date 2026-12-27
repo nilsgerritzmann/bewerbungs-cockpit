@@ -1,7 +1,7 @@
 // Alles, was man vom Pass sieht: die Seite "Pass" in den Settings und die Bausteine, die sie mit der Einrichtung teilt. Aussehen in css/pass.css.
-import { passActive, passInfo, passLeft } from "./core/pass.js?v=1.3.191";
-import { loadPass, passCall } from "./google.js?v=1.3.191";
-import { reward } from "./passreward.js?v=1.3.191";
+import { holdLook, passActive, passInfo, passLeft } from "./core/pass.js?v=1.3.192";
+import { loadPass, passCall } from "./google.js?v=1.3.192";
+import { reward } from "./passreward.js?v=1.3.192";
 
 export const PRICE = "€29.99";
 const DAY = 864e5, BACK_DAYS = 14;
@@ -50,13 +50,14 @@ function testPayment() {
 export async function buyPass() {
   if (!passInfo().test) throw new Error("The pass cannot be bought yet");
   if (!await testPayment()) return false;
-  await passCall({ buy: true, consent: true });
+  holdLook(true); // bis reward() das Fenster schließt
+  try { await passCall({ buy: true, consent: true }); } catch (e) { holdLook(false); throw e; }
   return true;
 }
 
 /**
  * Seite "Pass" für die Settings. row und list bauen dort die Zeilen, foot die Leiste unten am Handy, sub öffnet eine Unterseite.
- * why ist der Grund, wenn ein gesperrter Knopf hierher geführt hat, back() führt nach dem Kauf dorthin zurück. changed() zeichnet die Leiste neu.
+ * why ist der Grund, wenn ein gesperrter Knopf hierher geführt hat, back() schließt die Settings nach dem Kauf, damit man sieht, was frei wird. Nur beim Nachkaufen bleibt die Seite stehen. changed() zeichnet die Leiste neu.
  */
 export function passPanel({ row, list, foot, sub, flash, why, back, changed }) {
   const node = el("div", "ptp stbody pwsec"), panel = { node, foot: null };
@@ -70,8 +71,9 @@ export function passPanel({ row, list, foot, sub, flash, why, back, changed }) {
       if (!ok.box.checked) { ok.miss(); return; }
       go.disabled = true; msg.textContent = "";
       try {
+        const more = passActive() && !why;
         if (await buyPass()) {
-          if (back) back(); else { adding = false; draw(); node.parentElement?.scrollTo(0, 0); }
+          if (!more) back(); else { adding = false; draw(); node.parentElement?.scrollTo(0, 0); }
           reward(); return;
         }
       } catch (e) { msg.textContent = e.message; msg.dataset.state = "err"; }
