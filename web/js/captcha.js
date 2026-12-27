@@ -1,6 +1,6 @@
 // Cloudflare Turnstile: prüft, dass ein Mensch anmeldet. Ohne CAPTCHA_SITE_KEY passiert nichts und nichts wird geladen.
 // Meist sieht man das Feld nicht, es erscheint nur, wenn Cloudflare nachfragen muss.
-import { CAPTCHA_SITE_KEY } from "../config.js?v=1.3.193";
+import { CAPTCHA_SITE_KEY } from "../config.js?v=1.3.195";
 
 const SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 let script;

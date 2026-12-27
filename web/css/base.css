@@ -375,7 +375,6 @@ a.bav{text-decoration:none;cursor:pointer}a.bav:hover{box-shadow:0 0 0 2px var(-
 :root[data-look] .mbtn.dn{background:var(--grnBg)}
 :root[data-look] .bdg{border-color:rgba(255,255,255,.9)}
 :root[data-look] #newBtn{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;padding:0 22px;margin-left:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
-:root[data-look] #mode.pill{background:transparent!important;color:var(--mute)!important;padding:0;font-weight:400;font-size:15px}
 
 
 

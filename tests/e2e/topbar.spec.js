@@ -1,4 +1,4 @@
-// Obere Leiste am Rechner: Practice-Menü, Rejections bei den Zahlen, alles in einer Zeile. Am Handy steht nur der Titel mit höchstens zwei Symbolen oben (mobile.spec.js).
+// Obere Leiste am Rechner: Practice-Menü, Rejections neben dem Titel, alles in einer Zeile. Am Handy steht nur der Titel mit höchstens zwei Symbolen oben (mobile.spec.js).
 import { test, expect } from "@playwright/test";
 import { mockBackend, APPS, tab } from "./helpers.js";
 
@@ -17,7 +17,7 @@ for (const [width, height] of [[320, 640], [360, 740], [390, 844], [430, 932], [
     await page.addStyleTag({ content: '.top, .top * { font-family: Arial, "Liberation Sans", sans-serif !important }' });
     const inside = () => page.evaluate(() => {
       const t = document.querySelector(".top").getBoundingClientRect();
-      const items = [...document.querySelectorAll(".top h1, #sum, #archBtn, #mode, .acts0 > .btn, #pracBtn")].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = e.matches("h1") ? r.getBoundingClientRect() : e.getBoundingClientRect(); return { id: e.id || e.tagName, l: b.left, r: b.right, m: (b.top + b.bottom) / 2 }; }).sort((a, b) => a.l - b.l);
+      const items = [...document.querySelectorAll(".top h1, .bw, #planB, #archBtn, .acts0 > .btn, #pracBtn")].filter((e) => e.offsetWidth > 1).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = e.matches("h1") ? r.getBoundingClientRect() : e.getBoundingClientRect(); return { id: e.id || e.tagName, l: b.left, r: b.right, m: (b.top + b.bottom) / 2 }; }).sort((a, b) => a.l - b.l);
       const bad = [];
       items.forEach((x, i) => { if (x.l < t.left || x.r > t.right) bad.push(`${x.id} außerhalb`); if (Math.abs(x.m - (innerWidth > 700 ? (t.top + t.bottom) / 2 : items[0].m)) > 3) bad.push(`${x.id} nicht mittig`); if (i && x.l < items[i - 1].r - 0.5) bad.push(`${items[i - 1].id} überdeckt ${x.id}`); });
       if (document.documentElement.scrollWidth > innerWidth) bad.push("Seite zu breit");
@@ -44,7 +44,7 @@ test("Practice-Menü mit Tastatur und Klick daneben", async ({ page }) => {
   await page.keyboard.press("ArrowDown"); await expect(page.locator("#mathBtn")).toBeFocused();
   await page.keyboard.press("ArrowDown"); await expect(page.locator("#storyBtn")).toBeFocused();
   await page.keyboard.press("Escape"); await expect(menu).toBeHidden(); await expect(btn).toBeFocused();
-  await btn.click(); await page.locator("h1").click(); await expect(menu).toBeHidden();
+  await btn.click(); await page.locator(".bw").click(); await expect(menu).toBeHidden();
   await btn.click(); await btn.click(); await expect(menu).toBeHidden();
   await btn.click(); await page.locator("#mathBtn").click();
   await expect(menu).toBeHidden(); await expect(page.locator("#scrim.on")).toHaveCount(1);
@@ -52,11 +52,10 @@ test("Practice-Menü mit Tastatur und Klick daneben", async ({ page }) => {
 
 test("Rejections am Rechner: Zahl öffnet die Liste, ohne Absagen keine Zahl", async ({ page }) => {
   await open(page);
-  await expect(page.locator("#sumW")).toHaveText(/^2 active · 1 saved·2 rejected·Mode /);
+  await expect(page.locator("#archBtn")).toHaveText("2 rejected");
   await page.locator("#archBtn").click();
   await expect(page.locator("#drawer")).toContainText("Nein AG");
   await page.unrouteAll();
   await open(page, { ...APPS, "meta/profile": docs["meta/profile"] });
   await expect(page.locator("#archBtn")).toBeHidden();
-  await expect(page.locator("#sum")).toHaveText("2 active · 1 saved");
 });

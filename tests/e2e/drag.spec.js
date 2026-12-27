@@ -63,7 +63,7 @@ test.describe("Maus", () => {
     await page.mouse.up();
     await mouseDrag(page, card, col(page, "merkliste")); // in derselben Phase losgelassen
     await clean(page);
-    await mouseDrag(page, card, page.locator("#sum")); // außerhalb losgelassen
+    await mouseDrag(page, card, page.locator(".top .bw")); // außerhalb losgelassen
     await clean(page);
     expect(patches.filter((p) => p.path.startsWith("apps/"))).toHaveLength(0);
     await expect(page.locator("#scrim.on")).toHaveCount(0);
