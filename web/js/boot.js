@@ -1,21 +1,22 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.195";
-import { S } from "./core/state.js?v=1.3.195";
-import { user } from "./core/user.js?v=1.3.195";
-import { VERSION } from "./version.js?v=1.3.195";
-import { LOGO, local } from "./stage.js?v=1.3.195";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.195";
-import { slideShow } from "./slides.js?v=1.3.195";
-import { NAME, decorate } from "./brand.js?v=1.3.195";
-import { sample } from "./gemini.js?v=1.3.195";
-import { openSettings } from "./settings.js?v=1.3.195";
-import { invite, redeemInvite } from "./invite.js?v=1.3.195";
-import { captcha } from "./captcha.js?v=1.3.195";
-import { callGoogle, googleFinished, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.195";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.195";
-import { notify } from "./core/notify.js?v=1.3.195";
-import { openSetup } from "./onboard.js?v=1.3.195";
-import { startTracking } from "./track.js?v=1.3.195";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.196";
+import { S } from "./core/state.js?v=1.3.196";
+import { user } from "./core/user.js?v=1.3.196";
+import { VERSION } from "./version.js?v=1.3.196";
+import { LOGO, local } from "./stage.js?v=1.3.196";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.196";
+import { slideShow } from "./slides.js?v=1.3.196";
+import { NAME, decorate } from "./brand.js?v=1.3.196";
+import { sample } from "./gemini.js?v=1.3.196";
+import { openSettings } from "./settings.js?v=1.3.196";
+import { invite, redeemInvite } from "./invite.js?v=1.3.196";
+import { captcha } from "./captcha.js?v=1.3.196";
+import { callGoogle, googleFinished, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.196";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.196";
+import { notify } from "./core/notify.js?v=1.3.196";
+import { openSetup } from "./onboard.js?v=1.3.196";
+import { startIntroTour } from "./tour.js?v=1.3.196";
+import { startTracking } from "./track.js?v=1.3.196";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -200,6 +201,9 @@ async function googleReturnMsg() {
   return [(GOOGLE_MSG[back] || "") + (googleReason ? " (" + googleReason + ")" : ""), back !== "connected"];
 }
 
+// Right after the setup one card asks whether to show the tour. It stays until it is answered
+function askForTour() { notify("New here?", { kind: "info", sub: "Four step tour", action: ["Show me", startIntroTour], ms: 0 }); }
+
 window.initProfile = () => {
   if (googleBack) setTimeout(async () => { say(...await googleReturnMsg()); }, 600);
   S.db.doc("meta/profile").onSnapshot((s) => {
@@ -207,7 +211,7 @@ window.initProfile = () => {
     S.profile = d; applyProfile(); dispatchEvent(new Event("profile"));
     if (d?.done) localStorage.setItem(doneKey, "1"); else localStorage.removeItem(doneKey);
     reveal(); // the setup opens in the same step, so the cockpit is never painted in between
-    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; openSetup({ profile: d || {}, save: saveSetup, signOut: () => auth.signOut() }); }
+    if (!S.onbShown && (!d || !d.done)) { S.onbShown = true; openSetup({ profile: d || {}, save: saveSetup, signOut: () => auth.signOut(), onEnd: askForTour }); }
   }, () => { reveal(); dispatchEvent(new Event("profile")); });
 };
 

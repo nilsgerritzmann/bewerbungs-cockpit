@@ -1,13 +1,13 @@
 // Einrichtung für neue Nutzer: Begrüßung, CV, Bereiche, Orte, Beweggrund, Abschluss. Jede Frage zeigt daneben, wofür die Antwort gut ist. Aussehen in css/onboard.css.
 // Bereiche und Orte sind dieselben Angaben wie im Fenster "Job search" (features/jobsearch.js), das Job radar fragt danach nicht noch einmal.
-import * as Q from "./core/search.js?v=1.3.195";
-import { esc } from "./core/util.js?v=1.3.195";
-import { allPlaces, jobPool } from "./google.js?v=1.3.195";
-import { cvPatch, readCv } from "./features/cvread.js?v=1.3.195";
-import { importFile } from "./features/basefiles.js?v=1.3.195";
-import { pick } from "./features/drive.js?v=1.3.195";
-import { LOGO } from "./stage.js?v=1.3.195";
-import { NAME } from "./brand.js?v=1.3.195";
+import * as Q from "./core/search.js?v=1.3.196";
+import { esc } from "./core/util.js?v=1.3.196";
+import { allPlaces, jobPool } from "./google.js?v=1.3.196";
+import { cvPatch, readCv } from "./features/cvread.js?v=1.3.196";
+import { importFile } from "./features/basefiles.js?v=1.3.196";
+import { pick } from "./features/drive.js?v=1.3.196";
+import { LOGO } from "./stage.js?v=1.3.196";
+import { NAME } from "./brand.js?v=1.3.196";
 
 const I = (p, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const P = {
@@ -44,7 +44,7 @@ function map(places) {
 /**
  * profile sind die gespeicherten Angaben. save(form, done) schreibt sie. Nach dem Schließen steht die normale Startseite da.
  */
-export function openSetup({ profile, save, signOut }) {
+export function openSetup({ profile, save, signOut, onEnd }) {
   const form = { name: profile.name || "", city: profile.city || "", text: profile.text || "", goal: profile.goal || "", cv: profile.cv || null, search: null };
   const s = { ...Q.empty(), ...structuredClone(profile.search?.pick ?? {}) };
   let step = 0, jobs = null, last = s.areas.at(-1), paste = false, reading = "", cvErr = "", note = "", busy = false;
@@ -164,7 +164,7 @@ export function openSetup({ profile, save, signOut }) {
   const flip = (l, val) => { const i = l.indexOf(val); if (i < 0) l.push(val); else l.splice(i, 1); };
   const ACT = {
     out: () => signOut(), go: () => go(1), back: () => go(step === 4 && !s.areas.length ? 2 : step - 1), skip: () => { if (step === 4) { form.goal = ""; store(5, true); return; } s.places = []; s.entry = []; go(4); },
-    next: () => (step === 1 ? store(2, false) : step < 4 ? go(step + 1) : store(5, true)), end: () => close(),
+    next: () => (step === 1 ? store(2, false) : step < 4 ? go(step + 1) : store(5, true)), end: () => { close(); onEnd?.(); },
     cv: () => pick(".pdf,.docx", take), paste: () => { paste = !paste; draw(); if (paste) q.querySelector("#obCv").focus(); },
     area: (k) => { if (s.areas.includes(k)) { Q.dropArea(s, k); if (last === k) last = s.areas.at(-1); } else { Q.addArea(s, k); last = k; } draw(); }, entry: (k) => { flip(s.entry, k); draw(); },
     place: (n) => { const i = s.places.findIndex((p) => (p.s ? "s" + p.s : p.n) === n); if (i < 0) Q.addPlaces(s, [{ n, km: Q.KM.start }]); else s.places.splice(i, 1); draw(); }, remote: () => { s.remote = !s.remote; draw(); },
