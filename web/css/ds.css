@@ -132,7 +132,26 @@
 :root[data-look] .mgr #g-ans:focus{outline:0;border-color:var(--blue)}
 /* Mit Maus und Tastatur reicht Enter. Handy und iPad haben auf der Zahlentastatur keine Eingabetaste, dort bleibt der Knopf sichtbar */
 @media(min-width:701px) and (pointer:fine){:root[data-look] .mgr #g-check{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}}
-@media(max-width:700px),(pointer:coarse){:root[data-look] .mgr #g-check{display:block;width:100%;margin-top:12px}}
+/* Tastenfeld (features/math.js) */
+:root[data-look] .mgr .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+:root[data-look] .mgr .kk{display:flex;align-items:center;justify-content:center;height:clamp(40px,6.2dvh,52px);padding:0;border:0;border-radius:16px;background:var(--panel);box-shadow:var(--shCard);color:var(--ink);font-family:inherit;font-size:24px;font-weight:600;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+:root[data-look] .mgr .kk:active{background:var(--line)}
+:root[data-look] .mgr .kp #g-check{grid-column:1/-1;width:100%;height:clamp(44px,6.2dvh,52px);touch-action:manipulation}
+:root[data-look] .mgr #g-main:has(.fb.show.no) .kk{display:none}
+@media(max-width:700px){
+  :root[data-look] .mgr .kp{position:fixed;z-index:2;left:0;right:0;bottom:0;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg)}
+  :root[data-look] .mgr #g-main:has(.pad):not(.ended){padding-bottom:calc(4 * clamp(40px,6.2dvh,52px) + clamp(44px,6.2dvh,52px) + 44px + env(safe-area-inset-bottom))}
+  :root[data-look] .mgr #g-main:has(.pad):has(.fb.show.no){padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  :root[data-look] .mgr #g-main:has(.pad) #g-task{height:clamp(56px,11dvh,88px)}
+}
+/* kurze Handys (iPhone SE in Safari): alles muss über dem Tastenfeld bleiben */
+@media(max-width:700px) and (max-height:620px){
+  :root[data-look] .mgr #g-main:has(.pad) #g-task{height:40px;font-size:32px}
+  :root[data-look] .mgr #g-main .pad #g-ans{height:40px}
+  :root[data-look] .mgr #g-main:has(.pad) #g-task:has(.tg2){font-size:24px}
+  :root[data-look] .mgr #g-main:has(.pad) #g-task .tg2{line-height:24px}
+  :root[data-look] .mgr .kp{gap:6px;padding-top:8px}
+}
 :root[data-look] .mgr .meta{display:none}
 :root[data-look] #mMeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root[data-look] .mgr>details{border:0;margin:0;padding:0}

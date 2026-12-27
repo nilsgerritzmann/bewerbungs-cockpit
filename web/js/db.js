@@ -1,8 +1,8 @@
 // Datenadapter: bildet die bisherige Artefakt-API (db.doc / db.collection / onSnapshot) auf Supabase ab.
 // So muss der bestehende Cockpit-Code kaum geändert werden.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.182";
-import { TEST, local } from "./stage.js?v=1.3.182";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.185";
+import { TEST, local } from "./stage.js?v=1.3.185";
 
 // Coming back from the confirmation mail: do not sign in automatically, just report it
 const _h = new URLSearchParams(location.hash.replace(/^#/, ""));
@@ -139,7 +139,7 @@ export const renewSession = () => renewing ??= (async () => {
 
 export const auth = {
   session: async () => (await supabase.auth.getSession()).data.session,
-  signUp: (email, password, captchaToken) => supabase.auth.signUp({ email, password, options: { emailRedirectTo: appUrl(), captchaToken } }),
+  signUp: (email, password, captchaToken, invite) => supabase.auth.signUp({ email, password, options: { emailRedirectTo: appUrl(), captchaToken, ...(invite ? { data: { invite } } : {}) } }),
   signIn: (email, password, captchaToken) => supabase.auth.signInWithPassword({ email, password, options: { captchaToken } }),
   signOut: () => supabase.auth.signOut({ scope: "local" }), // nur dieses Gerät, Entscheidung von Nils (23.12.2026)
   requestReset: (email, captchaToken) => supabase.auth.resetPasswordForEmail(email, { redirectTo: appUrl(), captchaToken }),

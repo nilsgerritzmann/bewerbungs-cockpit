@@ -15,18 +15,21 @@ Deno.serve(async (req) => {
   const { body: sent, tier, status, use, redeem } = await req.json().catch(() => ({}));
   if (status) return json({ included: await centralActive(uid), locked: await aiLocked(uid) });
   if (redeem !== undefined) {
+    // Ohne eingerichtete Codes oder bei freien Konten wird nichts verbraucht
+    if (!codes(inviteCode()).length) return json({ ok: false, off: true });
+    if (!(await aiLocked(uid))) return json({ ok: true, already: true });
     // wenige Versuche je Tag, damit niemand den Code errät
     if (await overDayLimit(uid, req.headers.get("Authorization") ?? "", "Invite code", 10)) return json({ error: "too_many", message: "Too many tries. Try again tomorrow" }, 429);
     const invite = matchCode(redeem, inviteCode());
-    if (codes(inviteCode()).length && !invite) return json({ error: "bad_code", message: "This code is not right" }, 400);
+    if (!invite) return json({ error: "bad_code", message: "This code is not right" }, 400);
     // Jeder Code gilt für ein Konto. Welcher vergeben ist, steht beim Konto selbst.
-    for (let page = 1; invite; page++) {
+    for (let page = 1; ; page++) {
       const { data, error } = await admin().auth.admin.listUsers({ page, perPage: 1000 });
       if (error) return json({ error: "failed", message: "That did not work, try again" }, 500);
       if (usedBy(invite, uid, data.users)) return json({ error: "bad_code", message: "This code has already been used" }, 400);
       if (data.users.length < 1000) break;
     }
-    const { error } = await admin().auth.admin.updateUserById(uid, { app_metadata: { ai: true, ...(invite ? { invite } : {}) } });
+    const { error } = await admin().auth.admin.updateUserById(uid, { app_metadata: { ai: true, invite } });
     if (error) return json({ error: "failed", message: "That did not work, try again" }, 500);
     return json({ ok: true });
   }
