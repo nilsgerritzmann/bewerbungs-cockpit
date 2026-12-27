@@ -60,3 +60,8 @@ test("Rejections am Rechner: im Fenster Files, ohne Absagen kein Knopf, nichts i
   await open(page, { ...APPS, "meta/profile": docs["meta/profile"] });
   await page.locator("#filesBtn").click(); await expect(page.locator("#drawer h2")).toHaveText("Files"); await expect(rej).toHaveCount(0);
 });
+
+test("Schild Test steht am Rechner und am Handy oben", async ({ page }) => {
+  await open(page); await expect(page.locator("#planB")).toHaveText("Test"); await expect(page.locator("#planB")).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 740 }); await expect(page.locator("#planB")).toBeVisible();
+});

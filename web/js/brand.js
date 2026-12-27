@@ -12,9 +12,10 @@ export function decorate() {
   if (h && !h.parentElement.querySelector(".bw")) {
     const word = document.createElement("span"); word.className = "bw"; word.append(NAME, document.createElement("i"));
     const sym = document.createElement("img"); sym.className = "bs"; sym.src = "icons/fj/logo.svg"; sym.alt = NAME;
-    // Free oder Pass, ein Klick führt zur Seite "Pass". Ohne Bezahlschranke unsichtbar
+    // Free oder Pass, ein Klick führt zur Seite "Pass". Ohne Bezahlschranke steht dort "Test"
     const plan = document.createElement("button"); plan.type = "button"; plan.id = "planB";
-    const paint = () => { const p = document.documentElement.dataset.plan; plan.hidden = !p; plan.textContent = p === "pass" ? "Pass" : "Free"; plan.setAttribute("aria-label", p === "pass" ? "Your pass" : "Free plan, see the pass"); };
+    const LABEL = { free: ["Free", "Free plan, see the pass"], pass: ["Pass", "Your pass"], test: ["Test", "Test phase, everything is free"] };
+    const paint = () => { const p = document.documentElement.dataset.plan, [text, hint] = LABEL[p] ?? ["", ""]; plan.hidden = !p; plan.dataset.plan = p ?? ""; plan.textContent = text; plan.title = hint; plan.setAttribute("aria-label", hint); plan.disabled = p === "test"; };
     plan.onclick = () => dispatchEvent(new Event("need-pass")); addEventListener("pass", paint); paint();
     h.before(word, sym); h.after(plan);
   }

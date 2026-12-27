@@ -10,7 +10,7 @@ export function setPass(next) {
 }
 function show() {
   if (!held) shown = info;
-  if (globalThis.document) document.documentElement.dataset.plan = !shown.on ? "" : live(shown) ? "pass" : "free"; // Aussehen in css/pass.css
+  if (globalThis.document) document.documentElement.dataset.plan = !shown.on ? "test" : live(shown) ? "pass" : "free"; // Aussehen in css/pass.css
   dispatchEvent(new Event("pass")); return info;
 }
 /** Beim Kauf bleibt alles grau, bis das Fenster danach zu ist (passreward.js). Danach zeichnet sich alles auf einmal neu. */

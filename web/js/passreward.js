@@ -1,7 +1,7 @@
 // Der Moment nach dem Kauf. Ein Fenster fächert die drei Leistungen auf wie die Spalten beim Aufklappen des Kalenders,
 // nach "Continue" werden die gesperrten Knöpfe farbig. Gestartet wird nichts. Aussehen in css/pass.css.
-import { holdLook, passInfo, passLeft } from "./core/pass.js?v=1.3.198";
-import { FEATS, day, icon } from "./passpage.js?v=1.3.198";
+import { holdLook, passInfo, passLeft } from "./core/pass.js?v=1.3.200";
+import { FEATS, day, icon } from "./passpage.js?v=1.3.200";
 
 const EASE = "cubic-bezier(.2,.8,.2,1)", SPRING = "cubic-bezier(.34,1.56,.64,1)", DECK = "cubic-bezier(.65,0,.35,1)";
 const GREY = { offset: 0, backgroundColor: "#E9EAEC", borderColor: "#E9EAEC", color: "#55585F" }; // offset 0, ein einzelnes Bild wäre sonst das Ende

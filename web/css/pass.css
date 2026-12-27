@@ -35,8 +35,8 @@
 #stP:has(.lk){background:#F6F6F7}#stP:has(.lk) :is([inert],h2){opacity:.5}
 :root[data-plan=free] #fab[aria-expanded=false]{--astab:#D5D7DA;color:#55585F}:root[data-plan=free] #fab .i{gap:4px}:root[data-plan=free] #fab[aria-expanded=false] .i::after{width:min(12px,calc(var(--astw) - 2px));height:12px}
 :root[data-plan=free] #mAs{color:#8B8E95;position:relative}:root[data-plan=free] #mAs::after{position:absolute;right:8px;bottom:8px;width:15px;height:15px;background:#3C3F45}
-#planB{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:0;border-radius:99px;background:#E9EAEC;color:#55585F;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}#planB[hidden]{display:none}
-#planB::before{width:13px;height:13px}:root[data-plan=pass] #planB{background:var(--lime);color:#10231B}:root[data-plan=pass] #planB::before{display:none}
+#planB{cursor:pointer}#planB[hidden]{display:none}#planB[data-plan=test]{cursor:default}
+#planB[data-plan=free]{background:#E9EAEC;color:#55585F}#planB::before{width:13px;height:13px}#planB[data-plan=pass]{background:var(--lime);color:#10231B}#planB:not([data-plan=free])::before{display:none}
 
 /* Nach dem Kauf (passreward.js) */
 .pwin{width:min(480px,calc(100vw - 32px));padding:32px 24px 24px;text-align:center;overflow:hidden}.pwin::backdrop{animation:rkin .2s}.pwin.bye::backdrop{opacity:0;transition:opacity .28s}
