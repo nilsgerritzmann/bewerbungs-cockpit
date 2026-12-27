@@ -13,6 +13,9 @@ export const matchCode = (sent: unknown, list: string): string => codes(list).fi
 export const usedBy = (code: string, uid: string, users: { id: string; app_metadata?: Record<string, unknown> }[]): boolean =>
   users.some((u) => u.id !== uid && u.app_metadata?.invite === code);
 
+/** Hat das Konto einen Einladungslink eingelöst? */
+export const invited = (user: { app_metadata?: Record<string, unknown> } | null): boolean => user?.app_metadata?.ai === true;
+
 /** user: Konto aus Supabase Auth. app_metadata kann nur der Server setzen, nicht der Nutzer. */
 export const isLocked = (code: string, user: { created_at?: string; app_metadata?: Record<string, unknown> } | null): boolean =>
-  codes(code).length > 0 && user?.app_metadata?.ai !== true && !(Date.parse(user?.created_at ?? "") < Date.parse(OPEN_BEFORE));
+  codes(code).length > 0 && !invited(user) && !(Date.parse(user?.created_at ?? "") < Date.parse(OPEN_BEFORE));

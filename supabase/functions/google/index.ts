@@ -2,7 +2,7 @@
 // (Gmail, Google Calendar, Parallel Search) nach, damit der Cockpit-Code unverändert bleibt.
 // Body: { server, tool, input, tz }  →  { payload } oder { error, message }
 import { admin, cors, json, userIdFrom } from "../_shared/crypto.ts";
-import { AiError, aiLocked, askGemini, askKey, LOCKED, type Use } from "../_shared/ai.ts";
+import { AiError, askGemini, askKey, checkInvite, type Use } from "../_shared/ai.ts";
 import { GoogleError, dropTokens, gfetch, loadTokens } from "../_shared/google.ts";
 import { granted } from "../_shared/scopes.ts";
 import { okUrl, safeFetch } from "../_shared/safefetch.ts";
@@ -134,6 +134,8 @@ async function gmail(uid: string, tool: string, i: any) {
 }
 
 // ---------- Websuche über Gemini ----------
+/** Für bezahlte Dienste neben Gemini gelten dieselben Regeln wie für die KI */
+const paid = (uid: string) => checkInvite(uid).catch((e) => { throw e instanceof AiError ? new GoogleError(e.code, e.message, e.status) : e; });
 async function gemini(uid: string, prompt: string, tool: Record<string, unknown>, tier = "fast", use?: Use) {
   const k = await askKey(uid).catch((e) => {
     if (e instanceof AiError && e.code === "no_gemini_key") throw new GoogleError("no_gemini_key", "Für die Websuche brauchst du deinen Gemini-Key (Einstellungen).", 412);
@@ -299,7 +301,8 @@ async function readJob(link: string, render: boolean, gate: Gate) {
   const u = normJobUrl(link);
   const d = render ? { text: "", why: "" } as Awaited<ReturnType<typeof directRead>> : await directRead(u);
   if (d.job || looksLikeJob(d.text)) return { ...d, via: "direct" };
-  await gate();
+  // Ohne KI-Guthaben bleibt es beim kostenlosen Weg
+  try { await gate(); } catch (e) { if (e instanceof GoogleError && ["ai_locked", "ai_limit"].includes(e.code)) return { text: d.text, why: d.why, via: "direct" }; throw e; }
   const p = await renderedPage(u, Deno.env.get("PARALLEL_API_KEY"));
   const why = [d.why, p.why].filter(Boolean).join(", ");
   console.log(`job read host=${new URL(u).hostname} ${why}`); // zeigt in den Logs, welchem Portal ein direkter Weg fehlt
@@ -310,6 +313,7 @@ async function readJob(link: string, render: boolean, gate: Gate) {
 const PAGE_LIMIT = 300;
 type Gate = () => Promise<void>;
 const pageGate = (uid: string, auth: string): Gate => async () => {
+  await paid(uid);
   if (await overDayLimit(uid, auth, "Page reader", PAGE_LIMIT)) throw new GoogleError("rate_limited", "The daily limit for reading pages is reached. Try again tomorrow", 429);
 };
 const noGate: Gate = async () => { throw new GoogleError("tool_error", "not available here"); };
@@ -352,7 +356,6 @@ async function web(uid: string, tool: string, i: any, gate: Gate = noGate) {
     if (!key) throw new GoogleError("no_parallel_key", "Parallel Search ist nicht eingerichtet.", 412);
     const urls = (Array.isArray(i.urls) ? i.urls : []).map(String).filter((u: string) => /^https:\/\//.test(u)).slice(0, 5);
     if (!urls.length) throw new GoogleError("tool_error", "Keine https-Adresse angegeben.");
-    if (await aiLocked(uid)) throw new GoogleError("ai_locked", LOCKED, 403);
     await gate();
     const max = Math.min(Number(i.maxChars) || 6000, 20000);
     const r = await fetch("https://api.parallel.ai/v1/extract", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key }, body: JSON.stringify({ urls, objective: String(i.objective || "").slice(0, 2000) || null, advanced_settings: { full_content: { max_chars_per_result: max } } }), signal: AbortSignal.timeout(45000) });
@@ -367,7 +370,6 @@ async function web(uid: string, tool: string, i: any, gate: Gate = noGate) {
     if (!key) throw new GoogleError("no_parallel_key", "Parallel Search ist nicht eingerichtet.", 412);
     const queries = (Array.isArray(i.queries) ? i.queries : []).map((q: unknown) => String(q).slice(0, 200)).filter(Boolean).slice(0, 5);
     if (!queries.length) throw new GoogleError("tool_error", "Keine Suchanfrage angegeben.");
-    if (await aiLocked(uid)) throw new GoogleError("ai_locked", LOCKED, 403);
     await gate();
     const body: Record<string, unknown> = { search_queries: queries, objective: String(i.objective || "").slice(0, 2000) || null, mode: "basic", max_chars_total: Math.min(Number(i.maxChars) || 12000, 30000), advanced_settings: { max_results: Math.min(Number(i.maxResults) || 8, 20) } };
     if (Array.isArray(i.domains) && i.domains.length) (body.advanced_settings as any).source_policy = { include_domains: i.domains.slice(0, 10).map(String) };

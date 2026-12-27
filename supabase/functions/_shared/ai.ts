@@ -2,9 +2,10 @@
 // Zentraler Schlüssel: Secret GEMINI_API_KEY. Er gilt erst, wenn auch die Tabelle ai_usage da ist (Migration 0005),
 // sonst gäbe es weder Zähler noch Grenze. Bis dahin läuft alles wie bisher mit dem Schlüssel des Nutzers.
 // Grenzen in US-Dollar je Kalendermonat: AI_USER_LIMIT_USD (Standard 10), AI_TOTAL_LIMIT_USD (Standard 50).
+// Testphase: Konten mit Einladungslink haben insgesamt AI_INVITE_LIMIT_USD (Standard 10), neue Konten ohne Link keine KI.
 import { admin, generate, getSecret } from "./crypto.ts";
 import { costUsd, overLimit, tokens } from "./usage.ts";
-import { isLocked } from "./invite.ts";
+import { invited, isLocked } from "./invite.ts";
 
 const limit = (name: string, fallback: number) => { const n = Number(Deno.env.get(name) || NaN); return Number.isFinite(n) && n >= 0 ? n : fallback; };
 
@@ -38,12 +39,31 @@ export async function aiLocked(uid: string): Promise<boolean> {
   const { data } = await admin().auth.admin.getUserById(uid);
   return isLocked(inviteCode(), data?.user ?? null);
 }
-export const LOCKED = "AI is locked. Enter your invite code in the settings under Account";
+const LOCKED = "AI is locked. Enter your invite code in the settings under Account";
+
+/** Was ein Konto seit Beginn verbraucht hat. Hört auf zu zählen, sobald die Grenze erreicht ist. */
+async function spentEver(uid: string, cap: number): Promise<number> {
+  let sum = 0;
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await admin().from("ai_usage").select("cost_usd").eq("user_id", uid).eq("central", true).order("id").range(from, from + 999);
+    if (error) { console.log("ai_usage sum failed", error.code ?? "", error.message); throw new AiError("unavailable", "Your AI budget could not be checked, try again", 503); }
+    for (const r of data) sum += Number(r.cost_usd) || 0;
+    if (sum >= cap || data.length < 1000) return sum;
+  }
+}
+/** Regeln der Testphase, vor jedem bezahlten Aufruf: ohne Einladung keine KI, mit Einladung bis zur festen Summe. Ohne Codes gilt nichts davon. */
+export async function checkInvite(uid: string): Promise<void> {
+  if (!inviteCode().trim()) return;
+  const { data } = await admin().auth.admin.getUserById(uid), user = data?.user ?? null;
+  if (isLocked(inviteCode(), user)) throw new AiError("ai_locked", LOCKED, 403);
+  const cap = limit("AI_INVITE_LIMIT_USD", 10);
+  if (invited(user) && await spentEver(uid, cap) >= cap) throw new AiError("ai_limit", "Your AI budget for the test phase is used up", 402);
+}
 
 export async function askKey(uid: string): Promise<{ key: string; central: boolean }> {
   const central = Deno.env.get("GEMINI_API_KEY");
   if (central) {
-    if (await aiLocked(uid)) throw new AiError("ai_locked", LOCKED, 403);
+    await checkInvite(uid);
     const s = await spent(uid);
     if (s) {
       const over = overLimit(s, limits());
