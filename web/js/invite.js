@@ -1,9 +1,34 @@
 // Fenster zum Eingeben des Einladungscodes. Kommt von selbst, sobald zum ersten Mal KI gebraucht wird und das Konto
 // noch gesperrt ist, und über die Settings. Ein natives <dialog>, damit es auch über Einrichtung und Seitenfenstern liegt.
-import { redeemCode } from "./gemini.js?v=1.3.184";
+import { redeemCode } from "./gemini.js?v=1.3.185";
+import { local } from "./stage.js?v=1.3.185";
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
-let box = null, asked = false;
+let box = null, asked = false, pending = null;
+
+// Einladungslink (…/?invite=CODE): Code merken, aus der Adresse nehmen, nach der Anmeldung von selbst einlösen.
+const KEY = local("invite"), DONE = local("invite-done");
+const store = { get: (k) => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} } };
+let fromLink = "";
+{
+  const u = new URL(location.href), c = (u.searchParams.get("invite") || "").trim().slice(0, 100);
+  if (u.searchParams.has("invite")) { u.searchParams.delete("invite"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
+  if (c) { fromLink = c; store.set(KEY, c); }
+}
+/** Der Code, der noch eingelöst werden soll. Bei der Registrierung geht er mit ans Konto, damit er den Weg über die Bestätigungsmail übersteht, auch auf einem anderen Gerät. */
+export const invite = () => fromLink || store.get(KEY);
+
+/** Nach der Anmeldung. done(text, fehler) zeigt die Meldung. Bei einer Störung bleibt der Code für das nächste Mal. */
+export function redeemInvite(user, done) {
+  const code = invite() || String(user?.user_metadata?.invite ?? "");
+  if (!code || user?.app_metadata?.ai === true || code === store.get(DONE)) return;
+  const settle = () => { store.set(KEY, ""); store.set(DONE, code); fromLink = ""; };
+  pending = redeemCode(code).then((j) => {
+    if (j.off) return; // noch keine Codes eingerichtet
+    settle();
+    if (!j.already) { done("AI is unlocked"); dispatchEvent(new Event("ai-unlocked")); }
+  }).catch((e) => { if (e.code === "bad_code") { settle(); done(e.message, true); } });
+}
 
 export function askCode() {
   if (box) return;
@@ -25,4 +50,7 @@ export function askCode() {
   document.body.append(box); box.showModal(); input.focus();
 }
 
-addEventListener("ai-locked", () => { if (!asked) { asked = true; askCode(); } });
+// läuft gerade das Einlösen aus dem Link, erst abwarten
+let unlocked = false;
+addEventListener("ai-unlocked", () => { unlocked = true; });
+addEventListener("ai-locked", async () => { await pending; if (!asked && !unlocked) { asked = true; askCode(); } });

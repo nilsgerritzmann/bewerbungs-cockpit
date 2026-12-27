@@ -1,20 +1,21 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.184";
-import { S } from "./core/state.js?v=1.3.184";
-import { user } from "./core/user.js?v=1.3.184";
-import { VERSION } from "./version.js?v=1.3.184";
-import { LOGO, local } from "./stage.js?v=1.3.184";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.184";
-import { slideShow } from "./slides.js?v=1.3.184";
-import { NAME, decorate } from "./brand.js?v=1.3.184";
-import { sample } from "./gemini.js?v=1.3.184";
-import { openSettings } from "./settings.js?v=1.3.184";
-import { captcha } from "./captcha.js?v=1.3.184";
-import { callGoogle, googleFinished, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.184";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.184";
-import { openRadar } from "./features/radar.js?v=1.3.184";
-import { openSetup } from "./onboard.js?v=1.3.184";
-import { startTracking } from "./track.js?v=1.3.184";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.185";
+import { S } from "./core/state.js?v=1.3.185";
+import { user } from "./core/user.js?v=1.3.185";
+import { VERSION } from "./version.js?v=1.3.185";
+import { LOGO, local } from "./stage.js?v=1.3.185";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.185";
+import { slideShow } from "./slides.js?v=1.3.185";
+import { NAME, decorate } from "./brand.js?v=1.3.185";
+import { sample } from "./gemini.js?v=1.3.185";
+import { openSettings } from "./settings.js?v=1.3.185";
+import { invite, redeemInvite } from "./invite.js?v=1.3.185";
+import { captcha } from "./captcha.js?v=1.3.185";
+import { callGoogle, googleFinished, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.185";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.185";
+import { openRadar } from "./features/radar.js?v=1.3.185";
+import { openSetup } from "./onboard.js?v=1.3.185";
+import { startTracking } from "./track.js?v=1.3.185";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -84,7 +85,8 @@ function showLogin(note, reset) {
     email.readOnly = m === "new"; if (m === "new") email.value = reset.email;
     go.disabled = false; setMsg(msg, null, "");
   };
-  setMode(reset ? "new" : "in"); if (note) setMsg(msg, /confirmed|saved/i.test(note) ? true : null, note);
+  // wer über einen Einladungslink kommt, legt meist gerade ein Konto an
+  setMode(reset ? "new" : invite() && !note ? "up" : "in"); if (note) setMsg(msg, /confirmed|saved/i.test(note) ? true : null, note);
   swapB.onclick = () => { if (mode === "new") { location.reload(); return; } setMode(LOGIN[mode].to); email.focus(); };
   forgot.onclick = () => { setMode("forgot"); email.focus(); };
 
@@ -117,7 +119,7 @@ function showLogin(note, reset) {
     const up = mode === "up";
     const p = await proof();
     if (p.error) { go.disabled = false; setMsg(msg, false, p.error.message); return; }
-    const { data, error } = await (up ? auth.signUp : auth.signIn)(email.value.trim(), pw.value, p.token);
+    const { data, error } = await (up ? auth.signUp(email.value.trim(), pw.value, p.token, invite()) : auth.signIn(email.value.trim(), pw.value, p.token));
     human.reset();
     // signed in: the page stays as it is until start() knows what to show
     if (!error && data.session) return;
@@ -155,6 +157,7 @@ function start(s) {
   startTracking();
   C.sample = sample;
   C.google = withOwnCalendar(callGoogle, db);
+  redeemInvite(s.user, (text, bad) => say(text, bad));
   C.resolveDb({ doc: db.doc, collection: db.collection });
 }
 

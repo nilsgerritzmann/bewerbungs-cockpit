@@ -46,3 +46,21 @@ test("Freie Konten sehen davon nichts", async ({ page }) => {
   await page.click("#setupBtn"); await expect(page.locator("#stDrawer")).toContainText("Export my data");
   await expect(page.locator("#stDrawer").getByText("Unlock AI")).toBeHidden();
 });
+
+test("Einladungslink: der Code verschwindet aus der Adresse und wird nach der Anmeldung eingelöst", async ({ page }) => {
+  const sent = await setup(page);
+  await page.goto("/?invite=richtig");
+  await expect(page.getByText("AI is unlocked")).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+  await page.reload(); await expect(page.locator(".card").first()).toBeVisible();
+  expect(sent.filter((s) => s.redeem !== undefined)).toEqual([{ redeem: "richtig" }]);
+});
+
+test("Einladungslink ohne Konto: Seite öffnet bei der Registrierung, der Code geht mit ans Konto", async ({ page }) => {
+  await mockBackend(page, { signedIn: false }); let body;
+  await page.route("**/auth/v1/signup**", (r) => { body = r.request().postDataJSON(); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ id: "u", email: "a@example.com" }) }); });
+  await page.goto("/?invite=anna-1234");
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await page.getByLabel("Email").fill("a@example.com"); await page.getByLabel("Password", { exact: true }).fill("test-passwort-1"); await page.getByRole("button", { name: "Create account" }).click();
+  await expect.poll(() => body?.data).toEqual({ invite: "anna-1234" });
+});
