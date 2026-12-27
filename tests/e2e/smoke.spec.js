@@ -41,7 +41,7 @@ for (const [name, selector] of [
   ["Job-Radar", "#radarBtn"],
   ["Story-Katalog", "#storyBtn"],
   ["Mental-Math-Trainer", "#mathBtn"],
-  ["Absagen-Archiv", "#archBtn"],
+  ["Dateien", "#filesBtn"],
   ["Einstellungen", "#setupBtn"],
   ["Assistent", "#fab"],
 ]) {

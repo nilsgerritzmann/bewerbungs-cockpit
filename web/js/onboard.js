@@ -1,13 +1,13 @@
 // Einrichtung für neue Nutzer: Begrüßung, CV, Bereiche, Orte, Beweggrund, Abschluss. Jede Frage zeigt daneben, wofür die Antwort gut ist. Aussehen in css/onboard.css.
 // Bereiche und Orte sind dieselben Angaben wie im Fenster "Job search" (features/jobsearch.js), das Job radar fragt danach nicht noch einmal.
-import * as Q from "./core/search.js?v=1.3.196";
-import { esc } from "./core/util.js?v=1.3.196";
-import { allPlaces, jobPool } from "./google.js?v=1.3.196";
-import { cvPatch, readCv } from "./features/cvread.js?v=1.3.196";
-import { importFile } from "./features/basefiles.js?v=1.3.196";
-import { pick } from "./features/drive.js?v=1.3.196";
-import { LOGO } from "./stage.js?v=1.3.196";
-import { NAME } from "./brand.js?v=1.3.196";
+import * as Q from "./core/search.js?v=1.3.197";
+import { esc } from "./core/util.js?v=1.3.197";
+import { allPlaces, jobPool } from "./google.js?v=1.3.197";
+import { cvPatch, readCv } from "./features/cvread.js?v=1.3.197";
+import { importFile } from "./features/basefiles.js?v=1.3.197";
+import { pick } from "./features/drive.js?v=1.3.197";
+import { LOGO } from "./stage.js?v=1.3.197";
+import { NAME } from "./brand.js?v=1.3.197";
 
 const I = (p, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const P = {
