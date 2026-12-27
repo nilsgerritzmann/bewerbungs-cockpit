@@ -1,7 +1,7 @@
 // Alles, was man vom Pass sieht: die Seite "Pass" in den Settings und die Bausteine, die sie mit der Einrichtung teilt. Aussehen in css/pass.css.
-import { holdLook, passActive, passInfo, passLeft } from "./core/pass.js?v=1.3.200";
-import { loadPass, passCall } from "./google.js?v=1.3.200";
-import { reward } from "./passreward.js?v=1.3.200";
+import { holdLook, passActive, passInfo, passLeft } from "./core/pass.js?v=1.3.205";
+import { loadPass, passCall } from "./google.js?v=1.3.205";
+import { reward } from "./passreward.js?v=1.3.205";
 
 export const PRICE = "€29.99";
 const DAY = 864e5, BACK_DAYS = 14;

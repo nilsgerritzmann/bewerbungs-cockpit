@@ -74,7 +74,7 @@ test("Assistent: Schreibrecht für Entwürfe wird erst beim ersten Entwurf angef
   let body; await page.route("**/google-auth-start", (r) => { body = r.request().postDataJSON(); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ url: "http://localhost:5173/?google=" + (allowed ? "connected" : "denied") }) }); });
   const back = async () => { await page.getByRole("button", { name: "Allow and save draft" }).click(); await page.waitForURL(/google=|\/$/); };
   await expect.poll(() => sets.some((s) => s.path === "meta/chat" && s.data.msgs.some((m) => m.draft))).toBe(true); docs["meta/chat"] = sets.filter((s) => s.path === "meta/chat").at(-1).data;
-  await back(); await expect(page.locator("#toast")).toContainText("Drafts are not allowed yet"); expect(body).toMatchObject({ parts: ["drafts"], add: true }); expect(drafts).toEqual([]);
+  await back(); await expect(page.locator(".pgm", { hasText: "Drafts are not allowed yet" })).toBeVisible(); expect(body).toMatchObject({ parts: ["drafts"], add: true }); expect(drafts).toEqual([]); // die Meldung von Google steht daneben
   // Umweg: Freigabe kommt später an anderer Stelle, nach dem Neuladen entsteht der Entwurf trotzdem
   // Bricht die Anfrage dabei ab (Seite lädt neu, kein Netz), bleibt der Merker auch stehen
   await page.route("**/functions/v1/google", async (r) => { if (r.request().postDataJSON().tool === "create_draft" && !cut) { cut = true; return r.abort(); } return r.fallback(); });

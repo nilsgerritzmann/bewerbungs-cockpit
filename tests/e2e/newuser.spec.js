@@ -24,7 +24,10 @@ for (const width of [1440, 390]) test(`Einrichtung übersprungen: kein Google, d
   if (width < 700) await tab(page, "today");
   await expect(page.locator(".pSugg")).toBeHidden(); await expect(page.locator(".wrap")).not.toContainText(/Google|Gmail/); await shot(page, "leer-heute-" + width);
   if (width < 700) await tab(page, "pipeline");
+  // die Frage nach der Einführung steht unten links, am Handy verdeckt sie kein offenes Fenster
+  const card = page.locator(".pgm", { hasText: "New here?" }); await expect(card).toBeVisible();
   await page.getByRole("button", { name: "Add your first job" }).click(); await expect(page.getByRole("heading", { name: "Save a new job" })).toBeVisible();
+  if (width < 700) { await expect(card).toBeHidden(); await shot(page, "neue-stelle-" + width); await page.keyboard.press("Escape"); await expect(card).toBeVisible(); }
   expect(errors).toEqual([]);
 });
 

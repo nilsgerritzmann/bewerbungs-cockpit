@@ -72,3 +72,12 @@ test("Befüllen per Link: Land aus den Daten der Anzeige, ohne KI", async ({ pag
   await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch).toMatchObject({ location: "Linz an der Donau", country: "Austria" });
   expect(calls.some((c) => c.includes("/functions/v1/gemini"))).toBe(false);
 });
+
+test("Offenes Menü einer Stelle bleibt offen, wenn neue Daten das Fenster neu zeichnen", async ({ page }) => {
+  await start(page, { "apps/a": job("Alpha", "Berlin", { country: "Germany" }) });
+  await page.locator('[data-open="a"]').click();
+  await page.locator("#dMore").click();
+  const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
+  await page.evaluate(async (v) => (await import("/js/features/detail.js?v=" + v)).renderDetail(), v);
+  await expect(page.getByRole("button", { name: "Edit job" })).toBeVisible();
+});

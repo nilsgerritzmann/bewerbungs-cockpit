@@ -1,12 +1,12 @@
 // Karten im Board in eine andere Phase ziehen. Maus: ziehen. Touch: gedrückt halten, dann ziehen, damit Wischen und Tippen frei bleiben.
-import { googleOn } from './extras.js?v=1.3.200';
-import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.200';
-import { drop } from '../core/notify.js?v=1.3.200';
-import { S } from '../core/state.js?v=1.3.200';
-import { el } from '../core/ui.js?v=1.3.200';
-import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.200';
-import { renderAll } from './dashboard.js?v=1.3.200';
-import { evAdd } from './detail.js?v=1.3.200';
+import { googleOn } from './extras.js?v=1.3.205';
+import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.205';
+import { drop } from '../core/notify.js?v=1.3.205';
+import { S } from '../core/state.js?v=1.3.205';
+import { el } from '../core/ui.js?v=1.3.205';
+import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.205';
+import { renderAll } from './dashboard.js?v=1.3.205';
+import { evAdd } from './detail.js?v=1.3.205';
 
 /* Was sich beim Wechsel in eine Phase mit ändert, gleich wie bei den Knöpfen im Detailfenster */
 const NEXT={merkliste:'',anschreiben:'Adapt and send cover letter',beworben:'Waiting for a reply',test:'Prepare the test',interviews:'Prepare the interview',angebot:'Review the offer',absage:''};
@@ -90,10 +90,12 @@ export function initDrag(){
 const b=$('board');
 b.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='mouse'||e.button!==0||e.ctrlKey||S.bDrag)return;
-  const src=grab(e);if(!src)return;const x0=e.clientX,y0=e.clientY;let on=false;
+  let src=grab(e);if(!src)return;const id=idOf(src),x0=e.clientX,y0=e.clientY;let on=false;
   const move=ev=>{
     if(!(ev.buttons&1)){stop();finish(false);return}
-    if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<SLOP)return;if(!src.isConnected||!begin(src,x0,y0)){stop();return}on=true}
+    if(!on){if(Math.hypot(ev.clientX-x0,ev.clientY-y0)<SLOP)return;
+      if(!src.isConnected)src=[...b.querySelectorAll('[data-open],[data-pick]')].find(n=>idOf(n)===id); // zwischen Drücken und Ziehen neu gezeichnet
+      if(!src||!begin(src,x0,y0)){stop();return}on=true}
     if(!S.bDrag)return;
     S.bDrag.x=ev.clientX;S.bDrag.y=ev.clientY;place()};
   const up=()=>{stop();if(!on)return;

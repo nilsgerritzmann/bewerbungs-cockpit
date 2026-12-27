@@ -1,26 +1,26 @@
 // Start application: Ordner der Bewerbung, Kopie des Anschreibens oder unsere Vorlage, Anpassung an die Stelle, PDF. Die Dateien liegen bei uns (ownfiles.js), ältere Bewerbungen in Google Drive. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.200';
-import { toast, today } from '../core/util.js?v=1.3.200';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.200';
-import { user } from '../core/user.js?v=1.3.200';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.200';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.200';
-import { used } from '../track.js?v=1.3.200';
-import { supabase } from '../db.js?v=1.3.200';
-import { needPass, passLocked, passNote } from '../core/pass.js?v=1.3.200';
-import { connectGoogle, loadPass } from '../google.js?v=1.3.200';
-import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.200';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.200';
-import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.200';
-import { moveApp } from './drag.js?v=1.3.200';
-import { renderAll } from './dashboard.js?v=1.3.200';
-import { openViewer } from './files.js?v=1.3.200';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.200';
-import { compose } from './letteragent.js?v=1.3.200';
-import { adapt, canAdapt } from './letteradapt.js?v=1.3.200';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.200';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.200';
+import { S } from '../core/state.js?v=1.3.205';
+import { toast, today } from '../core/util.js?v=1.3.205';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.205';
+import { user } from '../core/user.js?v=1.3.205';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.205';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.205';
+import { used } from '../track.js?v=1.3.205';
+import { supabase } from '../db.js?v=1.3.205';
+import { needPass, passLocked, passNote } from '../core/pass.js?v=1.3.205';
+import { connectGoogle, loadPass } from '../google.js?v=1.3.205';
+import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.205';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.205';
+import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.205';
+import { moveApp } from './drag.js?v=1.3.205';
+import { renderAll } from './dashboard.js?v=1.3.205';
+import { openViewer } from './files.js?v=1.3.205';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.205';
+import { compose } from './letteragent.js?v=1.3.205';
+import { adapt, canAdapt } from './letteradapt.js?v=1.3.205';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.205';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.205';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
@@ -89,7 +89,7 @@ async function makeCopies(id){
   if(!r){if(!hasCv())throw uiErr('Add your CV first, the letter builds on it');src={id:'',lang:postingLang(a.job)};r=await begin({blank:{...await myHead(),lang:src.lang}})}
   await saveStart(id,{v:2,appId:id,company:a.company,status:'copied',busyAt:Date.now(),at:today,src:src.id,blank:!src.id,folder:r.folder,letter:r.letter,cv:r.cv,lang:src.lang||'',why,address:Array.isArray(a.address)?a.address:[],contact:a.contact||'',changes:[],warn:[],pdf:null},true);
   const p={lastMove:today,next:'Writing the cover letter',docs:withDocs(a,isOwn(r.folder.id)?[]:[['CV',r.cv],['Folder',r.folder]])};
-  if(a.phase==='merkliste'){p.phase='anschreiben';p.events=evAdd(a,'Application started')}
+  if(a.phase==='merkliste'){p.phase='anschreiben';p.events=evAdd(a,'Application started');if(S.mTab==='merkliste')S.mTab='active'} // am Handy folgt die Liste der Stelle
   await saveApp(id,p)}
 
 /* Alte Einträge derselben Bewerbung ersetzen, von Hand hinzugefügte bleiben */

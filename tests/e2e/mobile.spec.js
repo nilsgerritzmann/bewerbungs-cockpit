@@ -114,3 +114,10 @@ test("Settings: Startliste, jede Seite einzeln, Pfeil führt zurück", async ({ 
   await row("Delete data or account").click(); await expect(title).toHaveText("Delete data or account"); await row("Settings").click(); await expect(row("Sign out")).toBeVisible();
   await row("Back to settings").click(); await expect(d.locator(".stroot")).toBeVisible(); await row("Close").click(); await expect(d).toHaveCount(0); expect(errors).toEqual([]);
 });
+
+test("Start application aus Saved: die Liste folgt der Stelle nach Active", async ({ page }) => {
+  const { errors } = await open(page, { docs: { "meta/profile": { name: "Test Nutzer", done: true, text: "Praktikum Controlling" }, "apps/sv": job("Zeta KG", "merkliste") } });
+  await tab(page, "pipeline"); const chosen = page.locator('#board [role="tab"][aria-selected="true"]'); await expect(chosen).toContainText("Saved");
+  await page.locator('[data-open="sv"]').click(); await page.getByRole("button", { name: "Start application" }).click();
+  await expect(chosen).toContainText("Active"); await expect(page.locator('#board [data-open="sv"]')).toBeVisible(); expect(errors).toEqual([]);
+});

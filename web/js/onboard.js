@@ -1,16 +1,16 @@
 // Einrichtung für neue Nutzer: Begrüßung, CV, Bereiche, Orte, Beweggrund, Free oder Pass, Abschluss. Jede Frage zeigt daneben, wofür die Antwort gut ist. Aussehen in css/onboard.css.
 // Bereiche und Orte sind dieselben Angaben wie im Fenster "Job search" (features/jobsearch.js), das Job radar fragt danach nicht noch einmal.
-import * as Q from "./core/search.js?v=1.3.200";
-import { esc } from "./core/util.js?v=1.3.200";
-import { allPlaces, jobPool } from "./google.js?v=1.3.200";
-import { cvPatch, readCv } from "./features/cvread.js?v=1.3.200";
-import { importFile } from "./features/basefiles.js?v=1.3.200";
-import { pick } from "./features/drive.js?v=1.3.200";
-import { LOGO } from "./stage.js?v=1.3.200";
-import { NAME } from "./brand.js?v=1.3.200";
-import { passActive, passInfo } from "./core/pass.js?v=1.3.200";
-import { PRICE, activeText, buyPass, consent, legal } from "./passpage.js?v=1.3.200";
-import { reward } from "./passreward.js?v=1.3.200";
+import * as Q from "./core/search.js?v=1.3.205";
+import { esc } from "./core/util.js?v=1.3.205";
+import { allPlaces, jobPool } from "./google.js?v=1.3.205";
+import { cvPatch, readCv } from "./features/cvread.js?v=1.3.205";
+import { importFile } from "./features/basefiles.js?v=1.3.205";
+import { pick } from "./features/drive.js?v=1.3.205";
+import { LOGO } from "./stage.js?v=1.3.205";
+import { NAME } from "./brand.js?v=1.3.205";
+import { passActive, passInfo } from "./core/pass.js?v=1.3.205";
+import { PRICE, activeText, buyPass, consent, legal } from "./passpage.js?v=1.3.205";
+import { reward } from "./passreward.js?v=1.3.205";
 
 const I = (p, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const P = {
@@ -120,7 +120,7 @@ export function openSetup({ profile, save, signOut, onEnd }) {
     const has = form.text.trim(), msg = reading || cvErr;
     return (has && !reading ? `<div class="obgot"><span class="obic">${I(P.tick)}</span><div><b>${esc(form.cv?.file || "Your CV")}</b><span class="obn${cvErr ? " warn" : ""}" role="status">${esc(cvErr) || (form.cv ? "Ready to use" : "Added as text")}</span></div><button type="button" class="obb" data-a="cv" aria-label="Replace CV">Replace</button></div>`
       : `<button type="button" class="obdrop" data-a="cv" aria-label="Upload CV"${reading ? " disabled" : ""}><span class="obic">${I(P.up)}</span>Choose your CV<span class="obn${cvErr ? " warn" : ""}" role="status">${esc(msg) || "Word or PDF, or drop it here"}</span></button>`)
-      + `<button type="button" class="oblnk" data-a="paste">${paste ? "Hide text" : has ? "Show text" : "Paste as text instead"}</button>${paste ? `<textarea id="obCv" rows="6" aria-label="CV as text" placeholder="CV as text or bullet points">${esc(form.text)}</textarea>` : ""}`;
+      + (has && form.cv && !paste ? "" : `<button type="button" class="oblnk" data-a="paste">${paste ? "Hide text" : has ? "Show text" : "Paste as text instead"}</button>`) + `${paste ? `<textarea id="obCv" rows="6" aria-label="CV as text" placeholder="CV as text or bullet points">${esc(form.text)}</textarea>` : ""}`;
   };
   const chip = (a, val, label, on) => `<button type="button" class="obchip" data-a="${a}" data-v="${esc(val)}" aria-pressed="${on}">${esc(label)}</button>`;
   const placeChips = () => {
@@ -155,7 +155,7 @@ export function openSetup({ profile, save, signOut, onEnd }) {
     if (!file || reading) return;
     reading = "Reading " + file.name; cvErr = ""; draw();
     try {
-      const r = await readCv(file); Object.assign(form, cvPatch(r));
+      const r = await readCv(file); Object.assign(form, cvPatch(r)); paste = false;
       if (!form.name.trim()) form.name = r.name; if (!form.city.trim()) form.city = r.city;
       importFile("cv", file).catch((e) => console.warn("cv file", e)); // die Datei selbst, für die Bewerbungen
     } catch (e) { cvErr = e?.ui || "This file could not be read, try again"; if (/text/.test(cvErr)) paste = true; }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cleanBody } from "../../supabase/functions/_shared/geminibody.ts";
 import { okUrl, safeFetch } from "../../supabase/functions/_shared/safefetch.ts";
 import { overDay } from "../../supabase/functions/_shared/dayrule.ts";
-import { codes, isLocked, matchCode, usedBy } from "../../supabase/functions/_shared/invite.ts";
+import { codes, invited, isLocked, matchCode, usedBy } from "../../supabase/functions/_shared/invite.ts";
 
 const contents = [{ role: "user", parts: [{ text: "x" }] }];
 
@@ -42,6 +42,7 @@ test("Einladungscode: nur neue Konten sind gesperrt, solange ein Code gesetzt is
   assert.equal(isLocked("", neu), false);
   assert.equal(isLocked("abc", neu), true);
   assert.equal(isLocked("abc", null), true);
+  assert.equal(invited({ app_metadata: { ai: true } }), true); assert.equal(invited(neu), false); assert.equal(invited(null), false);
   assert.equal(isLocked("abc", { created_at: "2026-12-20T10:00:00.5+00:00" }), false);
   assert.equal(isLocked("abc", { ...neu, app_metadata: { ai: true } }), false);
   assert.deepEqual(codes(" Anna-7, ben 8;\ncarl9,, "), ["anna-7", "ben8", "carl9"]);

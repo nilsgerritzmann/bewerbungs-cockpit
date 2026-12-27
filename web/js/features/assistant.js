@@ -1,26 +1,26 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.200';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.200';
-import { S } from '../core/state.js?v=1.3.200';
-import { user } from '../core/user.js?v=1.3.200';
-import { norm } from './coverletter.js?v=1.3.200';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.200';
-import { modeInfo, renderTop } from './board.js?v=1.3.200';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.200';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.200';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.200';
-import { evAdd } from './detail.js?v=1.3.200';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.200';
-import { setDone } from './done.js?v=1.3.200';
-import { rsLine } from './research.js?v=1.3.200';
-import { ownQueries } from './mailquery.js?v=1.3.200';
-import { logGmail } from './maillog.js?v=1.3.200';
-import { needPass, passMissing } from '../core/pass.js?v=1.3.200';
-import { connectGoogle } from '../google.js?v=1.3.200';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.200';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.200';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.205';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.205';
+import { S } from '../core/state.js?v=1.3.205';
+import { user } from '../core/user.js?v=1.3.205';
+import { norm } from './coverletter.js?v=1.3.205';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.205';
+import { modeInfo, renderTop } from './board.js?v=1.3.205';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.205';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.205';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.205';
+import { evAdd } from './detail.js?v=1.3.205';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.205';
+import { setDone } from './done.js?v=1.3.205';
+import { rsLine } from './research.js?v=1.3.205';
+import { ownQueries } from './mailquery.js?v=1.3.205';
+import { logGmail } from './maillog.js?v=1.3.205';
+import { needPass, passMissing } from '../core/pass.js?v=1.3.205';
+import { connectGoogle } from '../google.js?v=1.3.205';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.205';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.205';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -453,8 +453,8 @@ function draftBox(m){
   const b=document.createElement('button');b.type='button';b.className='btn pri';b.textContent='Allow and save draft';
   b.onclick=async()=>{b.disabled=true;
     try{await saveDraft(m.id);return}catch(e){if(!e||e.code!=='service_off'){b.disabled=false;n.textContent=DRAFT_ERR;return}}
-    try{await saveChat();sessionStorage.setItem(DRAFT_KEY,m.id);await connectGoogle(['drafts'],true)}
-    catch(e){try{sessionStorage.removeItem(DRAFT_KEY)}catch(x){}b.disabled=false;n.textContent='Could not open Google. Try again in a moment.'}};
+    try{leaving=true;await saveChat();sessionStorage.setItem(DRAFT_KEY,m.id);await connectGoogle(['drafts'],true)}
+    catch(e){leaving=false;try{sessionStorage.removeItem(DRAFT_KEY)}catch(x){}b.disabled=false;n.textContent='Could not open Google. Try again in a moment.'}};
   if(m.draft.to)h.textContent+=' to '+m.draft.to.join(', ');box.append(h,t,n,b);return box}
 /* Legt den wartenden Entwurf an und ersetzt den Knopf durch die Bestätigung. Fehlt das Recht, kommt service_off. */
 async function saveDraft(id){
@@ -463,9 +463,10 @@ async function saveDraft(id){
   const live=S.chat.find(x=>x.id===id)||m,u=r&&r.viewUrl;delete live.draft;live.text='Your draft is saved in Gmail.';live.acts=[...(live.acts||[]),u&&/^https:/.test(u)?{t:draftLine(d),u}:{t:draftLine(d)}];renderChat();saveChat();toast('Draft saved in Gmail')}
 /* Zurück von Google: den wartenden Entwurf anlegen. Ohne Freigabe bleibt der Knopf stehen. Der Merker bleibt dann auch,
    mit ! für schon gemeldet, damit der Entwurf nach einem Umweg (Zurück, Freigabe in den Settings) oder einer abgebrochenen Anfrage (ohne code) trotzdem entsteht. */
-let resuming=false;
+let resuming=false,leaving=false; // leaving: die Seite geht gerade zu Google, der Entwurf entsteht erst nach der Rückkehr
+addEventListener('pageshow',()=>{leaving=false});
 async function resumeDraft(){
-  if(resuming)return;
+  if(resuming||leaving)return;
   let k='';try{k=sessionStorage.getItem(DRAFT_KEY)||''}catch(e){}
   const id=k.replace('!','');if(!id)return;
   const keep=v=>{try{if(v)sessionStorage.setItem(DRAFT_KEY,v);else sessionStorage.removeItem(DRAFT_KEY)}catch(e){}};

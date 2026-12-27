@@ -1,10 +1,10 @@
 // CV als Datei: PDF und Word werden im Browser gelesen, gespeichert wird nur der Text ohne Kontaktdaten (meta/profile, text und cv).
-import { S } from '../core/state.js?v=1.3.200';
-import { fmtD, today } from '../core/util.js?v=1.3.200';
-import { el } from '../core/ui.js?v=1.3.200';
-import { cleanCv, docxText } from './letterfacts.js?v=1.3.200';
-import { pdfText } from './pdfview.js?v=1.3.200';
-import { MAX, PDF, pick, typeOf } from './drive.js?v=1.3.200';
+import { S } from '../core/state.js?v=1.3.205';
+import { fmtD, today } from '../core/util.js?v=1.3.205';
+import { el } from '../core/ui.js?v=1.3.205';
+import { cleanCv, docxText } from './letterfacts.js?v=1.3.205';
+import { pdfText } from './pdfview.js?v=1.3.205';
+import { MAX, PDF, pick, typeOf } from './drive.js?v=1.3.205';
 
 const no=m=>Object.assign(new Error(m),{ui:m});
 const HEAD=/lebenslauf|curriculum|vitae|resume|résumé|profil|personal|persönlich|kontakt|contact|daten|details|erfahrung|experience|education|ausbildung|bildung|studium|summary|skills|kenntnisse|universit|hochschule|school|gmbh|manager|consultant|analyst|engineer|student|master|bachelor|trainee/i;
@@ -36,11 +36,11 @@ export function cvField(val,loaded){
   ta.rows=8;ta.placeholder='CV as text or bullet points';ta.setAttribute('aria-label','CV as text');ta.value=val.text||'';ta.hidden=true;
   const paint=()=>{const has=ta.value.trim();note.classList.remove('warn');
     note.textContent=!has?'Word or PDF file. Used for job matches, cover letters and interview prep':val.cv?val.cv.file+', '+fmtD(val.cv.at):'Added as text';
-    b.textContent=has?'Replace':'Upload';b.setAttribute('aria-label',(has?'Replace':'Upload')+' CV');link.textContent=ta.hidden?(has?'Show text':'Paste as text instead'):'Hide text'};
+    b.textContent=has?'Replace':'Upload';b.setAttribute('aria-label',(has?'Replace':'Upload')+' CV');link.textContent=ta.hidden?(has?'Show text':'Paste as text instead'):'Hide text';link.hidden=!!(has&&val.cv)&&ta.hidden};
   link.onclick=()=>{ta.hidden=!ta.hidden;paint();if(!ta.hidden)ta.focus()};
   ta.oninput=()=>{val.text=ta.value};
   b.onclick=()=>pick('.pdf,.docx',async f=>{b.disabled=true;note.classList.remove('warn');note.textContent='Reading '+f.name;
-    try{const x=await readCv(f);Object.assign(val,cvPatch(x));ta.value=x.text;await loaded?.(x,f);paint()}
-    catch(e){paint();note.textContent=e&&e.ui||'Could not save, try again';note.classList.add('warn');if(e&&e.ui&&/text/.test(e.ui)&&ta.hidden){ta.hidden=false;link.textContent='Hide text'}}
+    try{const x=await readCv(f);Object.assign(val,cvPatch(x));ta.value=x.text;await loaded?.(x,f);ta.hidden=true;paint()}
+    catch(e){paint();note.textContent=e&&e.ui||'Could not save, try again';note.classList.add('warn');if(e&&e.ui&&/text/.test(e.ui)&&ta.hidden){ta.hidden=false;link.textContent='Hide text';link.hidden=false}}
     b.disabled=false});
   box.append(r,ta,link);paint();return box}

@@ -1,23 +1,23 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.200";
-import { S } from "./core/state.js?v=1.3.200";
-import { user } from "./core/user.js?v=1.3.200";
-import { VERSION } from "./version.js?v=1.3.200";
-import { LOGO, TEST, local } from "./stage.js?v=1.3.200";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.200";
-import { slideShow } from "./slides.js?v=1.3.200";
-import { NAME, decorate } from "./brand.js?v=1.3.200";
-import { sample } from "./gemini.js?v=1.3.200";
-import { openSettings } from "./settings.js?v=1.3.200";
-import { invite, redeemInvite } from "./invite.js?v=1.3.200";
-import { captcha } from "./captcha.js?v=1.3.200";
-import { callGoogle, googleFinished, googleStatus, loadPass, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.200";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.200";
-import { notify } from "./core/notify.js?v=1.3.200";
-import { openSetup } from "./onboard.js?v=1.3.200";
-import { PRICE } from "./passpage.js?v=1.3.200";
-import { startIntroTour } from "./tour.js?v=1.3.200";
-import { startTracking } from "./track.js?v=1.3.200";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.205";
+import { S } from "./core/state.js?v=1.3.205";
+import { user } from "./core/user.js?v=1.3.205";
+import { VERSION } from "./version.js?v=1.3.205";
+import { LOGO, TEST, local } from "./stage.js?v=1.3.205";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.205";
+import { slideShow } from "./slides.js?v=1.3.205";
+import { NAME, decorate } from "./brand.js?v=1.3.205";
+import { sample } from "./gemini.js?v=1.3.205";
+import { openSettings } from "./settings.js?v=1.3.205";
+import { invite, redeemInvite } from "./invite.js?v=1.3.205";
+import { captcha } from "./captcha.js?v=1.3.205";
+import { callGoogle, googleFinished, googleStatus, loadPass, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.205";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.205";
+import { notify } from "./core/notify.js?v=1.3.205";
+import { openSetup } from "./onboard.js?v=1.3.205";
+import { PRICE } from "./passpage.js?v=1.3.205";
+import { startIntroTour } from "./tour.js?v=1.3.205";
+import { startTracking } from "./track.js?v=1.3.205";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -205,8 +205,9 @@ async function googleReturnMsg() {
   return [(GOOGLE_MSG[back] || "") + (googleReason ? " (" + googleReason + ")" : ""), back !== "connected"];
 }
 
-// Right after the setup one card asks whether to show the tour. It stays until it is answered
-function askForTour() { notify("New here?", { kind: "info", sub: "Four step tour", action: ["Show me", startIntroTour], ms: 0 }); }
+// Right after the setup one card asks whether to show the tour. It stays until it is answered.
+// On the phone it steps aside while a window is open (.pgquiet in css/mobile.css), so it never covers a button
+function askForTour() { notify("New here?", { kind: "info", sub: "Four step tour", action: ["Show me", startIntroTour], ms: 0 })?.classList.add("pgquiet"); }
 
 window.initProfile = () => {
   if (googleBack) setTimeout(async () => { say(...await googleReturnMsg()); }, 600);

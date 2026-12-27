@@ -105,6 +105,7 @@
   #mnav .bdg[hidden]{display:none}
   .fab,:root[data-look] .fab{display:none!important}
   .pgs,body:has(#fab[hidden]) .pgs{left:16px;right:16px;width:auto;bottom:calc(var(--nav) + 12px)}
+  body[data-win]:not([data-win=""]) .pgm.pgquiet,body:has(.msheet) .pgm.pgquiet,body:has(dialog[open]) .pgm.pgquiet,body.asopen .pgm.pgquiet{display:none}
   .dropbar{padding-bottom:0}
   html.dragon #mnav{visibility:hidden}
 

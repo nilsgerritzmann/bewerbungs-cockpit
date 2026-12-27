@@ -10,7 +10,15 @@ const profile = { "meta/profile": { name: "Test Nutzer", done: true } };
 const shot = async (page, name) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
 const col = (page, k) => page.locator(`.colm[data-col="${k}"]`);
 const mid = async (loc) => { const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+// Nach jedem Speichern lädt die App neu und zeichnet das Board nochmal. Erst ziehen, wenn es ruhig steht.
+const settle = (page) => page.evaluate(() => new Promise((done) => {
+  const end = () => { seen.disconnect(); done(); };
+  let t = setTimeout(end, 500);
+  const seen = new MutationObserver(() => { clearTimeout(t); t = setTimeout(end, 500); });
+  seen.observe(document.getElementById("board"), { childList: true, subtree: true });
+}));
 const mouseDrag = async (page, from, to, { drop = true } = {}) => {
+  await settle(page);
   const a = await mid(from);
   await page.mouse.move(a.x, a.y); await page.mouse.down();
   if (to === "rejected") { await page.mouse.move(a.x + 10, a.y + 10); to = page.locator(".dropno"); } // das Ziel erscheint erst beim Ziehen
@@ -75,6 +83,20 @@ test.describe("Maus", () => {
     await shot(page, "drag-desktop-danach");
     await card.click();
     await expect(page.locator("#drawer")).toContainText("Firma 1");
+  });
+
+  test("Board zeichnet zwischen Drücken und Ziehen neu: der Zug beginnt trotzdem", async ({ page }) => {
+    const { patches } = await mockBackend(page, { docs: many });
+    await page.goto("/");
+    const card = col(page, "beworben").locator(".card");
+    await expect(card).toContainText("Einzel AG");
+    await settle(page);
+    const a = await mid(card);
+    await page.mouse.move(a.x, a.y); await page.mouse.down();
+    await page.evaluate(() => { const b = document.getElementById("board"); b.innerHTML = b.innerHTML; });
+    const b = await mid(col(page, "test"));
+    await page.mouse.move(b.x, b.y, { steps: 8 }); await page.mouse.up();
+    await expect.poll(() => patches[0]?.patch.phase).toBe("test");
   });
 
   test("Zurück nach Applied behält das Bewerbungsdatum", async ({ page }) => {
