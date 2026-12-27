@@ -3,7 +3,11 @@
 
 let info = { on: false };
 export const passInfo = () => info;
-export function setPass(next) { info = next?.on ? next : { on: false }; dispatchEvent(new Event("pass")); return info; }
+export function setPass(next) {
+  info = next?.on ? next : { on: false };
+  if (globalThis.document) document.documentElement.dataset.plan = !info.on ? "" : live() ? "pass" : "free"; // Aussehen in css/pass.css
+  dispatchEvent(new Event("pass")); return info;
+}
 
 const live = () => !!info.until && Date.parse(info.until) > Date.now();
 export const passActive = () => info.on && live();

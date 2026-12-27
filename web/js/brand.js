@@ -12,7 +12,11 @@ export function decorate() {
   if (h && !h.parentElement.querySelector(".bw")) {
     const word = document.createElement("span"); word.className = "bw"; word.append(NAME, document.createElement("i"));
     const sym = document.createElement("img"); sym.className = "bs"; sym.src = "icons/fj/logo.svg"; sym.alt = NAME;
-    h.before(word, sym);
+    // Free oder Pass, ein Klick führt zur Seite "Pass". Ohne Bezahlschranke unsichtbar
+    const plan = document.createElement("button"); plan.type = "button"; plan.id = "planB";
+    const paint = () => { const p = document.documentElement.dataset.plan; plan.hidden = !p; plan.textContent = p === "pass" ? "Pass" : "Free"; plan.setAttribute("aria-label", p === "pass" ? "Your pass" : "Free plan, see the pass"); };
+    plan.onclick = () => dispatchEvent(new Event("need-pass")); addEventListener("pass", paint); paint();
+    h.before(word, sym); (h.parentElement.closest(".top") ?? h.parentElement).querySelector(".tline").append(plan);
   }
   const nav = document.querySelector('#mnav [data-nav="pipeline"] svg');
   if (nav) nav.innerHTML = BOARD;

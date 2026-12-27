@@ -8,7 +8,7 @@ import { evAdd, renderStart, save } from './detail.js?v=1.3.188';
 import { getSample, tagged } from '../core/bridge.js?v=1.3.188';
 import { used } from '../track.js?v=1.3.188';
 import { supabase } from '../db.js?v=1.3.188';
-import { needPass, passNote } from '../core/pass.js?v=1.3.188';
+import { needPass, passMissing, passNote } from '../core/pass.js?v=1.3.188';
 import { connectGoogle, loadPass } from '../google.js?v=1.3.188';
 import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.188';
 import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.188';
@@ -179,7 +179,7 @@ export function letterPanel(a,box){
     const draw=()=>{files.textContent='';const lib=S.lib,own=lib&&lib.letters.length;b.disabled=!lib||!own&&!hasCv();if(!lib)return;
       files.append(fileRow('letter',lib,TEMPLATE,draw));if(!lib.cv)files.append(fileRow('cv',lib,hasCv()?{...NOCV,note:'Word or PDF file, to send along with the letter'}:NOCV,draw))};
     draw();usable().then(x=>{S.lib=x;if(files.isConnected)draw()},e=>{console.warn('library',e);S.lib=S.lib||{letters:[],cv:null};if(files.isConnected)draw()});
-    f.append(l,w);r.append(b);const pn=passNote(id);if(pn)r.append(el('span','note clpass',pn));box.append(el('h2','','Application'),f,files,r);return}
+    f.append(l,w);if(passMissing(id)){b.classList.add('lk');f.inert=files.inert=true}r.append(b);const pn=passNote(id);if(pn)r.append(el('span','note clpass',pn));box.append(el('h2','','Application'),f,files,r);return}
   if(s.status==='copied'){
     if(elsewhere(id,s)){line('Application','Writing the cover letter in another window');return}
     line('Application','The cover letter is not finished yet',btn('Continue','pri',()=>needPass(NEED,id)||go(id)));return}

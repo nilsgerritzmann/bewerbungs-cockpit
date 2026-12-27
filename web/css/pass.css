@@ -27,3 +27,15 @@
 .ob .plc>b{display:block;text-align:center;font-size:17px;margin-top:14px}.ob .plc.dim{opacity:.3}.ob .plr{display:flex;justify-content:space-between;align-items:center;height:45px;font-size:14px}
 @media(max-width:760px){.ob .plo{padding:16px}.ob .plg{top:190px;left:-170px;right:-170px;grid-template-columns:repeat(4,1fr);gap:18px}.ob .obst:has(.plg){--k:.42!important}}
 .clbar:has(.clpass){align-items:center}.clbar .clpass{margin:0}
+
+/* Free: was den Pass braucht, ist grau und trägt ein Schloss. Mit Pass verschwindet beides. */
+:root{--lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9.5' rx='2.5'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
+:root[data-look] .btn.pri.lk{background:#E9EAEC;color:#55585F;border-color:transparent;display:inline-flex;align-items:center;gap:8px}:root[data-look] .btn.pri.lk:hover{background:#DFE1E4}
+.lk::before,#planB::before,:root[data-plan=free] :is(#fab,#mAs)::after{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:var(--lock) center/contain no-repeat;mask:var(--lock) center/contain no-repeat}
+#stP:has(.lk){background:#F6F6F7}#stP:has(.lk) :is([inert],h2){opacity:.5}
+:root[data-look][data-plan=free] #fab:not([aria-expanded=true]){background:#E9EAEC;color:#6B6E75;box-shadow:none}
+:root[data-plan=free] #mAs{color:#8B8E95;position:relative}:root[data-plan=free] :is(#fab,#mAs)::after{position:absolute;right:8px;bottom:8px;width:15px;height:15px;color:#3C3F45;background:#3C3F45}
+:root[data-plan=free] #fab[aria-expanded=true]::after{display:none}
+:root[data-plan=free] #fab svg{opacity:.45}
+#planB{align-self:center;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:0;border-radius:99px;background:#E9EAEC;color:#55585F;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}#planB[hidden]{display:none}
+#planB::before{width:13px;height:13px}:root[data-plan=pass] #planB{background:var(--lime);color:#10231B}:root[data-plan=pass] #planB::before{display:none}
