@@ -118,25 +118,19 @@ export const fileName=(who,company,type,date)=>[who,company,type,date].map(x=>on
 export const jobPlain=j=>!j||!Array.isArray(j.sections)?'':[j.intro,...j.sections.map(s=>(s.head||'')+'\n'+(s.items||[]).join('\n'))].filter(Boolean).join('\n\n').slice(0,14000);
 
 const planText=p=>[['Anforderungen und Belege für p2',p.needs.filter(n=>n.proof).map(n=>n.need+' → '+n.proof)],['Was an der Stelle reizt, für p3',p.pull.map(n=>n.task+' → '+n.reason)],['Unternehmen, für p4',p.company.map(n=>n.fact+(n.link?' → '+n.link:''))],['Zählt hier kaum',p.drop]].filter(x=>x[1].length).map(([h,l])=>h+'\n'+l.map(x=>'- '+x).join('\n')).join('\n');
-/* Übliche Länge der fünf Absätze in Zeichen, zusammen gut eine Seite mit Briefkopf */
-const SIZE=[190,900,680,680,130],LOW=[90,680,580,560,70],TOP=[280,1000,780,780,240];
 /* Jeder Absatz soll so lang werden wie in der Vorlage des Nutzers. Maß ist der hochgeladene Brief, weil Kopien davon mit jeder Bewerbung kürzer geworden sein können. */
 export function targets(st,o){
   /* Ohne eigenen Brief gelten übliche Längen */
-  if(o.blank)return st.body.map((p,i)=>{const l=SIZE[i]||150;return{n:p.n,goal:l,min:Math.round(l*(l>=300?.85:.6)),max:Math.round(l*(l>=300?1.1:1.5)),count:Math.max(1,Math.round(l/145))}});
+  if(o.blank)return st.body.map((p,i)=>{const l=[230,820,520,480,110][i]||150;return{n:p.n,goal:l,min:Math.round(l*(l>=300?.85:.6)),max:Math.round(l*(l>=300?1.1:1.5)),count:Math.max(1,Math.round(l/145))}});
   const src=o.srcBody||st.body.map(p=>p.text),up=String(o.original||'').split('\n').map(one).filter(Boolean),base=up.length===st.body.length?up:src;
   /* Der Absatz über die Stärken wird leicht zur Nacherzählung des CVs. Ein langer schrumpft deshalb auf zwei Drittel. */
   return st.body.map((p,i)=>{const l0=one(base[i]||p.text).length,l=i===1&&st.body.length>=4&&l0>900?Math.max(900,Math.round(l0*.66)):l0,big=l>=300;return{n:p.n,goal:l,min:Math.round(l*(big?.93:.65)),max:Math.round(l*(big?1.05:1.3))+(big?0:60),count:Math.max(1,Math.round(l/145))}})}
-/* Länge je Absatz des festen Aufbaus (Einstieg, Werdegang, Stelle, Unternehmen, Schluss). Die Vorlage gibt sie vor, wenn sie genauso gebaut ist, aber nie so kurz, dass Inhalt fehlt, und nie so lang, dass eine Seite nicht reicht. */
-export function sizes(st,o){
-  const t=!o.blank&&st.body.length===5?targets(st,o).map(g=>g.goal):SIZE;
-  return SIZE.map((d,n)=>{const goal=Math.min(TOP[n],Math.max(LOW[n],t[n]||d)),big=n>0&&n<4;return{n,goal,min:Math.round(goal*(big?.9:.5)),max:Math.round(goal*(big?1.08:1.4))+(big?0:40)}})}
 const sizeText=t=>'['+t.n+'] '+(t.count===1?'1 Satz':t.count+' bis '+(t.count+1)+' Sätze')+', '+t.min+' bis '+t.max+' Zeichen';
-/* Klang, gilt für alle Schritte, die Sätze schreiben. Maßstab von Nils (27.12.): gehoben und klar gebaut, nie Alltagssprache, aber auch nicht gekünstelt. */
-export const VOICE='Der Brief klingt gehoben, sachlich und souverän, wie ihn ein erfahrener Berufstätiger schreibt. Alltagssprache wie im Gespräch ist zu einfach, Bewerbungsfloskeln sind zu leer. Nutze den treffenden Fachbegriff und das genaue Verb. '
-  +'Die Sätze haben meist 14 bis 28 Wörter und verbinden einen Hauptgedanken mit seinem Grund, seinem Zweck oder seinem Ergebnis, etwa mit weil, indem, sodass, um zu oder einem Relativsatz. Keine Kette kurzer Hauptsätze, keine Schachtelsätze. '
-  +'Jeder Satz führt den vorigen erkennbar weiter. Satzanfänge wechseln, höchstens zwei Sätze eines Absatzes beginnen mit Ich. Dieselbe Wendung steht im Brief nur einmal. '
-  +'Übernimm nie etwas wörtlich von der Webseite oder aus der Anzeige, auch keine halben Sätze. Zahlen über die Firma, etwa Umsatz, Investitionen, Mitarbeiter, Kunden, Kilometer oder Jahreszahlen, stehen nie im Brief. Verbinde nichts künstlich.';
+/* Klang, gilt für alle Schritte, die Sätze schreiben */
+export const VOICE='Der Brief klingt, als würde der Bewerber es einem Menschen am Tisch erzählen, höflich, aber nicht feierlich. Lies jeden Satz in Gedanken laut. Was man so nie sagen würde, schreibst du einfacher. '
+  +'Verben statt Hauptwörter auf ung. Ein Satz trägt einen Gedanken. Kurze und längere Sätze wechseln sich ab. Jeder Satz knüpft an den davor an, sodass ein Gedanke entsteht und keine Liste. '
+  +'Nicht jeder Satz braucht einen Fakt und einen Bezug zum Bewerber, oft trägt ein Fakt zwei Sätze. Stapele keine Namen, Zahlen und Fachwörter, Übernimm nie etwas wörtlich von der Webseite oder aus der Anzeige, auch keine halben Sätze. Zahlen über die Firma, etwa Umsatz, Investitionen, Mitarbeiter, Kunden, Kilometer oder Jahreszahlen, stehen nie im Brief. Sag mit eigenen Worten, was dahintersteckt und was der Bewerber darüber denkt. '
+  +'Verbinde nichts künstlich. Passt ein Fakt nur mit Mühe zum Bewerber, lass ihn weg und erzähle dafür den anderen genauer. Dieselbe Wendung und dieselbe Ortsangabe stehen in einem Absatz nur einmal, das gilt auch für neue Sätze neben denen, die bleiben. Kein Satz nach dem Muster, dass etwas ihm etwas ermöglicht, bietet oder zeigt.';
 /* Vergangenes im Perfekt, so wie man es erzählt. Nur im Deutschen. */
 export const tense=st=>st.lang==='en'?'':' Was der Bewerber getan hat, steht im Perfekt, also ich habe gebacken und nicht ich backte oder buk, auch wenn der alte Brief das Präteritum nutzt. Das gilt auch in Nebensätzen und für das, was seine Arbeit bewirkt hat. Nur war, hatte und Modalverben wie konnte dürfen im Präteritum stehen. Damit es nicht eintönig wird, teilen sich zwei Handlungen ein habe, und Sätze fangen verschieden an.';
 /* Antwort auf die einmalige Frage aus der Einrichtung. Fehlt sie, ändert sich am Auftrag nichts. */
@@ -228,7 +222,7 @@ export function buildEdits(st,ans,o){
   /* Die KI nennt hier manchmal eine Station aus dem Werdegang. Es zählt nur, was im Kopf des alten Briefs steht. */
   const was0=st.head.map(p=>p.text).join('\n'),given=core(ans.oldCompany),line=slots[0]?core(slots[0].text.split('\v')[0]):'',old=has(was0,given)?given:line.split('-')[0].trim(),full=st.head.map(p=>{const e=edits.find(x=>x.n===p.n);return e?e.text:p.text}).join('\n')+'\n'+all;
   if(old&&core(o.company).toLowerCase()!==old.toLowerCase()&&has(full,old)&&!has(o.company,old))warn.push('The letter still mentions '+old);
-  const srcBody=o.srcBody||st.body.map(p=>p.text),was=srcBody.reduce((n,t)=>n+t.length,0),goal=o.wish?was:Math.min(was,sizes(st,o).reduce((n,g)=>n+g.goal,0));if(all.length<goal*.8)warn.push('The letter got much shorter, check whether something important is missing');if(all.length>was*1.08&&was>1500)warn.push('The letter got longer, check that it still fits on one page');
+  const srcBody=o.srcBody||st.body.map(p=>p.text),was=srcBody.reduce((n,t)=>n+t.length,0),goal=o.wish?was:Math.min(was,targets(st,o).reduce((n,g)=>n+g.goal,0));if(all.length<goal*.8)warn.push('The letter got much shorter, check whether something important is missing');if(all.length>was*1.08&&was>1500)warn.push('The letter got longer, check that it still fits on one page');
   const bad=unproven(all,{...o,srcBody}),odd=bad.filter(x=>/^\d/.test(x)),tool=bad.filter(x=>!/^\d/.test(x));if(odd.length)warn.push('Check '+(odd.length>1?'these numbers':'this number')+', not found in your documents, '+odd.slice(0,4).join(', '));
   if(tool.length)warn.push('Check '+tool.slice(0,4).join(', ')+', not found in your letter, CV or profile');
   if(!keep)srcBody.forEach((t,i)=>{if(t.length>300&&body[i]&&one(t)===one(body[i].text))warn.push('Paragraph '+(i+1)+' is unchanged, check whether it fits this job')});
