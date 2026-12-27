@@ -31,11 +31,16 @@
 /* Free: was den Pass braucht, ist grau und trägt ein Schloss. Mit Pass verschwindet beides. */
 :root{--lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9.5' rx='2.5'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
 :root[data-look] .btn.pri.lk{background:#E9EAEC;color:#55585F;border-color:transparent;display:inline-flex;align-items:center;gap:8px}:root[data-look] .btn.pri.lk:hover{background:#DFE1E4}
-.lk::before,#planB::before,:root[data-plan=free] :is(#fab,#mAs)::after{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:var(--lock) center/contain no-repeat;mask:var(--lock) center/contain no-repeat}
+.lk::before,#planB::before,:root[data-plan=free] #mAs::after,:root[data-plan=free] #fab[aria-expanded=false] .i::after{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:var(--lock) center/contain no-repeat;mask:var(--lock) center/contain no-repeat}
 #stP:has(.lk){background:#F6F6F7}#stP:has(.lk) :is([inert],h2){opacity:.5}
-:root[data-look][data-plan=free] #fab:not([aria-expanded=true]){background:#E9EAEC;color:#6B6E75;box-shadow:none}
-:root[data-plan=free] #mAs{color:#8B8E95;position:relative}:root[data-plan=free] :is(#fab,#mAs)::after{position:absolute;right:8px;bottom:8px;width:15px;height:15px;color:#3C3F45;background:#3C3F45}
-:root[data-plan=free] #fab[aria-expanded=true]::after{display:none}
-:root[data-plan=free] #fab svg{opacity:.45}
-#planB{align-self:center;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:0;border-radius:99px;background:#E9EAEC;color:#55585F;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}#planB[hidden]{display:none}
+:root[data-plan=free] #fab[aria-expanded=false]{--astab:#D5D7DA;color:#55585F}:root[data-plan=free] #fab .i{gap:4px}:root[data-plan=free] #fab[aria-expanded=false] .i::after{width:min(12px,calc(var(--astw) - 2px));height:12px}
+:root[data-plan=free] #mAs{color:#8B8E95;position:relative}:root[data-plan=free] #mAs::after{position:absolute;right:8px;bottom:8px;width:15px;height:15px;background:#3C3F45}
+#planB{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:0;border-radius:99px;background:#E9EAEC;color:#55585F;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}#planB[hidden]{display:none}
 #planB::before{width:13px;height:13px}:root[data-plan=pass] #planB{background:var(--lime);color:#10231B}:root[data-plan=pass] #planB::before{display:none}
+
+/* Nach dem Kauf (passreward.js) */
+.pwin{width:min(480px,calc(100vw - 32px));padding:32px 24px 24px;text-align:center;overflow:hidden}.pwin::backdrop{animation:rkin .2s}.pwin.bye::backdrop{opacity:0;transition:opacity .28s}
+.pwin p{margin:6px 0 24px;font-size:15px}.pwin .btn.pri{width:100%;height:44px;justify-content:center;font-size:15px}
+.pwdeck{position:relative;height:164px;margin-bottom:20px}.pwdeck>div{position:absolute;left:50%;top:12px;width:124px;height:140px;margin-left:-62px;box-sizing:border-box;padding:0 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 18px rgba(16,35,27,.1)}
+.pwdeck>div:nth-child(2){z-index:1}.pwdeck svg{color:var(--blue)}.pwdeck b{font-size:15px;line-height:20px;font-weight:600}
+@media(max-width:700px){.pwdeck>div{width:102px;margin-left:-51px;padding:0 6px}.pwdeck b{font-size:13px;line-height:18px}}

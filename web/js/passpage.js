@@ -1,6 +1,7 @@
 // Alles, was man vom Pass sieht: die Seite "Pass" in den Settings und die Bausteine, die sie mit der Einrichtung teilt. Aussehen in css/pass.css.
-import { passActive, passInfo, passLeft } from "./core/pass.js?v=1.3.188";
-import { loadPass, passCall } from "./google.js?v=1.3.188";
+import { passActive, passInfo, passLeft } from "./core/pass.js?v=1.3.191";
+import { loadPass, passCall } from "./google.js?v=1.3.191";
+import { reward } from "./passreward.js?v=1.3.191";
 
 export const PRICE = "€29.99";
 const DAY = 864e5, BACK_DAYS = 14;
@@ -16,8 +17,9 @@ const IC = {
   talk: '<path d="M20 12a7.5 7.5 0 0 1-7.5 7.5c-1.2 0-2.4-.3-3.4-.8L4.5 20l1.3-4.3A7.5 7.5 0 1 1 20 12z"/>',
   mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>',
 };
-const FEATS = [["letter", "30 cover letters", "Built on your CV and each job ad"], ["talk", "Interview preparation", "Briefing and practice for each interview"], ["mail", "Assistant and Gmail", "Plans your day and spots replies"]];
-const feats = () => html("cf", FEATS.map(([i, t, n]) => `<div class="cfr"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[i]}</svg><div><b>${t}</b><span>${n}</span></div></div>`).join(""));
+export const icon = (name, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[name]}</svg>`;
+export const FEATS = [["letter", "30 cover letters", "Built on your CV and each job ad"], ["talk", "Interview preparation", "Briefing and practice for each interview"], ["mail", "Assistant and Gmail", "Plans your day and spots replies"]];
+const feats = () => html("cf", FEATS.map(([i, t, n]) => `<div class="cfr">${icon(i, 22)}<div><b>${t}</b><span>${n}</span></div></div>`).join(""));
 const total = () => html("ctot", `<div><b>3-month pass</b><span>Pay once, ends by itself</span></div><strong>${PRICE}</strong>`);
 
 /** Das Häkchen vor der Zahlung, nie vorausgewählt. miss() zeigt in Rot, dass es fehlt. */
@@ -68,7 +70,10 @@ export function passPanel({ row, list, foot, sub, flash, why, back, changed }) {
       if (!ok.box.checked) { ok.miss(); return; }
       go.disabled = true; msg.textContent = "";
       try {
-        if (await buyPass()) { flash(activeText()); if (back) { back(); return; } adding = false; draw(); node.parentElement?.scrollTo(0, 0); return; }
+        if (await buyPass()) {
+          if (back) back(); else { adding = false; draw(); node.parentElement?.scrollTo(0, 0); }
+          reward(); return;
+        }
       } catch (e) { msg.textContent = e.message; msg.dataset.state = "err"; }
       go.disabled = false;
     });

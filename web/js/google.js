@@ -1,9 +1,9 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.190";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.190";
-import { fnName } from "./stage.js?v=1.3.190";
-import { failed } from "./track.js?v=1.3.190";
-import { passInfo, setPass } from "./core/pass.js?v=1.3.190";
+import { renewSession, supabase } from "./db.js?v=1.3.191";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.191";
+import { fnName } from "./stage.js?v=1.3.191";
+import { failed } from "./track.js?v=1.3.191";
+import { passInfo, setPass } from "./core/pass.js?v=1.3.191";
 
 const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off", "ai_locked", "no_pass"];
 const err = (code, message) => Object.assign(new Error(message), { code });

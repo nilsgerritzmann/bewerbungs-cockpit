@@ -16,7 +16,7 @@ export function decorate() {
     const plan = document.createElement("button"); plan.type = "button"; plan.id = "planB";
     const paint = () => { const p = document.documentElement.dataset.plan; plan.hidden = !p; plan.textContent = p === "pass" ? "Pass" : "Free"; plan.setAttribute("aria-label", p === "pass" ? "Your pass" : "Free plan, see the pass"); };
     plan.onclick = () => dispatchEvent(new Event("need-pass")); addEventListener("pass", paint); paint();
-    h.before(word, sym); (h.parentElement.closest(".top") ?? h.parentElement).querySelector(".tline").append(plan);
+    h.before(word, sym); h.after(plan);
   }
   const nav = document.querySelector('#mnav [data-nav="pipeline"] svg');
   if (nav) nav.innerHTML = BOARD;

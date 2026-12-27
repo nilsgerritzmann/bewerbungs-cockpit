@@ -17,6 +17,7 @@ const start = (page) => page.locator("#drawer").getByRole("button", { name: "Sta
 const job = async (page, id = "a2") => { await page.evaluate(async (x) => { const v = document.querySelector("script[src*='app.js']").src.split("?")[1]; (await import("/js/features/detail.js?" + v)).openDetail(x); }, id); await expect(start(page)).toBeEnabled(); };
 const go = (page) => st(page).getByRole("button", { name: "Continue to payment" });
 const pay = (page) => page.getByRole("dialog", { name: "Test payment" });
+const won = (page) => page.getByRole("dialog", { name: "Your pass is active" });
 const live = (at, x = {}) => ({ until: at(90), total: 30, used: 3, bought: [{ kind: "test", cents: 2999, at: at(-1) }], jobs: [], ...x });
 
 for (const size of ["desk", "phone"]) test(`Von der Stelle zum Pass und zurück, gestartet wird nichts (${size})`, async ({ page }) => {
@@ -29,7 +30,7 @@ for (const size of ["desk", "phone"]) test(`Von der Stelle zum Pass und zurück,
   await go(page).click(); await shot(page, size + "-4-zahlung"); await pay(page).getByRole("button", { name: "Cancel" }).click(); await expect(st(page).getByRole("checkbox")).toBeChecked(); await expect(go(page)).toBeEnabled(); expect(m.sent).toEqual([]);
   await go(page).click(); await page.keyboard.press("Escape"); await expect(pay(page)).toHaveCount(0); await expect(st(page)).toBeVisible();
   await go(page).click(); await pay(page).getByRole("button", { name: "Pay" }).click();
-  await expect(st(page)).toHaveCount(0); await expect(page.getByText("Your pass is active until")).toBeVisible(); await expect(start(page)).toBeVisible(); await expect(page.locator("#drawer")).not.toContainText("Needs a pass"); await shot(page, size + "-5-zurueck");
+  await expect(st(page)).toHaveCount(0); await expect(won(page)).toContainText(/30 applications until \d/); await page.waitForTimeout(1100); await shot(page, size + "-4b-karten"); await won(page).getByRole("button", { name: "Continue" }).click(); await expect(won(page)).toHaveCount(0); await expect(page.locator(".lk")).toHaveCount(0); await expect(page.locator("#planB")).toHaveText("Pass"); await expect(start(page)).toBeVisible(); await expect(page.locator("#drawer")).not.toContainText("Needs a pass"); await shot(page, size + "-5-zurueck");
   expect(m.sent).toEqual([{ buy: true, consent: true }]); expect(m.ai).toEqual([]); expect(m.errors).toEqual([]);
 });
 
@@ -37,7 +38,7 @@ for (const size of ["desk", "phone"]) test(`Laufender Pass: Rest, zweiter Pass, 
   const m = await open(page, size, (at) => live(at)); await page.click("#setupBtn");
   if (size === "phone") { await shot(page, "phone-6-liste"); await expect(st(page).locator(".stroot")).toContainText("PassActive"); await st(page).locator(".stroot").getByText("Pass", { exact: true }).click(); } else await st(page).getByRole("tab", { name: "Pass" }).click();
   await expect(st(page).locator(".cbig")).toHaveText("27applications left"); await expect(st(page)).toContainText("€29.99"); await shot(page, size + "-7-aktiv");
-  await st(page).getByRole("button", { name: "Add", exact: true }).click(); await expect(st(page)).toContainText("A new pass adds 30 applications and 3 months"); await st(page).getByRole("checkbox").check(); await go(page).click(); await pay(page).getByRole("button", { name: "Pay" }).click();
+  await st(page).getByRole("button", { name: "Add", exact: true }).click(); await expect(st(page)).toContainText("A new pass adds 30 applications and 3 months"); await st(page).getByRole("checkbox").check(); await go(page).click(); await pay(page).getByRole("button", { name: "Pay" }).click(); await won(page).getByRole("button", { name: "Continue" }).click(); await expect(won(page)).toHaveCount(0);
   await expect(st(page).locator(".cbig")).toHaveText("57applications left");
   await st(page).getByRole("button", { name: "Withdraw" }).click(); await expect(st(page)).toContainText("You get €56.98 back"); await shot(page, size + "-8-widerruf"); await st(page).getByRole("button", { name: "Confirm withdrawal" }).click();
   await expect(go(page)).toBeVisible(); await expect(st(page)).toContainText("Always free are"); await shot(page, size + "-9-frei"); expect(m.errors).toEqual([]);
@@ -66,7 +67,7 @@ for (const size of ["desk", "phone"]) test(`Assistent und Interview-Vorbereitung
 test("Der Server lehnt ab: die Stelle nennt den Grund und führt zur Seite", async ({ page }) => {
   const m = await open(page, "desk", (at) => live(at)); await page.route("**/functions/v1/gemini", (r) => (r.request().postDataJSON().status ? r.fallback() : r.fulfill({ status: 402, json: { error: "no_pass", message: "You need a pass for this" } })));
   await page.route("**/functions/v1/google", (r) => r.fulfill({ status: 503, json: { error: "x" } })); m.s.until = null; await job(page); await start(page).click();
-  await job(page, "a2").catch(() => {}); await expect(page.locator("#drawer")).toContainText("You need a pass for this"); await page.getByRole("button", { name: "See the pass" }).click(); await expect(st(page)).toContainText("You need a pass to start an application");
+  await job(page, "a2").catch(() => {}); await expect(page.locator("#drawer")).toContainText("You need a pass for this"); await page.getByRole("button", { name: "See the pass", exact: true }).click(); await expect(st(page)).toContainText("You need a pass to start an application");
 });
 
 test("Ohne Bezahlschranke bleibt alles wie bisher", async ({ page }) => {
@@ -84,7 +85,7 @@ for (const size of ["desk", "phone"]) test(`Einrichtung: Wahl zwischen Free und 
   await plan("3-month pass").click(); await b("Continue to payment").click(); await expect(page.locator(".ob .pwc")).toContainText("Tick this box"); await shot(page, size + "-22-pass");
   await page.locator(".ob .pwc input").check(); await b("Continue to payment").click(); await pay(page).getByRole("button", { name: "Cancel" }).click(); await expect(plan("3-month pass")).toHaveAttribute("aria-checked", "true"); await expect(page.locator(".ob .pwc input")).toBeChecked();
   expect(await page.evaluate(() => { const f = document.querySelector(".obfoot").getBoundingClientRect(); return f.bottom <= innerHeight && document.querySelector(".obbody").scrollWidth <= document.querySelector(".obbody").clientWidth + 1; })).toBe(true);
-  await b("Continue to payment").click(); await pay(page).getByRole("button", { name: "Pay" }).click(); await expect(page.locator(".ob")).toContainText("Your pass is active until"); await shot(page, size + "-23-ende"); expect(p.sent).toHaveLength(1); expect(errors).toEqual([]);
+  await b("Continue to payment").click(); await pay(page).getByRole("button", { name: "Pay" }).click(); await won(page).getByRole("button", { name: "Continue" }).click(); await expect(won(page)).toHaveCount(0); await expect(page.locator(".ob")).toContainText("Your pass is active until"); await shot(page, size + "-23-ende"); expect(p.sent).toHaveLength(1); expect(errors).toEqual([]);
 });
 
 test("Preis steht beim Registrieren nur in der Testversion", async ({ page }) => {
