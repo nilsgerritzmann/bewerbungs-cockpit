@@ -1,21 +1,21 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { googleOn } from './extras.js?v=1.3.189';
-import { phaseRow } from './mobile.js?v=1.3.189';
-import { placeOf } from '../core/country.js?v=1.3.189';
-import { quietWeek } from './board.js?v=1.3.189';
-import { S } from '../core/state.js?v=1.3.189';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.189';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.189';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.189';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.189';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.189';
-import { drawJob, fillAgain } from './job.js?v=1.3.189';
-import { radarSet } from './radar.js?v=1.3.189';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.189';
-import { moveApp } from './drag.js?v=1.3.189';
-import { docCount, showDocs } from './files.js?v=1.3.189';
-import { fillFailed, openManual } from './manual.js?v=1.3.189';
-import { getDb } from '../core/bridge.js?v=1.3.189';
+import { googleOn } from './extras.js?v=1.3.190';
+import { phaseRow } from './mobile.js?v=1.3.190';
+import { placeOf } from '../core/country.js?v=1.3.190';
+import { quietWeek } from './board.js?v=1.3.190';
+import { S } from '../core/state.js?v=1.3.190';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.190';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.190';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.190';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.190';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.190';
+import { drawJob, fillAgain } from './job.js?v=1.3.190';
+import { radarSet } from './radar.js?v=1.3.190';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.190';
+import { moveApp } from './drag.js?v=1.3.190';
+import { docCount, showDocs } from './files.js?v=1.3.190';
+import { fillFailed, openManual } from './manual.js?v=1.3.190';
+import { getDb } from '../core/bridge.js?v=1.3.190';
 
 
 /* true, wenn gespeichert. Sonst steht die Meldung schon da. */

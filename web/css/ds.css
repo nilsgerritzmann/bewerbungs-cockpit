@@ -371,10 +371,10 @@
 :root[data-look] .spick{position:relative}
 
 /* ===== Assistant: slim tab on the right window edge, the panel slides out with it (phones use the top bar instead) ===== */
-:root{--asm:max(16px,2vw);--astw:clamp(12px,2vw - 6px,22px);--asw:340px}
-.fab{position:fixed;right:0;top:50%;z-index:140;width:var(--asm);height:64px;margin:-32px 0 0;padding:0;border:0;background:none;color:#fff;outline:0;cursor:pointer;font-family:inherit;transition:right .24s cubic-bezier(.2,.8,.2,1),opacity .2s}
-.fab .s{position:absolute;right:0;top:0;bottom:0;width:var(--astw);display:flex;align-items:center;overflow:hidden;background:var(--blue);border-radius:10px 0 0 10px;font-weight:600;font-size:13px;line-height:1;transition:width .22s cubic-bezier(.2,.8,.2,1),top .22s,bottom .22s}
-.fab .f{position:absolute;right:0;top:-9px;width:9px;height:9px;color:var(--blue);transition:top .22s,bottom .22s}
+:root{--asm:max(16px,2vw);--astw:clamp(12px,2vw - 6px,22px);--asw:340px;--astab:#4c8a6c}
+.fab{position:fixed;right:0;top:50%;z-index:140;width:var(--asm);height:64px;margin:-32px 0 0;padding:0;border:0;background:none;color:#fff;outline:0;cursor:pointer;font-family:inherit;transition:right .24s cubic-bezier(.2,.8,.2,1),opacity .2s,color .2s}
+.fab .s{position:absolute;right:0;top:0;bottom:0;width:var(--astw);display:flex;align-items:center;overflow:hidden;background:var(--astab);border-radius:10px 0 0 10px;font-weight:600;font-size:13px;line-height:1;transition:width .22s cubic-bezier(.2,.8,.2,1),top .22s,bottom .22s}
+.fab .f{position:absolute;right:0;top:-9px;width:9px;height:9px;color:var(--astab);transition:top .22s,bottom .22s}
 .fab .f+.f{top:auto;bottom:-9px;transform:scaleY(-1)}
 .fab .i{flex:none;width:var(--astw);display:grid;place-items:center;transition:width .22s}
 .fab .i svg{width:min(15px,calc(var(--astw) - 2px));height:auto}
@@ -384,7 +384,8 @@
 .fab[aria-expanded=false]:focus-visible .s{width:118px;top:10px;bottom:10px}
 .fab[aria-expanded=false]:focus-visible .f{top:1px}.fab[aria-expanded=false]:focus-visible .f+.f{top:auto;bottom:1px}
 .fab[aria-expanded=false]:focus-visible .i{width:38px}.fab[aria-expanded=false]:focus-visible .l{opacity:1}
-.fab[aria-expanded=true]:focus-visible .s{filter:brightness(1.25)}
+.fab[aria-expanded=true]{--astab:#ededef;color:#62646b}
+.fab[aria-expanded=true]:focus-visible .s{filter:brightness(.94)}
 @media(hover:hover){
   .fab[aria-expanded=false]:hover .s{width:118px;top:10px;bottom:10px}
   .fab[aria-expanded=false]:hover .f{top:1px}.fab[aria-expanded=false]:hover .f+.f{top:auto;bottom:1px}
