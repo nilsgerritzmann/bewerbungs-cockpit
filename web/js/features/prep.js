@@ -1,15 +1,15 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.192';
-import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.192';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.192';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.192';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.192';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.192';
-import { evAdd, renderDetail } from './detail.js?v=1.3.192';
-import { invExtract, mailOf } from './mail.js?v=1.3.192';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.192';
-import { RS_PARTS, startResearch } from './research.js?v=1.3.192';
-import { jobBody } from './job.js?v=1.3.192';
+import { S } from '../core/state.js?v=1.3.193';
+import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.193';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.193';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.193';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.193';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.193';
+import { evAdd, renderDetail } from './detail.js?v=1.3.193';
+import { invExtract, mailOf } from './mail.js?v=1.3.193';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.193';
+import { RS_PARTS, startResearch } from './research.js?v=1.3.193';
+import { jobBody } from './job.js?v=1.3.193';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};

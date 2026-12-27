@@ -300,7 +300,6 @@ select.fld{height:40px;-webkit-appearance:none;appearance:none;padding:8px 36px 
 .asf .asb{width:42px;height:42px;padding:0;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;transition:transform .15s,background-color .2s}.asb:active{transform:scale(.92)}.asb svg{display:block}
 .asf textarea{flex:1;resize:none;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:var(--panel);font-size:15px;line-height:1.4;max-height:120px;min-height:42px}
 @media(max-width:600px),(pointer:coarse){.asf textarea{font-size:15px}}
-.vp{background:var(--orgBg);color:var(--orgInk);border:0;cursor:pointer;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.as{left:0;right:0;bottom:0;width:100%;height:86vh;border-radius:16px 16px 0 0}}
 .mtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.mtabs::-webkit-scrollbar{display:none}
 .mtabs button{flex:none;min-height:40px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);padding:0 14px;font-size:15px;display:flex;align-items:center;gap:6px}

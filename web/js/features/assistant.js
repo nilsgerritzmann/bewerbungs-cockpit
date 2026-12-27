@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.192';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.192';
-import { S } from '../core/state.js?v=1.3.192';
-import { user } from '../core/user.js?v=1.3.192';
-import { norm } from './coverletter.js?v=1.3.192';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.192';
-import { modeInfo, renderTop } from './board.js?v=1.3.192';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.192';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.192';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.192';
-import { evAdd } from './detail.js?v=1.3.192';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.192';
-import { setDone } from './done.js?v=1.3.192';
-import { rsLine } from './research.js?v=1.3.192';
-import { ownQueries } from './mailquery.js?v=1.3.192';
-import { logGmail } from './maillog.js?v=1.3.192';
-import { connectGoogle } from '../google.js?v=1.3.192';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.192';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.192';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.193';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.193';
+import { S } from '../core/state.js?v=1.3.193';
+import { user } from '../core/user.js?v=1.3.193';
+import { norm } from './coverletter.js?v=1.3.193';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.193';
+import { modeInfo, renderTop } from './board.js?v=1.3.193';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.193';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.193';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.193';
+import { evAdd } from './detail.js?v=1.3.193';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.193';
+import { setDone } from './done.js?v=1.3.193';
+import { rsLine } from './research.js?v=1.3.193';
+import { ownQueries } from './mailquery.js?v=1.3.193';
+import { logGmail } from './maillog.js?v=1.3.193';
+import { connectGoogle } from '../google.js?v=1.3.193';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.193';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.193';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -510,8 +510,7 @@ export function renderChat(){
   $('asQ').innerHTML=QUICK.map(q=>'<button type="button" data-q="'+esc(q)+'"'+(S.chatBusy?' disabled':'')+'>'+esc(q)+'</button>').join('');
 }
 export function renderVorg(){
-  const r=ASSISTANT_ON?activeRules():[];const v=$('vorg');if(!v)return;
-  v.innerHTML=r.map(x=>'<button type="button" class="pill vp" data-asopen title="'+esc(x.text)+'">'+esc(x.text.length>34?x.text.slice(0,32)+'…':x.text)+'</button>').join('');
+  const r=ASSISTANT_ON?activeRules():[];
   const h=$('asR');if(h)h.textContent=r.length?r.length+' rule'+(r.length>1?'s':'')+' active':'';
 }
 /* In the full window layout the panel ends level with the week row, not with the window */
@@ -532,7 +531,6 @@ $('fab').hidden=!ASSISTANT_ON;
 $('fab').onclick=()=>asToggle();
 addEventListener('resize',fitAs);if(window.ResizeObserver)new ResizeObserver(fitAs).observe(document.querySelector('.lay'));
 $('asX').onclick=()=>asToggle(false);
-$('vorg').addEventListener('click',e=>{if(e.target.closest('[data-asopen]'))asToggle(true)});
 $('asQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)asSend(b.dataset.q)});
 $('asF').onsubmit=e=>{e.preventDefault();if(S.chatBusy){if(CUR&&CUR.ctrl)CUR.ctrl.abort();return}const i=$('asI');const v=i.value;if(!v.trim())return;i.value='';i.style.height='';asSend(v)};
 $('asI').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!S.chatBusy)$('asF').requestSubmit()}});
