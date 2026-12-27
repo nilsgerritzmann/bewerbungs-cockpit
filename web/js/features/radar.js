@@ -1,17 +1,17 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.187';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.187';
-import { norm } from './coverletter.js?v=1.3.187';
-import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.187';
-import { MOB } from './board.js?v=1.3.187';
-import { sheet } from './mobile.js?v=1.3.187';
-import { anorm } from './calendar.js?v=1.3.187';
-import { mcpCall } from './assistant.js?v=1.3.187';
-import { renderAll } from './dashboard.js?v=1.3.187';
-import { openDetail } from './detail.js?v=1.3.187';
-import { getDb } from '../core/bridge.js?v=1.3.187';
-import { fillRadar, listRadar, readBoards } from '../google.js?v=1.3.187';
-import { openSettings } from '../settings.js?v=1.3.187';
+import { S } from '../core/state.js?v=1.3.189';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.189';
+import { norm } from './coverletter.js?v=1.3.189';
+import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.189';
+import { MOB } from './board.js?v=1.3.189';
+import { sheet } from './mobile.js?v=1.3.189';
+import { anorm } from './calendar.js?v=1.3.189';
+import { mcpCall } from './assistant.js?v=1.3.189';
+import { renderAll } from './dashboard.js?v=1.3.189';
+import { openDetail } from './detail.js?v=1.3.189';
+import { getDb } from '../core/bridge.js?v=1.3.189';
+import { fillRadar, listRadar, readBoards } from '../google.js?v=1.3.189';
+import { openSettings } from '../settings.js?v=1.3.189';
 
 
 /* Job-Radar: Die Liste kommt fertig sortiert vom Server (Funktion radar) und wird nicht gespeichert. In der Sammlung radar stehen nur die Stellen, die der Nutzer gespeichert oder ausgeblendet hat, dazu ältere Vorschläge.

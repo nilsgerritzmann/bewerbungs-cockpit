@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.187';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.187';
-import { S } from '../core/state.js?v=1.3.187';
-import { user } from '../core/user.js?v=1.3.187';
-import { norm } from './coverletter.js?v=1.3.187';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.187';
-import { modeInfo, renderTop } from './board.js?v=1.3.187';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.187';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.187';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.187';
-import { evAdd } from './detail.js?v=1.3.187';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.187';
-import { setDone } from './done.js?v=1.3.187';
-import { rsLine } from './research.js?v=1.3.187';
-import { ownQueries } from './mailquery.js?v=1.3.187';
-import { logGmail } from './maillog.js?v=1.3.187';
-import { connectGoogle } from '../google.js?v=1.3.187';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.187';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.187';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.189';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.189';
+import { S } from '../core/state.js?v=1.3.189';
+import { user } from '../core/user.js?v=1.3.189';
+import { norm } from './coverletter.js?v=1.3.189';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.189';
+import { modeInfo, renderTop } from './board.js?v=1.3.189';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.189';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.189';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.189';
+import { evAdd } from './detail.js?v=1.3.189';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.189';
+import { setDone } from './done.js?v=1.3.189';
+import { rsLine } from './research.js?v=1.3.189';
+import { ownQueries } from './mailquery.js?v=1.3.189';
+import { logGmail } from './maillog.js?v=1.3.189';
+import { connectGoogle } from '../google.js?v=1.3.189';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.189';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.189';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -514,7 +514,12 @@ export function renderVorg(){
   v.innerHTML=r.map(x=>'<button type="button" class="pill vp" data-asopen title="'+esc(x.text)+'">'+esc(x.text.length>34?x.text.slice(0,32)+'…':x.text)+'</button>').join('');
   const h=$('asR');if(h)h.textContent=r.length?r.length+' rule'+(r.length>1?'s':'')+' active':'';
 }
-export function asToggle(on){if(!ASSISTANT_ON)return;S.anInitT=S.anInitT||setTimeout(()=>{S.anInit=false},50);const p=$('as');const o=on??p.hidden;if(!o&&p.hidden)return;clearTimeout(S.asHide);$('fab').setAttribute('aria-expanded',String(o));if(!o){p.classList.add('out');S.asHide=setTimeout(()=>{p.hidden=true;p.classList.remove('out')},170);return}p.classList.remove('out');p.hidden=false;{renderChat();setTimeout(()=>{$('asI').focus();const M=$('asM');M.scrollTop=M.scrollHeight},0)}}
+/* In the full window layout the panel ends level with the week row, not with the window */
+function fitAs(){
+  const p=$('as'),lay=document.querySelector('.lay');
+  if(matchMedia('(min-width:1301px) and (min-height:640px)').matches&&lay.offsetHeight)p.style.setProperty('--asb',Math.max(20,innerHeight-lay.getBoundingClientRect().bottom)+'px');
+  else p.style.removeProperty('--asb')}
+export function asToggle(on){if(!ASSISTANT_ON)return;S.anInitT=S.anInitT||setTimeout(()=>{S.anInit=false},50);const p=$('as');const o=on??p.hidden;if(!o&&p.hidden)return;clearTimeout(S.asHide);$('fab').setAttribute('aria-expanded',String(o));document.body.classList.toggle('asopen',o);if(o)fitAs();if(!o){p.classList.add('out');S.asHide=setTimeout(()=>{p.hidden=true;p.classList.remove('out')},240);return}p.classList.remove('out');p.hidden=false;{renderChat();setTimeout(()=>{$('asI').focus();const M=$('asM');M.scrollTop=M.scrollHeight},0)}}
 
 
 /* Start: initAssistant */
@@ -525,6 +530,7 @@ export function initAssistant(){
 Object.assign(S,{anSeen:new Set(),anInit:true,rules:[],chat:[],chatBusy:false,undo:new Map(),evCache:new Map()});
 $('fab').hidden=!ASSISTANT_ON;
 $('fab').onclick=()=>asToggle();
+addEventListener('resize',fitAs);if(window.ResizeObserver)new ResizeObserver(fitAs).observe(document.querySelector('.lay'));
 $('asX').onclick=()=>asToggle(false);
 $('vorg').addEventListener('click',e=>{if(e.target.closest('[data-asopen]'))asToggle(true)});
 $('asQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)asSend(b.dataset.q)});
