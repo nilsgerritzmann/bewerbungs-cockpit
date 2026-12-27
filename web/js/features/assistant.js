@@ -1,26 +1,26 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.194';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.194';
-import { S } from '../core/state.js?v=1.3.194';
-import { user } from '../core/user.js?v=1.3.194';
-import { norm } from './coverletter.js?v=1.3.194';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.194';
-import { modeInfo, renderTop } from './board.js?v=1.3.194';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.194';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.194';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.194';
-import { evAdd } from './detail.js?v=1.3.194';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.194';
-import { setDone } from './done.js?v=1.3.194';
-import { rsLine } from './research.js?v=1.3.194';
-import { ownQueries } from './mailquery.js?v=1.3.194';
-import { logGmail } from './maillog.js?v=1.3.194';
-import { needPass, passMissing } from '../core/pass.js?v=1.3.194';
-import { connectGoogle } from '../google.js?v=1.3.194';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.194';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.194';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.196';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.196';
+import { S } from '../core/state.js?v=1.3.196';
+import { user } from '../core/user.js?v=1.3.196';
+import { norm } from './coverletter.js?v=1.3.196';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.196';
+import { modeInfo, renderTop } from './board.js?v=1.3.196';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.196';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.196';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.196';
+import { evAdd } from './detail.js?v=1.3.196';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.196';
+import { setDone } from './done.js?v=1.3.196';
+import { rsLine } from './research.js?v=1.3.196';
+import { ownQueries } from './mailquery.js?v=1.3.196';
+import { logGmail } from './maillog.js?v=1.3.196';
+import { needPass, passMissing } from '../core/pass.js?v=1.3.196';
+import { connectGoogle } from '../google.js?v=1.3.196';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.196';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.196';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -512,8 +512,7 @@ export function renderChat(){
   $('asQ').innerHTML=QUICK.map(q=>'<button type="button" data-q="'+esc(q)+'"'+(S.chatBusy?' disabled':'')+'>'+esc(q)+'</button>').join('');
 }
 export function renderVorg(){
-  const r=ASSISTANT_ON?activeRules():[];const v=$('vorg');if(!v)return;
-  v.innerHTML=r.map(x=>'<button type="button" class="pill vp" data-asopen title="'+esc(x.text)+'">'+esc(x.text.length>34?x.text.slice(0,32)+'…':x.text)+'</button>').join('');
+  const r=ASSISTANT_ON?activeRules():[];
   const h=$('asR');if(h)h.textContent=r.length?r.length+' rule'+(r.length>1?'s':'')+' active':'';
 }
 /* In the full window layout the panel ends level with the week row, not with the window */
@@ -536,7 +535,6 @@ addEventListener('resize',fitAs);if(window.ResizeObserver)new ResizeObserver(fit
 $('asX').onclick=()=>asToggle(false);
 $('asP').querySelector('button').onclick=()=>{asToggle(false);needPass('You need a pass to use the assistant')};
 addEventListener('pass',()=>{$('asP').hidden=!passMissing()});
-$('vorg').addEventListener('click',e=>{if(e.target.closest('[data-asopen]'))asToggle(true)});
 $('asQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)asSend(b.dataset.q)});
 $('asF').onsubmit=e=>{e.preventDefault();if(S.chatBusy){if(CUR&&CUR.ctrl)CUR.ctrl.abort();return}const i=$('asI');const v=i.value;if(!v.trim())return;i.value='';i.style.height='';asSend(v)};
 $('asI').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!S.chatBusy)$('asF').requestSubmit()}});

@@ -271,7 +271,6 @@
   :root[data-look] .top{flex-wrap:nowrap!important;border-radius:18px!important;padding:8px 8px 8px 20px!important;min-height:56px;gap:4px!important}
   :root[data-look] .top>div:first-child{flex:1;min-width:0;flex-wrap:nowrap!important}
   :root[data-look] .top h1{font-size:24px!important}
-  :root[data-look] .top #vorg{display:none!important}
   :root[data-look] .top .acts0{width:auto!important;margin:0!important;padding:0!important;overflow:visible!important;flex:none}
   :root[data-look] #newBtn{width:40px!important;min-width:40px!important;padding:0!important;justify-content:center}
   :root[data-look] #newBtn .nbi{display:block}
