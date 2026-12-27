@@ -64,3 +64,18 @@ test("Einladungslink ohne Konto: Seite öffnet bei der Registrierung, der Code g
   await page.getByLabel("Email").fill("a@example.com"); await page.getByLabel("Password", { exact: true }).fill("test-passwort-1"); await page.getByRole("button", { name: "Create account" }).click();
   await expect.poll(() => body?.data).toEqual({ invite: "anna-1234" });
 });
+
+test("Einladungslink bei angemeldetem freien Konto: ein neues Konto im selben Browser bekommt den Code trotzdem", async ({ page }) => {
+  const sent = [];
+  await mockBackend(page, { docs: DOCS });
+  await page.route("**/functions/v1/gemini", (r) => { const b = r.request().postDataJSON(); if (b.redeem === undefined) return r.fallback(); sent.push(b.redeem); return r.fulfill({ contentType: "application/json", body: JSON.stringify(sent.length === 1 ? { ok: true, already: true } : { ok: true }) }); });
+  await page.addInitScript(() => { // zweites Laden: ein anderes Konto
+    if (!sessionStorage.getItem("other")) return;
+    const k = Object.keys(localStorage).find((x) => x.endsWith("-auth-token")), s = JSON.parse(localStorage.getItem(k)); s.user.id = "other-user"; localStorage.setItem(k, JSON.stringify(s));
+  });
+  await page.goto("/?invite=richtig");
+  await expect.poll(() => sent.length).toBe(1);
+  await page.evaluate(() => sessionStorage.setItem("other", "1")); await page.reload();
+  await expect(page.getByText("AI is unlocked")).toBeVisible();
+  expect(sent).toEqual(["richtig", "richtig"]);
+});
