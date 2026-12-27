@@ -80,6 +80,13 @@ test("Practice: Start, Suche, Story öffnen und anlegen", async ({ page }) => {
   await page.locator(".mmath .btn").click(); await expect(page.getByRole("heading", { name: "Mental math" })).toBeVisible(); await expect(page.locator("#mnav")).toBeHidden(); await page.locator("#mX").click(); await expect(page.locator("#mnav")).toBeVisible(); expect(errors).toEqual([]);
 });
 
+test("Mental math: Antwort bestätigen und weiter geht per Knopf, ohne Eingabetaste", async ({ page }) => {
+  const { errors } = await open(page); await tab(page, "practice"); await page.locator(".mmath .btn").click();
+  const btn = page.locator("#g-check"); await expect(btn).toHaveText("Check"); expect((await btn.boundingBox()).height).toBeGreaterThanOrEqual(40);
+  await page.locator("#g-ans").fill("-7"); await btn.click(); await expect(page.locator("#g-pen")).toContainText("Correct answer"); await expect(btn).toHaveText("Next");
+  await btn.click(); await expect(btn).toHaveText("Check"); await expect(page.locator("#g-ans")).toHaveValue(""); expect(errors).toEqual([]);
+});
+
 test("Tour wechselt die Seiten und endet beim Plus", async ({ page }) => {
   const { errors } = await open(page); await page.locator("#setupBtn").click(); await page.locator("#stDrawer").getByRole("button", { name: "Intro tour" }).click();
   const next = page.locator(".trc .pri"), seen = []; await expect(next).toBeVisible();

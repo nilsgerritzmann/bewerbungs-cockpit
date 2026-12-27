@@ -5,7 +5,7 @@ import { type Posting, boardOf, detailText, entryOf, germanCities, readBoard, ro
 import { BOARDS, LIST } from "./boardlist.ts";
 import { DAY } from "./radarrules.ts";
 
-const EVERY = 0.9 * DAY, BATCH = 8, DETAILS = 40;
+const EVERY = 0.9 * DAY, BATCH = 16, DETAILS = 40;
 const must = <T>({ data, error }: { data: T; error: any }) => { if (error) throw new Error("boards " + error.message); return data; };
 
 async function get(url: string) {
@@ -60,7 +60,7 @@ async function pull(source: string) {
   if (known.size) must(await db.from("shared_jobs").update({ gone_at: now }).eq("source", source).is("gone_at", null).lt("last_seen", now));
   // Große Firmen in mehreren Schritten: noch ungelesene, und Platz, den abgelehnte frei gemacht haben
   const left = fresh.filter((p) => p.detail).length - open.length + (rejected.length && can.length > hits.length ? 1 : 0);
-  return { added: rows.length, all: all.length, left };
+  return { added: rows.length, all: all.length, left, found: hits.length };
 }
 
 /** Liest die nächsten fälligen Firmen. Die App ruft das im Hintergrund auf, bis more false ist. */
@@ -74,7 +74,7 @@ export async function pullBoards() {
   let added = 0;
   await Promise.all(mine.map(async ({ source }) => {
     let o: Record<string, unknown>;
-    try { const r = await pull(source); added += r.added; o = { imported_at: now, next_start: later(r.left > 0 ? 60000 : EVERY), note: `${r.added} new of ${r.all}` + (r.left > 0 ? `, ${r.left} left` : "") }; }
+    try { const r = await pull(source); added += r.added; o = { imported_at: now, next_start: later(r.left > 0 ? 60000 : r.found ? EVERY : 7 * DAY), note: `${r.added} new of ${r.all}` + (r.left > 0 ? `, ${r.left} left` : "") }; }
     catch (e) { const gone = [400, 401, 403, 404, 410].includes((e as any)?.status); o = { next_start: later(gone ? 30 * DAY : DAY), note: String((e as Error).message).slice(0, 200) }; }
     const { error } = await db.from("shared_jobs_run").update(o).eq("source", source);
     if (error) console.log("board state", source, error.message);
@@ -82,7 +82,9 @@ export async function pullBoards() {
   if (added) must(await db.from("shared_jobs_run").update({ last_run_id: "new" }).eq("source", "boards"));
   const more = (must(await due()) as any[]).length > 0;
   // Erst wenn alles gelesen ist, gilt der Bestand als neu, sonst bekäme jeder Nutzer nach jeder Firma neue Vorschläge
-  if (!more) must(await db.from("shared_jobs_run").update({ imported_at: now, last_run_id: "" }).eq("source", "boards").eq("last_run_id", "new"));
+  // Bei tausenden Firmen ist oft etwas fällig, deshalb spätestens nach einem Tag
+  const stamp = await boardsAt();
+  if (!more || !stamp || at - Date.parse(stamp) > DAY) must(await db.from("shared_jobs_run").update({ imported_at: now, last_run_id: "" }).eq("source", "boards").eq("last_run_id", "new"));
   if (more) return { added, more };
   const open = async (kind: string) => (await db.from("shared_jobs").select("id", { count: "exact", head: true }).like("source", kind).is("gone_at", null)).count ?? 0;
   return { added, more, pool: { direct: await open("board:%"), paid: await open("fantastic") } };

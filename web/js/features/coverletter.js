@@ -1,24 +1,25 @@
 // Start application: Ordner der Bewerbung, Kopie des Anschreibens oder unsere Vorlage, Anpassung an die Stelle, PDF. Die Dateien liegen bei uns (ownfiles.js), ältere Bewerbungen in Google Drive. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.180';
-import { toast, today } from '../core/util.js?v=1.3.180';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.180';
-import { user } from '../core/user.js?v=1.3.180';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.180';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.180';
-import { used } from '../track.js?v=1.3.180';
-import { supabase } from '../db.js?v=1.3.180';
-import { connectGoogle } from '../google.js?v=1.3.180';
-import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.180';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.180';
-import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.180';
-import { moveApp } from './drag.js?v=1.3.180';
-import { renderAll } from './dashboard.js?v=1.3.180';
-import { openViewer } from './files.js?v=1.3.180';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.180';
-import { compose } from './letteragent.js?v=1.3.180';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.180';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.180';
+import { S } from '../core/state.js?v=1.3.182';
+import { toast, today } from '../core/util.js?v=1.3.182';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.182';
+import { user } from '../core/user.js?v=1.3.182';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.182';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.182';
+import { used } from '../track.js?v=1.3.182';
+import { supabase } from '../db.js?v=1.3.182';
+import { connectGoogle } from '../google.js?v=1.3.182';
+import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.182';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.182';
+import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.182';
+import { moveApp } from './drag.js?v=1.3.182';
+import { renderAll } from './dashboard.js?v=1.3.182';
+import { openViewer } from './files.js?v=1.3.182';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.182';
+import { compose } from './letteragent.js?v=1.3.182';
+import { adapt, canAdapt } from './letteradapt.js?v=1.3.182';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.182';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.182';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
@@ -116,9 +117,11 @@ async function write(id,wish){
   const [cv,web,original,found]=await Promise.all([cvText(s.cv||lib.cv),wish?[]:companyWeb(a),wish?'':orig(),wish||s.address&&s.address.length?null:findAddress(a)]);
   Object.assign(o,{cv,web,original,found,srcBody:o.blank?[]:src.body.map(p=>p.text)});
   /* Ein Wunsch ändert gezielt eine Stelle, dafür reicht ein Aufruf. Sonst schreibt der Agent in mehreren Schritten. */
-  const po=base?{...o,again:false}:o;
+  const po=base?{...o,again:false}:o,job={sample,st:src,o:po,step:async(t,part,to)=>{step(id,t,part,to);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()}).catch(()=>{})}};
+  /* Mit eigenem Brief bleiben dessen Sätze stehen, nur was an der alten Stelle hängt, wird getauscht. Klappt das nicht, schreibt der Agent. */
+  const kept=!wish&&!o.blank&&canAdapt(src)?await adapt(job):null;
   const r=wish?{ans:parseAnswer((await sample(letterPrompt(src,po),{modelTier:'text',json:true,raw:true})).text),notes:[]}
-    :await compose({sample,st:src,o:po,step:async(t,part,to)=>{step(id,t,part,to);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()}).catch(()=>{})}});
+    :kept&&kept.ans?kept:await compose(job);
   if(r.log)console.info('letter agent',r.log);
   let x;try{x=buildEdits(sx,base?toTarget(r.ans,base,sx):r.ans,o)}catch(e){throw uiErr('Gemini did not finish the letter')}
   x.warn=[...(o.blank?['Add your street and phone number to your contact details']:[]),...r.notes,...x.warn];

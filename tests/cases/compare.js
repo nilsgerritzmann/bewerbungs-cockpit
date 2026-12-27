@@ -21,7 +21,7 @@ export async function setup({ raw, base = location.pathname.replace(/[^/]*$/, ""
     const mine = { use: [], read: [] }, t0 = Date.now(), cache = { get: async (k) => facts.get(k), set: async (k, v) => { facts.set(k, v); } };
     const r = await A[which].compose({ st, o, cache, sample: (p, x) => { jobs.push({ key: JSON.stringify(p).slice(1, -1), use: mine.use, read: mine.read }); return sample(p, { ...x, use: { kind: "letter" } }); } }); await Promise.all(mine.read);
     const use = mine.use.map((u) => ({ m: u.m, in: u.promptTokenCount || 0, out: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) })), usd = use.reduce((n, u) => { const k = Object.keys(price).filter((p) => (u.m || "").startsWith(p)).sort((a, b) => b.length - a.length)[0], q = price[k] || [4, 20]; return n + (u.in * q[0] + u.out * q[1]) / 1e6; }, 0);
-    const x = { id, which, ms: Date.now() - t0, usd: +usd.toFixed(4), use, text: r.ans?.paragraphs.map((p) => p.text), was: st.body.map((p) => p.text.length), notes: r.notes, log: r.log, plan: r.plan, left: L[which] && A.neu.lint(st, Object.fromEntries((r.ans?.paragraphs || []).map((p) => [p.n, p.text])), { facts: [], ...o, goal: c.o.goal }) };
+    const x = { id, which, ms: Date.now() - t0, usd: +usd.toFixed(4), use, text: r.ans?.paragraphs?.map((p) => p.text), was: st.body.map((p) => p.text.length), notes: r.notes, log: r.log, plan: r.plan};
     out.push(x); return x; };
   return { run, out, CASES };
 }
