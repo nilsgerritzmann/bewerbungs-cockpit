@@ -1,8 +1,8 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.177";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.177";
-import { fnName } from "./stage.js?v=1.3.177";
-import { failed } from "./track.js?v=1.3.177";
+import { renewSession, supabase } from "./db.js?v=1.3.178";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.178";
+import { fnName } from "./stage.js?v=1.3.178";
+import { failed } from "./track.js?v=1.3.178";
 
 const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off"];
 const err = (code, message) => Object.assign(new Error(message), { code });
@@ -30,8 +30,11 @@ async function post(fn, body, again = false) {
   return j;
 }
 
+let finishing = null; // Rückkehr von Google: erst die Verbindung speichern, dann weiterfragen
+
 /** Ersatz für die früheren Connector-Aufrufe: (server, tool, input) → Ergebnis. */
 export async function callGoogle(server, tool, input) {
+  await finishing;
   try { return (await post("google", { server, tool, input: input || {}, tz: tz() })).payload; }
   catch (e) {
     // not connected or switched off is no error, and the briefing expects its first search to fail (resolve)
@@ -81,10 +84,15 @@ export function takeGoogleParts() {
   try { const p = JSON.parse(sessionStorage.getItem("googleParts")); sessionStorage.removeItem("googleParts"); return Array.isArray(p) ? p : []; } catch { return []; }
 }
 
-/** Meldung nach der Rückkehr von Google; entfernt den Parameter aus der Adresse. */
+/** Meldung nach der Rückkehr von Google; entfernt die Parameter aus der Adresse.
+"confirm": Google hat zugestimmt, googleFinished() speichert die Verbindung für das angemeldete Konto. */
 export function takeGoogleResult() {
   const u = new URL(location.href), r = u.searchParams.get("google");
   if (!r) return null;
-  u.searchParams.delete("google"); u.searchParams.delete("reason"); history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+  const code = u.searchParams.get("gcode"), state = u.searchParams.get("gstate");
+  for (const k of ["google", "reason", "gcode", "gstate"]) u.searchParams.delete(k);
+  history.replaceState(null, "", u.pathname + (u.search || "") + u.hash);
+  if (r === "confirm") finishing = post("google-auth-start", { finish: { code, state } }).then(() => "connected", (e) => { failed("Google connect", e); return "error"; });
   return r;
 }
+export const googleFinished = () => finishing;

@@ -5,6 +5,8 @@ import { admin, cors, json, userIdFrom } from "../_shared/crypto.ts";
 import { AiError, askGemini, askKey, type Use } from "../_shared/ai.ts";
 import { GoogleError, dropTokens, gfetch, loadTokens } from "../_shared/google.ts";
 import { granted } from "../_shared/scopes.ts";
+import { okUrl, safeFetch } from "../_shared/safefetch.ts";
+import { overDayLimit } from "../_shared/daylimit.ts";
 import { docs } from "../_shared/docs.ts";
 import { KnowledgeError, shared } from "../_shared/knowledge.ts";
 import { drive, DRIVE_TOOLS } from "../_shared/drive.ts";
@@ -112,7 +114,7 @@ async function gmail(uid: string, tool: string, i: any) {
     }
     case "create_draft": {
       const lines: string[] = [];
-      if (Array.isArray(i.to) && i.to.length) lines.push("To: " + i.to.join(", "));
+      if (Array.isArray(i.to) && i.to.length) lines.push("To: " + i.to.map((x: unknown) => String(x).replace(/[\r\n]+/g, " ")).join(", "));
       let threadId: string | undefined;
       if (i.replyToMessageId) {
         const o = await gfetch(uid, `${GM}/messages/${encodeURIComponent(i.replyToMessageId)}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References`);
@@ -155,13 +157,6 @@ function sources(text: string, meta: any) {
   return chunks.map((c: any, k: number) => ({ url: c.uri, title: c.title ?? "", excerpts: k === 0 ? [text, ...ex[k]] : ex[k], full_content: "" }));
 }
 // Anzeige direkt lesen, ohne Gemini: Workday über die öffentliche Daten-Schnittstelle, sonst die Seite selbst.
-function okUrl(u: string) {
-  try {
-    const x = new URL(u); const h = x.hostname;
-    if (x.protocol !== "https:" || h === "localhost" || /\.(local|internal|localhost)$/i.test(h) || /^[\d.]+$/.test(h) || h.includes(":")) return false;
-    return true;
-  } catch { return false; }
-}
 const pageText = (html: string) => decode(html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " "));
 function htmlText(html: string) {
   const ld = [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join(" ");
@@ -216,7 +211,7 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
     } catch (e) { why.push(`workday error ${String((e as Error)?.message ?? e).slice(0, 60)}`); }
   }
   try {
-    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(6000) });
+    const { r } = await safeFetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(6000) });
     why.push(`page ${r.status}`);
     if (r.ok) {
       const html = await r.text();
@@ -236,11 +231,11 @@ async function directRead(u: string): Promise<{ text: string; job?: Job; why?: s
 // Online-Check ohne Gemini: Status, Weiterleitung, Ablaufdatum aus JobPosting und Seitentext. Die App entscheidet daraus selbst.
 async function checkRead(u: string) {
   try {
-    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(8000) });
+    const { r, url: final, redirected } = await safeFetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "en,de;q=0.8" }, signal: AbortSignal.timeout(8000) });
     const html = r.ok ? await r.text() : "";
     const vt = html.match(/"validThrough"\s*:\s*"([^"]+)"/i)?.[1] ?? "";
     const title = decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").slice(0, 200);
-    return { url: u, status: r.status, final_url: r.url, redirected: r.redirected, valid_through: vt, title, text: r.ok ? htmlText(html).slice(0, 12000) : "" };
+    return { url: u, status: r.status, final_url: final, redirected, valid_through: vt, title, text: r.ok ? htmlText(html).slice(0, 12000) : "" };
   } catch (e) { return { url: u, status: 0, error: String((e as Error)?.message ?? e).slice(0, 80) }; }
 }
 
@@ -300,17 +295,26 @@ async function searchFind(q: string) {
 
 // Eine Stellenanzeige lesen, für jedes Portal: 1. direkt und kostenlos, 2. sonst die Seite im Browser laden lassen.
 // render = true überspringt den ersten Weg, wenn die App mit dem direkt gelesenen Text nichts anfangen konnte.
-async function readJob(link: string, render: boolean) {
+async function readJob(link: string, render: boolean, gate: Gate) {
   const u = normJobUrl(link);
   const d = render ? { text: "", why: "" } as Awaited<ReturnType<typeof directRead>> : await directRead(u);
   if (d.job || looksLikeJob(d.text)) return { ...d, via: "direct" };
+  await gate();
   const p = await renderedPage(u, Deno.env.get("PARALLEL_API_KEY"));
   const why = [d.why, p.why].filter(Boolean).join(", ");
   console.log(`job read host=${new URL(u).hostname} ${why}`); // zeigt in den Logs, welchem Portal ein direkter Weg fehlt
   return p.text.length > 300 ? { text: p.text, why, via: "render" } : { text: d.text, why, via: "render" };
 }
 
-async function web(uid: string, tool: string, i: any) {
+// Parallel Search kostet uns je Aufruf, deshalb je Konto eine Tagesgrenze
+const PAGE_LIMIT = 300;
+type Gate = () => Promise<void>;
+const pageGate = (uid: string, auth: string): Gate => async () => {
+  if (await overDayLimit(uid, auth, "Page reader", PAGE_LIMIT)) throw new GoogleError("rate_limited", "The daily limit for reading pages is reached. Try again tomorrow", 429);
+};
+const noGate: Gate = async () => { throw new GoogleError("tool_error", "not available here"); };
+
+async function web(uid: string, tool: string, i: any, gate: Gate = noGate) {
   if (tool === "web_fetch" && i.raw === "check") {
     const urls: string[] = (i.urls ?? []).filter((u: string) => typeof u === "string" && okUrl(u)).slice(0, 10);
     return { checks: await Promise.all(urls.map(checkRead)) };
@@ -326,7 +330,7 @@ async function web(uid: string, tool: string, i: any) {
     const results: { url: string; title: string; excerpts: string[]; full_content: string }[] = [];
     if (i.raw) { // Wortlaut der Seite, ohne Gemini
       const whys: string[] = [];
-      for (const u of urls) { const x = i.raw === "only" || i.raw === "render" ? await readJob(u, i.raw === "render") : { ...(await directRead(u)), via: "direct" }; if (!x.text && x.why) whys.push(x.why); if (x.text) results.push({ url: u, title: "", excerpts: [x.text.slice(0, 18000)], full_content: x.text.slice(0, 18000), ...(x.job ? { job: x.job } : {}), ...(x.why ? { why: x.why } : {}), via: x.via } as any); }
+      for (const u of urls) { const x = i.raw === "only" || i.raw === "render" ? await readJob(u, i.raw === "render", gate) : { ...(await directRead(u)), via: "direct" }; if (!x.text && x.why) whys.push(x.why); if (x.text) results.push({ url: u, title: "", excerpts: [x.text.slice(0, 18000)], full_content: x.text.slice(0, 18000), ...(x.job ? { job: x.job } : {}), ...(x.why ? { why: x.why } : {}), via: x.via } as any); }
       if (!results.length && (i.raw === "only" || i.raw === "render")) throw new GoogleError("tool_error", "read failed: " + whys.join("; "), 502);
     }
     const rest = urls.filter((u) => !results.some((r) => r.url === u));
@@ -348,6 +352,7 @@ async function web(uid: string, tool: string, i: any) {
     if (!key) throw new GoogleError("no_parallel_key", "Parallel Search ist nicht eingerichtet.", 412);
     const urls = (Array.isArray(i.urls) ? i.urls : []).map(String).filter((u: string) => /^https:\/\//.test(u)).slice(0, 5);
     if (!urls.length) throw new GoogleError("tool_error", "Keine https-Adresse angegeben.");
+    await gate();
     const max = Math.min(Number(i.maxChars) || 6000, 20000);
     const r = await fetch("https://api.parallel.ai/v1/extract", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key }, body: JSON.stringify({ urls, objective: String(i.objective || "").slice(0, 2000) || null, advanced_settings: { full_content: { max_chars_per_result: max } } }), signal: AbortSignal.timeout(45000) });
     const j = await r.json().catch(() => ({}));
@@ -361,6 +366,7 @@ async function web(uid: string, tool: string, i: any) {
     if (!key) throw new GoogleError("no_parallel_key", "Parallel Search ist nicht eingerichtet.", 412);
     const queries = (Array.isArray(i.queries) ? i.queries : []).map((q: unknown) => String(q).slice(0, 200)).filter(Boolean).slice(0, 5);
     if (!queries.length) throw new GoogleError("tool_error", "Keine Suchanfrage angegeben.");
+    await gate();
     const body: Record<string, unknown> = { search_queries: queries, objective: String(i.objective || "").slice(0, 2000) || null, mode: "basic", max_chars_total: Math.min(Number(i.maxChars) || 12000, 30000), advanced_settings: { max_results: Math.min(Number(i.maxResults) || 8, 20) } };
     if (Array.isArray(i.domains) && i.domains.length) (body.advanced_settings as any).source_policy = { include_domains: i.domains.slice(0, 10).map(String) };
     const r = await fetch("https://api.parallel.ai/v1/search", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key }, body: JSON.stringify(body), signal: AbortSignal.timeout(40000) });
@@ -419,7 +425,7 @@ Deno.serve(async (req) => {
     else if (server === "Google Calendar") payload = await calendar(uid, tool, input, tz);
     else if (server === "Gmail") payload = await gmail(uid, tool, input);
     else if (server === "Google Docs") payload = await (DRIVE_TOOLS.includes(tool) ? drive : docs)(uid, tool, input);
-    else if (server === "Parallel Search") payload = await web(uid, tool, input);
+    else if (server === "Parallel Search") payload = await web(uid, tool, input, pageGate(uid, req.headers.get("Authorization") ?? ""));
     else if (server === "Shared research") {
       const spent = { calls: 0, input: 0, output: 0, usd: 0 }, use = { ...input?.use, tally: spent };
       payload = { ...await shared(uid, { ...input, use }, {
