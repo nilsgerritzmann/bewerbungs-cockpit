@@ -6,9 +6,10 @@ import { makeDocx, readDocx } from "./word.js";
 import { unzipSync } from "../../web/vendor/fflate-0.8.4/fflate.js";
 
 const status = (calendar, gmail, docs, drafts = false) => ({ connected: calendar || gmail || docs, calendar, gmail, drafts, docs });
-const open = async (page, st, { done = true, url = "/", parts = null } = {}) => {
+const open = async (page, st, { done = true, url = "/", parts = null, auth = null } = {}) => {
   if (parts) await page.addInitScript((p) => sessionStorage.setItem("googleParts", JSON.stringify(p)), parts);
   await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done } }, google: (q) => (q.tool === "status" ? st : {}) });
+  if (auth) await page.route("**/google-auth-start", auth); // nach mockBackend, die spätere Regel gilt
   await page.goto(url);
 };
 const sw = (page, name) => page.getByRole("switch", { name, exact: true });
@@ -144,4 +145,18 @@ test("Liste der geöffneten Mails: fünf sichtbar, der Rest klappt auf, Suchen d
   await expect(box.locator(".strow").first()).toContainText("Search by the assistant"); await expect(box.locator(".strow").nth(1)).toContainText("by the assistant");
   await expect(box.locator(".strow").filter({ visible: true })).toHaveCount(5); await box.getByText("Show 2 more").click(); await expect(box.locator(".strow").filter({ visible: true })).toHaveCount(7);
   await box.scrollIntoViewIfNeeded(); if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/liste.png` });
+});
+
+test("Rückkehr von Google: die App speichert die Verbindung selbst und räumt die Adresse auf", async ({ page }) => {
+  let body; const auth = (r) => { body = r.request().postDataJSON(); return r.fulfill({ contentType: "application/json", body: '{"ok":true}' }); };
+  await open(page, status(true, false, false), { url: "/?google=confirm&gcode=abc&gstate=st", parts: ["calendar"], auth });
+  await expect(page.getByText("Google is connected.")).toBeVisible();
+  expect(body).toEqual({ finish: { code: "abc", state: "st" } });
+  expect(new URL(page.url()).search).toBe("");
+});
+
+test("Rückkehr von Google für ein fremdes Konto wird abgelehnt", async ({ page }) => {
+  const auth = (r) => r.fulfill({ status: 400, contentType: "application/json", body: '{"error":"bad_state"}' });
+  await open(page, status(false, false, false), { url: "/?google=confirm&gcode=abc&gstate=other", auth });
+  await expect(page.getByText("The Google connection did not work. Try again.")).toBeVisible();
 });

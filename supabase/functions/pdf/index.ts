@@ -1,9 +1,9 @@
 // Wandelt eine Word-Datei des angemeldeten Nutzers in ein PDF um. Der Umwandler (Gotenberg) läuft auf Google Cloud Run und nimmt nur Aufrufe mit Passwort an.
 // Nichts wird gespeichert. Body: { docx: base64, tries: [{ "word/document.xml": "…", "word/styles.xml": "…" }] }  →  { pdf: base64, pages, level }
 // Secrets: PDF_SECRET (dasselbe Passwort wie auf Cloud Run), auf Wunsch PDF_URL und PDF_USER.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { strToU8, unzipSync, zipSync } from "https://esm.sh/fflate@0.8.2";
-import { admin, cors, json, userIdFrom } from "../_shared/crypto.ts";
+import { cors, json, userIdFrom } from "../_shared/crypto.ts";
+import { overDayLimit } from "../_shared/daylimit.ts";
 import { cleanTries, DAY_LIMIT, firstOnePage, isZip } from "../_shared/pdfrules.ts";
 
 const URL_ = Deno.env.get("PDF_URL") ?? "https://pdf-76843713642.europe-west1.run.app";
@@ -11,15 +11,6 @@ const USER = Deno.env.get("PDF_USER") ?? "fjuture";
 const NAME = "PDF server";
 
 class Fail extends Error { constructor(public code: string, message: string, public status: number) { super(message); } }
-
-/** Zählt den Aufruf über denselben Tageszähler wie die App (0006) und sagt, der wievielte es heute ist. */
-async function countToday(uid: string, auth: string): Promise<number> {
-  const own = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
-  const { error } = await own.rpc("log_event", { p_kind: "use", p_name: NAME });
-  if (error) console.log("log_event", error.code ?? "", error.message);
-  const { data } = await admin().from("app_events").select("n").eq("user_id", uid).eq("day", new Date().toISOString().slice(0, 10)).eq("kind", "use").eq("name", NAME);
-  return (data ?? []).reduce((s: number, r: any) => s + (Number(r.n) || 0), 0);
-}
 
 async function convert(file: Uint8Array): Promise<Uint8Array> {
   const pass = Deno.env.get("PDF_SECRET"); if (!pass) throw new Fail("pdf_off", "PDF_SECRET fehlt.", 503);
@@ -54,7 +45,7 @@ Deno.serve(async (req) => {
     let file: Uint8Array;
     try { file = Uint8Array.from(atob(String(b.docx ?? "")), (c) => c.charCodeAt(0)); } catch { throw new Fail("bad_file", "Das ist keine Word-Datei.", 400); }
     if (!isZip(file)) throw new Fail("bad_file", "Das ist keine Word-Datei.", 400);
-    if (await countToday(uid, req.headers.get("Authorization") ?? "") > DAY_LIMIT) throw new Fail("pdf_limit", "Tagesgrenze erreicht.", 429);
+    if (await overDayLimit(uid, req.headers.get("Authorization") ?? "", NAME, DAY_LIMIT)) throw new Fail("pdf_limit", "Tagesgrenze erreicht.", 429);
     const r = await firstOnePage(file, cleanTries(b.tries), swap, convert);
     return json({ pdf: base64(r.bytes), pages: r.pages, level: r.level });
   } catch (e) {
