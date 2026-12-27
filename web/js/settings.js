@@ -1,20 +1,20 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.185";
-import { S } from "./core/state.js?v=1.3.185";
-import { aiLocked, manage } from "./gemini.js?v=1.3.185";
-import { askCode } from "./invite.js?v=1.3.185";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.185";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.185";
-import { VERSION, RELEASED } from "./version.js?v=1.3.185";
-import { mailLog } from "./features/maillog.js?v=1.3.185";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.185";
-import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.185";
-import { zip } from "./features/docx.js?v=1.3.185";
-import { exportFiles } from "./features/ownfiles.js?v=1.3.185";
-import { cvField, cvPatch } from "./features/cvread.js?v=1.3.185";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.185";
-import { startIntroTour } from "./tour.js?v=1.3.185";
+import { supabase, auth } from "./db.js?v=1.3.186";
+import { S } from "./core/state.js?v=1.3.186";
+import { aiLocked, manage } from "./gemini.js?v=1.3.186";
+import { askCode } from "./invite.js?v=1.3.186";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.186";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.186";
+import { VERSION, RELEASED } from "./version.js?v=1.3.186";
+import { mailLog } from "./features/maillog.js?v=1.3.186";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.186";
+import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.186";
+import { zip } from "./features/docx.js?v=1.3.186";
+import { exportFiles } from "./features/ownfiles.js?v=1.3.186";
+import { cvField, cvPatch } from "./features/cvread.js?v=1.3.186";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.186";
+import { startIntroTour } from "./tour.js?v=1.3.186";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
