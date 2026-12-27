@@ -1,10 +1,10 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.179";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.179";
-import { fnName } from "./stage.js?v=1.3.179";
-import { failed } from "./track.js?v=1.3.179";
+import { renewSession, supabase } from "./db.js?v=1.3.180";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.180";
+import { fnName } from "./stage.js?v=1.3.180";
+import { failed } from "./track.js?v=1.3.180";
 
-const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off"];
+const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off", "ai_locked"];
 const err = (code, message) => Object.assign(new Error(message), { code });
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "Europe/Berlin"; } };
 
@@ -25,6 +25,7 @@ async function post(fn, body, again = false) {
     // Gmail und Kalender kann man abwählen, das ist keine kaputte Verbindung
     const off = j.error === "scope_missing" && (body.server === "Gmail" || body.server === "Google Calendar");
     const code = off ? "service_off" : MAP[j.error] || j.error || "tool_error";
+    if (code === "ai_locked") dispatchEvent(new Event("ai-locked"));
     throw err(code, j.message || "The Google request failed (" + r.status + ")");
   }
   return j;

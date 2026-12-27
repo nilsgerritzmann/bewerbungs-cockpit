@@ -1,25 +1,25 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.179';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.179';
-import { S } from '../core/state.js?v=1.3.179';
-import { user } from '../core/user.js?v=1.3.179';
-import { norm } from './coverletter.js?v=1.3.179';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.179';
-import { modeInfo, renderTop } from './board.js?v=1.3.179';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.179';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.179';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.179';
-import { evAdd } from './detail.js?v=1.3.179';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.179';
-import { setDone } from './done.js?v=1.3.179';
-import { rsLine } from './research.js?v=1.3.179';
-import { ownQueries } from './mailquery.js?v=1.3.179';
-import { logGmail } from './maillog.js?v=1.3.179';
-import { connectGoogle } from '../google.js?v=1.3.179';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.179';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.179';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.180';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.180';
+import { S } from '../core/state.js?v=1.3.180';
+import { user } from '../core/user.js?v=1.3.180';
+import { norm } from './coverletter.js?v=1.3.180';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.180';
+import { modeInfo, renderTop } from './board.js?v=1.3.180';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.180';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.180';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.180';
+import { evAdd } from './detail.js?v=1.3.180';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.180';
+import { setDone } from './done.js?v=1.3.180';
+import { rsLine } from './research.js?v=1.3.180';
+import { ownQueries } from './mailquery.js?v=1.3.180';
+import { logGmail } from './maillog.js?v=1.3.180';
+import { connectGoogle } from '../google.js?v=1.3.180';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.180';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.180';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -381,12 +381,12 @@ export async function asSend(text,extra){
     const r=await sample(msgs,{use:S.asUse=newUse({kind:'assistant'}),tools,modelTier:'default',maxSteps:4,cache:false,signal:ctrl.signal,onText:({text:t})=>{poke();if(t&&t!=='Thinking...'){am.text=t;renderChat()}}});
     am.text=am.draft?'Your draft is ready, but not in Gmail yet. Please allow the app to save drafts first.':am.fb&&(!r.text||r.text==='Done.')?'That is not in the app yet.':r.text||am.text||'Done.';
   }catch(e){
-    const c=e&&e.code,noAi=c==='no_gemini_key'||c==='not_granted'||c==='ai_limit',known=['rate_limited','connect_timeout','unavailable','not_signed_in'].includes(c);
+    const c=e&&e.code,noAi=c==='no_gemini_key'||c==='not_granted'||c==='ai_limit'||c==='ai_locked',known=['rate_limited','connect_timeout','unavailable','not_signed_in'].includes(c);
     const tail=am.acts.length?' The steps listed below are done.':'';
     am.text=S.asTimeout?'No answer from Gemini for two minutes, so I stopped.'+tail
       :ctrl.signal.aborted?(am.text?am.text+'\n\n':'')+'Stopped.'+tail
       :e.code==='rate_limited'?'Too many requests right now, try again in a moment.'
-      :e.code==='ai_limit'?e.message+'.'+tail
+      :e.code==='ai_limit'||e.code==='ai_locked'?e.message+'.'+tail
       :e.code==='not_granted'||e.code==='no_gemini_key'?'AI is not available right now. Try again later.'
       :e.code==='connect_timeout'||e.code==='unavailable'?e.message
       :(e.text?e.text+'\n\n':'')+'That did not work'+(e.code?' ('+e.code+')':'')+(e.message?': '+String(e.message).slice(0,200):'.')+tail;

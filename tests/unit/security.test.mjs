@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { cleanBody } from "../../supabase/functions/_shared/geminibody.ts";
 import { okUrl, safeFetch } from "../../supabase/functions/_shared/safefetch.ts";
 import { overDay } from "../../supabase/functions/_shared/dayrule.ts";
+import { isLocked, sameCode } from "../../supabase/functions/_shared/invite.ts";
 
 const contents = [{ role: "user", parts: [{ text: "x" }] }];
 
@@ -34,4 +35,16 @@ test("Tagesgrenze: voller Zähler und verdrängter Zähler sperren, gestörter n
   assert.equal(overDay(3, 2), true);
   assert.equal(overDay(0, 2), true);
   assert.equal(overDay(null, 2), false);
+});
+
+test("Einladungscode: nur neue Konten sind gesperrt, solange ein Code gesetzt ist", () => {
+  const neu = { created_at: "2026-12-28T10:00:00Z" };
+  assert.equal(isLocked("", neu), false);
+  assert.equal(isLocked("abc", neu), true);
+  assert.equal(isLocked("abc", null), true);
+  assert.equal(isLocked("abc", { created_at: "2026-12-20T10:00:00.5+00:00" }), false);
+  assert.equal(isLocked("abc", { ...neu, app_metadata: { ai: true } }), false);
+  assert.ok(sameCode(" Fjuture 27 ", "fjuture27"));
+  assert.ok(!sameCode("fjuture", "fjuture27"));
+  assert.ok(!sameCode("", ""));
 });

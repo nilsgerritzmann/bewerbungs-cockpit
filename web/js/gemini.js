@@ -1,9 +1,9 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.179";
-import { fnName } from "./stage.js?v=1.3.179";
-import { renewSession, supabase } from "./db.js?v=1.3.179";
-import { failed } from "./track.js?v=1.3.179";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.180";
+import { fnName } from "./stage.js?v=1.3.180";
+import { renewSession, supabase } from "./db.js?v=1.3.180";
+import { failed } from "./track.js?v=1.3.180";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -37,7 +37,7 @@ function toContents(input) {
   }));
 }
 
-const QUIET = ["no_gemini_key", "not_signed_in"]; // nothing is broken, the person has something to do
+const QUIET = ["no_gemini_key", "not_signed_in", "ai_locked"]; // nothing is broken, the person has something to do
 async function call(...a) {
   try { return await request(...a); }
   catch (e) { throw e.name === "AbortError" || QUIET.includes(e.code) ? e : failed("AI · " + (a[3]?.kind || "other"), e); }
@@ -59,6 +59,7 @@ async function request(body, signal, tier, use) {
     if (r.status === 401 && !attempt && await renewSession()) continue;
     if (r.status === 401) throw err("not_signed_in", "Please sign in again");
     if (j.error === "ai_limit") throw err("ai_limit", j.message);
+    if (j.error === "ai_locked") { dispatchEvent(new Event("ai-locked")); throw err("ai_locked", j.message); }
     if (r.status === 429) throw err("rate_limited", "The Gemini limit is reached right now. Try again in a moment");
     if ((r.status === 503 || r.status === 500) && attempt < 2 && Date.now() - t0 < 20000) { await new Promise((res) => setTimeout(res, 1200 * (attempt + 1))); continue; }
     throw err("gemini_" + r.status, j.error?.message || j.error || "Gemini error " + r.status);
@@ -114,3 +115,18 @@ export async function manage(action) {
   if (!r.ok) throw err(j.error || "failed", j.message || "That did not work");
   return true;
 }
+
+async function gem(body) {
+  const { data } = await supabase.auth.getSession();
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("gemini")}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw err(j.error || "failed", j.message || "That did not work, try again");
+  return j;
+}
+/** Muss erst der Einladungscode eingegeben werden? Im Zweifel nein, dann meldet es der erste KI-Aufruf. */
+export const aiLocked = () => gem({ status: true }).then((j) => j.locked === true, () => false);
+export const redeemCode = (code) => gem({ redeem: code });

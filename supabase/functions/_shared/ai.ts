@@ -4,6 +4,7 @@
 // Grenzen in US-Dollar je Kalendermonat: AI_USER_LIMIT_USD (Standard 10), AI_TOTAL_LIMIT_USD (Standard 50).
 import { admin, generate, getSecret } from "./crypto.ts";
 import { costUsd, overLimit, tokens } from "./usage.ts";
+import { isLocked } from "./invite.ts";
 
 const limit = (name: string, fallback: number) => { const n = Number(Deno.env.get(name) || NaN); return Number.isFinite(n) && n >= 0 ? n : fallback; };
 
@@ -30,9 +31,19 @@ export async function centralActive(uid: string): Promise<boolean> {
   return !!Deno.env.get("GEMINI_API_KEY") && !!(await spent(uid));
 }
 
+export const inviteCode = () => Deno.env.get("AI_INVITE_CODE") ?? "";
+/** Muss dieses Konto erst den Einladungscode eingeben? Bei einer Störung gilt ja. */
+export async function aiLocked(uid: string): Promise<boolean> {
+  if (!inviteCode().trim()) return false;
+  const { data } = await admin().auth.admin.getUserById(uid);
+  return isLocked(inviteCode(), data?.user ?? null);
+}
+export const LOCKED = "AI is locked. Enter your invite code in the settings under Account";
+
 export async function askKey(uid: string): Promise<{ key: string; central: boolean }> {
   const central = Deno.env.get("GEMINI_API_KEY");
   if (central) {
+    if (await aiLocked(uid)) throw new AiError("ai_locked", LOCKED, 403);
     const s = await spent(uid);
     if (s) {
       const over = overLimit(s, limits());
