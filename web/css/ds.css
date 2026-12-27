@@ -130,7 +130,9 @@
 :root[data-look] .mgr #g-form{display:block}
 :root[data-look] .mgr #g-ans{width:100%;height:48px;box-sizing:border-box;border:1px solid var(--line2);border-radius:10px;background:var(--panel);font-size:24px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;padding:0 12px}
 :root[data-look] .mgr #g-ans:focus{outline:0;border-color:var(--blue)}
-:root[data-look] .mgr #g-check{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}
+/* Mit Maus und Tastatur reicht Enter. Handy und iPad haben auf der Zahlentastatur keine Eingabetaste, dort bleibt der Knopf sichtbar */
+@media(min-width:701px) and (pointer:fine){:root[data-look] .mgr #g-check{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}}
+@media(max-width:700px),(pointer:coarse){:root[data-look] .mgr #g-check{display:block;width:100%;margin-top:12px}}
 :root[data-look] .mgr .meta{display:none}
 :root[data-look] #mMeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root[data-look] .mgr>details{border:0;margin:0;padding:0}
