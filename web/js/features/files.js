@@ -1,15 +1,16 @@
 // Bewerbungsordner in der App: Tab Documents, PDF-Fenster und der Explorer über alle Ordner. Daten in drive.js, Seitenanzeige in pdfview.js, Textfelder in lettertext.js.
-import { S } from '../core/state.js?v=1.3.196';
-import { $, host, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.196';
-import { blankState, closeDetail, dialog, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.196';
-import { connectGoogle } from '../google.js?v=1.3.196';
-import { moveApp } from './drag.js?v=1.3.196';
-import { openDetail, save } from './detail.js?v=1.3.196';
-import { go as runLetter, markGot, openRewrite, refreshPdf, saveStart, ui } from './coverletter.js?v=1.3.196';
-import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, isOwn, kindOf, listed, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.196';
-import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.196';
-import { textPanel } from './lettertext.js?v=1.3.196';
-import { fileTool } from './ownfiles.js?v=1.3.196';
+import { S } from '../core/state.js?v=1.3.198';
+import { $, host, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.198';
+import { blankState, closeDetail, dialog, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.198';
+import { connectGoogle } from '../google.js?v=1.3.198';
+import { openArchive } from './board.js?v=1.3.198';
+import { moveApp } from './drag.js?v=1.3.198';
+import { openDetail, save } from './detail.js?v=1.3.198';
+import { go as runLetter, markGot, openRewrite, refreshPdf, saveStart, ui } from './coverletter.js?v=1.3.198';
+import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, isOwn, kindOf, listed, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.198';
+import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.198';
+import { textPanel } from './lettertext.js?v=1.3.198';
+import { fileTool } from './ownfiles.js?v=1.3.198';
 
 const I={file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',fold:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/>',
   ext:'<path d="M7 17 17 7M8 7h9v9"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',r:'<path d="M9 6l6 6-6 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
@@ -210,7 +211,9 @@ export function openFiles(){
   function build(dr,ph){wide=!ph;H=el('div','fxtop');N=el('div','fxtree');M=el('div','fxmain');F=el('div','fxfoot');const b=el('div','fxbody');
     if(ph){b.append(M);dr.append(H,b,F)}else{const s=el('div','fxside fxnav');s.append(field(),N);b.append(s,M);dr.append(H,b)}}
   const drive=()=>{if(!D.data.root.url)return'';const l=link('Open in Google Drive',D.data.root.url);l.insertAdjacentHTML('beforeend',icon(I.ext));return l};
-  const headLine=()=>{const h=el('div','dh'),t=el('div','dht');t.append(el('h2','','Files'),el('div','note',D.data?count(D.data.folders.length,'folder')+' · '+count(D.data.files.filter(f=>f.folder).length):''));const r=el('div','dha');if(wide&&D.data&&D.data.root)r.append(drive());r.append(closeBtn());h.append(t,r);return h};
+  const headLine=()=>{const h=el('div','dh'),t=el('div','dht');t.append(el('h2','','Files'),el('div','note',D.data?count(D.data.folders.length,'folder')+' · '+count(D.data.files.filter(f=>f.folder).length):''));const r=el('div','dha');
+    if(wide&&[...S.apps.values()].some(x=>x.phase==='absage'))r.append(btn('Rejections','',openArchive)); // am Handy ist das ein Tab der Pipeline
+    if(wide&&D.data&&D.data.root)r.append(drive());r.append(closeBtn());h.append(t,r);return h};
   const makeBtn=ids=>busyBtn(ids.length===1?'Create folder':'Create '+ids.length+' folders','sm',()=>makeFolders(ids));
   function tree(){
     N.textContent='';if(!D.data)return;const node=(k,name,lvl,f,sel,fn)=>{const r=el('div','fxn'+(sel?' on':''));r.style.paddingLeft=lvl+'px';

@@ -1,14 +1,14 @@
 // Board: Pipeline, Kopfzeile, Archiv, Neue Stelle. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.196';
-import { placeOf } from '../core/country.js?v=1.3.196';
-import { S } from '../core/state.js?v=1.3.196';
-import { evTime, kind } from './calendar.js?v=1.3.196';
-import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.196';
-import { openDetail } from './detail.js?v=1.3.196';
-import { fillPending } from './job.js?v=1.3.196';
-import { renderToday } from './dashboard.js?v=1.3.196';
-import { renderList, renderPractice, syncNav } from './mobile.js?v=1.3.196';
-import { openManual } from './manual.js?v=1.3.196';
+import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.198';
+import { placeOf } from '../core/country.js?v=1.3.198';
+import { S } from '../core/state.js?v=1.3.198';
+import { evTime, kind } from './calendar.js?v=1.3.198';
+import { blankState, closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.198';
+import { openDetail } from './detail.js?v=1.3.198';
+import { fillPending } from './job.js?v=1.3.198';
+import { renderToday } from './dashboard.js?v=1.3.198';
+import { renderList, renderPractice, syncNav } from './mobile.js?v=1.3.198';
+import { openManual } from './manual.js?v=1.3.198';
 
 
 export function modeInfo(){
@@ -25,7 +25,6 @@ export function renderTop(){
   const all=[...S.apps.values()];
   const dn=!!(S.daily.week||{})[today];$('pracOk').hidden=$('mathOk').hidden=!dn;
   {const t='Practice'+(dn?', mental math done today':'');$('pracBtn').title=t;$('pracBtn').setAttribute('aria-label',t)}
-  {const an=all.filter(a=>a.phase==='absage').length,ab=$('archBtn');ab.textContent=an+' rejected';ab.hidden=!an}
   syncNav();renderPractice();
 }
 
@@ -169,6 +168,6 @@ $('board').addEventListener('touchstart',e=>{
   const end=()=>{el.removeEventListener('touchmove',move);el.removeEventListener('touchend',end);el.removeEventListener('touchcancel',end)};
   el.addEventListener('touchmove',move,{passive:false});el.addEventListener('touchend',end);el.addEventListener('touchcancel',end)},{passive:true});
 
-initPractice();$('archBtn').onclick=openArchive;$('newBtn').onclick=openNew;
+initPractice();$('newBtn').onclick=openNew;
 try{MOB.addEventListener('change',()=>{renderBoard();renderToday()})}catch(e){}ro.observe($('lane'));
 }

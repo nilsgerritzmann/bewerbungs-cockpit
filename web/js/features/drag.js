@@ -1,12 +1,12 @@
 // Karten im Board in eine andere Phase ziehen. Maus: ziehen. Touch: gedrückt halten, dann ziehen, damit Wischen und Tippen frei bleiben.
-import { googleOn } from './extras.js?v=1.3.196';
-import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.196';
-import { drop } from '../core/notify.js?v=1.3.196';
-import { S } from '../core/state.js?v=1.3.196';
-import { el } from '../core/ui.js?v=1.3.196';
-import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.196';
-import { renderAll } from './dashboard.js?v=1.3.196';
-import { evAdd } from './detail.js?v=1.3.196';
+import { googleOn } from './extras.js?v=1.3.198';
+import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.198';
+import { drop } from '../core/notify.js?v=1.3.198';
+import { S } from '../core/state.js?v=1.3.198';
+import { el } from '../core/ui.js?v=1.3.198';
+import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.198';
+import { renderAll } from './dashboard.js?v=1.3.198';
+import { evAdd } from './detail.js?v=1.3.198';
 
 /* Was sich beim Wechsel in eine Phase mit ändert, gleich wie bei den Knöpfen im Detailfenster */
 const NEXT={merkliste:'',anschreiben:'Adapt and send cover letter',beworben:'Waiting for a reply',test:'Prepare the test',interviews:'Prepare the interview',angebot:'Review the offer',absage:''};
@@ -74,7 +74,7 @@ function finish(drop){
   const to=drop?d.to:null;
   if(to)moveApp(d.id,to);else if(d.late)renderBoard();
   // Die Karte gleitet an ihren neuen Platz oder zurück
-  const land=to?(to==='absage'&&!MOB.matches?$('archBtn'):$('board').querySelector('[data-col="'+to+'"] .card')||$('board').querySelector('[data-open="'+d.id+'"]')||$('board').querySelector('[data-mtab="'+(['merkliste','absage'].includes(to)?to:'active')+'"]')):d.src.isConnected?d.src:null;
+  const land=to?(to==='absage'&&!MOB.matches?$('filesBtn'):$('board').querySelector('[data-col="'+to+'"] .card')||$('board').querySelector('[data-open="'+d.id+'"]')||$('board').querySelector('[data-mtab="'+(['merkliste','absage'].includes(to)?to:'active')+'"]')):d.src.isConnected?d.src:null;
   const end=()=>{d.ghost.remove();d.src.classList.remove('dragsrc');if(land)land.classList.remove('dragsrc')};
   if(!land||RM.matches||!d.ghost.animate)return end();
   const r=land.getBoundingClientRect(),o=d.ghost,small=!land.matches('.card,.tab,.mrow');if(!small)land.classList.add('dragsrc');
