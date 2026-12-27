@@ -17,6 +17,7 @@ import { renderAll } from './dashboard.js?v=1.3.180';
 import { openViewer } from './files.js?v=1.3.180';
 import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.180';
 import { compose } from './letteragent.js?v=1.3.180';
+import { adapt, canAdapt } from './letteradapt.js?v=1.3.180';
 import { companyWeb, cvText } from './letterfacts.js?v=1.3.180';
 import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.180';
 
@@ -116,9 +117,11 @@ async function write(id,wish){
   const [cv,web,original,found]=await Promise.all([cvText(s.cv||lib.cv),wish?[]:companyWeb(a),wish?'':orig(),wish||s.address&&s.address.length?null:findAddress(a)]);
   Object.assign(o,{cv,web,original,found,srcBody:o.blank?[]:src.body.map(p=>p.text)});
   /* Ein Wunsch ändert gezielt eine Stelle, dafür reicht ein Aufruf. Sonst schreibt der Agent in mehreren Schritten. */
-  const po=base?{...o,again:false}:o;
+  const po=base?{...o,again:false}:o,job={sample,st:src,o:po,step:async(t,part,to)=>{step(id,t,part,to);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()}).catch(()=>{})}};
+  /* Mit eigenem Brief bleiben dessen Sätze stehen, nur was an der alten Stelle hängt, wird getauscht. Klappt das nicht, schreibt der Agent. */
+  const kept=!wish&&!o.blank&&canAdapt(src)?await adapt(job):null;
   const r=wish?{ans:parseAnswer((await sample(letterPrompt(src,po),{modelTier:'text',json:true,raw:true})).text),notes:[]}
-    :await compose({sample,st:src,o:po,step:async(t,part,to)=>{step(id,t,part,to);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()}).catch(()=>{})}});
+    :kept&&kept.ans?kept:await compose(job);
   if(r.log)console.info('letter agent',r.log);
   let x;try{x=buildEdits(sx,base?toTarget(r.ans,base,sx):r.ans,o)}catch(e){throw uiErr('Gemini did not finish the letter')}
   x.warn=[...(o.blank?['Add your street and phone number to your contact details']:[]),...r.notes,...x.warn];
