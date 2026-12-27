@@ -4,7 +4,7 @@ import { cors, json, userIdFrom } from "../_shared/crypto.ts";
 import { AiError, aiLocked, askGemini, askKey, centralActive, inviteCode } from "../_shared/ai.ts";
 import { admin } from "../_shared/crypto.ts";
 import { overDayLimit } from "../_shared/daylimit.ts";
-import { sameCode } from "../_shared/invite.ts";
+import { codes, matchCode, usedBy } from "../_shared/invite.ts";
 import { cleanBody } from "../_shared/geminibody.ts";
 
 Deno.serve(async (req) => {
@@ -17,8 +17,16 @@ Deno.serve(async (req) => {
   if (redeem !== undefined) {
     // wenige Versuche je Tag, damit niemand den Code errät
     if (await overDayLimit(uid, req.headers.get("Authorization") ?? "", "Invite code", 10)) return json({ error: "too_many", message: "Too many tries. Try again tomorrow" }, 429);
-    if (inviteCode().trim() && !sameCode(redeem, inviteCode())) return json({ error: "bad_code", message: "This code is not right" }, 400);
-    const { error } = await admin().auth.admin.updateUserById(uid, { app_metadata: { ai: true } });
+    const invite = matchCode(redeem, inviteCode());
+    if (codes(inviteCode()).length && !invite) return json({ error: "bad_code", message: "This code is not right" }, 400);
+    // Jeder Code gilt für ein Konto. Welcher vergeben ist, steht beim Konto selbst.
+    for (let page = 1; invite; page++) {
+      const { data, error } = await admin().auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) return json({ error: "failed", message: "That did not work, try again" }, 500);
+      if (usedBy(invite, uid, data.users)) return json({ error: "bad_code", message: "This code has already been used" }, 400);
+      if (data.users.length < 1000) break;
+    }
+    const { error } = await admin().auth.admin.updateUserById(uid, { app_metadata: { ai: true, ...(invite ? { invite } : {}) } });
     if (error) return json({ error: "failed", message: "That did not work, try again" }, 500);
     return json({ ok: true });
   }
