@@ -1,16 +1,16 @@
 // Handy-Ansicht (bis 700 px): untere Leiste, Seiten Today, Pipeline und Practice, Auswahlblatt von unten.
 // Radar und Files bleiben die Fenster vom Rechner und füllen am Handy die Seite über der Leiste. Aussehen in css/mobile.css.
-import { calSheet } from './extras.js?v=1.3.186';
-import { $, PH, PHN, days, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.186';
-import { S } from '../core/state.js?v=1.3.186';
-import { ASSISTANT_ON, asToggle } from './assistant.js?v=1.3.186';
-import { evTime, kind } from './calendar.js?v=1.3.186';
-import { placeOf } from '../core/country.js?v=1.3.186';
-import { MOB, cardsOf, quietWeek } from './board.js?v=1.3.186';
-import { closeDetail, closePop, el, openPop } from '../core/ui.js?v=1.3.186';
-import { dayEvents, goDay, selDay } from './dashboard.js?v=1.3.186';
-import { moveApp } from './drag.js?v=1.3.186';
-import { openStories } from './stories.js?v=1.3.186';
+import { calSheet } from './extras.js?v=1.3.187';
+import { $, PH, PHN, days, esc, iso, monday, now, pad, today } from '../core/util.js?v=1.3.187';
+import { S } from '../core/state.js?v=1.3.187';
+import { ASSISTANT_ON, asToggle } from './assistant.js?v=1.3.187';
+import { evTime, kind } from './calendar.js?v=1.3.187';
+import { placeOf } from '../core/country.js?v=1.3.187';
+import { MOB, cardsOf, quietWeek } from './board.js?v=1.3.187';
+import { closeDetail, closePop, el, openPop } from '../core/ui.js?v=1.3.187';
+import { dayEvents, goDay, selDay } from './dashboard.js?v=1.3.187';
+import { moveApp } from './drag.js?v=1.3.187';
+import { openStories } from './stories.js?v=1.3.187';
 
 const PAGES={today:'Today',pipeline:'Pipeline',practice:'Practice'};
 const svg=(d,s=18)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
