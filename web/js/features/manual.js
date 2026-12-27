@@ -1,11 +1,11 @@
 // Stelle von Hand anlegen oder ausfüllen, wenn der Link fehlt oder die Anzeige sich nicht lesen lässt. Braucht keine KI.
-import { S } from '../core/state.js?v=1.3.203';
-import { $, CATS, catN, host, toast, today } from '../core/util.js?v=1.3.203';
-import { closeDetail, drawerOpen, el } from '../core/ui.js?v=1.3.203';
-import { openDetail } from './detail.js?v=1.3.203';
-import { COUNTRIES, countryFrom, countryOf, normCountry } from '../core/country.js?v=1.3.203';
-import { foreignParts } from '../core/lang.js?v=1.3.203';
-import { catOf } from './job.js?v=1.3.203';
+import { S } from '../core/state.js?v=1.3.204';
+import { $, CATS, catN, host, toast, today } from '../core/util.js?v=1.3.204';
+import { closeDetail, drawerOpen, el } from '../core/ui.js?v=1.3.204';
+import { openDetail } from './detail.js?v=1.3.204';
+import { COUNTRIES, countryFrom, countryOf, normCountry } from '../core/country.js?v=1.3.204';
+import { foreignParts } from '../core/lang.js?v=1.3.204';
+import { catOf } from './job.js?v=1.3.204';
 
 /* Lesen per Link gescheitert: fillPending schreibt den Grund in position. Ohne Gemini-Key bleibt pending stehen. */
 export const fillFailed=a=>/^(Not found: |Position not found)/.test(String(a.position||''))||(!!a.pending&&S.fillStuck.has(a.id));

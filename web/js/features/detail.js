@@ -1,21 +1,21 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { googleOn } from './extras.js?v=1.3.203';
-import { phaseRow } from './mobile.js?v=1.3.203';
-import { placeOf } from '../core/country.js?v=1.3.203';
-import { quietWeek } from './board.js?v=1.3.203';
-import { S } from '../core/state.js?v=1.3.203';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.203';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.203';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.203';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.203';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.203';
-import { drawJob, fillAgain } from './job.js?v=1.3.203';
-import { radarSet } from './radar.js?v=1.3.203';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.203';
-import { moveApp } from './drag.js?v=1.3.203';
-import { docCount, showDocs } from './files.js?v=1.3.203';
-import { fillFailed, openManual } from './manual.js?v=1.3.203';
-import { getDb } from '../core/bridge.js?v=1.3.203';
+import { googleOn } from './extras.js?v=1.3.204';
+import { phaseRow } from './mobile.js?v=1.3.204';
+import { placeOf } from '../core/country.js?v=1.3.204';
+import { quietWeek } from './board.js?v=1.3.204';
+import { S } from '../core/state.js?v=1.3.204';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.204';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.204';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.204';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.204';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.204';
+import { drawJob, fillAgain } from './job.js?v=1.3.204';
+import { radarSet } from './radar.js?v=1.3.204';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.204';
+import { moveApp } from './drag.js?v=1.3.204';
+import { docCount, showDocs } from './files.js?v=1.3.204';
+import { fillFailed, openManual } from './manual.js?v=1.3.204';
+import { getDb } from '../core/bridge.js?v=1.3.204';
 
 
 /* true, wenn gespeichert. Sonst steht die Meldung schon da. */
@@ -123,6 +123,7 @@ export function renderDetail(){
   const pre=['merkliste','anschreiben'].includes(a.phase),rounds=!pre||(a.rounds||[]).length>0,learn=!pre||!!String(a.learnings||'').trim();
   const nEv=(a.events||[]).length,nDoc=docCount(a),tab=S.dTab&&S.dTab.id===a.id?S.dTab.t:'ov';
   const MORE='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  const menuOpen=dr.dataset.app===a.id&&$('dMenu')?.hidden===false; // offenes Menü bleibt beim Neuzeichnen offen
   redraw=dr.dataset.app===a.id;dr.dataset.app=a.id;
   dr.innerHTML='<div class="dh"><div class="dht"><div class="nd-t"><h2 id="dT"></h2><span class="chip'+(a.prio==='A'?' info':'')+'">Priority '+esc(a.prio||'B')+'</span><span class="chip" id="dPh"></span></div><div class="note" id="dSub"></div><span id="dCat" hidden></span><div id="dPost"></div></div>'
   +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button>'+(pre?'<button type="button" id="dAp">Mark as applied</button>':'')+'<button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
@@ -138,7 +139,7 @@ export function renderDetail(){
   redraw=false;
   const setTab=t=>{S.dTab={id:a.id,t};dr.querySelectorAll('[data-dt]').forEach(b=>{const on=b.dataset.dt===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});dr.querySelectorAll('.ptp').forEach(x=>x.hidden=x.dataset.tp!==t);if(t==='docs')showDocs(a)};
   dr.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>setTab(b.dataset.dt));setTab(tab);
-  {const mb=$('dMore'),mn=$('dMenu');mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
+  {const mb=$('dMore'),mn=$('dMenu');if(menuOpen){mn.hidden=false;mb.setAttribute('aria-expanded','true')}mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
     dr.addEventListener('click',e=>{if(!mn.hidden&&!e.target.closest('.pmw')){mn.hidden=true;mb.setAttribute('aria-expanded','false')}})}
   $('dT').textContent=a.company;$('dSub').textContent=[a.position,placeOf(a),catN(a.category)].filter(Boolean).join(' · ');$('dCat').textContent=a.category||'';
   drawContact(a);drawJob(a);ndHead(a);phaseRow(a);ndNext(a);
