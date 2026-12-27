@@ -1,25 +1,26 @@
 // Start application: Ordner der Bewerbung, Kopie des Anschreibens oder unsere Vorlage, Anpassung an die Stelle, PDF. Die Dateien liegen bei uns (ownfiles.js), ältere Bewerbungen in Google Drive. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.185';
-import { toast, today } from '../core/util.js?v=1.3.185';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.185';
-import { user } from '../core/user.js?v=1.3.185';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.185';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.185';
-import { used } from '../track.js?v=1.3.185';
-import { supabase } from '../db.js?v=1.3.185';
-import { connectGoogle } from '../google.js?v=1.3.185';
-import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.185';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.185';
-import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.185';
-import { moveApp } from './drag.js?v=1.3.185';
-import { renderAll } from './dashboard.js?v=1.3.185';
-import { openViewer } from './files.js?v=1.3.185';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.185';
-import { compose } from './letteragent.js?v=1.3.185';
-import { adapt, canAdapt } from './letteradapt.js?v=1.3.185';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.185';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.185';
+import { S } from '../core/state.js?v=1.3.186';
+import { toast, today } from '../core/util.js?v=1.3.186';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.186';
+import { user } from '../core/user.js?v=1.3.186';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.186';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.186';
+import { used } from '../track.js?v=1.3.186';
+import { supabase } from '../db.js?v=1.3.186';
+import { needPass, passNote } from '../core/pass.js?v=1.3.186';
+import { connectGoogle, loadPass } from '../google.js?v=1.3.186';
+import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.186';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.186';
+import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.186';
+import { moveApp } from './drag.js?v=1.3.186';
+import { renderAll } from './dashboard.js?v=1.3.186';
+import { openViewer } from './files.js?v=1.3.186';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.186';
+import { compose } from './letteragent.js?v=1.3.186';
+import { adapt, canAdapt } from './letteradapt.js?v=1.3.186';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.186';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.186';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
@@ -40,6 +41,7 @@ function phase(id,k){const r=ui(id).run;if(!r)return;const i=r.list.indexOf(k);i
 /* Zwischenstand innerhalb des Abschnitts, beliebig oft: Text und Anteil von 0 bis 1. to ist der Anteil, mit dem der nächste Zwischenstand beginnt. */
 export function step(id,text,part=0,to=1){const r=ui(id).run;if(!r)return;Object.assign(r,{text,part,to,at:Date.now()});paint(id)}
 
+const NEED='You need a pass to start an application';
 /* Der Grund in einem Satz und der eine Knopf, der weiterhilft */
 function reason(id,e,opts){
   const c=e&&e.code,retry=['Try again',()=>go(id,opts)];
@@ -49,6 +51,7 @@ function reason(id,e,opts){
     :c==='pdf_off'||c==='pdf_failed'?['The PDF could not be created',retry]
     :c==='no_gemini_key'?['AI is not available right now',retry]
     :c==='ai_limit'||c==='ai_locked'?[e.message,retry]
+    :c==='no_pass'?[e.message,['See the pass',async()=>{ui(id).err='';needPass(NEED,id);paint(id)}]]
     :c==='rate_limited'?['The Gemini limit is reached for now',retry]
     :c==='changed'?['The letter was edited while it was being written',retry]
     :/^gemini_5/.test(c)?['Gemini is not responding',retry]
@@ -72,7 +75,7 @@ export async function go(id,opts={}){
     if(list.includes('write')){mine(id,true);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()});phase(id,'write');await write(id,opts.rewrite&&opts.wish);opts={}}
     phase(id,'pdf');await pdfNow(id);u.ready=true}
   catch(e){console.warn('letter',e);Object.assign(u,reason(id,e,opts));const x=st(id);if(x&&x.busyAt)saveStart(id,{busyAt:0}).catch(()=>{})}
-  mine(id,false);u.run=null;paint(id);if(D.view)D.view()}
+  mine(id,false);u.run=null;if(list.includes('write'))loadPass();paint(id);if(D.view)D.view()}
 
 const hasCv=()=>!!String((S.profile||{}).text||'').trim();
 /* Kopfzeile unserer Vorlage: was die App sicher weiß. Straße und Telefon ergänzt der Nutzer in der Leseansicht einmal. */
@@ -154,10 +157,11 @@ export async function refreshPdf(id){
   u.upd=false;done();if(D.view)D.view()}
 
 /* ---------- Start, Neu schreiben ---------- */
-export function begin(id){if(ui(id).run)return;if(S.open===id)closeDetail();return go(id)}
+export function begin(id){if(ui(id).run||needPass(NEED,id))return;if(S.open===id)closeDetail();return go(id)}
 const btn=(t,cls,fn)=>{const b=el('button','btn'+(cls?' '+cls:''),t);b.type='button';b.onclick=fn;return b};
 
 export function openRewrite(id){
+  if(needPass('You need a pass to rewrite a cover letter',id))return;
   const w=el('textarea','fld'),f=el('label','stf');w.rows=4;w.maxLength=800;w.placeholder='For example shorter, or more about my internship';f.append(el('span','stfl','What should change'),w);
   const {body}=dialog('Rewrite the cover letter',(S.apps.get(id)||{}).company||'',btn('Cancel','',()=>openViewer(id,'letter')),btn('Rewrite','pri',()=>{const wish=w.value.trim();closeDetail();go(id,{rewrite:true,wish})}));
   body.append(f,el('p','note stlead','Replaces the text of the letter, including your own edits'));setTimeout(()=>w.focus(),30)}
@@ -175,10 +179,10 @@ export function letterPanel(a,box){
     const draw=()=>{files.textContent='';const lib=S.lib,own=lib&&lib.letters.length;b.disabled=!lib||!own&&!hasCv();if(!lib)return;
       files.append(fileRow('letter',lib,TEMPLATE,draw));if(!lib.cv)files.append(fileRow('cv',lib,hasCv()?{...NOCV,note:'Word or PDF file, to send along with the letter'}:NOCV,draw))};
     draw();usable().then(x=>{S.lib=x;if(files.isConnected)draw()},e=>{console.warn('library',e);S.lib=S.lib||{letters:[],cv:null};if(files.isConnected)draw()});
-    f.append(l,w);r.append(b);box.append(el('h2','','Application'),f,files,r);return}
+    f.append(l,w);r.append(b);const pn=passNote(id);if(pn)r.append(el('span','note clpass',pn));box.append(el('h2','','Application'),f,files,r);return}
   if(s.status==='copied'){
     if(elsewhere(id,s)){line('Application','Writing the cover letter in another window');return}
-    line('Application','The cover letter is not finished yet',btn('Continue','pri',()=>go(id)));return}
+    line('Application','The cover letter is not finished yet',btn('Continue','pri',()=>needPass(NEED,id)||go(id)));return}
   if(s.got){line('Did you send it?','You downloaded your documents. Mark the job as applied once they are sent',btn('Review','',()=>openReview(id)),btn('Yes, applied','pri',e=>{e.target.disabled=true;closeDetail();moveApp(id,'beworben')}));return}
   const f=D.data&&s.pdf&&D.data.files.find(x=>x.id===s.pdf.id);
   line('Cover letter ready',f?when(f.modified):'Read it, then download and apply',btn('Review','pri',()=>openReview(id)))}

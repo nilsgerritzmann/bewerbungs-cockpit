@@ -25,6 +25,8 @@
 .adtab .wrapw { overflow-wrap: anywhere; min-width: 200px; }
 .adtab .lglink { text-align: left; }
 .adtab .day { white-space: nowrap; }
+.adtab .apass { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.adtab .apass .note:empty { display: none; }
 .adtab .btn.warn { color: var(--red); border-color: var(--red); }
 #loginPage .lgcard { grid-template-columns: minmax(0, 1fr); width: min(420px, 100%); }
 .adways { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }

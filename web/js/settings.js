@@ -1,20 +1,22 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.185";
-import { S } from "./core/state.js?v=1.3.185";
-import { aiLocked, manage } from "./gemini.js?v=1.3.185";
-import { askCode } from "./invite.js?v=1.3.185";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.185";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.185";
-import { VERSION, RELEASED } from "./version.js?v=1.3.185";
-import { mailLog } from "./features/maillog.js?v=1.3.185";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.185";
-import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.185";
-import { zip } from "./features/docx.js?v=1.3.185";
-import { exportFiles } from "./features/ownfiles.js?v=1.3.185";
-import { cvField, cvPatch } from "./features/cvread.js?v=1.3.185";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.185";
-import { startIntroTour } from "./tour.js?v=1.3.185";
+import { supabase, auth } from "./db.js?v=1.3.186";
+import { S } from "./core/state.js?v=1.3.186";
+import { aiLocked, manage } from "./gemini.js?v=1.3.186";
+import { askCode } from "./invite.js?v=1.3.186";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.186";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.186";
+import { VERSION, RELEASED } from "./version.js?v=1.3.186";
+import { mailLog } from "./features/maillog.js?v=1.3.186";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.186";
+import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.186";
+import { zip } from "./features/docx.js?v=1.3.186";
+import { exportFiles } from "./features/ownfiles.js?v=1.3.186";
+import { cvField, cvPatch } from "./features/cvread.js?v=1.3.186";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.186";
+import { startIntroTour } from "./tour.js?v=1.3.186";
+import { passActive, passInfo } from "./core/pass.js?v=1.3.186";
+import { passPanel } from "./passpage.js?v=1.3.186";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -30,6 +32,7 @@ const MORE = () => icon('<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12"
 
 const CHEV = () => icon('<path d="M9 6l6 6-6 6"/>');
 const NAV_ICONS = {
+  pass: '<path d="M4 8a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2a2 2 0 000-4z"/><path d="M14 6.5v11" stroke-dasharray="2 2.6"/>',
   jobs: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   google: '<path d="M9 15l6-6M10.5 6.5l1.5-1.5a5 5 0 017 7l-1.5 1.5M13.5 17.5L12 19a5 5 0 01-7-7l1.5-1.5"/>',
   tour: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -110,8 +113,8 @@ function logView(items) {
 
 let ui = null;
 
-/** ask: Fragen vor dem ersten Start des Job radars. Dann gibt es nur die Seite "Job search", nach dem Speichern läuft ask. */
-export function openSettings(tab, { ask } = {}) {
+/** ask: Fragen vor dem ersten Start des Job radars. Dann gibt es nur die Seite "Job search", nach dem Speichern läuft ask. why: Satz auf der Seite "Pass", wenn ein gesperrter Knopf dorthin geführt hat. */
+export function openSettings(tab, { ask, why } = {}) {
   if (ui) return;
   const me = ui = {};
   // The pop-up opens at once. Sign-in data and the answer from Google arrive later and fill their own page.
@@ -152,7 +155,8 @@ export function openSettings(tab, { ask } = {}) {
   dh.append(dht, dha, back);
 
   // ---- side bar, only on a wide window
-  const TABS = [["account", "Account"], ["jobs", "Job search"], ["google", "Extras"]];
+  const paid = passInfo().on;
+  const TABS = [["account", "Account"], ...(paid ? [["pass", "Pass"]] : []), ["jobs", "Job search"], ["google", "Extras"]];
   const side = el("nav", "stside"); side.setAttribute("aria-label", "Settings pages");
   const tabs = el("div", "stnav"); tabs.setAttribute("role", "tablist");
   const tabBtns = {};
@@ -164,15 +168,16 @@ export function openSettings(tab, { ask } = {}) {
   const root = el("div", "stroot"), rootFoot = el("p", "note stlead", "Version " + VERSION + ", " + fmtDate(RELEASED));
   const meRow = goRow("", () => show("account"), { cls: "stme" }), face = el("span", "stface"), mailLine = el("span", "note");
   face.setAttribute("aria-hidden", "true"); meRow.prepend(face); meRow.querySelector(".strt").append(mailLine);
-  const gRow = navRow("google", "Extras", () => show("google"));
+  const gRow = navRow("google", "Extras", () => show("google")), pRow = paid ? navRow("pass", "Pass", () => show("pass")) : null;
   root.append(list(meRow),
-    list(navRow("jobs", "Job search", () => show("jobs")), gRow),
+    list(...(paid ? [pRow] : []), navRow("jobs", "Job search", () => show("jobs")), gRow),
     list(navRow("tour", "Intro tour", () => runTour()), navRow("privacy", "Privacy", null, { href: "privacy.html" })), rootFoot);
   const runTour = () => { closeSettings(); setTimeout(startIntroTour, 300); };
   let myName = p.name || "";
   const paintRoot = () => {
     const name = myName;
     meRow.querySelector(".stt").textContent = name || "Account"; face.replaceChildren(name ? initials(name) : icon(NAV_ICONS.account));
+    if (paid) pRow.val.textContent = passActive() ? "Active" : "Free plan";
     gRow.val.textContent = state.g.connected ? "Connected" : state.g.connected === undefined ? "" : "Optional";
   };
 
@@ -276,9 +281,9 @@ export function openSettings(tab, { ask } = {}) {
         // refetch every app file past the browser cache (GitHub Pages lets browsers keep files for 10 minutes)
         const files = ["./", "settings.css", "config.js", "manifest.webmanifest",
           "data/places.txt", "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2", "icons/fj/logo.svg",
-          ...["base", "nd", "ds", "files", "overrides", "mobile", "brand", "onboard"].map((n) => "css/" + n + ".css"),
-          ...["app", "boot", "brand", "captcha", "db", "feedback", "gemini", "google", "gguide", "invite", "onboard", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
-          ...["bridge", "country", "lang", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
+          ...["base", "nd", "ds", "files", "overrides", "mobile", "brand", "onboard", "pass"].map((n) => "css/" + n + ".css"),
+          ...["app", "boot", "brand", "captcha", "db", "feedback", "gemini", "google", "gguide", "invite", "onboard", "passpage", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
+          ...["bridge", "country", "lang", "pass", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
           ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "docx", "drag", "drive", "extras", "files", "job", "jobsearch", "letter", "letteradapt", "letteragent", "letterfacts", "lettertext", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "owncal", "ownfiles", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
@@ -318,11 +323,15 @@ export function openSettings(tab, { ask } = {}) {
     panels.account = { node, foot: own.foot };
   }
 
+  // ---- panel: Pass, only while the paywall is on
+  if (paid) panels.pass = passPanel({ row, list, foot, flash, why, sub: (...a) => subView(...a), back: why && closeSettings, changed: () => { if (current === "pass") show("pass", true); } });
+
   // ---- assemble and switch pages
   const panes = el("div", "stpanes"); panes.append(...TABS.map(([id]) => panels[id].node));
   drawer.append(...(ask ? [] : [side]), dh, root, panes);
-  const show = (id) => {
+  const show = (id, drawn) => {
     if (!panels[id]) id = "account";
+    if (id === "pass" && !drawn) { current = id; panels.pass.open(); if (panels.pass.load) { const { load } = panels.pass; panels.pass.load = null; load(); } return; }
     current = id; drawer.classList.remove("root");
     for (const [t, label] of TABS) { panels[t].node.hidden = t !== id; const on = t === id; tabBtns[t].classList.toggle("on", on); tabBtns[t].setAttribute("aria-selected", String(on)); if (on) page.textContent = ask ? "Job radar" : label; }
     drawer.querySelectorAll(":scope > .pfoot").forEach((f) => f.remove());
@@ -332,7 +341,7 @@ export function openSettings(tab, { ask } = {}) {
   };
   tabs.onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) show(b.dataset.t); };
   const toRoot = () => { show("account"); drawer.classList.add("root"); };
-  back.onclick = ask ? closeSettings : toRoot; if (ask) back.setAttribute("aria-label", "Back");
+  back.onclick = ask || why ? closeSettings : toRoot; if (ask || why) back.setAttribute("aria-label", "Back");
   if (tab) show(tab); else toRoot();
   loadGoogle();
 

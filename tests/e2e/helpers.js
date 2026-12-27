@@ -21,7 +21,7 @@ export const POOL = {
 };
 
 /** Mockt alle Supabase-Aufrufe. Alles Unbekannte wird abgewiesen, damit nichts nach außen geht. */
-export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null, list = null, pool = POOL, pdf = null, locked = false, store = new Map() } = {}) {
+export async function mockBackend(page, { docs = {}, signedIn = true, google = null, gemini = null, feedback = null, radar = null, list = null, pool = POOL, pdf = null, locked = false, pass = null, store = new Map() } = {}) {
   const calls = [];
   // Geschriebenes liegt über docs, denn ohne Realtime lädt die App nach eigenen Schreibzugriffen selbst neu. null heißt gelöscht.
   const written = new Map();
@@ -80,6 +80,7 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
     // list: Antwort auf die stille Abfrage nach dem Start, für die Zahl am Knopf
     if (url.pathname === "/functions/v1/radar" && (route.request().postData() || "").includes('"list"')) return list ? json({ state: "ok", jobs: list }) : json({ error: "tool_error", message: "mocked_off" }, 503);
     if (url.pathname === "/functions/v1/radar" && radar) { const r = await radar(docs); return r.error ? json(r, r.status || 500) : json(r); } // radar darf docs ergänzen wie der Server
+    if (url.pathname === "/functions/v1/pass") return json(pass ? pass(route.request().postDataJSON()) : { on: false }); // ohne pass keine Bezahlschranke
     if (url.pathname === "/functions/v1/gemini" && route.request().postDataJSON()?.status) return json({ included: true, locked });
     if (url.pathname === "/functions/v1/gemini" && gemini) {
       const text = await gemini(route.request().postDataJSON());
@@ -103,6 +104,18 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
   const sbFile = process.env.SUPABASE_JS_FILE;
   await page.route("**/esm.sh/**", (route) => (sbFile ? route.fulfill({ path: sbFile, contentType: "application/javascript" }) : route.continue()));
   return { calls, patches, sets, store };
+}
+
+/** Konto mit Bezahlschranke wie in der Testversion. state ist der Stand, buy und withdraw ändern ihn wie der Server. */
+export function fakePass(state = {}) {
+  const at = (days) => new Date(Date.now() + days * 864e5).toISOString(), sent = [];
+  const s = { on: true, test: true, until: null, total: 0, used: 0, ended: null, bought: [], jobs: [], ...state };
+  const answer = (b) => {
+    if (b.buy) { sent.push(b); s.until = at(s.until ? 181 : 90); s.total += 30; s.bought.push({ kind: "test", cents: 2999, at: at(0) }); }
+    if (b.withdraw) { sent.push(b); Object.assign(s, { until: null, total: 0, used: 0, bought: [] }); }
+    return structuredClone(s);
+  };
+  return { s, sent, answer, at };
 }
 
 // Seite der unteren Leiste am Handy: today, pipeline, radar, practice, files

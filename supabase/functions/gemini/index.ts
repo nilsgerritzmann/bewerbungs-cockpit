@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
   if (!body) return json({ error: "bad_request" }, 400);
 
   let k;
-  try { k = await askKey(uid); }
+  try { k = await askKey(uid, { kind: use?.kind, job: use?.job }); }
   catch (e) { if (e instanceof AiError) return json({ error: e.code, message: e.message }, e.status); throw e; }
 
   const t0 = Date.now();

@@ -18,7 +18,7 @@ import { parseJson } from "../_shared/researchrules.ts";
 const CHECK = 20, CHECK_EVERY = R.DAY / 2; // so viele der besten Stellen prüft der Server, ob es sie noch gibt
 
 async function ask(uid: string, prompt: string) {
-  const k = await askKey(uid);
+  const k = await askKey(uid, { kind: "radar" });
   const r = await askGemini(uid, k, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }, "fast", { source: "shared", kind: "radar" }, Date.now() + 40000);
   if (!r.ok) throw new Error("gemini " + r.status);
   const j = await r.json();

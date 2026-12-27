@@ -1,9 +1,10 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.185";
-import { fnName } from "./stage.js?v=1.3.185";
-import { renewSession, supabase } from "./db.js?v=1.3.185";
-import { failed } from "./track.js?v=1.3.185";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.186";
+import { fnName } from "./stage.js?v=1.3.186";
+import { renewSession, supabase } from "./db.js?v=1.3.186";
+import { failed } from "./track.js?v=1.3.186";
+import { loadPass } from "./google.js?v=1.3.186";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -37,7 +38,7 @@ function toContents(input) {
   }));
 }
 
-const QUIET = ["no_gemini_key", "not_signed_in", "ai_locked"]; // nothing is broken, the person has something to do
+const QUIET = ["no_gemini_key", "not_signed_in", "ai_locked", "no_pass"]; // nothing is broken, the person has something to do
 async function call(...a) {
   try { return await request(...a); }
   catch (e) { throw e.name === "AbortError" || QUIET.includes(e.code) ? e : failed("AI · " + (a[3]?.kind || "other"), e); }
@@ -60,6 +61,7 @@ async function request(body, signal, tier, use) {
     if (r.status === 401) throw err("not_signed_in", "Please sign in again");
     if (j.error === "ai_limit") throw err("ai_limit", j.message);
     if (j.error === "ai_locked") { dispatchEvent(new Event("ai-locked")); throw err("ai_locked", j.message); }
+    if (j.error === "no_pass") { loadPass(); throw err("no_pass", j.message); }
     if (r.status === 429) throw err("rate_limited", "The Gemini limit is reached right now. Try again in a moment");
     if ((r.status === 503 || r.status === 500) && attempt < 2 && Date.now() - t0 < 20000) { await new Promise((res) => setTimeout(res, 1200 * (attempt + 1))); continue; }
     throw err("gemini_" + r.status, j.error?.message || j.error || "Gemini error " + r.status);

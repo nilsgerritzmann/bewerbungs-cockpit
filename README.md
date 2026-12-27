@@ -46,6 +46,10 @@ Mit eigenem Brief bleiben dessen Sätze stehen (`features/letteradapt.js`). Der 
 
 Anschreiben, CV und PDFs liegen im privaten Bucket `files` (Migration 0009), Angaben dazu in den Dokumenten `files/<id>` (`features/ownfiles.js`). Den Text einer Word-Datei tauscht der Browser (`features/docx.js`), das Layout bleibt. PDFs macht Gotenberg auf Google Cloud Run (Dienst `pdf`, höchstens eine Instanz), erreichbar nur über die Function `pdf` mit Anmeldung und Tagesgrenze. Nötig ist das Secret `PDF_SECRET`, dasselbe Passwort wie auf Cloud Run. Ältere Bewerbungen bleiben in Google Drive und laufen weiter über die Function `google`.
 
+## Pass
+
+Drei Monate, 30 Bewerbungen, einmal 29,99 €. Regeln und Kostengrenzen in `_shared/passrules.ts`, Zählung in Migration 0010 (Test in `supabase/tests/paywall_test.sql`), Seite "Pass" in `web/js/passpage.js`. Das Secret `PAYWALL=on` schaltet die Bezahlschranke für alle ein. Ohne Secret gilt sie nur in der Testversion, dort mit Probekäufen ohne Geld, und auch dort erst, wenn Migration 0010 ausgeführt ist. Eine echte Bezahlung gibt es noch nicht. Tester bekommen einen Pass auf der Adminseite unter "Users".
+
 ## Stand
 - [x] Datenmodell mit Row-Level-Security (`supabase/migrations/`), getestet mit `supabase/tests/rls_test.sql`
 - [x] Edge Functions: `gemini` (Proxy), `save-gemini-key`, `manage-account` (Key, Daten, Konto löschen)

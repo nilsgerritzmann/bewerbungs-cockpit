@@ -34,7 +34,7 @@ async function keep(r: Row): Promise<Row> {
   return r;
 }
 
-const FATAL = ["no_gemini_key", "ai_limit", "ai_locked"];
+const FATAL = ["no_gemini_key", "ai_limit", "ai_locked", "no_pass"];
 const quiet = <T>(p: Promise<T>, none: T): Promise<T> => p.catch((e) => { if (FATAL.includes(e?.code)) throw e; console.log("shared step failed", String(e?.message ?? e).slice(0, 160)); return none; });
 
 /** Trefferseiten lesen, dann die gefundenen Seiten. Liefert Notizen, Kurztexte und die Adressen, die als Quelle zählen. */
@@ -54,7 +54,7 @@ async function gather(web: Web, kind: "process" | "company" | "news", t: R.Topic
 type Ask = (prompt: string) => Promise<any>;
 /** Ein Auswertungsaufruf mit JSON-Modus. Ist die Antwort trotzdem kaputt, ein zweiter Versuch. */
 const asker = (uid: string, use: Use): Ask => async (prompt) => {
-  const k = await askKey(uid);
+  const k = await askKey(uid, use);
   for (let n = 0; ; n++) {
     const r = await askGemini(uid, k, { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }, "default", { ...use, source: "shared" }, Date.now() + 50000);
     const j = await r.json().catch(() => ({}));

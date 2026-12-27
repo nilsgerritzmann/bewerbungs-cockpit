@@ -1,21 +1,22 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.185";
-import { S } from "./core/state.js?v=1.3.185";
-import { user } from "./core/user.js?v=1.3.185";
-import { VERSION } from "./version.js?v=1.3.185";
-import { LOGO, local } from "./stage.js?v=1.3.185";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.185";
-import { slideShow } from "./slides.js?v=1.3.185";
-import { NAME, decorate } from "./brand.js?v=1.3.185";
-import { sample } from "./gemini.js?v=1.3.185";
-import { openSettings } from "./settings.js?v=1.3.185";
-import { invite, redeemInvite } from "./invite.js?v=1.3.185";
-import { captcha } from "./captcha.js?v=1.3.185";
-import { callGoogle, googleFinished, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.185";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.185";
-import { openRadar } from "./features/radar.js?v=1.3.185";
-import { openSetup } from "./onboard.js?v=1.3.185";
-import { startTracking } from "./track.js?v=1.3.185";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.186";
+import { S } from "./core/state.js?v=1.3.186";
+import { user } from "./core/user.js?v=1.3.186";
+import { VERSION } from "./version.js?v=1.3.186";
+import { LOGO, TEST, local } from "./stage.js?v=1.3.186";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.186";
+import { slideShow } from "./slides.js?v=1.3.186";
+import { NAME, decorate } from "./brand.js?v=1.3.186";
+import { sample } from "./gemini.js?v=1.3.186";
+import { openSettings } from "./settings.js?v=1.3.186";
+import { invite, redeemInvite } from "./invite.js?v=1.3.186";
+import { captcha } from "./captcha.js?v=1.3.186";
+import { callGoogle, googleFinished, googleStatus, loadPass, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.186";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.186";
+import { openRadar } from "./features/radar.js?v=1.3.186";
+import { openSetup } from "./onboard.js?v=1.3.186";
+import { PRICE } from "./passpage.js?v=1.3.186";
+import { startTracking } from "./track.js?v=1.3.186";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -68,7 +69,9 @@ function showLogin(note, reset) {
   const swap = el("p", "lgswap"); const swapTxt = el("span"); const swapB = el("button", "lglink"); swapB.type = "button"; swap.append(swapTxt, document.createTextNode(" "), swapB);
   const legal = el("a", "lglegal", "Privacy policy"); legal.href = "privacy.html"; legal.target = "_blank"; legal.rel = "noopener noreferrer";
   const check = el("div", "lgcheck");
-  form.append(brand, title, lead, emailF, pwF, pw2F, forgot, check, go, msg, swap, legal);
+  // vorerst nur in der Testversion, solange der Pass in der Haupt-App nicht gilt
+  const price = el("p", "note pwlgn", "Free to use. Cover letters need a pass, " + PRICE + " for 3 months");
+  form.append(brand, title, lead, emailF, pwF, pw2F, forgot, check, go, price, msg, swap, legal);
   let human;
   // ein Nachweis gilt für eine Anfrage, danach sofort den nächsten holen
   const proof = async () => { try { return { token: await human.token() }; } catch (e) { return { error: e }; } };
@@ -77,7 +80,7 @@ function showLogin(note, reset) {
     mode = m; const t = LOGIN[m], fresh = m === "up" || m === "new";
     title.textContent = t.title; lead.textContent = t.lead; go.textContent = t.go;
     swapTxt.textContent = t.swapTxt; swapB.textContent = t.swap;
-    pwF.hidden = m === "forgot"; pw2F.hidden = m !== "new"; forgot.hidden = m !== "in";
+    pwF.hidden = m === "forgot"; pw2F.hidden = m !== "new"; forgot.hidden = m !== "in"; price.hidden = !TEST || m !== "up";
     pw.required = !pwF.hidden; pw2.required = !pw2F.hidden; pw.value = pw2.value = "";
     pwF.querySelector(".stfl").textContent = m === "new" ? "New password" : "Password";
     pw.placeholder = fresh ? "At least 8 characters" : ""; pw.autocomplete = fresh ? "new-password" : "current-password";
@@ -155,6 +158,7 @@ function start(s) {
   else { document.documentElement.classList.add("starting"); revealTimer = setTimeout(reveal, 8000); } // never stay hidden if the profile does not arrive
   document.documentElement.classList.remove("signed-out");
   startTracking();
+  loadPass();
   C.sample = sample;
   C.google = withOwnCalendar(callGoogle, db);
   redeemInvite(s.user, (text, bad) => say(text, bad));
@@ -224,6 +228,8 @@ async function saveSetup(form, done) {
   S.profile = next; applyProfile();
 }
 
+// Ein Knopf, für den der Pass fehlt, führt auf die Seite "Pass". Ist er nur aufgebraucht, sagt sie das selbst
+addEventListener("need-pass", (e) => openSettings("pass", { why: e.detail }));
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("#setupBtn") && typeof S !== "undefined" && S.db) openSettings();
 });

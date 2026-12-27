@@ -1,10 +1,11 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.185";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.185";
-import { fnName } from "./stage.js?v=1.3.185";
-import { failed } from "./track.js?v=1.3.185";
+import { renewSession, supabase } from "./db.js?v=1.3.186";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.186";
+import { fnName } from "./stage.js?v=1.3.186";
+import { failed } from "./track.js?v=1.3.186";
+import { passInfo, setPass } from "./core/pass.js?v=1.3.186";
 
-const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off", "ai_locked"];
+const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off", "ai_locked", "no_pass"];
 const err = (code, message) => Object.assign(new Error(message), { code });
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "Europe/Berlin"; } };
 
@@ -26,6 +27,7 @@ async function post(fn, body, again = false) {
     const off = j.error === "scope_missing" && (body.server === "Gmail" || body.server === "Google Calendar");
     const code = off ? "service_off" : MAP[j.error] || j.error || "tool_error";
     if (code === "ai_locked") dispatchEvent(new Event("ai-locked"));
+    if (code === "no_pass") loadPass();
     throw err(code, j.message || "The Google request failed (" + r.status + ")");
   }
   return j;
@@ -45,6 +47,11 @@ export async function callGoogle(server, tool, input) {
 
 /** Word → PDF auf unserem Server. { docx, tries } als base64 und Text, siehe supabase/functions/pdf. Antwort: { pdf, pages, level }. */
 export const makePdf = (body) => post("pdf", body).catch((e) => { throw QUIET.includes(e.code) ? e : failed("PDF", e); });
+
+/** Pass kaufen oder zurückgeben, Antwort ist der neue Stand. Ohne Angabe nur der Stand. */
+export const passCall = async (body) => setPass(await post("pass", body));
+/** Stand des Passes neu holen, still. Scheitert das, gilt der letzte weiter, und der Server entscheidet bei jedem Aufruf ohnehin selbst. */
+export const loadPass = () => passCall({}).catch((e) => { console.warn("pass", e); return passInfo(); });
 
 /** Füllt den Job radar aus den gemeinsamen Stellen. Antwort: { state: "ok" | "profile", jobs }, beste zuerst. */
 export const fillRadar = () => post("radar", {}).catch((e) => { throw QUIET.includes(e.code) ? e : failed("Job radar", e); });

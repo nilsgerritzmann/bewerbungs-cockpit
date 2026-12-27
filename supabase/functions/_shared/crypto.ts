@@ -1,4 +1,5 @@
 // Gemeinsame Helfer für Edge Functions: Login prüfen, Geheimnisse ver- und entschlüsseln.
+import { noteStage } from "./stage.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 export const cors = {
@@ -16,6 +17,7 @@ export function admin() {
 
 /** Liefert die Nutzer-ID aus dem Login-Token oder null. */
 export async function userIdFrom(req: Request): Promise<string | null> {
+  noteStage(req.url);
   const auth = req.headers.get("Authorization") ?? "";
   const token = auth.replace(/^Bearer\s+/i, "");
   if (!token) return null;

@@ -1,13 +1,15 @@
-// Einrichtung für neue Nutzer: Begrüßung, CV, Bereiche, Orte, Beweggrund, Abschluss. Jede Frage zeigt daneben, wofür die Antwort gut ist. Aussehen in css/onboard.css.
+// Einrichtung für neue Nutzer: Begrüßung, CV, Bereiche, Orte, Beweggrund, Free oder Pass, Abschluss. Jede Frage zeigt daneben, wofür die Antwort gut ist. Aussehen in css/onboard.css.
 // Bereiche und Orte sind dieselben Angaben wie im Fenster "Job search" (features/jobsearch.js), danach öffnet sich das Job radar ohne weitere Fragen.
-import * as Q from "./core/search.js?v=1.3.185";
-import { esc } from "./core/util.js?v=1.3.185";
-import { allPlaces, jobPool } from "./google.js?v=1.3.185";
-import { cvPatch, readCv } from "./features/cvread.js?v=1.3.185";
-import { importFile } from "./features/basefiles.js?v=1.3.185";
-import { pick } from "./features/drive.js?v=1.3.185";
-import { LOGO } from "./stage.js?v=1.3.185";
-import { NAME } from "./brand.js?v=1.3.185";
+import * as Q from "./core/search.js?v=1.3.186";
+import { esc } from "./core/util.js?v=1.3.186";
+import { allPlaces, jobPool } from "./google.js?v=1.3.186";
+import { cvPatch, readCv } from "./features/cvread.js?v=1.3.186";
+import { importFile } from "./features/basefiles.js?v=1.3.186";
+import { pick } from "./features/drive.js?v=1.3.186";
+import { LOGO } from "./stage.js?v=1.3.186";
+import { NAME } from "./brand.js?v=1.3.186";
+import { passActive, passInfo } from "./core/pass.js?v=1.3.186";
+import { PRICE, activeText, buyPass, consent, legal } from "./passpage.js?v=1.3.186";
 
 const I = (p, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const P = {
@@ -47,7 +49,7 @@ function map(places) {
 export function openSetup({ profile, save, signOut, then }) {
   const form = { name: profile.name || "", city: profile.city || "", text: profile.text || "", goal: profile.goal || "", cv: profile.cv || null, search: null };
   const s = { ...Q.empty(), ...structuredClone(profile.search?.pick ?? {}) };
-  let step = 0, jobs = null, last = s.areas.at(-1), paste = false, reading = "", cvErr = "", note = "", busy = false;
+  let step = 0, jobs = null, last = s.areas.at(-1), paste = false, reading = "", cvErr = "", note = "", busy = false, plan = "", bought = false;
 
   const root = document.createElement("div"); root.className = "ob"; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Setup");
   const box = document.createElement("div"), q = document.createElement("section"), v = document.createElement("section");
@@ -84,6 +86,15 @@ export function openSetup({ profile, save, signOut, then }) {
     <div class="obp" style="left:95px;top:130px;width:330px;height:370px;padding:30px 30px;transform:rotate(-2deg);overflow:hidden"><b>Dear Ms Weber,</b>${row([94, 58])}<div style="height:12px"></div>${row([100, 88, 96, 62])}
     <div class="obwhy">${t ? `<span>${esc(t.length > 150 ? t.slice(0, 147).trimEnd() + "..." : t)}</span>` : row([92, 100, 70], true)}</div>${row([96, 84, 40])}</div></div>`; };
 
+  /** Was in Free steckt und was mit dem Pass dazukommt. Bei Free treten die beiden Karten des Passes zurück. */
+  const planView = () => {
+    const mini = (t, bg) => `<span class="obmini" style="background:${bg}">${t}</span>`, row = (c, p, bg) => `<div class="plr"><span>${c}</span>${mini(p, bg)}</div>`, free = plan === "free";
+    const card = (t, body, paid) => `<div class="plc${paid && free ? " dim" : ""}"><div class="obp">${body}</div><b>${t}</b></div>`;
+    const [t, n] = plan === "pass" ? ["The whole way to the offer", "Letters and interview prep are included"] : free ? ["Find jobs and keep track", "Letters and interview prep can come later"] : ["Four things in one app", "Two are free, two come with the pass"];
+    return `<div class="obst" style="--k:.5"><div class="obcap"><b>${t}</b><span>${n}</span></div><div class="plg" aria-hidden="true">${card("Find", `<span class="obtag g">Strong match</span><b style="margin-top:12px">Trainee Strategy</b><span class="obn">Solvane, Hamburg</span><div style="display:flex;gap:6px;margin-top:20px">${mini("Hide", "#F0F1F1")}${mini("Save to list", "var(--lm)")}</div>`)}${card("Keep track", row("Halden", "Applied", "#F0F1F1") + row("Norrland", "Interview", "#DDF3E6") + row("Castellan", "Offer", "var(--lm)"))}${
+      card("Apply", "<b>Dear Ms Weber,</b>" + [94, -78, 100, -60, 86, 44].map((w) => `<i class="obl${w < 0 ? " lit" : ""}" style="width:${Math.abs(w)}%"></i>`).join(""), true)}${card("Prepare", '<b>Case round</b><span class="obn">Norrland, in 3 days</span><i class="obl" style="margin:20px 0 10px"><i class="obl" style="width:60%;margin:0;background:var(--fir)"></i></i><span class="obn">3 of 5 topics ready</span>', true)}</div></div>`;
+  };
+
   // ---------- Erste und letzte Seite ----------
   const hello = () => `<button type="button" class="obout0" data-a="out">Sign out</button><div class="obhero"><div class="oblogo"><img src="${LOGO}" alt="">${NAME}</div><h1 tabindex="-1">From job ad to job offer, all in one place</h1><p class="oblead">${NAME} finds jobs that fit you and helps you all the way to the contract.</p>
     <ul class="obway">
@@ -95,12 +106,14 @@ export function openSetup({ profile, save, signOut, then }) {
   const finish = () => {
     const n = s.areas.length ? count() : 0, f = first() ? ", " + esc(first()) : "", radar = s.areas.length > 0;
     return `<button type="button" class="obout0" data-a="back">Back</button><div class="obhero"><div class="obend"><div><h1 tabindex="-1">${n ? fit(n) + " your search" + f : "You are all set" + f}</h1><p class="oblead">${n ? "Go through the first ones now. What you save lands in your pipeline." : radar ? "The job radar looks for new jobs about twice a week. You can also add a job with its link." : "The job radar shows you jobs that fit. You can also add a job with its link."}</p>
-      <div class="obact"><button type="button" class="obb lime" data-a="end">Open job radar</button></div></div><div class="deck" aria-hidden="true">${deck()}</div></div></div>`;
+      ${bought ? `<p class="oblead" role="status">${activeText()}</p>` : ""}<div class="obact"><button type="button" class="obb lime" data-a="end">Open job radar</button></div></div><div class="deck" aria-hidden="true">${deck()}</div></div></div>`;
   };
 
   // ---------- Fragen ----------
-  const bar = () => `<div class="obbar"><i class="on"></i><i class="${step > 1 ? "on" : ""}"></i><i class="${step > 2 ? "on" : ""}"></i><i class="${step > 3 ? "on" : ""}"></i><span class="obn">${step} of 4</span></div>`;
-  const foot = (ok, skip) => `<div class="obfoot"><button type="button" class="obb txt" data-a="back"${busy ? " disabled" : ""}>Back</button><span class="obn${note ? " warn" : ""}" role="status">${esc(note)}</span>${skip ? '<button type="button" class="obb txt" data-a="skip">Skip for now</button>' : ""}<button type="button" class="obb pri" data-a="next"${ok && !busy ? "" : " disabled"}>Continue</button></div>`;
+  // Die Wahl kommt nur, solange die Bezahlschranke an ist und noch kein Pass läuft
+  const offer = () => passInfo().on && !passActive();
+  const bar = () => { const n = offer() || step === 5 ? 5 : 4; return `<div class="obbar">${Array.from({ length: n }, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join("")}<span class="obn">${step} of ${n}</span></div>`; };
+  const foot = (ok, skip, go = "Continue") => `<div class="obfoot"><button type="button" class="obb txt" data-a="back"${busy ? " disabled" : ""}>Back</button><span class="obn${note ? " warn" : ""}" role="status">${esc(note)}</span>${skip ? '<button type="button" class="obb txt" data-a="skip">Skip for now</button>' : ""}<button type="button" class="obb pri" data-a="next"${ok && !busy ? "" : " disabled"}>${go}</button></div>`;
   const page = (title, lead, body, ...f) => `${bar()}<h2 tabindex="-1">${title}</h2><p class="oblead">${lead}</p><div class="obbody">${body}</div>${foot(...f)}`;
   const cvBox = () => {
     const has = form.text.trim(), msg = reading || cvErr;
@@ -114,6 +127,8 @@ export function openSetup({ profile, save, signOut, then }) {
     return [...own.map((p) => chip("place", p.s ? "s" + p.s : p.n, p.s ? Q.stateName(p.s) : p.n, true)), ...Q.POPULAR.map((n) => chip("place", n, n, s.places.some((p) => p.n === n)))].join("");
   };
   const kmText = (r) => (r ? r + " km" : "City only");
+  const option = (k, t, p, n, m) => `<button type="button" class="plo" role="radio" data-a="plan" data-v="${k}" aria-checked="${plan === k}"><i></i><span><b>${t}</b><span class="obn">${n}</span></span><span class="plp"><b>${p}</b><span class="obn">${m}</span></span></button>`;
+  const ok = consent(() => { note = ""; });
   const ASK = [null,
     () => page("Start with your CV", "We read your name and experience from it. It stays in your private area.", `<div id="obBox">${cvBox()}</div><div class="obtwo"><label class="obf">Name<input id="obName" autocomplete="name" value="${esc(form.name)}" placeholder="Full name"></label><label class="obf">City, optional<input id="obCity" autocomplete="address-level2" value="${esc(form.city)}" placeholder="e.g. Berlin"></label></div>`, form.name.trim() && !reading),
     () => page("What do you want to do", "Pick as many as you like. You can fine tune it later.", `<div class="obtiles">${Object.entries(Q.AREAS).map(([k, [n]]) => `<button type="button" class="obtile" data-a="area" data-v="${k}" aria-pressed="${s.areas.includes(k)}">${I(P[k])}<span>${n}</span></button>`).join("")}</div><div class="obgl">How do you want to start, optional</div><div class="obchips">${Object.entries(Q.ENTRY).map(([k, n]) => chip("entry", k, n, s.entry.includes(k))).join("")}</div>`, s.areas.length, !s.areas.length),
@@ -121,11 +136,12 @@ export function openSetup({ profile, save, signOut, then }) {
       + (s.places.some((p) => !p.s) ? `<div class="obkm"><div><label for="obKm">Distance around each city</label><output id="obKo" for="obKm">${kmText(Q.radius(s))}</output></div><input type="range" id="obKm" min="0" max="${Q.KM.max}" step="${Q.KM.step}" value="${Q.radius(s)}" aria-valuetext="${kmText(Q.radius(s))}"></div>` : "")
       + (s.places.length ? `<button type="button" class="obsw" data-a="remote" aria-pressed="${s.remote}">Also show remote jobs<i></i></button>` : ""), true),
     () => page("What do you want from your job", "And how did you notice that? One or two sentences are enough. We use them for all your cover letters.", `<textarea id="obGoal" rows="6" maxlength="800" aria-label="What you want from your job and how you noticed it" placeholder="e.g. I want to plan events. At our school festival I noticed that I enjoy it most when many small parts have to fit together.">${esc(form.goal)}</textarea><p class="obn">You can change this in the settings at any time.</p>`, form.goal.trim(), !form.goal.trim()),
+    () => page("How do you want to start", "You can start free and get the pass any time in the settings.", `<div role="radiogroup" aria-label="How do you want to start" class="pls">${option("free", "Free", "€0", "Find jobs, save them and keep track of every application", "no time limit")}${option("pass", "3-month pass", PRICE, "Everything in Free, plus 30 cover letters, interview preparation, assistant and Gmail", "once")}</div><div class="plx"></div>`, plan, false, plan === "pass" ? "Continue to payment" : plan ? "Continue free" : "Continue"),
   ];
-  const look = () => { v.innerHTML = [hello, cvView, fieldView, mapView, goalView, finish][step](); };
+  const look = () => { v.innerHTML = [hello, cvView, fieldView, mapView, goalView, planView, finish][step](); };
   function draw(fresh) {
-    const full = step === 0 || step === 5, act = root.contains(document.activeElement) ? document.activeElement : null, key = act?.dataset.a, val = act?.dataset.v, id = act?.id, top = q.querySelector(".obbody")?.scrollTop ?? 0;
-    box.classList.toggle("full", full); q.innerHTML = full ? "" : ASK[step](); look();
+    const full = step === 0 || step === 6, act = root.contains(document.activeElement) ? document.activeElement : null, key = act?.dataset.a, val = act?.dataset.v, id = act?.id, top = q.querySelector(".obbody")?.scrollTop ?? 0;
+    box.classList.toggle("full", full); q.innerHTML = full ? "" : ASK[step](); if (step === 5 && plan === "pass") q.querySelector(".plx").append(ok.node, legal("Ends by itself, no subscription. ")); look();
     if (fresh) { if (full) v.lastElementChild.classList.add("obin"); else for (const n of q.children) if (n.className !== "obbar") n.classList.add("obin"); root.querySelector("h1,h2")?.focus({ preventScroll: true }); return; }
     const body = q.querySelector(".obbody"); if (body) body.scrollTop = top;
     if (id) document.getElementById(id)?.focus({ preventScroll: true });
@@ -160,11 +176,19 @@ export function openSetup({ profile, save, signOut, then }) {
     busy = true; note = ""; draw(); form.search = done && s.areas.length ? Q.toSearch(s, profile.search) : null;
     try { await save(form, done); busy = false; go(next); } catch { busy = false; note = "Could not save, try again"; draw(); }
   }
+  /** Der Weg nach dem Beweggrund. Die Antworten sind schon gespeichert, wenn die Zahlung beginnt, ein Abbruch führt zurück zur Wahl. */
+  async function pay() {
+    if (!ok.box.checked) { ok.miss(); return; }
+    busy = true; note = ""; draw();
+    try { bought = await buyPass(); } catch (e) { note = e.message; }
+    busy = false; if (bought) store(6, true); else draw();
+  }
   const close = () => { for (const n of behind) n.inert = false; root.remove(); };
   const flip = (l, val) => { const i = l.indexOf(val); if (i < 0) l.push(val); else l.splice(i, 1); };
+  const afterGoal = () => (offer() ? store(5, false) : store(6, true));
   const ACT = {
-    out: () => signOut(), go: () => go(1), back: () => go(step === 4 && !s.areas.length ? 2 : step - 1), skip: () => { if (step === 4) { form.goal = ""; store(5, true); return; } s.places = []; s.entry = []; go(4); },
-    next: () => (step === 1 ? store(2, false) : step < 4 ? go(step + 1) : store(5, true)), end: () => { close(); then(); },
+    out: () => signOut(), go: () => go(1), back: () => go(step === 4 && !s.areas.length ? 2 : step === 6 && !offer() ? 4 : step - 1), skip: () => { if (step === 4) { form.goal = ""; afterGoal(); return; } s.places = []; s.entry = []; go(4); },
+    next: () => (step === 1 ? store(2, false) : step < 4 ? go(step + 1) : step === 4 ? afterGoal() : plan === "pass" ? pay() : store(6, true)), plan: (k) => { plan = k; note = ""; draw(); }, end: () => { close(); then(); },
     cv: () => pick(".pdf,.docx", take), paste: () => { paste = !paste; draw(); if (paste) q.querySelector("#obCv").focus(); },
     area: (k) => { if (s.areas.includes(k)) { Q.dropArea(s, k); if (last === k) last = s.areas.at(-1); } else { Q.addArea(s, k); last = k; } draw(); }, entry: (k) => { flip(s.entry, k); draw(); },
     place: (n) => { const i = s.places.findIndex((p) => (p.s ? "s" + p.s : p.n) === n); if (i < 0) Q.addPlaces(s, [{ n, km: Q.KM.start }]); else s.places.splice(i, 1); draw(); }, remote: () => { s.remote = !s.remote; draw(); },

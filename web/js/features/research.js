@@ -1,14 +1,15 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { countryOf, placeOf } from '../core/country.js?v=1.3.185';
-import { S } from '../core/state.js?v=1.3.185';
-import { user } from '../core/user.js?v=1.3.185';
-import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.185';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.185';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.185';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.185';
-import { anorm, coKeys } from './calendar.js?v=1.3.185';
-import { renderAll } from './dashboard.js?v=1.3.185';
-import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.185';
+import { countryOf, placeOf } from '../core/country.js?v=1.3.186';
+import { S } from '../core/state.js?v=1.3.186';
+import { user } from '../core/user.js?v=1.3.186';
+import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.186';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.186';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.186';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.186';
+import { anorm, coKeys } from './calendar.js?v=1.3.186';
+import { renderAll } from './dashboard.js?v=1.3.186';
+import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.186';
+import { loadPass } from '../google.js?v=1.3.186';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
@@ -100,7 +101,7 @@ async function rsJSONFix(t,log){
     return rsJSONLoose(typeof fixed==='string'?fixed:fixed&&fixed.text)}
 }
 /* Ohne Gemini-Key oder Anmeldung bricht die ganze Recherche ab, statt jeden Teil zu versuchen. */
-const rsFatal=e=>!!e&&['no_gemini_key','ai_limit','ai_locked','not_signed_in','server_not_connected'].includes(e.code);
+const rsFatal=e=>!!e&&['no_gemini_key','ai_limit','ai_locked','no_pass','not_signed_in','server_not_connected'].includes(e.code);
 /* Ein Teil der Recherche ist genau ein Gemini-Aufruf, ohne Werkzeugschleife. Vorher brauchte ein Teil bis zu 12 Schritte mit je eigener Suche.
    Mit Google-Suche, wenn der Key sie hat. Free-Keys haben keine (Test 20.12.2026). Dann liest Gemini die Seiten, die rsSources vorher gefunden hat. */
 const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
@@ -441,7 +442,7 @@ export async function startResearch(appId,idx){
     const stop=log.ctrl.signal.aborted;
     try{await setRound({status:'idle',researchError:stop?'stopped':String(e&&(e.code||e.message)||e).slice(0,120)})}catch(x){}
     rsMsgUpd(mid,{text:'Research for '+a.company+' · '+r.name+(stop?' stopped.':' did not finish, '+errText(e&&e.code)+'. Start it again from Prepare.'),parts:{...parts}});
-  }finally{delete RS[key];if(S.apps.get(appId))renderAll()}
+  }finally{delete RS[key];loadPass();if(S.apps.get(appId))renderAll()}
 }
 export function rsLine(m){
   const key=m.appId+'#'+m.idx,lg=S.rs&&S.rs[key],live=!!lg;

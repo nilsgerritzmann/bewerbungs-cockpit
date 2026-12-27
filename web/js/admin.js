@@ -1,10 +1,10 @@
 // Admin page. Only for accounts in app_admins, after a sign-in in two steps. The database checks both (see 0006_admin.sql), this page only shows.
 // It keeps its own sign-in, so the normal account can stay signed in next to it.
-import { captcha } from "./captcha.js?v=1.3.185";
+import { captcha } from "./captcha.js?v=1.3.186";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.185";
-import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.185";
-import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.185";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.186";
+import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.186";
+import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.186";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: local("admin-auth"), detectSessionInUrl: false } });
 // where the app keeps its sign-in, see db.js: a name of its own in the test version, the default of supabase-js in the live app
@@ -136,7 +136,7 @@ function select(label, options, value, onChange) {
 }
 
 // ---------- Panels ----------
-let data = null, limits = null, tiers = null;
+let data = null, limits = null, tiers = null, passes = null; // passes: null, solange es die Tabelle noch nicht gibt
 const filters = () => {
   const f = el("div", "adfil");
   f.append(select("Period", PERIODS, view.period, (v) => { view.period = v; refresh(); }), select("User", [["", "All users"], ...data.users.map((u) => [u.id, u.email || "No email"])], view.user, (v) => { view.user = v; refresh(); }));
@@ -189,13 +189,25 @@ const PANELS = {
         b.disabled = false;
       };
       const status = el("span", "note", u.blocked ? "Blocked" : ""), who = document.createDocumentFragment(); who.append(name, status); paint();
-      return [who, date(u.created_at), date(u.last_at), cell(int(u.jobs), int(u.sent) + " applied"), usd(u.usd), b];
+      return [who, date(u.created_at), date(u.last_at), cell(int(u.jobs), int(u.sent) + " applied"), usd(u.usd), ...(passes ? [passCell(u)] : []), b];
     };
     const note = el("p", "note stlead"); note.setAttribute("role", "status");
+    // Pass für Tester vergeben oder zurücknehmen. Einen bezahlten Pass zeigt die Seite nur an
+    const passCell = (u) => {
+      const c = el("div", "apass"), b = btn("", "sm"), s = el("span", "note"); let own = passes.filter((p) => p.user === u.id);
+      const paint = () => { const end = own.map((p) => p.until).sort().at(-1); s.textContent = end ? "until " + date(end) : ""; b.textContent = own.some((p) => p.kind === "tester") ? "Remove" : "Give pass"; };
+      b.onclick = async () => {
+        b.disabled = true; note.textContent = "";
+        try { await action({ action: own.some((p) => p.kind === "tester") ? "pass_end" : "pass_add", user: u.id }); passes = (await action({ action: "passes" })).passes; own = passes.filter((p) => p.user === u.id); paint(); }
+        catch { note.textContent = "Could not change the pass of " + (u.email || "this account") + ", try again"; }
+        b.disabled = false;
+      };
+      paint(); c.append(b, s); return c;
+    };
     if (!data.users.length) return [empty("No accounts yet.")];
     const top = data.users.filter((u) => u.usd > 0).sort((a, b) => b.usd - a.usd).slice(0, 8);
-    return [...(top.length > 1 ? [barChart({ title: "AI cost by account", note: "All time, highest first", fmt: usd, rows: top.map((u) => ({ name: u.email || "No email", value: Number(u.usd) })) })] : []), table([["Account", "wrapw"], ["Signed up", "day"], ["Last active", "day"], ["Jobs", "num"], ["AI cost", "num"], ["", "num"]], data.users.map(row), "mid"), note,
-      empty("A blocked account cannot sign in. An open session ends within an hour.")];
+    return [...(top.length > 1 ? [barChart({ title: "AI cost by account", note: "All time, highest first", fmt: usd, rows: top.map((u) => ({ name: u.email || "No email", value: Number(u.usd) })) })] : []), table([["Account", "wrapw"], ["Signed up", "day"], ["Last active", "day"], ["Jobs", "num"], ["AI cost", "num"], ...(passes ? [["Pass", "num"]] : []), ["", "num"]], data.users.map(row), "mid"), note,
+      empty("A blocked account cannot sign in. An open session ends within an hour." + (passes ? " A given pass lasts 3 months and covers 30 applications." : ""))];
   },
   errors() {
     const { points, unit } = days();
@@ -251,7 +263,7 @@ async function dashboard() {
   for (const [id, name] of TABS) { const b = el("button", null, name); b.type = "button"; b.dataset.t = id; b.setAttribute("role", "tab"); b.onclick = () => { view.tab = id; if (data) paint(); }; tabBar.append(b); }
   pane = el("div", "adpane"); pane.append(empty("Loading"));
   root.replaceChildren(head, tabBar, pane);
-  [limits, tiers] = await Promise.all([action({ action: "limits" }).catch(() => null), action({ action: "radar" }).then((x) => x.tiers).catch(() => null)]);
+  [limits, tiers, passes] = await Promise.all([action({ action: "limits" }).catch(() => null), action({ action: "radar" }).then((x) => x.tiers).catch(() => null), action({ action: "passes" }).then((x) => (x.ready ? x.passes : null)).catch(() => null)]);
   await refresh();
 }
 enter().catch(() => showGate({ title: "No connection", lead: "Reload the page to try again", signOut: true }));

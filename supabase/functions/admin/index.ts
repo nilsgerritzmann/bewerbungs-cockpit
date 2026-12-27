@@ -1,5 +1,5 @@
 // Aktionen der Adminseite, die der Browser nicht selbst darf. Die Zahlen liest admin.html direkt über admin_data (Migration 0006).
-// Body: { action: "limits" }, { action: "radar" } oder { action: "block" | "unblock", user: <id> }
+// Body: { action: "limits" }, { action: "radar" }, { action: "passes" } oder { action: "block" | "unblock" | "pass_add" | "pass_end", user: <id> }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { admin, cors, json, userIdFrom } from "../_shared/crypto.ts";
 import { limits } from "../_shared/ai.ts";
@@ -30,7 +30,12 @@ Deno.serve(async (req) => {
     }
     return json({ tiers: tally(rows) });
   }
-  if (action !== "block" && action !== "unblock") return json({ error: "bad_action" }, 400);
+  // Laufende Pässe ohne Probekäufe. Fehlt Migration 0010, ist die Liste leer und die Seite zeigt nichts dazu.
+  if (action === "passes") {
+    const { data, error } = await admin().from("purchases").select("user_id,kind,ends_at").neq("kind", "test").is("refunded_at", null).gt("ends_at", new Date().toISOString()).order("ends_at");
+    return json({ ready: !error, passes: (data ?? []).map((p: any) => ({ user: p.user_id, kind: p.kind, until: p.ends_at })) });
+  }
+  if (!["block", "unblock", "pass_add", "pass_end"].includes(action)) return json({ error: "bad_action" }, 400);
   if (typeof user !== "string" || !/^[0-9a-f-]{36}$/i.test(user)) return json({ error: "bad_user" }, 400);
 
   const sb = admin();
@@ -39,6 +44,13 @@ Deno.serve(async (req) => {
   // erst protokollieren, dann handeln: keine Sperrung ohne Eintrag
   const { error: e1 } = await sb.from("admin_log").insert({ admin_id: uid, action, target_id: user });
   if (e1) return json({ error: "failed", message: e1.message }, 500);
+  if (action === "pass_add" || action === "pass_end") {
+    // Zurücknehmen lässt sich nur ein vergebener Pass, nie ein bezahlter
+    const { error } = action === "pass_add"
+      ? await sb.rpc("add_pass", { p_user: user, p_kind: "tester", p_cents: 0, p_session: null, p_consent: null, p_by: uid })
+      : await sb.from("purchases").update({ refunded_at: new Date().toISOString() }).eq("user_id", user).eq("kind", "tester").is("refunded_at", null);
+    return error ? json({ error: "failed", message: error.message }, 500) : json({ ok: true });
+  }
   const { error: e2 } = await sb.auth.admin.updateUserById(user, { ban_duration: action === "block" ? "876000h" : "none" });
   if (e2) return json({ error: "failed", message: e2.message }, 500);
   return json({ ok: true });

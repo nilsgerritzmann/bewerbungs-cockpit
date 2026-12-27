@@ -1,25 +1,26 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.185';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.185';
-import { S } from '../core/state.js?v=1.3.185';
-import { user } from '../core/user.js?v=1.3.185';
-import { norm } from './coverletter.js?v=1.3.185';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.185';
-import { modeInfo, renderTop } from './board.js?v=1.3.185';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.185';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.185';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.185';
-import { evAdd } from './detail.js?v=1.3.185';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.185';
-import { setDone } from './done.js?v=1.3.185';
-import { rsLine } from './research.js?v=1.3.185';
-import { ownQueries } from './mailquery.js?v=1.3.185';
-import { logGmail } from './maillog.js?v=1.3.185';
-import { connectGoogle } from '../google.js?v=1.3.185';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.185';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.185';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.186';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.186';
+import { S } from '../core/state.js?v=1.3.186';
+import { user } from '../core/user.js?v=1.3.186';
+import { norm } from './coverletter.js?v=1.3.186';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.186';
+import { modeInfo, renderTop } from './board.js?v=1.3.186';
+import { renderStats, renderToday } from './dashboard.js?v=1.3.186';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.186';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.186';
+import { evAdd } from './detail.js?v=1.3.186';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.186';
+import { setDone } from './done.js?v=1.3.186';
+import { rsLine } from './research.js?v=1.3.186';
+import { ownQueries } from './mailquery.js?v=1.3.186';
+import { logGmail } from './maillog.js?v=1.3.186';
+import { needPass, passMissing } from '../core/pass.js?v=1.3.186';
+import { connectGoogle } from '../google.js?v=1.3.186';
+import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.186';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.186';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -368,6 +369,7 @@ export async function asSend(text,extra){
   const um={id:uid(),role:'user',text,at:Date.now(),acts:[]};if(extra)um.ctx=String(extra);const am={id:uid(),role:'assistant',text:'',acts:[],at:Date.now(),pending:true,status:'Connecting to Gemini',since:Date.now()};
   const own=extra?null:asLocal(text);
   if(own){am.text=own;am.pending=false;delete am.status;delete am.since;S.chat.push(um,am);renderChat();saveChat();return}
+  if(needPass('You need a pass to use the assistant'))return;
   const ctrl=new AbortController();
   S.chat.push(um,am);S.chatBusy=true;CUR={am,undos:[],ctrl};saveChat();renderChat();
   let idle=null;const poke=()=>{clearTimeout(idle);idle=setTimeout(()=>{S.asTimeout=true;ctrl.abort()},120000)};poke();
@@ -381,12 +383,12 @@ export async function asSend(text,extra){
     const r=await sample(msgs,{use:S.asUse=newUse({kind:'assistant'}),tools,modelTier:'default',maxSteps:4,cache:false,signal:ctrl.signal,onText:({text:t})=>{poke();if(t&&t!=='Thinking...'){am.text=t;renderChat()}}});
     am.text=am.draft?'Your draft is ready, but not in Gmail yet. Please allow the app to save drafts first.':am.fb&&(!r.text||r.text==='Done.')?'That is not in the app yet.':r.text||am.text||'Done.';
   }catch(e){
-    const c=e&&e.code,noAi=c==='no_gemini_key'||c==='not_granted'||c==='ai_limit'||c==='ai_locked',known=['rate_limited','connect_timeout','unavailable','not_signed_in'].includes(c);
+    const c=e&&e.code,noAi=c==='no_gemini_key'||c==='not_granted'||c==='ai_limit'||c==='ai_locked'||c==='no_pass',known=['rate_limited','connect_timeout','unavailable','not_signed_in'].includes(c);
     const tail=am.acts.length?' The steps listed below are done.':'';
     am.text=S.asTimeout?'No answer from Gemini for two minutes, so I stopped.'+tail
       :ctrl.signal.aborted?(am.text?am.text+'\n\n':'')+'Stopped.'+tail
       :e.code==='rate_limited'?'Too many requests right now, try again in a moment.'
-      :e.code==='ai_limit'||e.code==='ai_locked'?e.message+'.'+tail
+      :e.code==='ai_limit'||e.code==='ai_locked'||e.code==='no_pass'?e.message+'.'+tail
       :e.code==='not_granted'||e.code==='no_gemini_key'?'AI is not available right now. Try again later.'
       :e.code==='connect_timeout'||e.code==='unavailable'?e.message
       :(e.text?e.text+'\n\n':'')+'That did not work'+(e.code?' ('+e.code+')':'')+(e.message?': '+String(e.message).slice(0,200):'.')+tail;
@@ -526,6 +528,8 @@ Object.assign(S,{anSeen:new Set(),anInit:true,rules:[],chat:[],chatBusy:false,un
 $('fab').hidden=!ASSISTANT_ON;
 $('fab').onclick=()=>asToggle();
 $('asX').onclick=()=>asToggle(false);
+$('asP').querySelector('button').onclick=()=>{asToggle(false);needPass('You need a pass to use the assistant')};
+addEventListener('pass',()=>{$('asP').hidden=!passMissing()});
 $('vorg').addEventListener('click',e=>{if(e.target.closest('[data-asopen]'))asToggle(true)});
 $('asQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)asSend(b.dataset.q)});
 $('asF').onsubmit=e=>{e.preventDefault();if(S.chatBusy){if(CUR&&CUR.ctrl)CUR.ctrl.abort();return}const i=$('asI');const v=i.value;if(!v.trim())return;i.value='';i.style.height='';asSend(v)};

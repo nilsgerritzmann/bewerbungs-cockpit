@@ -5,6 +5,8 @@
 import { admin, generate, getSecret } from "./crypto.ts";
 import { costUsd, overLimit, tokens } from "./usage.ts";
 import { isLocked } from "./invite.ts";
+import { passState, unlockJob } from "./pass.ts";
+import { COUNTS, type PassState, refuse } from "./passrules.ts";
 
 const limit = (name: string, fallback: number) => { const n = Number(Deno.env.get(name) || NaN); return Number.isFinite(n) && n >= 0 ? n : fallback; };
 
@@ -40,15 +42,32 @@ export async function aiLocked(uid: string): Promise<boolean> {
 }
 export const LOCKED = "AI is locked. Enter your invite code in the settings under Account";
 
-export async function askKey(uid: string): Promise<{ key: string; central: boolean }> {
+const readPass = (uid: string, job?: string): Promise<PassState | null> =>
+  passState(uid, job).catch(() => { throw new AiError("unavailable", "Your pass could not be checked, try again", 503); });
+/** Der Einladungscode gilt weiter, nur ein echter Pass ersetzt ihn. Ein Probekauf in der Testversion reicht nicht. */
+const needsCode = async (uid: string, s: PassState | null) => !(s?.until && s.real) && await aiLocked(uid);
+
+/** Für bezahlte Dienste neben Gemini, die nur Anschreiben und Briefing nutzen. */
+export async function checkPaid(uid: string): Promise<void> {
+  const s = await readPass(uid);
+  if (s && !s.until) throw new AiError("no_pass", "You need a pass for this", 402);
+  if (await needsCode(uid, s)) throw new AiError("ai_locked", LOCKED, 403);
+}
+
+/** count: Diese Bewerbung zählt mit der ersten gelungenen Antwort. */
+export type Key = { key: string; central: boolean; count?: boolean };
+export async function askKey(uid: string, use: Use = {}): Promise<Key> {
   const central = Deno.env.get("GEMINI_API_KEY");
   if (central) {
-    if (await aiLocked(uid)) throw new AiError("ai_locked", LOCKED, 403);
+    const pass = await readPass(uid, use.job), no = pass && refuse(use.kind, pass);
+    if (no?.code === "no_pass") throw new AiError(no.code, no.message, 402);
+    if (await needsCode(uid, pass)) throw new AiError("ai_locked", LOCKED, 403);
+    if (no) throw new AiError(no.code, no.message, 402);
     const s = await spent(uid);
     if (s) {
       const over = overLimit(s, limits());
       if (over) throw new AiError("ai_limit", over === "user" ? "Your AI limit for this month is used up" : "The app's AI budget for this month is used up", 402);
-      return { key: central, central: true };
+      return { key: central, central: true, count: !!pass?.until && !pass.open && COUNTS.includes(use.kind ?? "") };
     }
     console.log("central key inactive, ai_spend failed (migration 0005 missing?)");
   }
@@ -58,13 +77,14 @@ export async function askKey(uid: string): Promise<{ key: string; central: boole
 }
 
 /** generate() mit Zählung. Gespeichert werden nur Zahlen, keine Inhalte. Ein Fehler beim Zählen hält die Antwort nicht auf. */
-export async function askGemini(uid: string, k: { key: string; central: boolean }, body: unknown, tier: string | undefined, use: Use, until = 0): Promise<Response> {
+export async function askGemini(uid: string, k: Key, body: unknown, tier: string | undefined, use: Use, until = 0): Promise<Response> {
   const r = await generate(k.key, body, tier, 0, until);
   if (!r.ok) return r;
   const text = await r.text();
   try {
     const j = JSON.parse(text), t = tokens(j.usageMetadata), model = String(j.modelVersion ?? "");
     const row = { user_id: uid, source: String(use.source ?? "").slice(0, 20), kind: String(use.kind ?? "").slice(0, 20), job_id: String(use.job ?? "").slice(0, 60), tier: tier ?? "default", model, central: k.central, input_tokens: t.input, output_tokens: t.output, cost_usd: costUsd(model, j.usageMetadata) };
+    if (k.count && j.candidates?.[0]?.content) { k.count = false; await unlockJob(uid, String(use.job ?? "")); }
     if (use.tally) { use.tally.calls++; use.tally.input += t.input; use.tally.output += t.output; use.tally.usd += row.cost_usd; }
     let { error } = await admin().from("ai_usage").insert({ ...row, run_id: String(use.run ?? "").slice(0, 20) });
     if (error && /run_id/.test(error.message)) ({ error } = await admin().from("ai_usage").insert(row)); // Spalte fehlt, solange 0006 nicht ausgeführt ist
