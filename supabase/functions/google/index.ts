@@ -2,7 +2,7 @@
 // (Gmail, Google Calendar, Parallel Search) nach, damit der Cockpit-Code unverändert bleibt.
 // Body: { server, tool, input, tz }  →  { payload } oder { error, message }
 import { admin, cors, json, userIdFrom } from "../_shared/crypto.ts";
-import { AiError, askGemini, askKey, type Use } from "../_shared/ai.ts";
+import { AiError, aiLocked, askGemini, askKey, LOCKED, type Use } from "../_shared/ai.ts";
 import { GoogleError, dropTokens, gfetch, loadTokens } from "../_shared/google.ts";
 import { granted } from "../_shared/scopes.ts";
 import { okUrl, safeFetch } from "../_shared/safefetch.ts";
@@ -339,7 +339,7 @@ async function web(uid: string, tool: string, i: any, gate: Gate = noGate) {
       let text = "";
       try { text = (await gemini(uid, `Lies diese Seiten:\n${rest.join("\n")}\n\n${ask}`, { url_context: {} }, "fast", i.use)).text; }
       catch (e) { // Reserve: über die Websuche
-        if (e instanceof GoogleError && (e.code === "no_gemini_key" || e.code === "ai_limit")) throw e;
+        if (e instanceof GoogleError && ["no_gemini_key", "ai_limit", "ai_locked"].includes(e.code)) throw e;
         try { text = (await gemini(uid, `Finde und lies diese Seite im Web:\n${rest.join("\n")}\n\n${ask}`, { google_search: {} }, "default", i.use)).text; }
         catch { throw e; }
       }
@@ -352,6 +352,7 @@ async function web(uid: string, tool: string, i: any, gate: Gate = noGate) {
     if (!key) throw new GoogleError("no_parallel_key", "Parallel Search ist nicht eingerichtet.", 412);
     const urls = (Array.isArray(i.urls) ? i.urls : []).map(String).filter((u: string) => /^https:\/\//.test(u)).slice(0, 5);
     if (!urls.length) throw new GoogleError("tool_error", "Keine https-Adresse angegeben.");
+    if (await aiLocked(uid)) throw new GoogleError("ai_locked", LOCKED, 403);
     await gate();
     const max = Math.min(Number(i.maxChars) || 6000, 20000);
     const r = await fetch("https://api.parallel.ai/v1/extract", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key }, body: JSON.stringify({ urls, objective: String(i.objective || "").slice(0, 2000) || null, advanced_settings: { full_content: { max_chars_per_result: max } } }), signal: AbortSignal.timeout(45000) });
@@ -366,6 +367,7 @@ async function web(uid: string, tool: string, i: any, gate: Gate = noGate) {
     if (!key) throw new GoogleError("no_parallel_key", "Parallel Search ist nicht eingerichtet.", 412);
     const queries = (Array.isArray(i.queries) ? i.queries : []).map((q: unknown) => String(q).slice(0, 200)).filter(Boolean).slice(0, 5);
     if (!queries.length) throw new GoogleError("tool_error", "Keine Suchanfrage angegeben.");
+    if (await aiLocked(uid)) throw new GoogleError("ai_locked", LOCKED, 403);
     await gate();
     const body: Record<string, unknown> = { search_queries: queries, objective: String(i.objective || "").slice(0, 2000) || null, mode: "basic", max_chars_total: Math.min(Number(i.maxChars) || 12000, 30000), advanced_settings: { max_results: Math.min(Number(i.maxResults) || 8, 20) } };
     if (Array.isArray(i.domains) && i.domains.length) (body.advanced_settings as any).source_policy = { include_domains: i.domains.slice(0, 10).map(String) };

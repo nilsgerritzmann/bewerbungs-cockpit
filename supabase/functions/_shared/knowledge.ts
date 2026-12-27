@@ -34,7 +34,7 @@ async function keep(r: Row): Promise<Row> {
   return r;
 }
 
-const FATAL = ["no_gemini_key", "ai_limit"];
+const FATAL = ["no_gemini_key", "ai_limit", "ai_locked"];
 const quiet = <T>(p: Promise<T>, none: T): Promise<T> => p.catch((e) => { if (FATAL.includes(e?.code)) throw e; console.log("shared step failed", String(e?.message ?? e).slice(0, 160)); return none; });
 
 /** Trefferseiten lesen, dann die gefundenen Seiten. Liefert Notizen, Kurztexte und die Adressen, die als Quelle zählen. */

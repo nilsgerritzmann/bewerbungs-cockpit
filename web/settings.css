@@ -300,3 +300,14 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
   :root[data-look] #stDrawer>.pfoot.jsf .sp{display:block;flex:1}
   :root[data-look] #stDrawer>.pfoot.jsf .btn{width:auto;min-width:80px}
 }
+
+/* Fenster für den Einladungscode (invite.js) */
+.invite { border: 0; border-radius: 24px; padding: 32px; width: min(400px, calc(100vw - 32px)); box-sizing: border-box; background: var(--panel); color: var(--ink); }
+.invite::backdrop { background: rgb(15 23 20 / .45); }
+.invite form { display: flex; flex-direction: column; gap: 16px; }
+.invite h2 { margin: 0; font-size: 24px; }
+.invite p { margin: -8px 0 0; }
+.invite .fld { width: 100%; box-sizing: border-box; }
+.invite .stmsg:empty { display: none; }
+.inacts { display: flex; justify-content: flex-end; gap: 8px; }
+.ds-pop .stacc > [hidden] { display: none !important; }
