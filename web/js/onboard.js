@@ -1,15 +1,15 @@
 // Einrichtung für neue Nutzer: Begrüßung, CV, Bereiche, Orte, Beweggrund, Free oder Pass, Abschluss. Jede Frage zeigt daneben, wofür die Antwort gut ist. Aussehen in css/onboard.css.
 // Bereiche und Orte sind dieselben Angaben wie im Fenster "Job search" (features/jobsearch.js), das Job radar fragt danach nicht noch einmal.
-import * as Q from "./core/search.js?v=1.3.188";
-import { esc } from "./core/util.js?v=1.3.188";
-import { allPlaces, jobPool } from "./google.js?v=1.3.188";
-import { cvPatch, readCv } from "./features/cvread.js?v=1.3.188";
-import { importFile } from "./features/basefiles.js?v=1.3.188";
-import { pick } from "./features/drive.js?v=1.3.188";
-import { LOGO } from "./stage.js?v=1.3.188";
-import { NAME } from "./brand.js?v=1.3.188";
-import { passActive, passInfo } from "./core/pass.js?v=1.3.188";
-import { PRICE, activeText, buyPass, consent, legal } from "./passpage.js?v=1.3.188";
+import * as Q from "./core/search.js?v=1.3.190";
+import { esc } from "./core/util.js?v=1.3.190";
+import { allPlaces, jobPool } from "./google.js?v=1.3.190";
+import { cvPatch, readCv } from "./features/cvread.js?v=1.3.190";
+import { importFile } from "./features/basefiles.js?v=1.3.190";
+import { pick } from "./features/drive.js?v=1.3.190";
+import { LOGO } from "./stage.js?v=1.3.190";
+import { NAME } from "./brand.js?v=1.3.190";
+import { passActive, passInfo } from "./core/pass.js?v=1.3.190";
+import { PRICE, activeText, buyPass, consent, legal } from "./passpage.js?v=1.3.190";
 
 const I = (p, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const P = {

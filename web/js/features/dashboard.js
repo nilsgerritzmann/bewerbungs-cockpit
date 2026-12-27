@@ -1,14 +1,14 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, WEND, esc, iso, isoWk, monday, now, pad, tickNow, today } from '../core/util.js?v=1.3.188';
-import { S } from '../core/state.js?v=1.3.188';
-import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.188';
-import { evList, evTime, kind } from './calendar.js?v=1.3.188';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.188';
-import { closePop, openPop } from '../core/ui.js?v=1.3.188';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.188';
-import { renderDay } from './mobile.js?v=1.3.188';
-import { renderDetail } from './detail.js?v=1.3.188';
-import { askGmail, gmailHint, googleOn } from './extras.js?v=1.3.188';
+import { $, PHN, WEND, esc, iso, isoWk, monday, now, pad, tickNow, today } from '../core/util.js?v=1.3.190';
+import { S } from '../core/state.js?v=1.3.190';
+import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.190';
+import { evList, evTime, kind } from './calendar.js?v=1.3.190';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.190';
+import { closePop, openPop } from '../core/ui.js?v=1.3.190';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.190';
+import { renderDay } from './mobile.js?v=1.3.190';
+import { renderDetail } from './detail.js?v=1.3.190';
+import { askGmail, gmailHint, googleOn } from './extras.js?v=1.3.190';
 
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
 export function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}

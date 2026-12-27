@@ -1,10 +1,10 @@
 // CV als Datei: PDF und Word werden im Browser gelesen, gespeichert wird nur der Text ohne Kontaktdaten (meta/profile, text und cv).
-import { S } from '../core/state.js?v=1.3.188';
-import { fmtD, today } from '../core/util.js?v=1.3.188';
-import { el } from '../core/ui.js?v=1.3.188';
-import { cleanCv, docxText } from './letterfacts.js?v=1.3.188';
-import { pdfText } from './pdfview.js?v=1.3.188';
-import { MAX, PDF, pick, typeOf } from './drive.js?v=1.3.188';
+import { S } from '../core/state.js?v=1.3.190';
+import { fmtD, today } from '../core/util.js?v=1.3.190';
+import { el } from '../core/ui.js?v=1.3.190';
+import { cleanCv, docxText } from './letterfacts.js?v=1.3.190';
+import { pdfText } from './pdfview.js?v=1.3.190';
+import { MAX, PDF, pick, typeOf } from './drive.js?v=1.3.190';
 
 const no=m=>Object.assign(new Error(m),{ui:m});
 const HEAD=/lebenslauf|curriculum|vitae|resume|résumé|profil|personal|persönlich|kontakt|contact|daten|details|erfahrung|experience|education|ausbildung|bildung|studium|summary|skills|kenntnisse|universit|hochschule|school|gmbh|manager|consultant|analyst|engineer|student|master|bachelor|trainee/i;
