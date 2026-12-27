@@ -1,15 +1,16 @@
 // Kalender: Termine, Zuordnung, Verschieben. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { anorm, anyOf, coKeys, coTerms, shortBrand } from './mailquery.js?v=1.3.191';
+import { openSettings } from '../settings.js?v=1.3.192';
+import { anorm, anyOf, coKeys, coTerms, shortBrand } from './mailquery.js?v=1.3.192';
 export { anorm, coKeys };
-import { S } from '../core/state.js?v=1.3.191';
-import { $, WEND, esc, fmtD, iso, monday, pad, tickNow, toast, today } from '../core/util.js?v=1.3.191';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.191';
-import { setDone } from './done.js?v=1.3.191';
-import { evAdd, save } from './detail.js?v=1.3.191';
-import { renderStats, renderSugg, renderToday, selDay } from './dashboard.js?v=1.3.191';
-import { renderTop } from './board.js?v=1.3.191';
-import { getDb, getMcp } from '../core/bridge.js?v=1.3.191';
-import { closePop, openPop } from '../core/ui.js?v=1.3.191';
+import { S } from '../core/state.js?v=1.3.192';
+import { $, WEND, esc, fmtD, iso, monday, pad, tickNow, toast, today } from '../core/util.js?v=1.3.192';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.192';
+import { setDone } from './done.js?v=1.3.192';
+import { evAdd, save } from './detail.js?v=1.3.192';
+import { renderStats, renderSugg, renderToday, selDay } from './dashboard.js?v=1.3.192';
+import { renderTop } from './board.js?v=1.3.192';
+import { getDb, getMcp } from '../core/bridge.js?v=1.3.192';
+import { closePop, openPop } from '../core/ui.js?v=1.3.192';
 
 
 export function kind(sum){const s=(sum||'').toLowerCase();if(/pl-?300/.test(s))return'learn';if(/kopfrechn|mental math/.test(s))return'rout';if(/interview|gespräch|assessment|onlinetest|online test|telefonat|call|case/.test(s))return'meet';if(/weiterbild|lernen|power bi|sap|\bki\b|kurs|learning|course/.test(s))return'learn';if(/nachfass|follow/.test(s))return'follow';return'app'}
@@ -58,7 +59,7 @@ export async function editEvent(e,title,st,en){
   try{const mcp=await getMcp();if(!mcp)throw new Error('mcp');
     await mcp.callTool('Google Calendar','update_event',{eventId:id,summary:title,startTime:isoL(st),endTime:isoL(en),notificationLevel:'NONE'});
     toast('Saved')}
-  catch(x){for(const k in old){if(old[k]===undefined)delete e[k];else e[k]=old[k]}evRehome(e);renderToday();renderTop();renderStats();toast(x&&x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not save the changes')}
+  catch(x){for(const k in old){if(old[k]===undefined)delete e[k];else e[k]=old[k]}evRehome(e);renderToday();renderTop();renderStats();toast(x&&x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not save the changes',x&&x.code==='needs_reauth'?{action:['Reconnect',()=>openSettings('google')]}:{})}
 }
 export async function moveEvent(e,ns){
   const s=evS(e),en=evE(e);if(!s)return;
@@ -70,7 +71,7 @@ export async function moveEvent(e,ns){
     const mcp=await getMcp();if(!mcp)throw new Error('mcp');
     await mcp.callTool('Google Calendar','update_event',{eventId:e.id||e.eventId,startTime:isoL(ns),endTime:isoL(ne),notificationLevel:'NONE'});
     toast('Moved to '+(iso(ns)===today?'':fmtD(iso(ns))+' ')+pad(ns.getHours())+':'+pad(ns.getMinutes()));
-  }catch(x){for(const k in old){if(old[k]===undefined)delete e[k];else e[k]=old[k]}renderToday();renderTop();renderStats();toast(x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not move the event')}
+  }catch(x){for(const k in old){if(old[k]===undefined)delete e[k];else e[k]=old[k]}renderToday();renderTop();renderStats();toast(x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not move the event',x&&x.code==='needs_reauth'?{action:['Reconnect',()=>openSettings('google')]}:{})}
 }
 function freeSlot(e){
   const s=evS(e),en=evE(e);if(!s)return null;const dur=en?en-s:36e5;const H0=Math.min(10,s.getHours()),H1=Math.max(18,Math.ceil(en?en.getHours()+en.getMinutes()/60:s.getHours()+1));
@@ -118,7 +119,7 @@ export async function addEvent(title,st,en){
     const ds=iso(st),d0=new Date(ds+'T00:00:00'),list=(d0>=monday&&d0<WEND)?S.events:S.dayCache.get(ds);
     if(list&&!(id&&list.some(x=>evId(x)===id)))list.push(ev);
     calChanged();toast('Added · '+title);return true}
-  catch(x){toast(x&&x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not add the event');return false}}
+  catch(x){toast(x&&x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not add the event',x&&x.code==='needs_reauth'?{action:['Reconnect',()=>openSettings('google')]}:{});return false}}
 
 /* Start: initCalendar */
 export function initCalendar(){S.drag=null;S.justDrag=0;

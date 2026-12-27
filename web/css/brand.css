@@ -36,6 +36,7 @@
 @media(max-width:700px){
   :root[data-brand] .bw{display:none}
   :root[data-brand] body[data-page=today] .bs{display:block;width:32px;height:32px;flex:none}
+  :root[data-brand] body[data-page=today] .tline{align-items:center}
 }
 
 /* Schmale Fenster (Tablet hoch): kein Platz für den Schriftzug neben den Knöpfen */

@@ -96,7 +96,7 @@ test("Entfernen mit Undo", async ({ page }) => {
   await page.locator(".fxside .fxgo").first().click(); await B(page, "More actions").click(); await expect(D(page).locator(".pmenu button")).toHaveText(["Open in Google Drive", "Replace file", "Remove from folder"]); await shot(page, "viewer-menu");
   await B(page, "Remove from folder").click(); await expect(page.locator("#toast")).toContainText("Cover letter removed"); expect(w.pdf.trashed).toBe(true); expect(sets.at(-1).data).toMatchObject({ status: "review", pdf: null });
   await expect(page.locator(".fxempty")).toContainText("Nothing to show");
-  await page.locator("#toast button").click(); await expect.poll(() => sets.at(-1).data.status).toBe("pdf"); await expect(page.locator(".fxside .fxrow")).toHaveCount(3); expect(errors).toEqual([]);
+  await page.locator("#toast button.btn").click(); await expect.poll(() => sets.at(-1).data.status).toBe("pdf"); await expect(page.locator(".fxside .fxrow")).toHaveCount(3); expect(errors).toEqual([]);
 });
 
 test("Datei fehlt in Drive: Hinweis, Try again, neues PDF", async ({ page }) => {
@@ -168,7 +168,7 @@ test("Schon verschickt: Ordner im Tab anlegen, Datei hinzufügen und ansehen", a
   expect(log.some((x) => x.server === "Google Docs")).toBe(false); expect(sets.at(-1).data).toMatchObject({ v: 2, status: "folder", folder: { name: "Beta GmbH", id: expect.stringMatching(/^own-/) }, letter: null }); expect(patches).toEqual([]);
   const c = page.waitForEvent("filechooser"); await page.locator("#dDocs").getByRole("button", { name: "Add file" }).click(); await (await c).setFiles({ name: "Anschreiben Beta.pdf", mimeType: PDF, buffer: Buffer.from(pdf1, "base64") });
   await page.locator("#dDocs .fxgo").first().click(); await painted(page); await expect(page.locator(".fxhd h2")).toHaveText("Cover letter"); await B(page, "More actions").click(); await expect(D(page).locator(".pmenu button")).toHaveText(["Replace file", "Remove from folder"]); await shot(page, "sent-viewer");
-  await B(page, "Remove from folder").click(); await expect(page.locator("#toast")).toContainText("removed"); await expect(page.locator("#dDocs")).toContainText("This folder is empty"); await page.locator("#toast button").click(); await expect(page.locator("#dDocs .fxrow")).toHaveCount(1); expect(errors).toEqual([]);
+  await B(page, "Remove from folder").click(); await expect(page.locator("#toast")).toContainText("removed"); await expect(page.locator("#dDocs")).toContainText("This folder is empty"); await page.locator("#toast button.btn").click(); await expect(page.locator("#dDocs .fxrow")).toHaveCount(1); expect(errors).toEqual([]);
 });
 
 test("Schon verschickt: mit Links, ohne Google, zurück in Cover letter", async ({ page }) => {

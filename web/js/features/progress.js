@@ -1,6 +1,7 @@
 // Kleine Meldungen unten links: Fortschritt beim Schreiben, fertig, Fehler. Der Stand liegt in S.letterUi, coverletter.js pflegt ihn.
-import { S } from '../core/state.js?v=1.3.191';
-import { el } from '../core/ui.js?v=1.3.191';
+import { S } from '../core/state.js?v=1.3.192';
+import { drop, ICON, show } from '../core/notify.js?v=1.3.192';
+import { el } from '../core/ui.js?v=1.3.192';
 
 /* Anteil der Schritte an der Dauer. list im Lauf sagt, welche davon dran sind. */
 export const STEPS={folder:['Creating the folder',12],write:['Writing the cover letter',64],fit:['Fitting it on one page',12],pdf:['Creating the PDF',12]};
@@ -17,26 +18,23 @@ function move(b){const u=S.letterUi.get(b.dataset.run);if(!u||!u.run)return;cons
 let tick=0;
 function beat(){const on=[...S.letterUi.values()].some(u=>u.run);if(on&&!tick)tick=setInterval(()=>{document.querySelectorAll('.pgb').forEach(move);beat()},1000);else if(!on&&tick){clearInterval(tick);tick=0}}
 
-const svg=p=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
-const OK=svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),BAD=svg('<path d="M12 6v7M12 17.5v.01"/>');
 const PRE=['merkliste','anschreiben'];
-const nodes=new Map();let box=null;
+const nodes=new Map();
 /* review(id) öffnet das fertige Anschreiben */
 export function paintRuns(review){
   beat();
-  if(!box){box=el('div','pgs');box.setAttribute('role','status');box.setAttribute('aria-label','Cover letters in progress');document.body.append(box)}
   for(const [id,u] of S.letterUi){
     const a=S.apps.get(id),kind=!a||!PRE.includes(a.phase)&&!u.run?'':u.run?'run':u.err&&!u.hide?'err':u.ready?'ready':'';
     let n=nodes.get(id);
-    if(!kind){if(n){n.remove();nodes.delete(id)}continue}
-    if(!n){n=el('div','pgn');nodes.set(id,n);box.append(n)}
+    if(!kind){if(n){drop(n);nodes.delete(id)}continue}
+    if(!n){n=el('div','pgn');n.setAttribute('role','status');nodes.set(id,n);show(n)}
     const key=[kind,a.company,u.run?u.run.text+countText(u.run):'',u.err,u.act&&u.act.label].join('|');if(n.dataset.key===key)continue;
     const same=kind==='run'&&n.dataset.kind==='run';n.dataset.key=key;n.dataset.kind=kind;
     if(same){n.querySelector('.pgt').textContent=a.company;n.querySelector('.pgs1').textContent=u.run.text;n.querySelector('.pgc').textContent=countText(u.run);move(n.querySelector('.pgb'));continue}
     n.textContent='';
     if(kind==='run'){const r=el('div','pgr'),t=el('div','pgx');t.append(el('div','pgt',a.company),el('div','note pgs1',u.run.text));r.append(t,el('span','note pgc',countText(u.run)));n.append(r,bar(id));continue}
     const r=el('div','pgr'),ic=el('span','pgi '+kind),t=el('div','pgx'),b=el('button','btn sm'+(kind==='ready'?' pri':'')),x=el('button','ib pgq');
-    ic.innerHTML=kind==='ready'?OK:BAD;b.type=x.type='button';x.setAttribute('aria-label','Dismiss');x.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    ic.innerHTML=kind==='ready'?ICON.ok:ICON.err;b.type=x.type='button';x.setAttribute('aria-label','Dismiss');x.innerHTML=ICON.x;
     t.append(el('div','pgt',kind==='ready'?'Cover letter ready':u.err),el('div','note',a.company));
     b.textContent=kind==='ready'?'Review':u.act.label;b.onclick=kind==='ready'?()=>review(id):async()=>{b.disabled=true;await u.act.fn();b.disabled=false};
     x.onclick=()=>{if(kind==='ready')u.ready=false;else u.hide=true;paintRuns(review)};

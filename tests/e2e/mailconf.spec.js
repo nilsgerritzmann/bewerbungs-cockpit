@@ -53,7 +53,7 @@ for (const from of ["merkliste", "anschreiben"]) test(`eindeutige Mail verschieb
 
 test("Undo direkt in der Meldung", async ({ page }) => {
   const r = await open(page, { apps: { "apps/a": job("Acme AG", "Data Analyst") }, mails: { c1: ACME } });
-  await page.locator("#toast button").click();
+  await page.locator("#toast button.btn").click();
   await expect(col(page, "merkliste").locator(".card")).toContainText("Acme AG");
   await expect(page.locator("#sugg")).toContainText("Nothing new");
   expect(r.errors).toEqual([]);

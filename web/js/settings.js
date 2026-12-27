@@ -1,20 +1,21 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { supabase, auth } from "./db.js?v=1.3.191";
-import { S } from "./core/state.js?v=1.3.191";
-import { aiLocked, manage } from "./gemini.js?v=1.3.191";
-import { askCode } from "./invite.js?v=1.3.191";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.191";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.191";
-import { VERSION, RELEASED } from "./version.js?v=1.3.191";
-import { mailLog } from "./features/maillog.js?v=1.3.191";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.191";
-import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.191";
-import { zip } from "./features/docx.js?v=1.3.191";
-import { exportFiles } from "./features/ownfiles.js?v=1.3.191";
-import { cvField, cvPatch } from "./features/cvread.js?v=1.3.191";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.191";
-import { startIntroTour } from "./tour.js?v=1.3.191";
+import { notify } from "./core/notify.js?v=1.3.192";
+import { supabase, auth } from "./db.js?v=1.3.192";
+import { S } from "./core/state.js?v=1.3.192";
+import { aiLocked, manage } from "./gemini.js?v=1.3.192";
+import { askCode } from "./invite.js?v=1.3.192";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.192";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.192";
+import { VERSION, RELEASED } from "./version.js?v=1.3.192";
+import { mailLog } from "./features/maillog.js?v=1.3.192";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.192";
+import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.192";
+import { zip } from "./features/docx.js?v=1.3.192";
+import { exportFiles } from "./features/ownfiles.js?v=1.3.192";
+import { cvField, cvPatch } from "./features/cvread.js?v=1.3.192";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.192";
+import { startIntroTour } from "./tour.js?v=1.3.192";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";
@@ -126,11 +127,7 @@ export function openSettings(tab, { ask } = {}) {
 
   // ---- header
   const pmw = el("span", "pmw");
-  const flash = (m) => {
-    const d = el("div", null, m); d.setAttribute("role", "status");
-    d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,92vw);background:var(--ink);color:#fff;padding:12px 16px;border-radius:16px;font-size:15px;line-height:22px;z-index:1000;box-shadow:var(--shOver)";
-    document.body.append(d); setTimeout(() => d.remove(), 4000);
-  };
+  const flash = (m, kind) => notify(m, { kind });
 
   const close = el("button", "ib"); close.type = "button"; close.setAttribute("aria-label", "Close"); close.append(X());
   const more = el("button", "ib"); more.type = "button"; more.setAttribute("aria-label", "More actions"); more.setAttribute("aria-expanded", "false"); more.append(MORE());
@@ -278,7 +275,7 @@ export function openSettings(tab, { ask } = {}) {
           "data/places.txt", "vendor/fonts/manrope-latin.woff2", "vendor/fonts/manrope-latin-ext.woff2", "icons/fj/logo.svg",
           ...["base", "nd", "ds", "files", "overrides", "mobile", "brand", "onboard"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "brand", "captcha", "db", "feedback", "gemini", "google", "gguide", "invite", "onboard", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
-          ...["bridge", "country", "lang", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
+          ...["bridge", "country", "lang", "notify", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
           ...["assistant", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "docx", "drag", "drive", "extras", "files", "job", "jobsearch", "letter", "letteradapt", "letteragent", "letterfacts", "lettertext", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "owncal", "ownfiles", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
@@ -371,7 +368,7 @@ export function openSettings(tab, { ask } = {}) {
   // ---- menu actions
   const disconnect = async () => {
     setMenu(false);
-    try { await googleDisconnect(); state.g = { connected: false }; dispatchEvent(new CustomEvent("google-changed", { detail: "off" })); ui?.googlePaint?.(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect"); }
+    try { await googleDisconnect(); state.g = { connected: false }; dispatchEvent(new CustomEvent("google-changed", { detail: "off" })); ui?.googlePaint?.(); flash("Google disconnected"); } catch (e) { flash(e.message || "Could not disconnect", "err"); }
   };
   miGoo.onclick = disconnect;
   const exportData = async () => {
