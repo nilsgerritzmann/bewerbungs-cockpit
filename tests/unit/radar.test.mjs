@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FIELD_KEYS } from "../../supabase/functions/_shared/fields.ts";
 import { TERMS } from "../../supabase/functions/_shared/terms.ts";
 import { EMPLOYERS } from "../../supabase/functions/_shared/employers.ts";
 import * as R from "../../supabase/functions/_shared/radarrules.ts";
@@ -46,23 +45,16 @@ test("Fächer kommen aus der Auswahl, ohne Auswahl wird nicht gesucht", () => {
   assert.equal(R.nothing(R.wishes({ search: { pick: {} } })), false, "gespeichert und alles offen zählt"); assert.equal(R.nothing(R.wishes({})), true); assert.equal(R.nothing(R.wishes({ text: "CV ".repeat(60), search: { roles: "HR" } })), true, "CV und alte Freitexte reichen nicht");
 });
 
-test("Suchauftrag: gültige Menge und nicht nur Finance", () => {
+test("Suchauftrag: gültige Menge, keine Titelwörter als Bedingung", () => {
   assert.ok(R.QUERY.limit >= 200 && R.QUERY.limit * 0.0025 + 0.1 <= 0.62, "Die Quelle verlangt mindestens 200, je Lauf sind höchstens 0,62 $ erlaubt");
-  assert.equal(new Set(R.QUERY.titleSearch).size, R.QUERY.titleSearch.length);
-  for (const t of ["Entwicklungsingenieur:*", "Junior Software:*", "Junior Supply Chain:*", "Junior Marketing:*", "Junior HR"]) assert.ok(R.QUERY.titleSearch.includes(t), t);
-});
-
-test("Die Suche wächst mit den gewählten Fächern, nicht mit den Kosten", () => {
-  assert.deepEqual(R.queryFor([]), R.QUERY);
-  const q = R.queryFor([["mech"], [], ["hr", "mech"], ["Mein Name ist Erika"]]);
-  assert.equal(q.limit, R.QUERY.limit); assert.ok(R.QUERY.titleSearch.every((t) => q.titleSearch.includes(t)));
-  assert.ok(q.titleSearch.includes("Projektingenieur:*") && q.titleSearch.includes("Recruiter:*") && !q.titleSearch.includes("Controller"));
-  const all = R.queryFor(FIELD_KEYS.map((f) => [f])).titleSearch.map((t) => t.toLowerCase()); assert.equal(new Set(all).size, all.length); assert.ok(all.length > 150);
-  assert.ok(!JSON.stringify(q).includes("Erika")); assert.equal(new Set(q.titleSearch).size, q.titleSearch.length);
+  const q = R.openQuery();
+  assert.equal(q.titleSearch, undefined); assert.deepEqual(q.aiExperienceLevelFilter, ["0-2"]); assert.ok(q.aiTaxonomiesFilter.includes("Engineering") && !q.aiTaxonomiesFilter.includes("Trades"));
+  for (const t of q.titleExclusionSearch) assert.ok(!/trainee|consultant|graduate|junior/i.test(t), t);
+  assert.equal(new Set(q.titleExclusionSearch).size, q.titleExclusionSearch.length);
 });
 
 test("Jeder zweite Lauf sucht große Arbeitgeber, zum gleichen Preis", () => {
-  const q = R.bigQuery(); assert.equal(q.limit, R.QUERY.limit); assert.equal(q.titleSearch, undefined); assert.deepEqual(q.aiExperienceLevelFilter, ["0-2"]); for (const c of ["Siemens", "Allianz", "BMW", "KPMG", "Amazon"]) assert.ok(q.organizationSearch.includes(c), c);
+  const q = R.bigQuery(); assert.equal(q.limit, R.QUERY.limit); assert.equal(q.titleSearch, undefined); assert.deepEqual(q.aiExperienceLevelFilter, ["0-2"]); assert.equal(q.aiTaxonomiesFilter, undefined); for (const c of ["Siemens", "Allianz", "BMW", "KPMG", "Amazon"]) assert.ok(q.organizationSearch.includes(c), c);
   assert.equal(new Set(EMPLOYERS).size, EMPLOYERS.length); assert.ok(EMPLOYERS.every((c) => c === c.trim() && c)); assert.equal(new Set(q.titleExclusionSearch).size, q.titleExclusionSearch.length);
   assert.equal(R.nextRun("487 jobs"), "employers", "der erste Lauf nach dem Umbau"); assert.equal(R.nextRun("employers, 200 jobs"), "fields"); assert.equal(R.nextRun("fields, 200 jobs"), "employers"); assert.equal(R.runOf("employers, still running"), "employers");
 });

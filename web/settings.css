@@ -76,6 +76,8 @@ html.starting body { background: var(--bg, #EEF2FC); }
 .lgform .fld { width: 100%; box-sizing: border-box; }
 .lgbtn { width: 100%; justify-content: center; margin-top: 8px; }
 .lgmsg { min-height: 18px; }
+.lgcheck { margin: -8px 0; }
+.lgcheck:empty { display: none; }
 .lgswap { margin: 0; font-size: 15px; color: var(--mute); }
 .lglegal { align-self: flex-start; font-size: 13px; color: var(--mute); }
 .lglink { background: none; border: 0; padding: 0; font: inherit; font-weight: 400; color: var(--blue); cursor: pointer; }

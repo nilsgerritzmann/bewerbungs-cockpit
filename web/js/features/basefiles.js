@@ -1,13 +1,13 @@
 // Anschreiben und CV des Nutzers, die jeder Bewerbung als Grundlage dienen: Liste, Hochladen, Zeilen für die Karte in der Stelle und die Einstellungen.
-import { S } from '../core/state.js?v=1.3.177';
-import { today } from '../core/util.js?v=1.3.177';
-import { el } from '../core/ui.js?v=1.3.177';
-import { user } from '../core/user.js?v=1.3.177';
-import { googleStatus } from '../google.js?v=1.3.177';
-import { fileName, structure } from './letter.js?v=1.3.177';
-import { readCv, saveCv } from './cvread.js?v=1.3.177';
-import { DOCX, MAX, PDF, adopt, fileTool, isOwn } from './ownfiles.js?v=1.3.177';
-import { pick, typeOf } from './drive.js?v=1.3.177';
+import { S } from '../core/state.js?v=1.3.179';
+import { today } from '../core/util.js?v=1.3.179';
+import { el } from '../core/ui.js?v=1.3.179';
+import { user } from '../core/user.js?v=1.3.179';
+import { googleStatus } from '../google.js?v=1.3.179';
+import { fileName, structure } from './letter.js?v=1.3.179';
+import { readCv, saveCv } from './cvread.js?v=1.3.179';
+import { DOCX, MAX, PDF, adopt, fileTool, isOwn } from './ownfiles.js?v=1.3.179';
+import { pick, typeOf } from './drive.js?v=1.3.179';
 
 export const LIB=()=>S.db.doc('meta/letters');
 /* Das erste Anschreiben ist die Grundlage der nächsten Bewerbung. Die eigene hochgeladene Vorlage geht immer vor, die neueste zuerst. Fertige Bewerbungen zählen nur, solange es keine gibt. */

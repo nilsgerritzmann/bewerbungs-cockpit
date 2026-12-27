@@ -5,7 +5,7 @@ import { type Field, fieldOf } from "./fields.ts";
 import { urlKey } from "./radarrules.ts";
 
 /** Stelle aus einer Liste. text fehlt, wenn das System ihn nur einzeln liefert, dann führt detail zur Anzeige. */
-export type Posting = { id: string; title: string; company: string; url: string; places: string[]; posted: string | null; hint: string; entry?: boolean; remote?: boolean; text?: string; detail?: string };
+export type Posting = { id: string; title: string; company: string; url: string; places: string[]; posted: string | null; hint: string; entry?: boolean; remote?: boolean; text?: string; detail?: string; senior?: boolean };
 type Get = (url: string) => Promise<any>; // liest JSON, bei Personio Text. Wirft bei Fehlern mit { status }
 
 const arr = (x: any): any[] => Array.isArray(x) ? x : [];
@@ -27,6 +27,8 @@ export function boardOf(url: unknown): string {
     if ((m = h.match(/^([\w-]+)\.recruitee\.com$/))) return "recruitee:" + m[1];
     if ((m = h.match(/^([\w-]+)\.(softgarden\.io|career\.softgarden\.de)$/)) && !/^(www|app|api|certificate)$/.test(m[1])) return "softgarden:" + m[1];
     if (/^[\w-]+\.jobs\.personio\.(de|com)$/.test(h)) return "personio:" + h;
+    if ((m = h.match(/^([\w-]+)\.teamtailor\.com$/)) && !/^(www|app|api|career|support|partner)$/.test(m[1])) return "teamtailor:" + m[1];
+    if (/^[\w-]+\.dvinci(-hr\.com|\.de)$/.test(h) && !/^(www|static)\./.test(h)) return "dvinci:" + h;
   } catch { /* keine Adresse */ }
   return "";
 }
@@ -37,11 +39,11 @@ const READ: Record<string, (name: string, get: Get) => Promise<Posting[]>> = {
     const base = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(n)}/postings`, out: any[] = [];
     for (let o = 0, total = 1; o < total && o < 1500; o += 100) { const j = await get(`${base}?country=de&limit=100&offset=${o}`); total = Number(j.totalFound) || 0; out.push(...arr(j.content)); }
     return out.map((p) => ({ id: String(p.id), title: p.name, company: p.company?.name, url: `https://jobs.smartrecruiters.com/${encodeURIComponent(p.company?.identifier ?? n)}/${p.id}`, places: [`${p.location?.city ?? ""}, Germany`], posted: date(p.releasedDate),
-      hint: [p.department?.label, p.function?.label].filter(Boolean).join(" "), entry: p.experienceLevel?.id === "entry_level" && !/part|temp/.test(p.typeOfEmployment?.id ?? ""), remote: !!p.location?.remote, detail: `${base}/${p.id}` }));
+      hint: [p.department?.label, p.function?.label].filter(Boolean).join(" "), entry: p.experienceLevel?.id === "entry_level" && !/part|temp/.test(p.typeOfEmployment?.id ?? ""), remote: !!p.location?.remote, detail: `${base}/${p.id}`, senior: /mid_senior|director|executive/.test(p.experienceLevel?.id ?? "") }));
   },
+  // content=true liefert alle Texte in einem Abruf
   async greenhouse(n, get) {
-    const base = `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(n)}/jobs`;
-    return arr((await get(base)).jobs).map((p) => ({ id: String(p.id), title: p.title, company: p.company_name, url: p.absolute_url, places: String(p.location?.name ?? "").split(/[;|]/), posted: date(p.first_published ?? p.updated_at), hint: "", remote: /remote/i.test(p.location?.name ?? ""), detail: `${base}/${p.id}` }));
+    return arr((await get(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(n)}/jobs?content=true`)).jobs).map((p) => ({ id: String(p.id), title: p.title, company: p.company_name, url: p.absolute_url, places: String(p.location?.name ?? "").split(/[;|]/), posted: date(p.first_published ?? p.updated_at), hint: "", remote: /remote/i.test(p.location?.name ?? ""), text: textOf(p.content) }));
   },
   lever: (n, get) => lever("api.lever.co", n, get), levereu: (n, get) => lever("api.eu.lever.co", n, get),
   async ashby(n, get) {
@@ -70,6 +72,27 @@ const READ: Record<string, (name: string, get: Get) => Promise<Posting[]>> = {
         hint: [tag(head, "department"), tag(head, "occupationCategory").replace(/_/g, " ")].join(" "), entry: kind !== "intern" && (kind === "trainee" || tag(head, "seniority") === "entry-level" || tag(head, "yearsOfExperience") === "lt-1"), remote: places.length > 0 && places.every((o) => /remote/i.test(o)), text };
     });
   },
+};
+// Teamtailor und d.vinci veröffentlichen diese Listen für andere Systeme (support.teamtailor.com "RSS feed", d.vinci "Job Publication REST API", gelesen 27.12.2026)
+READ.teamtailor = async (n, get) => {
+  const out: Posting[] = [];
+  for (let o = 0; o < 1000; o += 100) {
+    const xml = String(await get(`https://${n}.teamtailor.com/jobs.rss?per_page=100&offset=${o}`));
+    if (!/<rss\b/.test(xml)) throw Object.assign(new Error("no feed"), { status: 404 });
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, x]) => x);
+    out.push(...items.map((x) => ({ id: tag(x, "guid") || urlKey(tag(x, "link")), title: tag(x, "title"), company: tag(x, "company_name"), url: tag(x, "link"),
+      places: [...x.matchAll(/<tt:location>([\s\S]*?)<\/tt:location>/g)].map(([, l]) => `${tag(l, "tt:city")}, ${tag(l, "tt:country")}`), posted: date(tag(x, "pubDate")), hint: tag(x, "tt:department"),
+      remote: /fully/i.test(tag(x, "remoteStatus")), text: tag(x, "description") })));
+    if (items.length < 100) break;
+  }
+  return out;
+};
+READ.dvinci = async (host, get) => {
+  const j = await get(`https://${host}/jobPublication/list.json`);
+  if (!Array.isArray(j)) throw Object.assign(new Error("no feed"), { status: 404 });
+  return j.map((p: any) => ({ id: String(p.id), title: p.position, company: p.jobOpening?.company?.name ?? p.company?.name ?? "", url: p.jobPublicationURL,
+    places: (arr(p.jobOpening?.locations).length ? p.jobOpening.locations : String(p.jobOpening?.location ?? "").split(",").map((name) => ({ name: name.trim() }))).map((l: any) => { const c = l?.address?.country?.name ?? l?.country?.name ?? ""; return `${l?.address?.city || l?.name || ""}, ${/^(de|germany|deutschland)$/i.test(c) || (!c && /\.de$|dvinci/.test(host)) ? "Germany" : c}`; }),
+    posted: date(p.startDate ?? p.jobOpening?.createdDate), hint: String(p.jobOpening?.department ?? p.jobOpening?.categories?.[0]?.name ?? ""), text: textOf([p.introduction, p.tasks && "<h2>Aufgaben</h2>" + p.tasks, p.profile && "<h2>Profil</h2>" + p.profile, p.weOffer].filter(Boolean).join("\n")) }));
 };
 async function lever(host: string, n: string, get: Get): Promise<Posting[]> {
   return arr(await get(`https://${host}/v0/postings/${encodeURIComponent(n)}?mode=json`)).map((p) => ({ id: String(p.id), title: p.text, company: "", url: p.hostedUrl, places: (arr(p.categories?.allLocations).length ? arr(p.categories.allLocations) : [p.categories?.location ?? ""]).map((l: string) => l + (p.country === "DE" ? ", Germany" : "")), posted: date(p.createdAt),
@@ -103,10 +126,19 @@ const START = /trainee|graduate|absolvent|berufseinst|direkteinst|(?<!quer)einst
 const NOT = /werkstud|working student|praktik|\bintern(ship)?\b|ausbildung|auszubild|\bazubi|dual(es|er|en)? stud|\blead\b|head of|teamleit|abschlussarbeit|thesis|bachelorarbeit|masterarbeit|initiativ|talent ?pool|speculative|unsolicited|workshop|aushilf|minijob/i;
 // Ohne Hinweis im Titel, etwa bei "Entwicklungsingenieur": Die Anzeige lädt Absolventen selbst ein
 const WELCOME = /(auch|gerne?|oder|als|für) (\p{L}+ ){0,3}(berufseinsteiger|berufsanfänger|absolvent)|(berufseinsteiger|berufsanfänger|absolvent)[^.\n]{0,70} (willkommen|geeignet)|recent graduates?|(recent|fresh|new) graduate|graduates (are )?welcome|entry[ -]level (position|role)/iu;
-/** "sure" steht im Titel, "maybe" braucht den Beleg im Text (Studium verlangt) */
+// Die Anzeige verlangt wenig Erfahrung: "erste Berufserfahrung", "0 bis 2 Jahre"
+const FIRST = /erste[nr]? (\p{L}+[ -]){0,2}(berufs|praxis|arbeits)?(erfahrung|praxis)|first (\p{L}+ ){0,2}(work |professional )?experience|initial (professional |work )?experience|(?<![\d.,])[01] ?(-|–|bis|to) ?[123] ?(jahre|years)/iu;
+// Zahl der Jahre nur zusammen mit "Erfahrung", sonst zählte "seit 30 Jahren am Markt" mit
+const N = "(?<![\\d.,])(?<![01] ?(?:-|–|bis|to) ?)([3-9]|1\\d|drei|vier|fünf|three|four|five)\\+?(?: ?(?:-|–|bis|to) ?\\d+)? ?(?:jahre[n]?|years?)";
+const YEARS = new RegExp(`${N}[^.\\n]{0,40}(erfahrung|praxis|experience)|(erfahrung|experience)[^.\\n]{0,30}${N}|mehrjährig|langjährig|several years`, "i");
+/** Kommt nach dem Titel überhaupt in Frage? Ausgeschlossen sind nur Praktikum, Ausbildung, Leitung und Senior. */
+export const possible = (p: Posting) => { const t = String(p.title ?? ""); return !!t && !NOT.test(t) && !(/senior/i.test(t) && !/junior/i.test(t)) && (!p.senior || START.test(t)); };
+/** "sure" steht im Titel. "maybe" braucht keinen Titel wie Trainee oder Junior: Das System oder der Anzeigentext nennt den Einstieg. */
 export function entryOf(p: Posting): "sure" | "maybe" | "" {
-  const t = String(p.title ?? "");
-  return !t || NOT.test(t) || (/senior/i.test(t) && !/junior/i.test(t)) ? "" : START.test(t) ? "sure" : (p.entry || (!!p.text && WELCOME.test(p.text))) && fieldOf({ title: t }).field ? "maybe" : "";
+  if (!possible(p)) return "";
+  if (START.test(p.title)) return "sure";
+  const t = p.text ?? "";
+  return p.entry || WELCOME.test(t) || (FIRST.test(t) && !YEARS.test(t)) ? "maybe" : "";
 }
 /** Firmen, die dieselben Stellen massenhaft für viele Orte schalten. Sie würden den Bestand fluten. */
 export const SKIP = ["recruitee:kbmarketinggmbh1"];
@@ -130,7 +162,7 @@ const section = (t: string, r: RegExp) => { const ls = t.split("\n"), i = ls.fin
 export function rowFrom(board: string, p: Posting, company: string, now: string) {
   const kind = entryOf(p), cities = germanCities(p.places), text = p.text ?? "";
   if (!kind || !cities || !p.id || !/^https:\/\//.test(p.url ?? "")) return null;
-  if (kind === "maybe" && (!STUDY.test(text) || /([3-9]|drei|fünf|three|five)\+?( bis | to |-)?\d* ?(jahre|years)/i.test(text))) return null;
+  if (kind === "maybe" && (!STUDY.test(text) || YEARS.test(text))) return null;
   const low = text.toLowerCase(), de = (low.match(/\b(und|die|der|mit|für|wir|du)\b/g) ?? []).length, en = (low.match(/\b(and|the|with|for|we|you|our)\b/g) ?? []).length, language = de + en < 10 ? "" : de > en ? "German" : "English";
   const asks = [/deutsch(kenntnis|e sprach)|deutsch und englisch|fließend\w* deutsch|verhandlungssicher\w* deutsch|deutsch (auf|in|fließend|mindestens|\(?[bc][12])|(fluent|business|native|excellent|good|strong)[\w -]{0,20} german|german (skills|language|proficiency|\(?[bc][12]|native|is required)/.test(low) && "German", /englischkenntnis|deutsch und englisch|fließend\w* englisch|englisch (auf|in|fließend|\(?[bc][12])|deutsch-? und englisch|(fluent|business|excellent|good|strong)[\w -]{0,20} english|english (skills|language|proficiency)/.test(low) && "English"].filter(Boolean).join(" and ");
   const need = section(text, /profil\b|mitbring|bringst|qualifi|anforderung|requirement|you bring|about you|your background|looking for|das hast du|überzeug/i), tasks = section(text, /aufgabe|erwartet|responsibilit|you.?ll do|what you will|your (role|mission|tasks)|deine rolle|was du (machst|tust)|tätigkeit/i);

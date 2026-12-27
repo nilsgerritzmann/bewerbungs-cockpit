@@ -1,9 +1,10 @@
 // Admin page. Only for accounts in app_admins, after a sign-in in two steps. The database checks both (see 0006_admin.sql), this page only shows.
 // It keeps its own sign-in, so the normal account can stay signed in next to it.
+import { captcha } from "./captcha.js?v=1.3.179";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.177";
-import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.177";
-import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.177";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.179";
+import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.179";
+import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.179";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: local("admin-auth"), detectSessionInUrl: false } });
 // where the app keeps its sign-in, see db.js: a name of its own in the test version, the default of supabase-js in the live app
@@ -57,11 +58,16 @@ async function leave() { await sb.auth.signOut({ scope: "local" }).catch(() => {
 
 function showSignIn() {
   const email = field("email", "email"), pw = field("password", "current-password");
-  showGate({ title: "Admin sign in", lead: "With a normal account you get to the app", fields: [["Email", email], ["Password", pw]], go: "Sign in", submit: async () => {
-    const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
+  const check = el("div", "lgcheck");
+  let human;
+  showGate({ title: "Admin sign in", lead: "With a normal account you get to the app", fields: [["Email", email], ["Password", pw]], go: "Sign in", extra: [check], submit: async () => {
+    const captchaToken = await human.token();
+    const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value, options: { captchaToken } });
+    human.reset();
     if (error) return /invalid login/i.test(error.message) ? "Email or password is wrong" : error.message;
     await enter();
   } });
+  human = captcha(check);
 }
 const verify = (factorId, code) => async () => {
   const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: code.value.replace(/\s/g, "") });

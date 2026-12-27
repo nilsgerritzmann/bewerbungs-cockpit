@@ -55,7 +55,7 @@ test("Rangliste: alle passenden, keine Doppelten, eine Firma füllt nicht die Sp
   assert.equal(r.find((m) => m.job.company.startsWith("Muster")).job.id, 2, "die Anzeige am Wunschort gewinnt");
   assert.equal(r.filter((m) => m.job.company === "Viele AG").length, 5, "keine fehlt"); assert.ok(r.findIndex((m) => m.job.company === "Eine AG") < 6 && r.at(-1).job.company === "Viele AG"); assert.ok(r.every((m) => m.score <= 100 && !("at" in m)));
   const two = rank([job({ id: 1, company: "Alt", posted: "2026-11-20T00:00:00Z" }), job({ id: 2, company: "Neu", posted: "2026-12-25T00:00:00Z" })], prefs, { now }); assert.deepEqual(two.map((m) => m.job.id), [2, 1]); assert.equal(two[0].score, two[1].score, "Frische ändert die Bewertung nicht");
-  assert.equal(freshness({ posted: "2026-12-25T00:00:00Z", until: "2026-12-30T00:00:00Z" }, now), 6); assert.equal(freshness({}, now), 0); assert.equal(rank(Array.from({ length: 400 }, (_, i) => job({ id: i, company: "Firma " + i })), prefs).length, 300);
+  assert.equal(freshness({ posted: "2026-12-25T00:00:00Z", until: "2026-12-30T00:00:00Z" }, now), 6); assert.equal(freshness({}, now), 0); assert.equal(rank(Array.from({ length: 600 }, (_, i) => job({ id: i, company: "Firma " + i })), prefs).length, 500);
 });
 
 test("Datensatz der Quelle wird ohne Ansprechpartner übernommen", () => {
