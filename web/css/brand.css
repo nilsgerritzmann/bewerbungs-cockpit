@@ -43,3 +43,7 @@
 @media(min-width:701px){
   :root[data-brand][data-look] .top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+
+/* Schild neben dem Schriftzug */
+#planB{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:0;border-radius:99px;font:600 13px/1 Manrope,sans-serif}
+#planB[data-plan=test]{background:#E1F0E7;color:#14513A}

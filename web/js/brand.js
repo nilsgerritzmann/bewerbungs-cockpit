@@ -13,6 +13,9 @@ export function decorate() {
     const word = document.createElement("span"); word.className = "bw"; word.append(NAME, document.createElement("i"));
     const sym = document.createElement("img"); sym.className = "bs"; sym.src = "icons/fj/logo.svg"; sym.alt = NAME;
     h.before(word, sym);
+    // Solange die App in der Testphase ist, trägt sie dieses Schild. Mit dem Pass stehen dort "Free" und "Pass"
+    const plan = document.createElement("span"); plan.id = "planB"; plan.dataset.plan = "test"; plan.textContent = "Test"; plan.title = "Test phase, everything is free";
+    h.after(plan);
   }
   const nav = document.querySelector('#mnav [data-nav="pipeline"] svg');
   if (nav) nav.innerHTML = BOARD;
