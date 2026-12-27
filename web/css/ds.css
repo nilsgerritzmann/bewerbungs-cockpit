@@ -363,8 +363,8 @@
 
 /* ===== Assistant: slim tab on the right window edge, the panel slides out with it (phones use the top bar instead).
    Tab, panel and page move on one clock. The open tab is gone, the panel closes with its X. ===== */
-:root{--asm:max(16px,2vw);--astw:clamp(12px,2vw - 6px,22px);--asw:340px;--astab:#4c8a6c;--asmo:.4s cubic-bezier(.4,0,.2,1)}
-.fab{position:fixed;right:0;top:50%;z-index:140;width:var(--asm);height:64px;margin:-32px 0 0;padding:0;border:0;background:none;color:#fff;outline:0;cursor:pointer;font-family:inherit;transition:transform var(--asmo),opacity .2s .15s,visibility 0s}
+:root{--asm:max(16px,2vw);--astw:clamp(12px,2vw - 6px,22px);--asw:340px;--astab:#bcd8c9;--asmo:.4s cubic-bezier(.4,0,.2,1)}
+.fab{position:fixed;right:0;top:50%;z-index:140;width:var(--asm);height:64px;margin:-32px 0 0;padding:0;border:0;background:none;color:#10231b;outline:0;cursor:pointer;font-family:inherit;transition:transform var(--asmo),opacity .2s .15s,visibility 0s}
 .fab .s{position:absolute;right:0;top:0;bottom:0;width:var(--astw);display:flex;align-items:center;overflow:hidden;background:var(--astab);border-radius:10px 0 0 10px;font-weight:600;font-size:13px;line-height:1;transition:width .22s cubic-bezier(.2,.8,.2,1),top .22s,bottom .22s}
 .fab .f{position:absolute;right:0;top:-9px;width:9px;height:9px;color:var(--astab);transition:top .22s,bottom .22s}
 .fab .f+.f{top:auto;bottom:-9px;transform:scaleY(-1)}
