@@ -25,7 +25,6 @@ export function parts(st,texts){
   return S.flatMap((l,p)=>l.map(t=>({i:++i,p,t,frei:p===0&&(l.length<3||tied(t))||p===firmAt||tied(t)})))}
 /* Geht nur, wenn der Brief seine alte Firma im Text nennt. Sonst wüsste der Code nicht, welche Sätze zu ihr gehören. */
 export const canAdapt=st=>st.body.length>=3&&parts(st,st.body.map(p=>p.text)).some(x=>x.p>0&&x.frei);
-const W=t=>String(t).toLowerCase().match(/[\p{L}\d]+/gu)||[];
 
 export function adaptPrompt(st,texts,o){
   const L=parts(st,texts),en=st.lang==='en',firm=groupOf(o.company),chars=(p)=>texts[p].length;
