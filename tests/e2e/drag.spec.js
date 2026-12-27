@@ -40,7 +40,7 @@ test.describe("Maus", () => {
         expect(patches[0].patch).toMatchObject({ phase: to, lastMove: day });
         expect(!!patches[0].patch.appliedAt).toBe(to === "beworben");
         await expect(page.locator("#scrim.on")).toHaveCount(0);
-        await page.locator("#toast button").click();
+        await page.locator("#toast button.btn").click();
         await expect(col(page, from).locator(".card")).toContainText("Zieh AG");
         await expect.poll(() => patches[1]?.patch).toMatchObject({ phase: from, next: "Old step", lastMove: "2026-01-05", events: [] });
       }
@@ -63,7 +63,7 @@ test.describe("Maus", () => {
     await page.mouse.up();
     await mouseDrag(page, card, col(page, "merkliste")); // in derselben Phase losgelassen
     await clean(page);
-    await mouseDrag(page, card, page.locator(".top h1")); // außerhalb losgelassen
+    await mouseDrag(page, card, page.locator(".top .bw")); // außerhalb losgelassen
     await clean(page);
     expect(patches.filter((p) => p.path.startsWith("apps/"))).toHaveLength(0);
     await expect(page.locator("#scrim.on")).toHaveCount(0);

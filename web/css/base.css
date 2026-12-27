@@ -206,7 +206,6 @@ select.fld{height:40px;-webkit-appearance:none;appearance:none;padding:8px 36px 
 .answer{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
 .lbl{font-size:13px;font-weight:600;margin-bottom:6px;display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;display:none;z-index:200}
 .rf{display:flex;flex-wrap:wrap;gap:6px}
 .rf button{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:0 12px;min-height:36px;font-size:13px}
 .rf button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -557,15 +556,15 @@ body:has(.scrim.on){background:var(--bg)!important}
 @media(max-width:600px){.clline:has(.clbar .btn+.btn){flex-wrap:wrap}.clline:has(.clbar .btn+.btn)>.cltx{flex:1 0 100%}}
 /* Balken und kleine Meldungen unten links (features/progress.js) */
 .pgb{height:4px;border-radius:2px;background:var(--line);overflow:hidden}.pgb>i{display:block;height:100%;border-radius:2px;background:var(--blue);transition:width 1s linear}
-.pgs{position:fixed;left:24px;bottom:24px;width:360px;display:flex;flex-direction:column;gap:8px;z-index:150;pointer-events:none}
-body:has(.scrim.on) .pgs{display:none}
-.pgn{pointer-events:auto;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--panel);box-shadow:var(--shOver);animation:pgin .2s ease-out}
+.pgs{position:fixed;left:24px;bottom:24px;width:360px;display:flex;flex-direction:column;gap:8px;z-index:1000;pointer-events:none}
+body:has(.scrim.on) .pgn{display:none}
+.pgn,.pgm{pointer-events:auto;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--panel);box-shadow:var(--shOver)}
+.pgm .pgt{overflow-wrap:anywhere}.pgm .note{white-space:normal;overflow-wrap:anywhere}.pgl{position:absolute;left:0;bottom:0;height:3px;background:var(--blue);opacity:.55}.pgi.need,.pgi.info{background:var(--blueBg);color:var(--ink)}
 .pgr{display:flex;align-items:center;gap:12px}.pgx{flex:1;min-width:0}.pgt{font-weight:600}.pgx .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pgc{flex:none}
 .pgi{width:32px;height:32px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--grnBg);color:var(--grnInk)}.pgi.err{background:var(--orgBg);color:var(--orgInk)}
 :root[data-look] .pgq{margin:0 -8px 0 -4px;width:32px;min-width:32px}
-@keyframes pgin{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:600px){.pgs{left:16px;right:16px;bottom:82px;width:auto}.pgr{gap:8px}body:has(#fab[hidden]) .pgs{bottom:16px}}
-@media(prefers-reduced-motion:reduce){.pgn{animation:none}.pgb>i{transition:none}}
+@media(prefers-reduced-motion:reduce){.pgb>i{transition:none}}
 /* Without Gmail the suggestions leave the page and "This week" takes the whole row (features/extras.js) */
 .lay.nosugg>.pSugg{display:none!important}
 .lay.nosugg>.pStats{grid-column:1/-1}

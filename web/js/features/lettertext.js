@@ -1,9 +1,9 @@
 // Text des Anschreibens in der App ändern: Anschrift, Betreff, Anrede und jeder Absatz als Feld. Gespeichert wird von selbst in die Word-Datei, danach entsteht das PDF neu.
-import { toast } from '../core/util.js?v=1.3.192';
-import { el } from '../core/ui.js?v=1.3.192';
-import { fieldEdits, fields, structure } from './letter.js?v=1.3.192';
-import { loadDrive, say } from './drive.js?v=1.3.192';
-import { fileTool } from './ownfiles.js?v=1.3.192';
+import { toast } from '../core/util.js?v=1.3.193';
+import { el } from '../core/ui.js?v=1.3.193';
+import { fieldEdits, fields, structure } from './letter.js?v=1.3.193';
+import { loadDrive, say } from './drive.js?v=1.3.193';
+import { fileTool } from './ownfiles.js?v=1.3.193';
 
 const IDLE=1500;
 /* info: { id, company, top } der Datei. sync(rev) lädt neu, wenn eine andere Fassung da ist, flush() speichert sofort. */
@@ -38,4 +38,4 @@ export function textPanel(info){
   /* nacheinander, was währenddessen dazukommt, folgt im nächsten Durchgang */
   function flush(){clearTimeout(tm);if(!run)run=(async()=>{while(open().length)await save()})().finally(()=>{run=null});return run}
   let w=0;const ro=new ResizeObserver(()=>{if(node.clientWidth!==w){w=node.clientWidth;requestAnimationFrame(()=>list.forEach(f=>grow(f.t)))}});ro.observe(node);
-  return{node,sync,flush,dirty:()=>!!run||open().length>0,destroy(){const p=flush();off=true;ro.disconnect();p.catch(e=>toast(say(e)))}}}
+  return{node,sync,flush,dirty:()=>!!run||open().length>0,destroy(){const p=flush();off=true;ro.disconnect();p.catch(e=>toast(say(e),{kind:'err'}))}}}

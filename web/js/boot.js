@@ -1,31 +1,26 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.192";
-import { S } from "./core/state.js?v=1.3.192";
-import { user } from "./core/user.js?v=1.3.192";
-import { VERSION } from "./version.js?v=1.3.192";
-import { LOGO, TEST, local } from "./stage.js?v=1.3.192";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.192";
-import { slideShow } from "./slides.js?v=1.3.192";
-import { NAME, decorate } from "./brand.js?v=1.3.192";
-import { sample } from "./gemini.js?v=1.3.192";
-import { openSettings } from "./settings.js?v=1.3.192";
-import { invite, redeemInvite } from "./invite.js?v=1.3.192";
-import { captcha } from "./captcha.js?v=1.3.192";
-import { callGoogle, googleFinished, googleStatus, loadPass, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.192";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.192";
-import { openSetup } from "./onboard.js?v=1.3.192";
-import { PRICE } from "./passpage.js?v=1.3.192";
-import { startTracking } from "./track.js?v=1.3.192";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.193";
+import { S } from "./core/state.js?v=1.3.193";
+import { user } from "./core/user.js?v=1.3.193";
+import { VERSION } from "./version.js?v=1.3.193";
+import { LOGO, TEST, local } from "./stage.js?v=1.3.193";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.193";
+import { slideShow } from "./slides.js?v=1.3.193";
+import { NAME, decorate } from "./brand.js?v=1.3.193";
+import { sample } from "./gemini.js?v=1.3.193";
+import { openSettings } from "./settings.js?v=1.3.193";
+import { invite, redeemInvite } from "./invite.js?v=1.3.193";
+import { captcha } from "./captcha.js?v=1.3.193";
+import { callGoogle, googleFinished, googleStatus, loadPass, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.193";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.193";
+import { notify } from "./core/notify.js?v=1.3.193";
+import { openSetup } from "./onboard.js?v=1.3.193";
+import { PRICE } from "./passpage.js?v=1.3.193";
+import { startTracking } from "./track.js?v=1.3.193";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-// Own toast (design system: ink ground, white text, corner 16), because the app's toast() is not reachable from here
-function say(m, long) {
-  if (!m) return;
-  const d = el("div", null, m); d.setAttribute("role", "status");
-  d.style.cssText = "position:fixed;left:50%;bottom:var(--sayB,24px);transform:translateX(-50%);max-width:min(560px,92vw);background:var(--ink,#161A2B);color:#fff;padding:12px 16px;border-radius:16px;font:15px/1.45 -apple-system,'SF Pro Text',Inter,system-ui,sans-serif;z-index:1000;box-shadow:0 12px 32px rgba(22,26,43,.16)";
-  document.body.append(d); setTimeout(() => d.remove(), long ? 15000 : 4000);
-}
+const say = (m, long) => notify(m, { ms: long ? 15000 : 4000 });
 const msgNode = () => { const m = el("span", "note stmsg"); m.setAttribute("role", "status"); return m; };
 const setMsg = (m, ok, t) => { m.textContent = t; m.dataset.state = ok === null ? "" : ok ? "ok" : "err"; };
 function field(label, control, hint) {
@@ -160,7 +155,7 @@ function start(s) {
   loadPass();
   C.sample = sample;
   C.google = withOwnCalendar(callGoogle, db);
-  redeemInvite(s.user, (text, bad) => say(text, bad));
+  redeemInvite(s.user, (text, bad) => notify(text, { kind: bad ? "err" : "ok", ms: bad ? 15000 : 4000 }));
   C.resolveDb({ doc: db.doc, collection: db.collection });
 }
 

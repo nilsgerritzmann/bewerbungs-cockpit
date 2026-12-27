@@ -1,7 +1,7 @@
 // Dateien der Bewerbungen: Liste und Inhalte laden, benennen, ändern. Wo sie liegen (bei uns oder in Google Drive), regelt ownfiles.js. Die Ansichten stehen in files.js.
-import { S } from '../core/state.js?v=1.3.192';
-import { pad, toast, today } from '../core/util.js?v=1.3.192';
-import { DOCX, MAX, PDF, fileTool as call, isOwn } from './ownfiles.js?v=1.3.192';
+import { S } from '../core/state.js?v=1.3.193';
+import { pad, toast, today } from '../core/util.js?v=1.3.193';
+import { DOCX, MAX, PDF, fileTool as call, isOwn } from './ownfiles.js?v=1.3.193';
 export { DOCX, MAX, PDF, isOwn };
 export const GDOC='application/vnd.google-apps.document';
 const AUTH=/^(server_not_connected|needs_reauth)$/;
@@ -60,7 +60,7 @@ export const say=e=>{const c=e&&e.code;return e&&e.ui||(isAuth(e)?'Google is not
 /* Gibt zurück, ob es geklappt hat. quiet: die Ansicht zeigt den Stand selbst. */
 export async function download(f,label,quiet){
   try{const r=await readFile(f),u=URL.createObjectURL(new Blob([r.bytes],{type:r.mime})),a=document.createElement('a');a.href=u;a.download=f.name+(kindOf(f)==='doc'?'.pdf':'');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(!quiet)toast(label+' downloaded');return true}
-  catch(e){if(!quiet)toast(say(e));return false}}
+  catch(e){if(!quiet)toast(say(e),{kind:'err'});return false}}
 export const typeOf=x=>/\.pdf$/i.test(x.name)||x.type===PDF?PDF:/\.docx$/i.test(x.name)||x.type===DOCX?DOCX:'';
 /* Datei wählen und in den Ordner legen, mit replace den Inhalt einer Datei austauschen. Gibt die Datei zurück oder null. */
 export const pick=(accept,then)=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.className='sr';i.setAttribute('aria-label','Choose a file');i.id='fxPick';const o=document.getElementById('fxPick');if(o)o.remove();i.onchange=()=>{const x=i.files[0];i.remove();if(x)then(x)};document.body.append(i);i.click()};
@@ -68,7 +68,7 @@ export async function putFile(x,{folder,replace}){
   const mime=typeOf(x);if(!mime){toast('Choose a PDF or Word file');return null}if(x.size>MAX){toast('The file is larger than 5 MB');return null}if(!x.size){toast('The file is empty');return null}
   toast(replace?'Replacing the file…':'Adding the file…');
   try{const r=await call('add_file',{folder,replace,name:x.name,mime,file:x});if(replace)forget(replace);await loadDrive(true);toast(replace?'File replaced':'File added');return r}
-  catch(e){toast(say(e));return null}}
+  catch(e){toast(say(e),{kind:'err'});return null}}
 /* Ordner anlegen und an den Bewerbungen merken, in Paketen, weil der Server je Aufruf höchstens 20 annimmt */
 export async function makeFolders(ids){
   let n=0;
@@ -77,7 +77,7 @@ export async function makeFolders(ids){
       for(const [k,id] of part.entries()){const next={...(S.starts.get(id)||{}),v:2,appId:id,company:S.apps.get(id).company,status:'folder',at:today,folder:r.folders[k],letter:null,cv:null,pdf:null,changes:[],warn:[]};
         await S.db.doc('starts/'+id).set(next);S.starts.set(id,next);n++}}
     toast(n===1?'Folder created':n+' folders created')}
-  catch(e){console.warn('folders',e);if(isAuth(e)){D.data=null;D.err=e}toast(say(e))}
+  catch(e){console.warn('folders',e);if(isAuth(e)){D.data=null;D.err=e}toast(say(e),{kind:'err'})}
   if(n||!D.err)await loadDrive(true);else if(D.view)D.view();
   return n}
 export const trash=id=>call('trash_file',{id}),restore=id=>call('restore_file',{id});

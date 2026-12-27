@@ -26,18 +26,18 @@ Written while the page loads, because Safari ignores icons that a script swaps l
 if(t){document.title="fjuture Test";document.querySelector('meta[name="apple-mobile-web-app-title"]').content="fjuture Test"}
 document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="'+p+'icon-180.png"><link rel="icon" type="image/svg+xml" href="'+p+'logo.svg"><link rel="icon" type="image/png" sizes="192x192" href="'+p+'icon-192.png">')})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="settings.css?v=1.3.192">
+<link rel="stylesheet" href="settings.css?v=1.3.193">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=1.3.192">
-<link rel="stylesheet" href="css/nd.css?v=1.3.192">
-<link rel="stylesheet" href="css/ds.css?v=1.3.192">
-<link rel="stylesheet" href="css/files.css?v=1.3.192">
-<link rel="stylesheet" href="css/overrides.css?v=1.3.192">
-<link rel="stylesheet" href="css/mobile.css?v=1.3.192">
-<link rel="stylesheet" href="css/brand.css?v=1.3.192">
-<link rel="stylesheet" href="css/onboard.css?v=1.3.192">
-<link rel="stylesheet" href="css/pass.css?v=1.3.192">
+<link rel="stylesheet" href="css/base.css?v=1.3.193">
+<link rel="stylesheet" href="css/nd.css?v=1.3.193">
+<link rel="stylesheet" href="css/ds.css?v=1.3.193">
+<link rel="stylesheet" href="css/files.css?v=1.3.193">
+<link rel="stylesheet" href="css/overrides.css?v=1.3.193">
+<link rel="stylesheet" href="css/mobile.css?v=1.3.193">
+<link rel="stylesheet" href="css/brand.css?v=1.3.193">
+<link rel="stylesheet" href="css/onboard.css?v=1.3.193">
+<link rel="stylesheet" href="css/pass.css?v=1.3.193">
 </head>
 <body>
 <div class="wrap">
@@ -94,7 +94,6 @@ document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest
   <div class="pwas" id="asP" hidden><span>The assistant is part of the pass</span><button type="button" class="btn pri">See the pass</button></div>
   <form class="asf" id="asF"><label for="asI" class="sr">Instruction for the assistant</label><textarea id="asI" rows="1" placeholder="What should I do?"></textarea><button class="btn pri asb" id="asS" aria-label="Send"></button></form>
 </section>
-<div class="toast" id="toast" role="status"></div>
 
 <script>
 /* Look switch with Liquid Glass as 4th look: Classic, Soft Light, Graphite Night, Liquid Glass */
@@ -113,7 +112,6 @@ document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest
     e.stopImmediatePropagation();e.preventDefault();
     var n=ORDER[(Math.max(0,ORDER.indexOf(cur()))+1)%ORDER.length];
     saved=n;set(n);try{localStorage.setItem(K,n)}catch(x){}
-    var t=document.getElementById('toast');if(t){t.textContent='Look: '+NAME[n];t.style.display='block';clearTimeout(window.__lkT);window.__lkT=setTimeout(function(){t.style.display='none'},1800)}
   },true);
 })();
 </script>
@@ -141,8 +139,8 @@ document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest
 })();
 </script>
 
-<script type="module" src="js/app.js?v=1.3.192"></script>
-<script type="module" src="js/boot.js?v=1.3.192"></script>
+<script type="module" src="js/app.js?v=1.3.193"></script>
+<script type="module" src="js/boot.js?v=1.3.193"></script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>

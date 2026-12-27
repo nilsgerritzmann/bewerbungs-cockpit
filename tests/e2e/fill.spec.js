@@ -39,7 +39,7 @@ test("Befüllen: nicht lesbare Seite endet kontrolliert mit Hinweis statt Abstur
   await page.goto("/");
   await expect.poll(() => patches.find((p) => p.patch.pending === false)?.patch, { timeout: 10_000 }).toBeTruthy();
   expect(patches.find((p) => p.patch.pending === false).patch.position).toBe("Position not found, the page could not be read"); // der technische Grund steht nur in der Konsole
-  await expect(page.locator("#toast")).toContainText("Could not fill in the job, the page could not be read");
+  await expect(page.locator("#toast")).toContainText("The page could not be read");
   expect(errors).toEqual([]);
 });
 

@@ -78,7 +78,7 @@ test("Assistent: Schreibrecht für Entwürfe wird erst beim ersten Entwurf angef
   // Umweg: Freigabe kommt später an anderer Stelle, nach dem Neuladen entsteht der Entwurf trotzdem
   // Bricht die Anfrage dabei ab (Seite lädt neu, kein Netz), bleibt der Merker auch stehen
   await page.route("**/functions/v1/google", async (r) => { if (r.request().postDataJSON().tool === "create_draft" && !cut) { cut = true; return r.abort(); } return r.fallback(); });
-  await page.reload(); await expect.poll(() => cut).toBe(true); await expect(page.locator("#toast")).not.toContainText("could not be saved"); expect(drafts).toEqual([]);
+  await page.reload(); await expect.poll(() => cut).toBe(true); await expect(page.locator(".pgm", { hasText: "could not be saved" })).toHaveCount(0); expect(drafts).toEqual([]);
   allowed = true; await page.reload(); await expect(page.locator("#asM")).toContainText("Your draft is saved in Gmail."); await expect(page.getByRole("button", { name: "Allow and save draft" })).toHaveCount(0);
   expect(drafts).toEqual([{ subject: "Nachfrage", body: "Guten Tag, gibt es Neuigkeiten?", to: ["hr@gamma.com"] }]); expect(errors).toEqual([]);
 });

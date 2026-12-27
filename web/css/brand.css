@@ -30,15 +30,16 @@
 
 /* Schriftzug in der Kopfzeile, am Handy stattdessen nur auf Today das Symbol */
 .bw,.bs{display:none}
-:root[data-brand] .bw{display:block;font-weight:700;font-size:24px;line-height:30px;letter-spacing:-.04em;white-space:nowrap;padding-right:20px;margin-right:6px;border-right:1px solid var(--line2)}
+:root[data-brand] .bw{display:block;font-weight:700;font-size:24px;line-height:30px;letter-spacing:-.04em;white-space:nowrap}
 .bw i,.lgbrand .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#C8F25C;margin-left:3px}
 .lgbrand .dot{width:5px;height:5px;margin-left:2px}
 @media(max-width:700px){
   :root[data-brand] .bw{display:none}
   :root[data-brand] body[data-page=today] .bs{display:block;width:32px;height:32px;flex:none}
+  :root[data-brand] body[data-page=today] .tline{align-items:center}
 }
 
-/* Schmale Fenster (Tablet hoch): kein Platz für den Schriftzug neben den Knöpfen */
-@media(min-width:701px) and (max-width:900px){
-  :root[data-brand] .bw{display:none}
+/* Am Rechner gibt es nur diese eine Seite, der Titel bleibt dort nur für Screenreader. Am Handy nennt er den Tab */
+@media(min-width:701px){
+  :root[data-brand][data-look] .top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }

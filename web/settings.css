@@ -61,7 +61,7 @@
 :root[data-look] .ds-pop .drawer { overflow-y: scroll !important; scrollbar-gutter: stable !important; }
 
 /* Sign-in page: the cockpit stays hidden until someone is signed in */
-html.signed-out body > *:not(#loginPage):not(#testMark):not(script):not(style):not(link) { display: none !important; }
+html.signed-out body > *:not(#loginPage):not(#testMark):not(.pgs):not(script):not(style):not(link) { display: none !important; }
 html.signed-out body { background: var(--bg, #EEF2FC); }
 /* signed in, profile not here yet: keep the layout but show nothing of the cockpit, the sign in page stays on top */
 html.starting body > *:not(#loginPage):not(#testMark) { visibility: hidden !important; }
