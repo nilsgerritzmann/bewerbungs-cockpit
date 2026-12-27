@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cleanBody } from "../../supabase/functions/_shared/geminibody.ts";
 import { okUrl, safeFetch } from "../../supabase/functions/_shared/safefetch.ts";
 import { overDay } from "../../supabase/functions/_shared/dayrule.ts";
-import { isLocked, sameCode } from "../../supabase/functions/_shared/invite.ts";
+import { codes, isLocked, matchCode, usedBy } from "../../supabase/functions/_shared/invite.ts";
 
 const contents = [{ role: "user", parts: [{ text: "x" }] }];
 
@@ -44,7 +44,12 @@ test("Einladungscode: nur neue Konten sind gesperrt, solange ein Code gesetzt is
   assert.equal(isLocked("abc", null), true);
   assert.equal(isLocked("abc", { created_at: "2026-12-20T10:00:00.5+00:00" }), false);
   assert.equal(isLocked("abc", { ...neu, app_metadata: { ai: true } }), false);
-  assert.ok(sameCode(" Fjuture 27 ", "fjuture27"));
-  assert.ok(!sameCode("fjuture", "fjuture27"));
-  assert.ok(!sameCode("", ""));
+  assert.deepEqual(codes(" Anna-7, ben 8;\ncarl9,, "), ["anna-7", "ben8", "carl9"]);
+  assert.equal(matchCode(" Ben 8 ", "anna-7,ben8"), "ben8");
+  assert.equal(matchCode("ben", "anna-7,ben8"), "");
+  assert.equal(matchCode("", ","), "");
+  const users = [{ id: "u1", app_metadata: { invite: "ben8" } }];
+  assert.ok(usedBy("ben8", "u2", users));
+  assert.ok(!usedBy("ben8", "u1", users));
+  assert.ok(!usedBy("anna-7", "u2", users));
 });
