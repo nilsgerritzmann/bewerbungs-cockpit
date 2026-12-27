@@ -1,27 +1,28 @@
 // Einstiegspunkt: ruft die Start-Funktionen der Features auf.
-import { getDb, initBridge } from './core/bridge.js?v=1.3.190';
-import { $ } from './core/util.js?v=1.3.190';
-import { S } from './core/state.js?v=1.3.190';
-import { initDashboard, renderAll } from './features/dashboard.js?v=1.3.190';
-import { fillPending, initJob, jobAuto, plainPos } from './features/job.js?v=1.3.190';
-import { initMail, learnSync } from './features/mail.js?v=1.3.190';
-import { grMigrateAll, initStories, stMigrate } from './features/stories.js?v=1.3.190';
-import { initRadar } from './features/radar.js?v=1.3.190';
-import { initBoard } from './features/board.js?v=1.3.190';
-import { initDrag } from './features/drag.js?v=1.3.190';
-import { initGlobalInput, initShell } from './core/ui.js?v=1.3.190';
-import { initDone } from './features/done.js?v=1.3.190';
-import { initCalendar } from './features/calendar.js?v=1.3.190';
-import { initMath } from './features/math.js?v=1.3.190';
-import { initAssistant } from './features/assistant.js?v=1.3.190';
-import { initDetail } from './features/detail.js?v=1.3.190';
-import { countryFill } from './features/country.js?v=1.3.190';
-import { initFiles } from './features/files.js?v=1.3.190';
-import { initMobile } from './features/mobile.js?v=1.3.190';
-import { initCoverletter } from './features/coverletter.js?v=1.3.190';
-import { initExtras } from './features/extras.js?v=1.3.190';
-window.addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t){t.textContent='Error: '+String(e.message||e.error||'').slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
-window.addEventListener('unhandledrejection',e=>{try{const t=document.getElementById('toast');const r=e.reason||{};if(t){t.textContent='Error: '+String((r.code?r.code+' ':'')+(r.message||r)).slice(0,160);t.style.display='block';setTimeout(()=>t.style.display='none',9000)}}catch(x){}});
+import { notify } from './core/notify.js?v=1.3.191';
+import { getDb, initBridge } from './core/bridge.js?v=1.3.191';
+import { $ } from './core/util.js?v=1.3.191';
+import { S } from './core/state.js?v=1.3.191';
+import { initDashboard, renderAll } from './features/dashboard.js?v=1.3.191';
+import { fillPending, initJob, jobAuto, plainPos } from './features/job.js?v=1.3.191';
+import { initMail, learnSync } from './features/mail.js?v=1.3.191';
+import { grMigrateAll, initStories, stMigrate } from './features/stories.js?v=1.3.191';
+import { initRadar } from './features/radar.js?v=1.3.191';
+import { initBoard } from './features/board.js?v=1.3.191';
+import { initDrag } from './features/drag.js?v=1.3.191';
+import { initGlobalInput, initShell } from './core/ui.js?v=1.3.191';
+import { initDone } from './features/done.js?v=1.3.191';
+import { initCalendar } from './features/calendar.js?v=1.3.191';
+import { initMath } from './features/math.js?v=1.3.191';
+import { initAssistant } from './features/assistant.js?v=1.3.191';
+import { initDetail } from './features/detail.js?v=1.3.191';
+import { countryFill } from './features/country.js?v=1.3.191';
+import { initFiles } from './features/files.js?v=1.3.191';
+import { initMobile } from './features/mobile.js?v=1.3.191';
+import { initCoverletter } from './features/coverletter.js?v=1.3.191';
+import { initExtras } from './features/extras.js?v=1.3.191';
+window.addEventListener('error',e=>{try{notify('Something went wrong',{kind:'err',sub:String(e.message||e.error||'').slice(0,160)})}catch(x){}});
+window.addEventListener('unhandledrejection',e=>{try{const r=e.reason||{};notify('Something went wrong',{kind:'err',sub:String((r.code?r.code+' ':'')+(r.message||r)).slice(0,160)})}catch(x){}});
 
 function initData(){
 (async()=>{

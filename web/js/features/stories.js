@@ -1,13 +1,13 @@
 // Story-Katalog, Fragen und Antworten. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { renderPractice } from './mobile.js?v=1.3.190';
-import { S } from '../core/state.js?v=1.3.190';
-import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.190';
-import { ASSISTANT_ON, asSend, asToggle, h4 } from './assistant.js?v=1.3.190';
-import { blankState, closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.190';
-import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.190';
-import { rsJSON } from './research.js?v=1.3.190';
-import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.190';
-import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.190';
+import { renderPractice } from './mobile.js?v=1.3.191';
+import { S } from '../core/state.js?v=1.3.191';
+import { $, fmtD, host, https, toast } from '../core/util.js?v=1.3.191';
+import { ASSISTANT_ON, asSend, asToggle, h4 } from './assistant.js?v=1.3.191';
+import { blankState, closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.191';
+import { crumbTrail, prepHead, prepUpdate } from './prep.js?v=1.3.191';
+import { rsJSON } from './research.js?v=1.3.191';
+import { PLAN_CATS, openPlan, planDay, planIdx, planStatus } from './plan.js?v=1.3.191';
+import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.191';
 
 
 /* Interviewvorbereitung, Schritt 6: Thema und Übersicht. Beide lesen und schreiben dieselben Daten in prep.plan.topics, gefunden über cat.
@@ -96,7 +96,7 @@ export const grOut=t=>{const A=new Map(normAns(t).map(x=>[x.k,x.v]));return t.gr
 export async function grMigrateAll(){if(!S.db||S.grMigBusy)return;S.grMigBusy=true;
   try{for(const [id,a] of [...S.apps]){const rs=a.rounds||[];for(let idx=0;idx<rs.length;idx++){const P=rs[idx]&&rs[idx].prep&&rs[idx].prep.plan;if(!P||!Array.isArray(P.topics))continue;
     const k=id+'#'+idx;if(S.grMig.has(k))continue;S.grMig.add(k);let todo=false;
-    try{todo=P.topics.some(t=>grMigrate(t))}catch(e){toast(e.message);continue}if(!todo)continue;
+    try{todo=P.topics.some(t=>grMigrate(t))}catch(e){toast(e.message,{kind:'err'});continue}if(!todo)continue;
     try{await prepUpdate(id,idx,p=>{const Q=p.plan||{topics:[]};return{...p,plan:{...Q,topics:(Q.topics||[]).map(t=>grMigrate(t)||t)}}});toast((a.company||'')+' · behavioral questions sorted into groups')}
     catch(e){toast('Grouping did not work. Nothing changed.')}}}}
   finally{S.grMigBusy=false}}

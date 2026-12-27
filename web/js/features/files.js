@@ -1,15 +1,15 @@
 // Bewerbungsordner in der App: Tab Documents, PDF-Fenster und der Explorer über alle Ordner. Daten in drive.js, Seitenanzeige in pdfview.js, Textfelder in lettertext.js.
-import { S } from '../core/state.js?v=1.3.190';
-import { $, host, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.190';
-import { blankState, closeDetail, dialog, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.190';
-import { connectGoogle } from '../google.js?v=1.3.190';
-import { moveApp } from './drag.js?v=1.3.190';
-import { openDetail, save } from './detail.js?v=1.3.190';
-import { go as runLetter, markGot, openRewrite, refreshPdf, saveStart, ui } from './coverletter.js?v=1.3.190';
-import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, isOwn, kindOf, listed, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.190';
-import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.190';
-import { textPanel } from './lettertext.js?v=1.3.190';
-import { fileTool } from './ownfiles.js?v=1.3.190';
+import { S } from '../core/state.js?v=1.3.191';
+import { $, host, https, PHN, toast, toastUndo } from '../core/util.js?v=1.3.191';
+import { blankState, closeDetail, dialog, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.191';
+import { connectGoogle } from '../google.js?v=1.3.191';
+import { moveApp } from './drag.js?v=1.3.191';
+import { openDetail, save } from './detail.js?v=1.3.191';
+import { go as runLetter, markGot, openRewrite, refreshPdf, saveStart, ui } from './coverletter.js?v=1.3.191';
+import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, isOwn, kindOf, listed, loadDrive, longTitle, makeFolders, noFolder, outdated, pick, putFile, readFile, restore, say, startOf, titleOf, trash, when } from './drive.js?v=1.3.191';
+import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.191';
+import { textPanel } from './lettertext.js?v=1.3.191';
+import { fileTool } from './ownfiles.js?v=1.3.191';
 
 const I={file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',fold:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/>',
   ext:'<path d="M7 17 17 7M8 7h9v9"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',r:'<path d="M9 6l6 6-6 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
@@ -112,17 +112,17 @@ export function openViewer(id,fileId){
   const ow=PRE.includes(a0.phase)&&isOwn(startOf(id).letter.id),tp=ow?textPanel({id:startOf(id).letter.id,company:a0.company,top:!!startOf(id).blank}):null;
   const isLetter=x=>{const s=startOf(id);return x==='letter'||x===s.letter.id||!!s.pdf&&x===s.pdf.id};let onLetter=isLetter(fileId);
   const back=()=>{S.dTab={id,t:'docs'};openDetail(id)};
-  const updatePdf=async()=>{await refreshPdf(id);const e=ui(id).updErr;if(e){toast(say(e));return}const s=startOf(id);if(s&&s.pdf)go(s.pdf.id);toast('PDF updated')};
+  const updatePdf=async()=>{await refreshPdf(id);const e=ui(id).updErr;if(e){toast(say(e),{kind:'err'});return}const s=startOf(id);if(s&&s.pdf)go(s.pdf.id);toast('PDF updated')};
   const go=x=>{cur=x;editing=false;onLetter=isLetter(x);update()};
   /* Der CV gehört zu allen Bewerbungen. Hier wird er nur ausgetauscht oder weggelassen, die Datei selbst bleibt. */
   const shared=f=>isOwn(f.id)&&f.folder!==startOf(id).folder.id;
   const swap=f=>pick(FILES,async x=>{if(!shared(f)){await putFile(x,{replace:f.id});return}const r=await putFile(x,{folder:startOf(id).folder.id});if(r){await saveStart(id,{cv:{id:r.id,name:r.name,url:''}});go(r.id)}});
   async function remove(f){
     const s=startOf(id),k=['pdf','cv'].find(x=>s[x]&&s[x].id===f.id),before={docs:(S.apps.get(id).docs||[]),start:k&&{[k]:s[k],status:s.status}};
-    const keep=shared(f);try{if(!keep)await trash(f.id)}catch(e){toast(say(e));return}
+    const keep=shared(f);try{if(!keep)await trash(f.id)}catch(e){toast(say(e),{kind:'err'});return}
     if(k)await saveStart(id,{[k]:null,...(k==='pdf'&&s.status==='pdf'?{status:'review'}:{})});
     await save(id,{docs:before.docs.filter(d=>!f.url||d.url!==f.url)});await loadDrive(true);if(frame.me===own){if(!filesOf(id).length)back();else if(PRE.includes(S.apps.get(id).phase))go('letter')}
-    toastUndo(titleOf(f)+' removed',async()=>{try{if(!keep)await restore(f.id);if(before.start)await saveStart(id,before.start);await save(id,{docs:before.docs});await loadDrive(true)}catch(e){toast(say(e))}})}
+    toastUndo(titleOf(f)+' removed',async()=>{try{if(!keep)await restore(f.id);if(before.start)await saveStart(id,before.start);await save(id,{docs:before.docs});await loadDrive(true)}catch(e){toast(say(e),{kind:'err'})}})}
   function build(dr,ph){
     H=el('div','dh ph');A=el('div','fxside');F=el('div','fxfoot');T=el('div','fxmain');R=el('div','fxrf');const body=el('div','fxbody');
     if(ow){E=el('aside','fxedit');C=el('div');L=el('div','fxedf');E.append(C,tp.node,L)}
@@ -149,7 +149,7 @@ export function openViewer(id,fileId){
     const next=()=>{const b=btn('Download and apply','pri',()=>sendOff(id,pdf,s.cv&&all.find(x=>x.id===s.cv.id)));b.disabled=!ready;return b};
     /* Erst speichern, was noch im Feld steht, dann mit dem neuen PDF weiter */
     const fresh=async()=>{await tp.flush();if(outdated(id,filesOf(id).find(x=>x.id===startOf(id).pdf.id)||{}))await refreshPdf(id);const e=ui(id).updErr;if(e)throw e};
-    const get=(name,cls,fn)=>{const b=busyBtn(name,cls,async()=>{try{await fresh()}catch(e){toast(say(e));return}await fn(filesOf(id),startOf(id))});b.disabled=!ready;return b};
+    const get=(name,cls,fn)=>{const b=busyBtn(name,cls,async()=>{try{await fresh()}catch(e){toast(say(e),{kind:'err'});return}await fn(filesOf(id),startOf(id))});b.disabled=!ready;return b};
     const acts=ow?[get('Word','',async(l,z)=>{if(await download(l.find(x=>x.id===z.letter.id),'Word file'))markGot(id)}),get('Download PDF','pri',(l,z)=>sendOff(id,l.find(x=>x.id===z.pdf.id),z.cv&&l.find(x=>x.id===z.cv.id),true))]:rv?[letter&&editLink(letter,'',ph?'Edit':'Edit in Google Docs',ph?I.edit:''),next()]:!f||f.wait?[]:kind==='doc'?[s.letter.id===f.id&&s.status!=='copied'&&busyBtn(s.pdf?'Update PDF':'Create PDF','',updatePdf),editLink(f,'pri')]
       :[kind==='pdf'&&s.pdf&&s.pdf.id===f.id&&letter&&editLink(letter,'',ph?'Edit':'Edit in Google Docs',ph?I.edit:''),dlBtn(f,'pri',I.dl)];
     H.textContent='';const bc=el('div','phbc'),r=el('div','fxacts');
@@ -180,8 +180,8 @@ export function openViewer(id,fileId){
     if(!f||f.wait){if(!listed(id)&&D.err)return pv.box(isAuth(D.err)?connectBox():failBox());
       return pv.gone({pdf:!!letter,fix:[letter&&s.status!=='copied'&&(!s.pdf||s.pdf.id===cur)&&busyBtn('Create PDF','',updatePdf),addFile()]})}
     pv.open(f,{note:old&&notice('The draft changed after this PDF was made','warn',busyBtn('Update PDF','sm',updatePdf)),pdf:!!letter,fix:[addFile()]})}
-  const upload=()=>pick('.docx',async x=>{toast('Reading your file');try{await tp.flush().catch(()=>{});await fileTool('put_letter',{id:startOf(id).letter.id,file:x});await loadDrive(true);toast('Your Word file is in')}catch(e){toast(say(e))}});
-  const undo=async()=>{try{await tp.flush().catch(()=>{});await fileTool('undo_letter',{id:startOf(id).letter.id});await loadDrive(true);toast('Your changes are undone')}catch(e){toast(say(e))}};
+  const upload=()=>pick('.docx',async x=>{toast('Reading your file');try{await tp.flush().catch(()=>{});await fileTool('put_letter',{id:startOf(id).letter.id,file:x});await loadDrive(true);toast('Your Word file is in')}catch(e){toast(say(e),{kind:'err'})}});
+  const undo=async()=>{try{await tp.flush().catch(()=>{});await fileTool('undo_letter',{id:startOf(id).letter.id});await loadDrive(true);toast('Your changes are undone')}catch(e){toast(say(e),{kind:'err'})}};
   freshen(3000);frame('Documents',build,update);const own=frame.me;frame.end=()=>{pv.destroy();if(tp)tp.destroy()}}
 
 /* Hinweise aus der Prüfung des Briefs. Am Handy zugeklappt, damit das PDF Platz hat. */
@@ -224,7 +224,7 @@ export function openFiles(){
     M.textContent='';F.textContent='';F.hidden=true;const foot=n=>{const r=el('div','fxact');r.append(n);F.append(r);F.hidden=false};
     const openApp=()=>btn('Open application','',()=>openDetail(a.id));
     /* Was bei uns liegt und zu keiner Bewerbung mehr gehört, lässt sich hier löschen. Einen Tag lang geht es zurück. */
-    const del=(x,label,back)=>isOwn(x.id)&&menu([['Delete '+label,async()=>{try{await trash(x.id);await loadDrive(true)}catch(e){toast(say(e));return}go(back);toastUndo((label==='folder'?x.name:longTitle(x))+' deleted',async()=>{try{await restore(x.id);await loadDrive(true)}catch(e){toast(say(e))}})},'danger']]);
+    const del=(x,label,back)=>isOwn(x.id)&&menu([['Delete '+label,async()=>{try{await trash(x.id);await loadDrive(true)}catch(e){toast(say(e),{kind:'err'});return}go(back);toastUndo((label==='folder'?x.name:longTitle(x))+' deleted',async()=>{try{await restore(x.id);await loadDrive(true)}catch(e){toast(say(e),{kind:'err'})}})},'danger']]);
     const top=(name,info,chip,...k)=>{const h=el('div','fxhead'),l=el('div','fxtx'),t=el('div','fxhl');t.append(el('h3','',name));if(chip)t.append(el('span','chip',chip));l.append(t,el('div','note',info));h.append(l);const b=k.filter(Boolean);if(b.length){const r=el('div','fxacts');r.append(...b);h.append(r)}M.append(h)};
     const card=rows=>{const w=el('div','fxscroll'),c=el('div','fxcard');c.append(...rows);w.append(rows.length?c:empty('This folder is empty',a?'Open the application and add the files you sent':'Files the app creates for this application appear here'));M.append(w)};
     if(s){const by=new Map(D.data.folders.map(x=>[x.id,x])),hit=D.data.files.filter(x=>x.folder).map(x=>({f:x,d:by.get(x.folder)})).filter(x=>((x.d?x.d.name:'')+' '+longTitle(x.f,x.d&&x.d.mine)+' '+KIND[kindOf(x.f)]+' '+x.f.name).toLowerCase().includes(s)).sort((x,y)=>y.f.modified.localeCompare(x.f.modified));

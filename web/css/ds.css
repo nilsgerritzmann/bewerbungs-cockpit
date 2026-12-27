@@ -161,7 +161,6 @@
 :root[data-look] .rstate{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;background:var(--grnBg);color:var(--grnInk);font-size:15px;font-weight:600;white-space:nowrap}
 @media(max-width:560px){:root[data-look] .drawer{padding:0 16px 24px!important}:root[data-look] .drawer>.dh{margin:0 -16px!important;padding:24px 16px 8px!important}:root[data-look] .pfoot{margin:auto -16px -24px;padding:12px 16px 16px}}
 /* overlays */
-:root[data-look] .toast{border-radius:16px;background:var(--ink);color:#fff;padding:12px 16px;font-size:15px;box-shadow:var(--shOver)}
 
 /* ===== Consistency pass (Dec 2026): one scale for type, controls and corners ===== */
 /* type: 24/15/13, weights 400 and 600 only */
