@@ -1,21 +1,21 @@
 // Start: sign in, data connection, first-run setup. Built from the cockpit design system (small pop-up, steps, footer).
-import { supabase, db, auth, returned } from "./db.js?v=1.3.185";
-import { S } from "./core/state.js?v=1.3.185";
-import { user } from "./core/user.js?v=1.3.185";
-import { VERSION } from "./version.js?v=1.3.185";
-import { LOGO, local } from "./stage.js?v=1.3.185";
-import { googleMissing, missingText } from "./gguide.js?v=1.3.185";
-import { slideShow } from "./slides.js?v=1.3.185";
-import { NAME, decorate } from "./brand.js?v=1.3.185";
-import { sample } from "./gemini.js?v=1.3.185";
-import { openSettings } from "./settings.js?v=1.3.185";
-import { invite, redeemInvite } from "./invite.js?v=1.3.185";
-import { captcha } from "./captcha.js?v=1.3.185";
-import { callGoogle, googleFinished, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.185";
-import { withOwnCalendar } from "./features/owncal.js?v=1.3.185";
-import { openRadar } from "./features/radar.js?v=1.3.185";
-import { openSetup } from "./onboard.js?v=1.3.185";
-import { startTracking } from "./track.js?v=1.3.185";
+import { supabase, db, auth, returned } from "./db.js?v=1.3.186";
+import { S } from "./core/state.js?v=1.3.186";
+import { user } from "./core/user.js?v=1.3.186";
+import { VERSION } from "./version.js?v=1.3.186";
+import { LOGO, local } from "./stage.js?v=1.3.186";
+import { googleMissing, missingText } from "./gguide.js?v=1.3.186";
+import { slideShow } from "./slides.js?v=1.3.186";
+import { NAME, decorate } from "./brand.js?v=1.3.186";
+import { sample } from "./gemini.js?v=1.3.186";
+import { openSettings } from "./settings.js?v=1.3.186";
+import { invite, redeemInvite } from "./invite.js?v=1.3.186";
+import { captcha } from "./captcha.js?v=1.3.186";
+import { callGoogle, googleFinished, googleStatus, takeGoogleParts, takeGoogleResult } from "./google.js?v=1.3.186";
+import { withOwnCalendar } from "./features/owncal.js?v=1.3.186";
+import { openRadar } from "./features/radar.js?v=1.3.186";
+import { openSetup } from "./onboard.js?v=1.3.186";
+import { startTracking } from "./track.js?v=1.3.186";
 
 const C = window.cockpit;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

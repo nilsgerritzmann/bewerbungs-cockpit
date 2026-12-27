@@ -1,7 +1,7 @@
 // Fenster zum Eingeben des Einladungscodes. Kommt von selbst, sobald zum ersten Mal KI gebraucht wird und das Konto
 // noch gesperrt ist, und über die Settings. Ein natives <dialog>, damit es auch über Einrichtung und Seitenfenstern liegt.
-import { redeemCode } from "./gemini.js?v=1.3.185";
-import { local } from "./stage.js?v=1.3.185";
+import { redeemCode } from "./gemini.js?v=1.3.186";
+import { local } from "./stage.js?v=1.3.186";
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
 let box = null, asked = false, pending = null;
@@ -21,12 +21,15 @@ export const invite = () => fromLink || store.get(KEY);
 /** Nach der Anmeldung. done(text, fehler) zeigt die Meldung. Bei einer Störung bleibt der Code für das nächste Mal. */
 export function redeemInvite(user, done) {
   const code = invite() || String(user?.user_metadata?.invite ?? "");
-  if (!code || user?.app_metadata?.ai === true || code === store.get(DONE)) return;
-  const settle = () => { store.set(KEY, ""); store.set(DONE, code); fromLink = ""; };
+  // Gemerkt wird je Konto: Wer den Link öffnet, während noch ein freies Konto angemeldet ist, darf ihn dem neuen nicht wegnehmen
+  const mark = user?.id + ":" + code;
+  if (!code || user?.app_metadata?.ai === true || mark === store.get(DONE)) return;
+  const settle = () => { store.set(KEY, ""); store.set(DONE, mark); fromLink = ""; };
   pending = redeemCode(code).then((j) => {
     if (j.off) return; // noch keine Codes eingerichtet
+    if (j.already) return store.set(DONE, mark); // nichts verbraucht, der Code bleibt für ein neues Konto
     settle();
-    if (!j.already) { done("AI is unlocked"); dispatchEvent(new Event("ai-unlocked")); }
+    done("AI is unlocked"); dispatchEvent(new Event("ai-unlocked"));
   }).catch((e) => { if (e.code === "bad_code") { settle(); done(e.message, true); } });
 }
 
