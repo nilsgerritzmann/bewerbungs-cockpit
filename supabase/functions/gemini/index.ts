@@ -1,7 +1,10 @@
 // Proxy zu Gemini. Der Browser schickt nur sein Login-Token, der Key bleibt serverseitig.
-// Body: { tier?: string, body: <generateContent-Anfrage> } oder { status: true }
+// Body: { tier?: string, body: <generateContent-Anfrage> } oder { status: true } oder { redeem: <Einladungscode> }
 import { cors, json, userIdFrom } from "../_shared/crypto.ts";
-import { AiError, askGemini, askKey, centralActive } from "../_shared/ai.ts";
+import { AiError, aiLocked, askGemini, askKey, centralActive, inviteCode } from "../_shared/ai.ts";
+import { admin } from "../_shared/crypto.ts";
+import { overDayLimit } from "../_shared/daylimit.ts";
+import { sameCode } from "../_shared/invite.ts";
 import { cleanBody } from "../_shared/geminibody.ts";
 
 Deno.serve(async (req) => {
@@ -9,8 +12,16 @@ Deno.serve(async (req) => {
   const uid = await userIdFrom(req);
   if (!uid) return json({ error: "not_signed_in" }, 401);
 
-  const { body: sent, tier, status, use } = await req.json().catch(() => ({}));
-  if (status) return json({ included: await centralActive(uid) });
+  const { body: sent, tier, status, use, redeem } = await req.json().catch(() => ({}));
+  if (status) return json({ included: await centralActive(uid), locked: await aiLocked(uid) });
+  if (redeem !== undefined) {
+    // wenige Versuche je Tag, damit niemand den Code errät
+    if (await overDayLimit(uid, req.headers.get("Authorization") ?? "", "Invite code", 10)) return json({ error: "too_many", message: "Too many tries. Try again tomorrow" }, 429);
+    if (inviteCode().trim() && !sameCode(redeem, inviteCode())) return json({ error: "bad_code", message: "This code is not right" }, 400);
+    const { error } = await admin().auth.admin.updateUserById(uid, { app_metadata: { ai: true } });
+    if (error) return json({ error: "failed", message: "That did not work, try again" }, 500);
+    return json({ ok: true });
+  }
   const body = cleanBody(sent);
   if (!body) return json({ error: "bad_request" }, 400);
 

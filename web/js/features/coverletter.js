@@ -1,24 +1,24 @@
 // Start application: Ordner der Bewerbung, Kopie des Anschreibens oder unsere Vorlage, Anpassung an die Stelle, PDF. Die Dateien liegen bei uns (ownfiles.js), ältere Bewerbungen in Google Drive. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.179';
-import { toast, today } from '../core/util.js?v=1.3.179';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.179';
-import { user } from '../core/user.js?v=1.3.179';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.179';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.179';
-import { used } from '../track.js?v=1.3.179';
-import { supabase } from '../db.js?v=1.3.179';
-import { connectGoogle } from '../google.js?v=1.3.179';
-import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.179';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.179';
-import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.179';
-import { moveApp } from './drag.js?v=1.3.179';
-import { renderAll } from './dashboard.js?v=1.3.179';
-import { openViewer } from './files.js?v=1.3.179';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.179';
-import { compose, shorten } from './letteragent.js?v=1.3.179';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.179';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.179';
+import { S } from '../core/state.js?v=1.3.180';
+import { toast, today } from '../core/util.js?v=1.3.180';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.180';
+import { user } from '../core/user.js?v=1.3.180';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.180';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.180';
+import { used } from '../track.js?v=1.3.180';
+import { supabase } from '../db.js?v=1.3.180';
+import { connectGoogle } from '../google.js?v=1.3.180';
+import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.180';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.180';
+import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.180';
+import { moveApp } from './drag.js?v=1.3.180';
+import { renderAll } from './dashboard.js?v=1.3.180';
+import { openViewer } from './files.js?v=1.3.180';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.180';
+import { compose } from './letteragent.js?v=1.3.180';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.180';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.180';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
@@ -47,7 +47,7 @@ function reason(id,e,opts){
     :c==='pdf_limit'?['The daily limit for PDFs is reached, try again tomorrow',retry]
     :c==='pdf_off'||c==='pdf_failed'?['The PDF could not be created',retry]
     :c==='no_gemini_key'?['AI is not available right now',retry]
-    :c==='ai_limit'?[e.message,retry]
+    :c==='ai_limit'||c==='ai_locked'?[e.message,retry]
     :c==='rate_limited'?['The Gemini limit is reached for now',retry]
     :c==='changed'?['The letter was edited while it was being written',retry]
     :/^gemini_5/.test(c)?['Gemini is not responding',retry]
