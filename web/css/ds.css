@@ -398,3 +398,6 @@
 /* the columns shrink with the page down to a floor, then the board scrolls. Always on, so nothing jumps when the panel moves */
 @media(min-width:1101px){.board{overflow-x:auto;grid-template-columns:repeat(6,minmax(142px,1fr))}}
 @media(prefers-reduced-motion:reduce){body,.fab,.fab *,:root[data-look] #as,:root[data-look] #as.out{transition:none!important;animation:none!important}}
+
+/* Zurück per Geste (features/back.js): das Fenster ist schon weggewischt */
+html.navback .bye,html.navback .bye *{animation:none!important;transition:none!important;opacity:0!important}
