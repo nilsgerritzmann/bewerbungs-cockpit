@@ -370,41 +370,41 @@
 }
 :root[data-look] .spick{position:relative}
 
-/* ===== Assistant: slim tab on the right window edge, the panel slides out with it (phones use the top bar instead) ===== */
-:root{--asm:max(16px,2vw);--astw:clamp(12px,2vw - 6px,22px);--asw:340px;--astab:#4c8a6c}
-.fab{position:fixed;right:0;top:50%;z-index:140;width:var(--asm);height:64px;margin:-32px 0 0;padding:0;border:0;background:none;color:#fff;outline:0;cursor:pointer;font-family:inherit;transition:right .24s cubic-bezier(.2,.8,.2,1),opacity .2s,color .2s}
+/* ===== Assistant: slim tab on the right window edge, the panel slides out with it (phones use the top bar instead).
+   Tab, panel and page move on one clock. The open tab is gone, the panel closes with its X. ===== */
+:root{--asm:max(16px,2vw);--astw:clamp(12px,2vw - 6px,22px);--asw:340px;--astab:#4c8a6c;--asmo:.4s cubic-bezier(.4,0,.2,1)}
+.fab{position:fixed;right:0;top:50%;z-index:140;width:var(--asm);height:64px;margin:-32px 0 0;padding:0;border:0;background:none;color:#fff;outline:0;cursor:pointer;font-family:inherit;transition:transform var(--asmo),opacity .2s .15s,visibility 0s}
 .fab .s{position:absolute;right:0;top:0;bottom:0;width:var(--astw);display:flex;align-items:center;overflow:hidden;background:var(--astab);border-radius:10px 0 0 10px;font-weight:600;font-size:13px;line-height:1;transition:width .22s cubic-bezier(.2,.8,.2,1),top .22s,bottom .22s}
 .fab .f{position:absolute;right:0;top:-9px;width:9px;height:9px;color:var(--astab);transition:top .22s,bottom .22s}
 .fab .f+.f{top:auto;bottom:-9px;transform:scaleY(-1)}
 .fab .i{flex:none;width:var(--astw);display:grid;place-items:center;transition:width .22s}
 .fab .i svg{width:min(15px,calc(var(--astw) - 2px));height:auto}
 .fab .l{white-space:nowrap;opacity:0;transition:opacity .15s .06s}
-.fab .fx,.fab[aria-expanded=true] .fc{display:none}
-.fab[aria-expanded=true] .fx{display:block}
-.fab[aria-expanded=false]:focus-visible .s{width:118px;top:10px;bottom:10px}
-.fab[aria-expanded=false]:focus-visible .f{top:1px}.fab[aria-expanded=false]:focus-visible .f+.f{top:auto;bottom:1px}
-.fab[aria-expanded=false]:focus-visible .i{width:38px}.fab[aria-expanded=false]:focus-visible .l{opacity:1}
-.fab[aria-expanded=true]{--astab:#ededef;color:#62646b}
-.fab[aria-expanded=true]:focus-visible .s{filter:brightness(.94)}
+.fab:focus-visible .s{width:118px;top:10px;bottom:10px}
+.fab:focus-visible .f{top:1px}.fab:focus-visible .f+.f{top:auto;bottom:1px}
+.fab:focus-visible .i{width:38px}.fab:focus-visible .l{opacity:1}
+.fab[aria-expanded=true]{opacity:0;visibility:hidden;pointer-events:none;transition:transform var(--asmo),opacity .2s,visibility 0s .4s}
 @media(hover:hover){
-  .fab[aria-expanded=false]:hover .s{width:118px;top:10px;bottom:10px}
-  .fab[aria-expanded=false]:hover .f{top:1px}.fab[aria-expanded=false]:hover .f+.f{top:auto;bottom:1px}
-  .fab[aria-expanded=false]:hover .i{width:38px}.fab[aria-expanded=false]:hover .l{opacity:1}
+  .fab:hover .s{width:118px;top:10px;bottom:10px}
+  .fab:hover .f{top:1px}.fab:hover .f+.f{top:auto;bottom:1px}
+  .fab:hover .i{width:38px}.fab:hover .l{opacity:1}
 }
 .scrim.on~.fab{opacity:0;pointer-events:none}
 @media(min-width:701px){
-  body{transition:padding-right .24s cubic-bezier(.2,.8,.2,1)}
-  .fab[aria-expanded=true]{right:calc(var(--asm) + var(--asw) - 1px)}
-  :root[data-look] #as{top:20px;bottom:var(--asb,20px);right:var(--asm);left:auto;width:var(--asw);height:auto;max-height:none;border:1px solid var(--line);border-radius:24px;box-shadow:none;animation:asSlide .24s cubic-bezier(.2,.8,.2,1)}
-  :root[data-look] #as.out{animation:asSlide .24s cubic-bezier(.2,.8,.2,1) reverse forwards}
+  body{transition:padding-right var(--asmo)}
+  .fab[aria-expanded=true]{transform:translateX(calc(1px - var(--asm) - var(--asw)))}
+  :root[data-look] #as{top:20px;bottom:var(--asb,20px);right:var(--asm);left:auto;width:var(--asw);height:auto;max-height:none;border:1px solid var(--line);border-radius:24px;box-shadow:none;animation:asSlide var(--asmo)}
+  :root[data-look] #as.out{animation:asSlideOut var(--asmo) forwards}
 }
 @keyframes asSlide{from{transform:translateX(calc(100% + var(--asm)))}to{transform:none}}
-@media(min-width:1001px){body.asopen{padding-right:calc(var(--asw) + var(--astw))}}
+@keyframes asSlideOut{to{transform:translateX(calc(100% + var(--asm)))}}
+@media(min-width:1001px){body.asopen{padding-right:calc(var(--asw) + 16px)}}
 @media(min-width:701px) and (max-width:1000px){:root[data-look] #as{box-shadow:var(--shOver)}}
 @media(min-width:1001px) and (max-width:1300px){
   body.asopen .top,body.asopen .top .acts0{flex-wrap:nowrap!important}
   :root[data-look] body.asopen .top #sumW{display:none}
   :root[data-look] body.asopen .top .acts0{margin-left:auto;flex:none;width:auto}
 }
-@media(min-width:1301px){body.asopen .board{overflow-x:auto;grid-template-columns:repeat(6,minmax(152px,1fr))}}
+/* the columns shrink with the page down to a floor, then the board scrolls. Always on, so nothing jumps when the panel moves */
+@media(min-width:1101px){.board{overflow-x:auto;grid-template-columns:repeat(6,minmax(142px,1fr))}}
 @media(prefers-reduced-motion:reduce){body,.fab,.fab *,:root[data-look] #as,:root[data-look] #as.out{transition:none!important;animation:none!important}}
