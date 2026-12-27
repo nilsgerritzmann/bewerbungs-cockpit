@@ -19,7 +19,7 @@ for (const width of [1440, 390]) test(`Einrichtung übersprungen: kein Google, d
   const { errors } = await open(page, { width }); const btn = (n) => page.getByRole("button", { name: n, exact: true });
   await btn("Set it up in 2 minutes").click(); await page.getByLabel("Name").fill("Lena Beispiel"); await btn("Continue").click(); await btn("Skip for now").click(); await btn("Skip for now").click();
   await expect(page.getByRole("heading", { name: "You are all set, Lena" })).toBeVisible(); await expect(page.getByText("Gmail")).toHaveCount(0); await expect(page.getByRole("button", { name: /Google/ })).toHaveCount(0); await shot(page, "fertig-" + width);
-  await btn("Open job radar").click(); await expect(page.locator("#stDrawer")).toContainText("What do you want to do"); await page.keyboard.press("Escape");
+  await btn("Get started").click(); await expect(page.locator(".ob")).toHaveCount(0); await expect(page.locator("#stDrawer")).toHaveCount(0); await (width < 700 ? tab(page, "radar") : page.locator("#radarBtn").click()); await expect(page.locator("#stDrawer")).toContainText("What do you want to do"); await page.keyboard.press("Escape");
   await expect(page.locator("#board .blank")).toContainText("Looks empty here"); await shot(page, "leer-" + width);
   if (width < 700) await tab(page, "today");
   await expect(page.locator(".pSugg")).toBeHidden(); await expect(page.locator(".wrap")).not.toContainText(/Google|Gmail/); await shot(page, "leer-heute-" + width);
