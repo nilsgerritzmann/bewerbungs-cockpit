@@ -1,12 +1,12 @@
 // Kopfrechnen-Trainer. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.183';
-import { $, iso, toast, today } from '../core/util.js?v=1.3.183';
-import { setDone } from './done.js?v=1.3.183';
-import { evS } from './calendar.js?v=1.3.183';
-import { closeDetail, closePop, scrimOn } from '../core/ui.js?v=1.3.183';
-import { getDb } from '../core/bridge.js?v=1.3.183';
-import { renderTop } from './board.js?v=1.3.183';
-import { renderStats } from './dashboard.js?v=1.3.183';
+import { S } from '../core/state.js?v=1.3.184';
+import { $, iso, toast, today } from '../core/util.js?v=1.3.184';
+import { setDone } from './done.js?v=1.3.184';
+import { evS } from './calendar.js?v=1.3.184';
+import { closeDetail, closePop, scrimOn } from '../core/ui.js?v=1.3.184';
+import { getDb } from '../core/bridge.js?v=1.3.184';
+import { renderTop } from './board.js?v=1.3.184';
+import { renderStats } from './dashboard.js?v=1.3.184';
 
 
 const GR_HTML="\n  <div class=\"gbar\">\n    <span class=\"count\" id=\"g-count\">20:00</span>\n    <button type=\"button\" class=\"gb go\" id=\"g-sessBtn\">Start</button>\n  </div>\n  <main id=\"g-main\">\n    <p class=\"meta\"><span class=\"badge\" id=\"g-badge\">Level 1</span><span aria-hidden=\"true\">\u00b7</span><span class=\"tsec\" id=\"g-time\"><span id=\"g-sec\">0</span> of <span id=\"g-tgt\">4</span> s</span></p>\n    <div class=\"task\" id=\"g-task\" aria-live=\"polite\">\u2026</div>\n    <form id=\"g-form\" autocomplete=\"off\">\n      <label for=\"g-ans\" class=\"sr\">Your answer</label>\n      <input type=\"text\" id=\"g-ans\" inputmode=\"decimal\" placeholder=\"?\">\n      <button class=\"gb go\" type=\"submit\" id=\"g-check\">Check</button>\n    </form>\n    <div class=\"fb\" id=\"g-fb\" aria-live=\"polite\">\n      <p class=\"pen\" id=\"g-pen\"></p>\n      <ol id=\"g-steps\"></ol>\n      <p class=\"up\" id=\"g-up\" hidden></p>\n    </div>\n    <p class=\"pnote\">Paused</p>\n    <div class=\"summary\" id=\"g-summary\" aria-live=\"polite\"></div>\n  </main>\n  <details>\n    <summary>Progress and settings</summary>\n    <div class='seg gtabs' role='tablist' aria-label='Mental math sections'><button type='button' role='tab' data-tab='progress' aria-selected='true' class='on'>Progress</button><button type='button' role='tab' data-tab='types' aria-selected='false'>Task types</button><button type='button' role='tab' data-tab='settings' aria-selected='false'>Settings</button></div><div class='gpane' data-pane='progress'><p class='sr' id='g-today'></p><div class='gk' id='g-kpi'></div><div class='sec'><h3>Levels</h3><div id='g-levels'></div></div><div class='sec'><h3>Level over time</h3><div id='g-lvh'></div></div></div><div class='gpane' data-pane='types' hidden><div class='sec'><h3>All task types</h3><div id='g-grid'></div><div class='glg'><span><i class='gsw s'></i>Solid</span><span><i class='gsw l'></i>Getting there</span><span><i class='gsw w'></i>Needs work</span><span><i class='gsw n'></i>Just started</span><span><i class='gsw u'></i>Not tried yet</span></div><p class='note' id='g-cell' style='margin-top:10px'></p></div><div class='sec'><h3>Needs work</h3><div id='g-weak'></div></div><div class='sec'><h3>Mistakes, last 14 days</h3><div id='g-errs'></div></div><div class='sec'><h3>Flashcards</h3><div id='g-facts'></div></div></div><div class='gpane' data-pane='settings' hidden><div class='sec'><h3>Practise these</h3><p class='note'>Switch an operation off to leave it out. − and + set the level where practice continues.</p><div id='g-ops'></div></div>\n      <details class='gh'><summary>How it works</summary>\n      <ul class=\"rules\">\n        <li>A session lasts 20 minutes and starts one level below where you stopped last time. Until your first mistake you climb fast. Below your best level one answer within one and a half times the target time is enough, otherwise one within the target time.</li>\n        <li>Each level practises one method, for example compensating, halving or splitting. If you are wrong or too slow, the solution shows exactly that method.</li>\n        <li>Levels adjust so that you get about three out of four right. Right within one and a half times the target time gives one point, clearly faster than the target time two, a mistake costs four. Five points move you up a level, minus six back down.</li>\n        <li>For a new task type only correctness counts at first. Speed counts from the sixth task of that type on.</li>\n        <li>Operations and older methods are mixed so you learn which method fits which task.</li>\n        <li>The flashcards ask times tables, square numbers and fractions in percent until you recall instead of calculate. What sticks comes back after 1, 3, 7, 16 and 40 days. A mistake comes back a few tasks later in the same session.</li>\n        <li>The learning log keeps a long-term profile of every task type, with accuracy and speed weighted towards your recent answers. Weak types come up more often. Types that come easy return as review at growing gaps of 1, 2, 4, 8, 16 and 32 days, so they stay fresh without eating your 20 minutes.</li><li>Task types where you make mistakes or are slow come up more often with new numbers. An operation that lags behind your strongest one comes up more often until it catches up.</li>\n      </ul></details>\n    <div class='sec'><button type='button' class='gb' id='g-reset'>Reset everything</button></div></div>\n    \n  </details>\n";
@@ -419,7 +419,7 @@ function errKind(a,g){
     const lab=kind==='again'?'Once more':kind==='fact'?'Memorize':kind==='weak'?'Weak spot':kind==='rev'?'Review':'Level '+t.l;
     $('badge').textContent=`${lab} · ${kind==='fact'?SETNAME[t.set]:NAMES[t.op][t.l-1]}`;
     $('task').dataset.txt=t.txt;$('task').textContent=t.txt;fitTask();
-    $('ans').value='';$('fb').className='fb';$('up').hidden=true;$('check').textContent='Check';
+    $('ans').value='';delete $('ans').dataset.raw;$('fb').className='fb';$('up').hidden=true;$('check').textContent='Check';
     $('ans').focus();t0=performance.now();startTick();save();
   }
   function startTick(){clearInterval(tick);const tg=t.tg;$('tgt').textContent=tg;let shown=-1;
@@ -494,8 +494,22 @@ function errKind(a,g){
     $('free').addEventListener('click',()=>{st.sess=null;st.freeDay=day();save();renderAll();next()});
   }
 
+  /* Handy und iPad: eigenes Tastenfeld statt der Systemtastatur, die auf dem iPhone keine Eingabetaste hat.
+     Getippt wird in dataset.raw (Punkt ist immer Dezimalpunkt), im Feld stehen zusätzlich Tausenderkommas. */
+  if(matchMedia('(max-width:700px),(pointer:coarse)').matches){
+    const form=$('form'),ans=$('ans'),kp=document.createElement('div');kp.className='kp';
+    const del='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="m17 9-6 6M11 9l6 6"/></svg>';
+    kp.innerHTML=['7','8','9','4','5','6','1','2','3','.','0','del'].map(k=>`<button type="button" class="kk" data-k="${k}"${k==='del'?' aria-label="Delete"':''}>${k==='del'?del:k}</button>`).join('');
+    ans.setAttribute('inputmode','none');form.classList.add('pad');kp.append($('check'));form.append(kp);
+    kp.addEventListener('pointerdown',e=>e.preventDefault()); /* Tastatur-Fokus bleibt im Feld */
+    kp.addEventListener('click',e=>{const b=e.target.closest('.kk');if(!b||done)return;const k=b.dataset.k;
+      let r=ans.dataset.raw??ans.value.replace(/,/g,'');
+      if(k==='del')r=r.slice(0,-1);else if(r.length<12&&!(k==='.'&&r.includes('.')))r+=k==='.'&&!r?'0.':k;
+      ans.dataset.raw=r;const[i,d]=r.split('.');ans.value=i.replace(/\B(?=(\d{3})+$)/g,',')+(d!=null?'.'+d:'')});
+    ans.addEventListener('input',()=>{delete ans.dataset.raw}); /* echte Tastatur am iPad */
+  }
   $('form').addEventListener('submit',e=>{e.preventDefault();const S=live();if(S&&S.paused)return;if(done){next();return}
-    const v=parse($('ans').value,t.ans,t.tol);if(isNaN(v)){$('ans').focus();return}
+    const raw=$('ans').dataset.raw,v=raw==null?parse($('ans').value,t.ans,t.tol):raw?Number(raw):NaN;if(isNaN(v)){$('ans').focus();return}
     if(!S&&st.freeDay!==day())startSession(true);
     finish(correct(t,v),v)});
     /* Antwort zählt erst mit Enter oder Check, nie schon beim Tippen */

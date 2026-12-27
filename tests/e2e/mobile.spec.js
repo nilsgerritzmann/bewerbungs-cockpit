@@ -80,11 +80,13 @@ test("Practice: Start, Suche, Story öffnen und anlegen", async ({ page }) => {
   await page.locator(".mmath .btn").click(); await expect(page.getByRole("heading", { name: "Mental math" })).toBeVisible(); await expect(page.locator("#mnav")).toBeHidden(); await page.locator("#mX").click(); await expect(page.locator("#mnav")).toBeVisible(); expect(errors).toEqual([]);
 });
 
-test("Mental math: Antwort bestätigen und weiter geht per Knopf, ohne Eingabetaste", async ({ page }) => {
+test("Mental math: eigenes Tastenfeld, keine Handytastatur", async ({ page }) => {
   const { errors } = await open(page); await tab(page, "practice"); await page.locator(".mmath .btn").click();
-  const btn = page.locator("#g-check"); await expect(btn).toHaveText("Check"); expect((await btn.boundingBox()).height).toBeGreaterThanOrEqual(40);
-  await page.locator("#g-ans").fill("-7"); await btn.click(); await expect(page.locator("#g-pen")).toContainText("Correct answer"); await expect(btn).toHaveText("Next");
-  await btn.click(); await expect(btn).toHaveText("Check"); await expect(page.locator("#g-ans")).toHaveValue(""); expect(errors).toEqual([]);
+  const ans = page.locator("#g-ans"), btn = page.locator("#g-check"), key = (k) => page.locator(`.kp [data-k="${k}"]`).click();
+  await expect(ans).toHaveAttribute("inputmode", "none"); await expect(btn).toHaveText("Check"); await expect(btn).toBeInViewport();
+  for (const k of ["9", "9", "9", "9", "9", "del", ".", ".", "5"]) await key(k); await expect(ans).toHaveValue("9,999.5");
+  await btn.click(); await expect(page.locator("#g-pen")).toContainText("you wrote 9,999.5"); await expect(page.locator(".kp [data-k='1']")).toBeHidden(); await expect(btn).toHaveText("Next");
+  await btn.click(); await expect(btn).toHaveText("Check"); await expect(ans).toHaveValue(""); await expect(page.locator(".kp [data-k='1']")).toBeVisible(); expect(errors).toEqual([]);
 });
 
 test("Tour wechselt die Seiten und endet beim Plus", async ({ page }) => {

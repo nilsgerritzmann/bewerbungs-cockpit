@@ -1,6 +1,6 @@
 // Fenster zum Eingeben des Einladungscodes. Kommt von selbst, sobald zum ersten Mal KI gebraucht wird und das Konto
 // noch gesperrt ist, und über die Settings. Ein natives <dialog>, damit es auch über Einrichtung und Seitenfenstern liegt.
-import { redeemCode } from "./gemini.js?v=1.3.183";
+import { redeemCode } from "./gemini.js?v=1.3.184";
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
 let box = null, asked = false;
