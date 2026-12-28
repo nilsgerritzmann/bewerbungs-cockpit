@@ -75,16 +75,16 @@ test("Neue Daten löschen keinen angefangenen Text im Detailfenster", async ({ p
   await expect(page.locator("#dCt")).toContainText("Nils Weber"); expect(patches.at(-1).patch).toEqual({ contact: "Nils Weber" });
 });
 
-test("App bleibt über Nacht offen: neuer Tag, neuer Kalenderabruf, richtige Kalenderwoche", async ({ page }) => {
+test("App bleibt über Nacht offen: neuer Tag, neuer Kalenderabruf für die richtige Woche", async ({ page }) => {
   const asked = [];
   const google = (b) => { if (b.tool === "list_events") { asked.push(b.input.startTime.slice(0, 10)); return { events: [] }; } };
   await page.clock.install({ time: new Date("2027-01-03T23:58:00") });
   await mockBackend(page, { docs: { ...DONE, ...APPS }, google });
   await page.addInitScript(() => { const k = Object.keys(localStorage).find((x) => x.endsWith("-auth-token")), v = JSON.parse(localStorage[k]); v.expires_at = Math.floor(Date.now() / 1000) + 36000; localStorage[k] = JSON.stringify(v); }); // Anmeldung passend zur gestellten Uhr
-  await page.goto("/"); await expect(page.locator("#todayH")).toHaveText("Today, Sun 3 Jan"); await expect(page.locator("#kw")).toContainText("Week 53");
+  await page.goto("/"); await expect(page.locator("#todayH")).toHaveText("Today, Sun 3 Jan");
   await expect.poll(() => asked[0]).toBe("2026-12-28");
   await page.clock.runFor(180000);
-  await expect(page.locator("#todayH")).toHaveText("Today, Mon 4 Jan"); await expect(page.locator("#kw")).toContainText("Week 1 "); await expect.poll(() => asked.at(-1)).toBe("2027-01-04");
+  await expect(page.locator("#todayH")).toHaveText("Today, Mon 4 Jan"); await expect.poll(() => asked.at(-1)).toBe("2027-01-04");
 });
 
 test("Stelle nicht gelesen: Try again liest sie noch einmal", async ({ page }) => {

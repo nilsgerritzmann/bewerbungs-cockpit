@@ -1,8 +1,8 @@
 // Abhaken von Terminen. Gespeichert in meta/done.
-import { S } from '../core/state.js?v=1.3.204';
-import { iso, now, toast, today } from '../core/util.js?v=1.3.204';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.204';
-import { getDb } from '../core/bridge.js?v=1.3.204';
+import { S } from '../core/state.js?v=1.3.205';
+import { iso, now, toast, today } from '../core/util.js?v=1.3.205';
+import { renderToday } from './dashboard.js?v=1.3.205';
+import { getDb } from '../core/bridge.js?v=1.3.205';
 
 export async function setDone(e,on,auto){
   const id=e.id||e.eventId;if(!id||!S.db)return toast('Saving is not possible right now');
@@ -10,12 +10,12 @@ export async function setDone(e,on,auto){
   const ids={};for(const [k,v] of Object.entries(S.done||{}))if(v>=c)ids[k]=v;
   const au={};for(const [k,v] of Object.entries(S.doneAuto||{}))if(v>=c)au[k]=v;
   if(on)ids[id]=today;else delete ids[id];if(auto)au[id]=today;
-  const prev=S.done,prevA=S.doneAuto;S.done=ids;S.doneAuto=au;renderToday();renderStats();
+  const prev=S.done,prevA=S.doneAuto;S.done=ids;S.doneAuto=au;renderToday();
   try{
     await S.db.doc('meta/done').set({ids,auto:au});
     if(/kopfrechn|mental math/i.test(e.summary||'')){const wk={...(S.daily.week||{}),[today]:on};await S.db.doc('meta/kopfrechnen').set({week:wk})}
     if(!auto)toast(on?'Done':'Marked as open');
-  }catch(x){S.done=prev;S.doneAuto=prevA;renderToday();renderStats();if(!auto)toast('Could not save');return false}
+  }catch(x){S.done=prev;S.doneAuto=prevA;renderToday();if(!auto)toast('Could not save');return false}
   return true;
 }
 
@@ -25,6 +25,6 @@ export function initDone(){
 S.done=S.done||{};
 (async()=>{
   const db=await getDb();if(!db)return;
-  db.doc('meta/done').onSnapshot(s=>{const d=s.data()||{};S.done=d.ids||{};S.doneAuto=d.auto||{};renderToday();renderStats()},()=>{});
+  db.doc('meta/done').onSnapshot(s=>{const d=s.data()||{};S.done=d.ids||{};S.doneAuto=d.auto||{};renderToday()},()=>{});
 })();
 }

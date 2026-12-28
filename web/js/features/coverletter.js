@@ -1,25 +1,26 @@
 // Start application: Ordner der Bewerbung, Kopie des Anschreibens oder unsere Vorlage, Anpassung an die Stelle, PDF. Die Dateien liegen bei uns (ownfiles.js), ältere Bewerbungen in Google Drive. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.204';
-import { toast, today } from '../core/util.js?v=1.3.204';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.204';
-import { user } from '../core/user.js?v=1.3.204';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.204';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.204';
-import { used } from '../track.js?v=1.3.204';
-import { supabase } from '../db.js?v=1.3.204';
-import { connectGoogle } from '../google.js?v=1.3.204';
-import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.204';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.204';
-import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.204';
-import { moveApp } from './drag.js?v=1.3.204';
-import { renderAll } from './dashboard.js?v=1.3.204';
-import { openViewer } from './files.js?v=1.3.204';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.204';
-import { compose } from './letteragent.js?v=1.3.204';
-import { adapt, canAdapt } from './letteradapt.js?v=1.3.204';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.204';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.204';
+import { S } from '../core/state.js?v=1.3.205';
+import { toast, today } from '../core/util.js?v=1.3.205';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.205';
+import { user } from '../core/user.js?v=1.3.205';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.205';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.205';
+import { used } from '../track.js?v=1.3.205';
+import { supabase } from '../db.js?v=1.3.205';
+import { connectGoogle } from '../google.js?v=1.3.205';
+import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.205';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.205';
+import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.205';
+import { moveApp } from './drag.js?v=1.3.205';
+import { renderAll } from './dashboard.js?v=1.3.205';
+import { renderSteps } from './steps.js?v=1.3.205';
+import { openViewer } from './files.js?v=1.3.205';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.205';
+import { compose } from './letteragent.js?v=1.3.205';
+import { adapt, canAdapt } from './letteradapt.js?v=1.3.205';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.205';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.205';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
@@ -27,7 +28,7 @@ const st=id=>{const s=S.starts.get(id);return s&&s.v===2&&s.letter?s:null}; // o
 /* run: laufende Schritte, err und act: letzter Fehler mit Knopf, ready: Meldung "fertig", upd: PDF wird erneuert, why: Text im Feld */
 export const ui=id=>{if(!S.letterUi.has(id))S.letterUi.set(id,{run:null,err:'',act:null,ready:false,hide:false,upd:false,updErr:null,why:''});return S.letterUi.get(id)};
 export const openReview=id=>{ui(id).ready=false;paintRuns(openReview);openViewer(id,'letter')};
-const paint=id=>{if(S.open===id){const a=S.apps.get(id);if(a)renderStart(a)}paintRuns(openReview)};
+const paint=id=>{if(S.open===id){const a=S.apps.get(id);if(a)renderStart(a)}paintRuns(openReview);renderSteps()};
 
 /* sofort lokal, die Rückmeldung vom Server kommt später */
 export async function saveStart(id,patch,fresh){const next={...(fresh?{}:S.starts.get(id)||{}),...patch};await S.db.doc('starts/'+id).set(next);S.starts.set(id,next)}
