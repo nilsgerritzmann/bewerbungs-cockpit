@@ -9,7 +9,7 @@ import { getSample, tagged } from '../core/bridge.js?v=1.3.205';
 import { used } from '../track.js?v=1.3.205';
 import { supabase } from '../db.js?v=1.3.205';
 import { connectGoogle } from '../google.js?v=1.3.205';
-import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.205';
+import { LIB, NOCV, TEMPLATE, fileRow, fromText, isTpl, library, takeOver, templates, tplSelect, usable, withDirs } from './basefiles.js?v=1.3.205';
 import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.205';
 import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.205';
 import { moveApp } from './drag.js?v=1.3.205';
@@ -19,14 +19,15 @@ import { openViewer } from './files.js?v=1.3.205';
 import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.205';
 import { compose } from './letteragent.js?v=1.3.205';
 import { adapt, canAdapt } from './letteradapt.js?v=1.3.205';
+import { aboutOf, clash, pickTpl } from './lettertpl.js?v=1.3.205';
 import { companyWeb, cvText } from './letterfacts.js?v=1.3.205';
 import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.205';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];
 const st=id=>{const s=S.starts.get(id);return s&&s.v===2&&s.letter?s:null}; // ohne letter gibt es nur den Ordner
-/* run: laufende Schritte, err und act: letzter Fehler mit Knopf, ready: Meldung "fertig", upd: PDF wird erneuert, why: Text im Feld */
-export const ui=id=>{if(!S.letterUi.has(id))S.letterUi.set(id,{run:null,err:'',act:null,ready:false,hide:false,upd:false,updErr:null,why:''});return S.letterUi.get(id)};
+/* run: laufende Schritte, err und act: letzter Fehler mit Knopf, ready: Meldung "fertig", upd: PDF wird erneuert, why: Text im Feld, tpl: selbst gewählte Vorlage */
+export const ui=id=>{if(!S.letterUi.has(id))S.letterUi.set(id,{run:null,err:'',act:null,ready:false,hide:false,upd:false,updErr:null,why:'',tpl:''});return S.letterUi.get(id)};
 export const openReview=id=>{ui(id).ready=false;paintRuns(openReview);openViewer(id,'letter')};
 const paint=id=>{if(S.open===id){const a=S.apps.get(id);if(a)renderStart(a)}paintRuns(openReview);renderSteps()};
 
@@ -56,7 +57,7 @@ function reason(id,e,opts){
     :[e&&e.ui||'That did not work',retry];
   return{err,act:{label,fn}}}
 async function connect(id){
-  try{sessionStorage.setItem('letterStart',JSON.stringify({id,why:ui(id).why}))}catch(e){}
+  try{sessionStorage.setItem('letterStart',JSON.stringify({id,why:ui(id).why,tpl:ui(id).tpl}))}catch(e){}
   try{await connectGoogle(['docs'],true)}catch(e){toast('Could not open Google. Try again')}}
 
 /* Merkt in diesem Tab, was er selbst schreibt. Nach dem Neuladen geht es dann sofort weiter, ein anderes Gerät wartet ab. */
@@ -75,6 +76,10 @@ export async function go(id,opts={}){
   catch(e){console.warn('letter',e);Object.assign(u,reason(id,e,opts));const x=st(id);if(x&&x.busyAt)saveStart(id,{busyAt:0}).catch(()=>{})}
   mine(id,false);u.run=null;paint(id);if(D.view)D.view()}
 
+/* Welche Vorlage zur Stelle passt. mine: der Nutzer hat selbst gewählt. */
+async function bestTpl(id,lib){
+  const list=templates(lib),u=ui(id);if(list.some(t=>t.id===u.tpl))return{id:u.tpl,mine:true};
+  if(list.length<2)return{id:list.length?list[0].id:''};const a=S.apps.get(id),full=templates(await withDirs(lib));return pickTpl(full,a,postingLang(a.job))}
 const hasCv=()=>!!String((S.profile||{}).text||'').trim();
 /* Kopfzeile unserer Vorlage: was die App sicher weiß. Straße und Telefon ergänzt der Nutzer in der Leseansicht einmal. */
 async function myHead(){let mail='';try{mail=(await supabase.auth.getSession()).data.session.user.email||''}catch(e){}return{name:user.full,city:user.city,contact:[user.city,mail].filter(Boolean).join(', ')||user.full}}
@@ -82,11 +87,12 @@ async function makeCopies(id){
   const a=S.apps.get(id),who=user.last||user.full,lib=await usable(),why=ui(id).why.trim();let r=null,src=null,cv=lib.cv;
   if(cv&&!isOwn(cv.id))try{cv=await takeOver('cv',cv)}catch(e){console.warn('cv',e);cv=null}
   const name=fileName(who,a.company,'Cover letter',today),begin=x=>docs('start',{company:a.company,cvId:cv&&cv.id,letterName:name,...x});
-  /* Das neueste Anschreiben ist die Grundlage. Ist es gelöscht, gilt das nächste, ohne eines unsere Vorlage. */
-  for(let l of lib.letters.slice(0,5)){try{if(!isOwn(l.id))l=await takeOver('letter',l);r=await begin({letterId:l.id});src=l;break}catch(e){if(!/^(letter|file)_gone$/.test(e.code))throw e}}
+  /* Grundlage ist die gewählte oder passendste Vorlage. Ist sie gelöscht, gilt das nächste Anschreiben, ohne eines unsere Vorlage. */
+  const want=(await bestTpl(id,lib)).id,order=[...lib.letters.filter(l=>l.id===want),...lib.letters.filter(l=>l.id!==want)];
+  for(let l of order.slice(0,5)){try{if(!isOwn(l.id))l=await takeOver('letter',l);r=await begin({letterId:l.id});src=l;break}catch(e){if(!/^(letter|file)_gone$/.test(e.code))throw e}}
   if(!r){if(!hasCv())throw uiErr('Add your CV first, the letter builds on it');src={id:'',lang:postingLang(a.job)};r=await begin({blank:{...await myHead(),lang:src.lang}})}
   await saveStart(id,{v:2,appId:id,company:a.company,status:'copied',busyAt:Date.now(),at:today,src:src.id,blank:!src.id,folder:r.folder,letter:r.letter,cv:r.cv,lang:src.lang||'',why,address:Array.isArray(a.address)?a.address:[],contact:a.contact||'',changes:[],warn:[],pdf:null},true);
-  const p={lastMove:today,next:'Writing the cover letter',docs:withDocs(a,isOwn(r.folder.id)?[]:[['CV',r.cv],['Folder',r.folder]])};
+  const p={...(PRE.includes(a.phase)?{lastMove:today,next:'Writing the cover letter'}:{}),docs:withDocs(a,isOwn(r.folder.id)?[]:[['CV',r.cv],['Folder',r.folder]])};
   if(a.phase==='merkliste'){p.phase='anschreiben';p.events=evAdd(a,'Application started');if(S.mTab==='merkliste')S.mTab='active'} // am Handy folgt die Liste der Stelle
   await saveApp(id,p)}
 
@@ -111,12 +117,12 @@ async function write(id,wish){
   /* Neu schreiben ohne Wunsch: vom ursprünglichen Brief aus, sonst verliert der Text mit jedem Durchgang Einzelheiten. Ein Wunsch meint den jetzigen Text. */
   let base=null;if(o.again&&!wish&&!o.blank){const from=s.src||((await library()).letters.find(l=>l.file)||{}).id;
     if(from&&from!==s.letter.id)try{const b=structure((await docs('read_letter',{id:from})).paras||[]);if(b&&b.lang===sx.lang&&b.body.length===sx.body.length)base=b}catch(e){console.warn('source',e)}}
-  const src=base||sx,lib=await library(),up=lib.letters.find(l=>l.file&&(!l.lang||l.lang===sx.lang));
+  const src=base||sx,lib=await library(),up=lib.letters.find(l=>l.id===s.src&&isTpl(l))||lib.letters.find(l=>isTpl(l)&&(!l.lang||l.lang===sx.lang));
   /* Der hochgeladene Brief ist die Quelle für Fakten. Kopien davon verlieren mit jeder Bewerbung Einzelheiten. */
   const orig=async()=>{if(o.blank||!up||up.id===s.src||up.id===s.letter.id)return'';try{const b=structure((await docs('read_letter',{id:up.id})).paras||[]);return b?b.body.map(p=>p.text).join('\n'):''}catch(e){console.warn('original',e);return''}};
   if(!wish)step(id,'Reading your CV and the company website',0,.05);
   const [cv,web,original,found]=await Promise.all([cvText(s.cv||lib.cv),wish?[]:companyWeb(a),wish?'':orig(),wish||s.address&&s.address.length?null:findAddress(a)]);
-  Object.assign(o,{cv,web,original,found,srcBody:o.blank?[]:src.body.map(p=>p.text)});
+  Object.assign(o,{cv,web,original,found,srcBody:o.blank?[]:src.body.map(p=>p.text),clash:!o.blank&&clash(aboutOf(src),a)});
   /* Ein Wunsch ändert gezielt eine Stelle, dafür reicht ein Aufruf. Sonst schreibt der Agent in mehreren Schritten. */
   const po=base?{...o,again:false}:o,job={sample,st:src,o:po,step:async(t,part,to)=>{step(id,t,part,to);if(s.status==='copied')await saveStart(id,{busyAt:Date.now()}).catch(()=>{})}};
   /* Mit eigenem Brief bleiben dessen Sätze stehen, nur was an der alten Stelle hängt, wird getauscht. Klappt das nicht, schreibt der Agent. */
@@ -158,10 +164,19 @@ export async function refreshPdf(id){
 export function begin(id){if(ui(id).run)return;if(S.open===id)closeDetail();return go(id)}
 const btn=(t,cls,fn)=>{const b=el('button','btn'+(cls?' '+cls:''),t);b.type='button';b.onclick=fn;return b};
 
-export function openRewrite(id){
+export async function openRewrite(id){
+  const s=st(id),u=ui(id);let list=[];try{list=templates(await withDirs(await usable()))}catch(e){console.warn('library',e)}
+  const now=list.some(t=>t.id===s.src)?s.src:'';let tpl=now;
   const w=el('textarea','fld'),f=el('label','stf');w.rows=4;w.maxLength=800;w.placeholder='For example shorter, or more about my internship';f.append(el('span','stfl','What should change'),w);
-  const {body}=dialog('Rewrite the cover letter',(S.apps.get(id)||{}).company||'',btn('Cancel','',()=>openViewer(id,'letter')),btn('Rewrite','pri',()=>{const wish=w.value.trim();closeDetail();go(id,{rewrite:true,wish})}));
+  const {body}=dialog('Rewrite the cover letter',(S.apps.get(id)||{}).company||'',btn('Cancel','',()=>openViewer(id,'letter')),btn('Rewrite','pri',()=>{const wish=w.value.trim();closeDetail();if(tpl!==now)restart(id,tpl);else go(id,{rewrite:true,wish})}));
+  /* Eine andere Vorlage heißt neu anfangen, ein Wunsch zum jetzigen Text passt dann nicht */
+  if(list.length>1||list.length&&!now){const l=el('label','stf'),sel=tplSelect(now?list:[{id:'',dir:'Current letter'},...list],now,v=>{tpl=v;f.hidden=tpl!==now});l.append(el('span','stfl','Template'),sel);body.append(l)}
   body.append(f,el('p','note stlead','Replaces the text of the letter, including your own edits'));setTimeout(()=>w.focus(),30)}
+
+/* Von einer anderen Vorlage neu. Der bisherige Brief geht erst weg, wenn der neue fertig ist. */
+async function restart(id,tpl){
+  const s=st(id),u=ui(id),old=[s.letter.id,s.pdf&&s.pdf.id].filter(isOwn);Object.assign(u,{tpl,why:s.why||''});await go(id,{fresh:true});
+  if(!u.err&&st(id).letter.id!==s.letter.id){for(const x of old)await docs('trash_file',{id:x}).catch(e=>console.warn('old letter',e));loadDrive(true)}}
 
 /* ---------- Karte in der Stelle ---------- */
 export function letterPanel(a,box){
@@ -174,7 +189,12 @@ export function letterPanel(a,box){
     w.id='clW';l.htmlFor='clW';w.rows=2;w.maxLength=800;w.value=u.why;w.placeholder='One honest sentence is enough';w.oninput=()=>{u.why=w.value};
     /* Worauf der Brief aufbaut: das eigene Anschreiben oder unsere Vorlage. Der CV fehlt nur, solange es noch keinen gibt. */
     const draw=()=>{files.textContent='';const lib=S.lib,own=lib&&lib.letters.length;b.disabled=!lib||!own&&!hasCv();if(!lib)return;
-      files.append(fileRow('letter',lib,TEMPLATE,draw));if(!lib.cv)files.append(fileRow('cv',lib,hasCv()?{...NOCV,note:'Word or PDF file, to send along with the letter'}:NOCV,draw))};
+      const list=templates(lib);
+      if(list.length<2)files.append(fileRow('letter',lib,TEMPLATE,draw));
+      else{const r=el('div','strow'),t=el('div','strt'),e=el('div','stend'),n=el('div','note','Looking for the best match');t.append(el('div','stt','Template'),n);r.append(t,e);files.append(r);
+        bestTpl(id,lib).then(async b=>{const full=templates(await withDirs(lib));lib.letters=lib.letters.map(l=>full.find(x=>x.id===l.id)||l);const say=(v,x)=>{n.textContent=(x.mine?'Your choice':x.hit?'Fits this job best':'None is close to this job, so more of the text will change')+', '+fromText(full.find(y=>y.id===v))};
+          say(b.id,b);e.replaceChildren(tplSelect(full,b.id,v=>{u.tpl=v;say(v,{mine:true})}))},x=>console.warn('template',x))}
+      if(!lib.cv)files.append(fileRow('cv',lib,hasCv()?{...NOCV,note:'Word or PDF file, to send along with the letter'}:NOCV,draw))};
     draw();usable().then(x=>{S.lib=x;if(files.isConnected)draw()},e=>{console.warn('library',e);S.lib=S.lib||{letters:[],cv:null};if(files.isConnected)draw()});
     f.append(l,w);r.append(b);box.append(el('h2','','Application'),f,files,r);return}
   if(s.status==='copied'){
@@ -192,7 +212,7 @@ export function resumeLetters(){
     const next=()=>{const x=st(id);if(!x||x.status!=='copied'||!x.busyAt||ui(id).run)return;if(elsewhere(id,x))setTimeout(next,Math.max(1000,LEASE-(Date.now()-x.busyAt)+500));else go(id)};next()}
   /* Zurück von der Google-Anmeldung: dort weiter, wo der Start stehen blieb */
   let back=null;try{back=JSON.parse(sessionStorage.getItem('letterStart'));sessionStorage.removeItem('letterStart')}catch(e){}
-  if(back&&S.apps.has(back.id)&&!document.querySelector('.scrim.on')){const u=ui(back.id);u.why=back.why||'';if(st(back.id))go(back.id)}}
+  if(back&&S.apps.has(back.id)&&!document.querySelector('.scrim.on')){const u=ui(back.id);u.why=back.why||'';u.tpl=back.tpl||'';if(st(back.id))go(back.id)}}
 
 /* Start: initCoverletter */
 export function initCoverletter(){S.letterUi=new Map()}

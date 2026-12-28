@@ -311,3 +311,7 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 .invite .stmsg:empty { display: none; }
 .inacts { display: flex; justify-content: flex-end; gap: 8px; }
 .ds-pop .stacc > [hidden] { display: none !important; }
+
+/* Cover letter templates: one card, one line per letter */
+#stDrawer .tpll { gap: 0; }
+@media (max-width: 700px) { #stDrawer .tpll { padding: 4px 0; } #stDrawer .tpll .strt .fld { width: 100%; } }

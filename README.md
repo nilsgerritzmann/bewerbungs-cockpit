@@ -42,7 +42,7 @@ Beanstandet eine Firma eine Anzeige: `update shared_jobs set gone_at = now(), fa
 
 ## Dateien und PDF
 
-Mit eigenem Brief bleiben dessen Sätze stehen (`features/letteradapt.js`). Der Code erkennt an Name und Ort der alten Firma, welche Sätze zur alten Bewerbung gehören, und nur diese schreibt Gemini neu, dazu höchstens einen im Werdegang. Nennt der Brief keine alte Firma, gibt es keinen eigenen Brief oder scheitert die Antwort, schreibt der Agent in `features/letteragent.js`.
+Mit eigenem Brief bleiben dessen Sätze stehen (`features/letteradapt.js`). Der Code erkennt an Name und Ort der alten Firma, welche Sätze zur alten Bewerbung gehören, und nur diese schreibt Gemini neu, dazu höchstens einen im Werdegang. Ist die neue Stelle eine andere Art von Stelle, wechseln auch die Sätze, die sie begründen, und bis zu drei im Werdegang. Bei mehreren Vorlagen wählt `features/lettertpl.js` ohne KI die passendste. Nennt der Brief keine alte Firma, gibt es keinen eigenen Brief oder scheitert die Antwort, schreibt der Agent in `features/letteragent.js`.
 
 Anschreiben, CV und PDFs liegen im privaten Bucket `files` (Migration 0009), Angaben dazu in den Dokumenten `files/<id>` (`features/ownfiles.js`). Den Text einer Word-Datei tauscht der Browser (`features/docx.js`), das Layout bleibt. PDFs macht Gotenberg auf Google Cloud Run (Dienst `pdf`, höchstens eine Instanz), erreichbar nur über die Function `pdf` mit Anmeldung und Tagesgrenze. Nötig ist das Secret `PDF_SECRET`, dasselbe Passwort wie auf Cloud Run. Ältere Bewerbungen bleiben in Google Drive und laufen weiter über die Function `google`.
 

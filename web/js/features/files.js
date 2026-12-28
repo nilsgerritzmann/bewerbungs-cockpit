@@ -11,6 +11,7 @@ import { D, KIND, appOfFolder, download, filesOf, freshen, isAuth, isOwn, kindOf
 import { icon, iconBtn, pdfView } from './pdfview.js?v=1.3.205';
 import { textPanel } from './lettertext.js?v=1.3.205';
 import { fileTool } from './ownfiles.js?v=1.3.205';
+import { saveTemplate } from './basefiles.js?v=1.3.205';
 
 const I={file:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',fold:'<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/>',
   ext:'<path d="M7 17 17 7M8 7h9v9"/>',dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',r:'<path d="M9 6l6 6-6 6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
@@ -118,6 +119,7 @@ export function openViewer(id,fileId){
   /* Der CV gehört zu allen Bewerbungen. Hier wird er nur ausgetauscht oder weggelassen, die Datei selbst bleibt. */
   const shared=f=>isOwn(f.id)&&f.folder!==startOf(id).folder.id;
   const swap=f=>pick(FILES,async x=>{if(!shared(f)){await putFile(x,{replace:f.id});return}const r=await putFile(x,{folder:startOf(id).folder.id});if(r){await saveStart(id,{cv:{id:r.id,name:r.name,url:''}});go(r.id)}});
+  const asTpl=async()=>{try{await tp.flush();const t=await saveTemplate(startOf(id).letter.id,id,S.apps.get(id).company);await loadDrive(true);toast('Saved as template, '+t.dir)}catch(e){toast(say(e),{kind:'err'})}};
   async function remove(f){
     const s=startOf(id),k=['pdf','cv'].find(x=>s[x]&&s[x].id===f.id),before={docs:(S.apps.get(id).docs||[]),start:k&&{[k]:s[k],status:s.status}};
     const keep=shared(f);try{if(!keep)await trash(f.id)}catch(e){toast(say(e),{kind:'err'});return}
@@ -145,7 +147,7 @@ export function openViewer(id,fileId){
     if(tp&&letter&&!writing)tp.sync(letter.rev);
     if(need&&!u.upd&&seen!==rev){seen=rev;refreshPdf(id);return}
     const failed=!!need&&!u.upd&&(!!u.updErr||!pdf),ready=pdf&&!writing&&!u.upd&&!failed;
-    const more=ow&&onLetter?letter&&!writing&&menu([['Rewrite',async()=>{await tp.flush().catch(()=>{});openRewrite(id)}],['Upload my edited Word file',upload],letter.ai&&letter.ai!==letter.rev&&['Undo my changes',undo]]):f&&!f.wait&&menu(rv&&onLetter?[letter&&['Rewrite',()=>openRewrite(id)],['Open in Google Drive',()=>window.open(f.url,'_blank','noopener')]]
+    const more=ow&&onLetter?letter&&!writing&&menu([['Rewrite',async()=>{await tp.flush().catch(()=>{});openRewrite(id)}],['Save as template',asTpl],['Upload my edited Word file',upload],letter.ai&&letter.ai!==letter.rev&&['Undo my changes',undo]]):f&&!f.wait&&menu(rv&&onLetter?[letter&&['Rewrite',()=>openRewrite(id)],['Open in Google Drive',()=>window.open(f.url,'_blank','noopener')]]
       :[f.url&&['Open in Google Drive',()=>window.open(f.url,'_blank','noopener')],kind!=='doc'&&['Replace file',()=>swap(f)],['Remove from folder',()=>remove(f),'danger']]);
     const next=()=>{const b=btn('Download and apply','pri',()=>sendOff(id,pdf,s.cv&&all.find(x=>x.id===s.cv.id)));b.disabled=!ready;return b};
     /* Erst speichern, was noch im Feld steht, dann mit dem neuen PDF weiter */

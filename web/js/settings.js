@@ -10,7 +10,9 @@ import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.205";
 import { VERSION, RELEASED } from "./version.js?v=1.3.205";
 import { mailLog } from "./features/maillog.js?v=1.3.205";
 import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.205";
-import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.205";
+import { importFile, tplList, usable, withDirs } from "./features/basefiles.js?v=1.3.205";
+import { menu as dots } from "./features/files.js?v=1.3.205";
+import { toastUndo } from "./core/util.js?v=1.3.205";
 import { zip } from "./features/docx.js?v=1.3.205";
 import { exportFiles } from "./features/ownfiles.js?v=1.3.205";
 import { cvField, cvPatch } from "./features/cvread.js?v=1.3.205";
@@ -182,9 +184,9 @@ export function openSettings(tab, { ask } = {}) {
     const mine = { text: p.text || "", cv: p.cv || null };
     // an upload counts at once, the file itself goes along with every application
     const cv = cvField(mine, async (x, file) => { await mergeProfile(cvPatch(x)); importFile("cv", file).catch((e) => console.warn("cv file", e)); });
-    // the cover letter that the next application starts from
-    const letter = el("div", "stcard"); letter.hidden = true;
-    usable().then((lib) => { letter.append(fileRow("letter", lib, TEMPLATE)); letter.hidden = false; }).catch((e) => console.warn("letter", e));
+    // the cover letters that applications start from
+    const letter = el("div"); letter.hidden = true;
+    usable().then(withDirs).then((lib) => { letter.append(tplList(lib, { menu: dots, undo: toastUndo, fail: (m) => flash(m, "err") })); letter.hidden = false; }).catch((e) => console.warn("letter", e));
     const saveFoot = () => {
       const msg = msgNode(); const save = btn("Save", "pri sm");
       save.onclick = async () => {
@@ -276,7 +278,7 @@ export function openSettings(tab, { ask } = {}) {
           ...["base", "nd", "ds", "files", "overrides", "mobile", "brand", "onboard"].map((n) => "css/" + n + ".css"),
           ...["app", "boot", "brand", "captcha", "db", "feedback", "gemini", "google", "gguide", "invite", "onboard", "slides", "settings", "stage", "tour", "track", "version"].map((n) => "js/" + n + ".js"),
           ...["bridge", "country", "lang", "notify", "search", "state", "ui", "user", "util"].map((n) => "js/core/" + n + ".js"),
-          ...["assistant", "back", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "docx", "drag", "drive", "extras", "files", "job", "jobsearch", "letter", "letteradapt", "letteragent", "letterfacts", "lettertext", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "owncal", "ownfiles", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "steps", "done"].map((n) => "js/features/" + n + ".js")];
+          ...["assistant", "back", "basefiles", "board", "calendar", "country", "coverletter", "cvread", "dashboard", "detail", "docx", "drag", "drive", "extras", "files", "job", "jobsearch", "letter", "letteradapt", "letteragent", "letterfacts", "lettertext", "lettertpl", "mail", "mailconf", "maillog", "mailquery", "manual", "math", "mobile", "owncal", "ownfiles", "pdfview", "plan", "prep", "progress", "radar", "research", "stories", "steps", "done"].map((n) => "js/features/" + n + ".js")];
         await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
       } catch {}
       location.reload();

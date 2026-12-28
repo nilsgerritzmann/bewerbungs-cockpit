@@ -49,3 +49,16 @@ test("Im Werdegang wird höchstens ein Satz getauscht, nur mit Beleg", () => {
   assert.equal(swap("In einem Praktikum bei Omicron habe ich 14 Berichte für das Controlling gebaut."), texts[1]);
 });
 test("Unbrauchbare Antwort: kein Ergebnis, dann schreibt der Agent", async () => { assert.equal((await adapt({ sample: say({}).sample, st, o })).ans, null); });
+
+const JOBS = [{ nr: 3, satz: "x" }, { nr: 4, satz: "Mich reizt es, mehrere Bereiche kennenzulernen." }], WIDE = [...NEU.map((x) => (x.nr === 5 ? { nr: 5, satz: "Bei Beta kann ich im Einkauf und in der Logistik mitarbeiten." } : x)), JOBS[1]];
+test("Andere Richtung: der Absatz zur Stelle wechselt ganz, im Werdegang bis zu drei Sätze", async () => {
+  const s = say({ richtung: "anders", neu: WIDE, tausch: [{ nr: 2, satz: "Ich habe Betriebswirtschaft in Münster studiert, zuletzt mit Logistik." }, { nr: 3, satz: "In einem Praktikum im Vertrieb habe ich den Monatsabschluss bei Gamma begleitet." }] }), r = await adapt({ sample: s.sample, st, o });
+  assert.equal(s.asked.length, 1); assert.equal(r.wide, true); assert.doesNotMatch(r.ans.paragraphs.map((p) => p.text).join(" "), /Projektarbeit/); assert.match(r.ans.paragraphs[1].text, /Gamma/); assert.match(r.ans.paragraphs[1].text, /zuletzt/); assert.equal(r.ans.paragraphs[4].text, texts[4]);
+});
+test("Gleiche Richtung: der Absatz zur Stelle bleibt, auch wenn Gemini ihn ändert", () => {
+  const r = applyAdapt(st, texts, { richtung: "gleich", neu: WIDE }, o); assert.match(r.texts[2], /^Projektarbeit liegt mir besonders\./); assert.deepEqual(r.bad, []);
+});
+test("Der Code kennt die andere Stellenart sicher: fehlende Sätze zur Stelle gehen zurück", async () => {
+  const s = say({ richtung: "gleich", neu: NEU }, { neu: [JOBS[1]] }), r = await adapt({ sample: s.sample, st, o: { ...o, clash: true } });
+  assert.equal(s.asked.length, 2); assert.match(s.asked[1], /begründet noch die alte Art/); assert.deepEqual(r.bad, []); assert.match(r.ans.paragraphs[2].text, /mehrere Bereiche/);
+});

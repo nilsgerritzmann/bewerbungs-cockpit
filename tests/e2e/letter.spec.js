@@ -60,7 +60,7 @@ const pick = async (page, name, file) => { const c = page.waitForEvent("filechoo
 test("Ein Weg: Start, Meldung unten links, Leseansicht, Download, Applied", async ({ page }) => {
   let free; const wait = new Promise((r) => { free = r; });
   const { log, sets, patches, errors, all, own, text, store } = await open(page, { docs: BASE, connected: false, gate: (b) => (b.tool === "gemini" ? wait : null) });
-  await expect(P(page).locator(".strow")).toHaveCount(1); await expect(P(page).locator(".strow")).toContainText("Your cover letterAnschreiben.docx"); await expect(P(page).getByRole("button")).toHaveText(["Replace", "Start application"]); await expect(W(page).getByRole("heading", { name: "Rounds" })).toBeHidden(); await shot(page, "1-stelle");
+  await expect(P(page).locator(".strow")).toHaveCount(1); await expect(P(page).locator(".strow")).toContainText("Your cover letterAnschreiben.docx"); await expect(P(page).getByRole("button")).toHaveText(["Add another", "Start application"]); await expect(W(page).getByRole("heading", { name: "Rounds" })).toBeHidden(); await shot(page, "1-stelle");
   await page.locator("#clW").fill("Ich kenne das Team"); await B(page, "Start application").click();
   await expect(W(page)).toBeHidden(); await expect(N(page)).toContainText("Adapting your letter to the job"); await expect(N(page)).toContainText("Beta GmbH"); await expect(N(page)).toContainText("2 of 4"); await expect(N(page).getByRole("progressbar")).toHaveAttribute("aria-valuenow", /^[1-9]\d$/); await shot(page, "2-meldung");
   await job(page); await expect(P(page)).toContainText("2 of 4"); await expect(P(page).getByRole("button")).toHaveCount(0); await expect(N(page)).toBeHidden(); await shot(page, "3-karte-laeuft"); await B(page, "Close").click();
@@ -91,8 +91,8 @@ test("Text ändern: speichert von selbst, PDF neu, Undo my changes", async ({ pa
   await field(page, "Address").fill("Beta GmbH\nAllee 2\nPostfach 9\n48143 Münster"); await field(page, "Subject").focus(); await expect.poll(async () => (await m.text()).slice(1, 6)).toEqual(["Beta GmbH", "Allee 2", "Postfach 9", "48143 Münster", expect.stringMatching(/^Münster, /)]); await expect(B(page, DO)).toBeEnabled(); await shot(page, "text-geaendert");
   // sofort laden, ohne auf das Speichern zu warten
   await field(page, "Greeting").fill("Hallo Frau Klein,"); const dl = page.waitForEvent("download"); await B(page, "Word").click(); const t = await readDocx(fs.readFileSync(await (await dl).path())); expect(t).toContain("Hallo Frau Klein,"); expect(t).toContain("Und noch ein Absatz.");
-  await B(page, "More actions").click(); await expect(W(page).locator(".pmenu button")).toHaveText(["Rewrite", "Upload my edited Word file", "Undo my changes"]); await B(page, "Undo my changes").click(); await expect(page.locator("#toast")).toContainText("undone"); expect(await m.text()).toEqual(before); await expect(field(page, "Greeting")).toHaveValue("Guten Tag Anna Klein,");
-  await expect(B(page, DO)).toBeEnabled(); await B(page, "More actions").click(); await expect(W(page).locator(".pmenu button")).toHaveText(["Rewrite", "Upload my edited Word file"]); expect(m.store.size).toBe(5); expect(m.errors).toEqual([]); // Vorlage, zweimal CV, Brief, PDF
+  await B(page, "More actions").click(); await expect(W(page).locator(".pmenu button")).toHaveText(["Rewrite", "Save as template", "Upload my edited Word file", "Undo my changes"]); await B(page, "Undo my changes").click(); await expect(page.locator("#toast")).toContainText("undone"); expect(await m.text()).toEqual(before); await expect(field(page, "Greeting")).toHaveValue("Guten Tag Anna Klein,");
+  await expect(B(page, DO)).toBeEnabled(); await B(page, "More actions").click(); await expect(W(page).locator(".pmenu button")).toHaveText(["Rewrite", "Save as template", "Upload my edited Word file"]); expect(m.store.size).toBe(5); expect(m.errors).toEqual([]); // Vorlage, zweimal CV, Brief, PDF
 });
 test("Leeres Feld speichert erst beim Verlassen, Fenster schließen verliert nichts", async ({ page }) => {
   const m = await ready(page); await field(page, "Why this job").fill(""); await page.waitForTimeout(2000); expect((await m.text())[9]).toMatch(/^Neuer Absatz/); await field(page, "Subject").focus(); await expect.poll(async () => (await m.text())[9]).toBe("");
@@ -264,4 +264,32 @@ test("Eigener Brief: ein Aufruf, nur Sätze zur alten Firma wechseln, der Rest b
   expect(log.filter((x) => x.tool === "gemini").map((x) => x.b.tier)).toEqual(["text"]);
   const t = await text(); expect(t.slice(7, 12)).toEqual([neu[0].satz, LINES[8], LINES[9], neu[1].satz, LINES[11]]); expect(t.join(" ")).not.toContain("Siemens");
   expect(all["starts/a2"].status).toBe("pdf"); expect(all["starts/a2"].warn.join()).not.toContain("again"); expect(errors).toEqual([]);
+});
+
+/* Zwei Vorlagen: Inhouse Consulting (neuer) und Trainee */
+const INHOUSE = LINES.map((t) => t.replace("Bewerbung als Trainee", "Bewerbung als Consultant im Inhouse Consulting").replace(/Siemens AG/, "REWE AG").replace("als Trainee bei Siemens", "als Consultant bei REWE").replace("Siemens finde", "REWE finde"));
+const TWO = { "meta/letters": { letters: [{ id: "own-rewe", url: "", company: "", file: "REWE.docx", lang: "de", at: "2026-12-20" }, ...LIB.letters.map((l) => ({ ...l, file: "BASF.docx" }))], cv: LIB.cv }, "files/own-rewe": rec("REWE.docx", DOCX, "u/rewe", "own-mine") };
+const two = async (page, o = {}) => { const m = await boot(page, { connected: false, docs: { ...TWO, ...o.docs }, app: { position: "Junior Managers Program Logistik", ...o.app }, answer: o.answer }); m.store.set("u/rewe", makeDocx(INHOUSE)); await job(page); return m; };
+const tpl = (page) => W(page).getByLabel("Template", { exact: true });
+for (const width of [1440, 390]) test("Zwei Vorlagen: die passende ist gewählt, ein Klick ändert sie, " + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 860 }); const m = await two(page);
+  await expect(tpl(page)).toHaveValue("own-brief"); await expect(tpl(page).locator("option")).toHaveText(["Inhouse consulting", "Trainee"]); await expect(P(page).locator(".clfiles")).toContainText("Fits this job best, BASF.docx"); await wide(page); await shot(page, "vorlagen-" + width);
+  await tpl(page).selectOption("own-rewe"); await expect(P(page).locator(".clfiles")).toContainText("Your choice, REWE.docx"); await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready"); expect(m.all["starts/a2"].src).toBe("own-rewe");
+  expect(m.all["meta/letters"].letters.map((l) => l.dir)).toEqual(["Inhouse consulting", "Trainee"]); expect(m.errors).toEqual([]);
+});
+test("Andere Art von Stelle: auch der Absatz zur Stelle wechselt, neu von anderer Vorlage", async ({ page }) => {
+  const neu = [{ nr: 1, satz: "hiermit bewerbe ich mich als Trainee bei Beta. " + "a".repeat(80) }, { nr: 3, satz: "Der Wechsel der Bereiche reizt mich." }, { nr: 4, satz: "Beta finde ich spannend." }];
+  const m = await two(page, { answer: (b) => JSON.stringify({ richtung: "gleich", neu: neu.map((x) => (x.nr === 3 && !b.includes("andere Art von Stelle als die alte") ? { nr: 0 } : { ...x, nr: { 1: 1, 3: 3, 4: 4 }[x.nr] })) }) });
+  await tpl(page).selectOption("own-rewe"); await B(page, "Start application").click(); await expect(N(page)).toContainText("Cover letter ready"); const nr = (await m.text())[9]; expect(nr).not.toBe(""); const first = m.all["starts/a2"].letter.id;
+  expect(JSON.stringify(m.log.find((x) => x.tool === "gemini").b)).toContain("andere Art von Stelle als die alte");
+  await N(page).getByRole("button", { name: "Review" }).click(); await expect(page.locator(".fxcnt")).toContainText("Page 1"); await B(page, "More actions").click(); await B(page, "Save as template").click(); await expect(page.locator("#toast")).toContainText("Saved as template"); expect(m.all["meta/letters"].letters[0]).toMatchObject({ tpl: true, app: "a2", company: "Beta GmbH", file: "" }); expect(m.all["meta/letters"].letters[0].id).not.toBe(first);
+  await B(page, "More actions").click(); await B(page, "Rewrite").click(); await expect(tpl(page)).toHaveValue("own-rewe"); await expect(page.getByLabel("What should change")).toBeVisible(); await tpl(page).selectOption("own-brief"); await expect(page.getByLabel("What should change")).toBeHidden(); await wide(page); await shot(page, "rewrite-vorlage");
+  await B(page, "Rewrite").click(); await expect.poll(() => m.all["starts/a2"].src).toBe("own-brief"); await expect.poll(() => !!m.all["files/" + first].gone).toBe(true); expect(m.all["starts/a2"].status).toBe("pdf"); expect(JSON.stringify(m.log.filter((x) => x.tool === "gemini").at(-1).b)).not.toContain("andere Art von Stelle als die alte"); expect(m.errors).toEqual([]);
+});
+for (const width of [1440, 390]) test("Vorlagen in den Einstellungen: umbenennen, löschen, zurückholen, " + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 }); const m = await boot(page, { connected: false, docs: TWO }); m.store.set("u/rewe", makeDocx(INHOUSE)); if (width < 700) await tab(page, "today"); await page.click("#setupBtn"); if (width < 700) await page.locator(".stme").click();
+  const L = page.locator(".tpll"), n = L.locator(".strow .stt"); await expect(n).toHaveText(["Your cover letters", "Inhouse consulting", "Trainee"]); await n.last().scrollIntoViewIfNeeded(); await shot(page, "einstellungen-" + width);
+  const more = async (d, a) => { await L.getByRole("button", { name: "More actions, " + d }).click(); await shot(page, "einstellungen-menue-" + width); await L.locator(".pmenu:not([hidden])").getByRole("button", { name: a }).click(); };
+  await more("Trainee", "Rename"); await page.getByLabel("Kind of job").fill("Trainee Logistik"); await page.keyboard.press("Enter"); await expect(n.last()).toHaveText("Trainee Logistik"); expect(m.all["meta/letters"].letters.at(-1).dir).toBe("Trainee Logistik");
+  await more("Inhouse consulting", "Delete"); await expect(n).toHaveText(["Your cover letters", "Trainee Logistik"]); await page.getByRole("button", { name: "Undo" }).click(); await expect(n).toHaveCount(3); await expect.poll(() => m.all["meta/letters"].letters.length).toBe(2); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(m.errors).toEqual([]);
 });
