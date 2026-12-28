@@ -19,6 +19,8 @@ test("Detail: bei einer beworbenen Stelle erscheinen die Folgeschritte", async (
   await page.goto("/");
   await page.locator('[data-col="beworben"] .card').click();
   const p = page.locator("#stP");
+  await expect(p.getByRole("button", { name: "Move to Interviews" })).toBeHidden();
+  await p.getByRole("button", { name: "Move this job" }).click();
   await expect(p.getByRole("button", { name: "Move to Interviews" })).toBeVisible();
   await expect(p.getByRole("button", { name: "Rejected" })).toBeVisible();
 });

@@ -46,7 +46,7 @@ test("Daten nicht erreichbar: kein leeres Board vortäuschen, danach lädt die A
 test("Ohne Realtime erscheint Gespeichertes trotzdem", async ({ page }) => {
   await mockBackend(page, { docs: { ...DONE, ...APPS } });
   await page.goto("/"); await page.locator('[data-open="a1"]').click();
-  await page.getByRole("button", { name: "Move to Interviews" }).click();
+  await page.locator("#stMore").click(); await page.getByRole("button", { name: "Move to Interviews" }).click();
   await expect(page.locator("#dPh")).toHaveText("Interviews");
   await page.locator("#rNew").fill("Final round"); await page.locator("#rAdd").click();
   await expect(page.locator("#rList")).toContainText("Final round"); await expect(page.locator("#rNew")).toHaveValue("");
@@ -55,7 +55,7 @@ test("Ohne Realtime erscheint Gespeichertes trotzdem", async ({ page }) => {
 test("Speichern scheitert: keine Erfolgsmeldung, Knopf und Text bleiben", async ({ page }) => {
   await mockBackend(page, { docs: { ...DONE, ...APPS } }); await page.route(RPC, (r) => r.abort());
   await page.goto("/"); await page.locator('[data-open="a1"]').click();
-  const b = page.getByRole("button", { name: "Move to Interviews" }); await b.click();
+  await page.locator("#stMore").click(); const b = page.getByRole("button", { name: "Move to Interviews" }); await b.click();
   await expect(page.locator("#toast")).toHaveText("Could not save"); await expect(b).toBeEnabled();
   await page.locator("#lnNew").fill("Mehr Zahlen nennen"); await page.locator("#lnAdd").click();
   await expect(page.locator("#lnNew")).toHaveValue("Mehr Zahlen nennen");

@@ -75,3 +75,6 @@
 /* header icon buttons stay round: never squeezed by the row */
 .acts0 #newBtn{flex:none;min-width:max-content;padding:0 22px}
 @media(min-width:1301px){.top .acts0{width:auto}}
+/* Kopf der Wartekarte, Überschrift links, Drei-Punkte-Menü rechts oben */
+#stP .sthead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}#stP .sthead h2{margin:0}#stP .sthead .pmw{margin:-8px -8px -8px 0}
+#stP .sthead+.note{margin-top:4px}#stP .stact{display:flex;margin-top:12px}

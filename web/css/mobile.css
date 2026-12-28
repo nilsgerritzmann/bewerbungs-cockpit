@@ -32,6 +32,7 @@
   .lay>.board{display:block;overflow:visible;padding:0}
   .today>:not(#mDay){display:none!important}
   #mDay,#pracP,#mPh{display:block}
+  #stP .sthead .pmw{display:none} /* am Handy verschiebt der Phasenknopf oben */
 
   .mlab,.pSteps>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:24px 4px 8px!important}
   .pSteps>div:first-child{margin-top:0!important}

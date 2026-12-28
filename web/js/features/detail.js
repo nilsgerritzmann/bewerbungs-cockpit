@@ -123,8 +123,8 @@ export function renderDetail(){
   /* Vor dem Bewerben zählt nur die Bewerbung selbst. Runden und Learnings erscheinen erst danach, außer es gibt schon welche. */
   const pre=['merkliste','anschreiben'].includes(a.phase),rounds=!pre||(a.rounds||[]).length>0,learn=!pre||!!String(a.learnings||'').trim();
   const nEv=(a.events||[]).length,nDoc=docCount(a),tab=S.dTab&&S.dTab.id===a.id?S.dTab.t:'ov';
-  const MORE='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   const menuOpen=dr.dataset.app===a.id&&$('dMenu')?.hidden===false; // offenes Menü bleibt beim Neuzeichnen offen
+  const stOpen=dr.dataset.app===a.id&&$('stMenu')?.hidden===false;
   redraw=dr.dataset.app===a.id;dr.dataset.app=a.id;
   dr.innerHTML='<div class="dh"><div class="dht"><div class="nd-t"><h2 id="dT"></h2><span class="chip'+(a.prio==='A'?' info':'')+'">Priority '+esc(a.prio||'B')+'</span><span class="chip" id="dPh"></span></div><div class="note" id="dSub"></div><span id="dCat" hidden></span><div id="dPost"></div></div>'
   +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button>'+(pre?'<button type="button" id="dAp">Mark as applied</button>':'')+'<button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
@@ -141,7 +141,8 @@ export function renderDetail(){
   const setTab=t=>{S.dTab={id:a.id,t};dr.querySelectorAll('[data-dt]').forEach(b=>{const on=b.dataset.dt===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});dr.querySelectorAll('.ptp').forEach(x=>x.hidden=x.dataset.tp!==t);if(t==='docs')showDocs(a)};
   dr.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>setTab(b.dataset.dt));setTab(tab);
   {const mb=$('dMore'),mn=$('dMenu');if(menuOpen){mn.hidden=false;mb.setAttribute('aria-expanded','true')}mb.onclick=e=>{e.stopPropagation();mn.hidden=!mn.hidden;mb.setAttribute('aria-expanded',String(!mn.hidden))};
-    dr.addEventListener('click',e=>{if(!mn.hidden&&!e.target.closest('.pmw')){mn.hidden=true;mb.setAttribute('aria-expanded','false')}})}
+    mb.addEventListener('click',()=>{const m=$('stMenu');if(m){m.hidden=true;$('stMore').setAttribute('aria-expanded','false')}});
+    dr.addEventListener('click',e=>{if(e.target.closest('.pmw'))return;mn.hidden=true;mb.setAttribute('aria-expanded','false');const m=$('stMenu');if(m){m.hidden=true;$('stMore').setAttribute('aria-expanded','false')}})}
   $('dT').textContent=a.company;$('dSub').textContent=[a.position,placeOf(a),catN(a.category)].filter(Boolean).join(' · ');$('dCat').textContent=a.category||'';
   drawContact(a);drawJob(a);ndHead(a);phaseRow(a);ndNext(a);
   const rl=$('rList');(a.rounds||[]).forEach((r,i)=>{const row=document.createElement('div');row.className='nd-r';
@@ -156,7 +157,7 @@ export function renderDetail(){
   if(!(a.rounds||[]).length)rl.innerHTML='<span class="note">No rounds yet. Add them once you know the process.</span>';
   const ev=$('dEv');if((a.events||[]).length){const tl=document.createElement('div');tl.className='btl';(a.events||[]).forEach(e=>{const li=document.createElement('div');li.className='btli';const t=document.createElement('div');t.textContent=e.title;const w=document.createElement('div');w.className='note';w.textContent=fmtD(e.date);li.append(t,w);tl.append(li)});ev.append(tl)}
   if(!(a.events||[]).length)ev.innerHTML='<span class="note">Nothing yet. New mails show up here automatically.</span>';
-  renderStart(a);drawFail(a);typing();
+  renderStart(a,stOpen);drawFail(a);typing();
   if(pre)$('dAp').onclick=()=>{closeDetail();moveApp(a.id,'beworben')};
   $('dEd').onclick=()=>openManual({id:a.id});if(a.pending&&!fillFailed(a))$('dEd').hidden=true; // wird gerade befüllt
   $('dX').onclick=closeDetail;
@@ -184,24 +185,32 @@ async function removeApp(a){
     closeDetail();toast(r?'Removed. You find it in the job radar archive.':'Removed from the cockpit');
   }catch(e){toast('Could not remove')}
 }
-export function renderStart(a){
+const MORE='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+export function renderStart(a,stOpen){
   const el=$('stP');if(!el)return;
   const pre=['merkliste','anschreiben'].includes(a.phase),wait=a.phase==='beworben';
   if(!pre&&!wait){el.hidden=true;return}
+  const menuOpen=stOpen||el.dataset.app===a.id&&$('stMenu')?.hidden===false; // offenes Menü bleibt beim Neuzeichnen offen
+  el.dataset.app=a.id;
   const typing=keepTyping(a.id);el.hidden=false;el.textContent='';
   if(pre){letterPanel(a,el);typing();return}
-  const h=document.createElement('h2');const quiet=quietWeek(a);h.textContent=quiet?'Follow up?':'Waiting for a reply';el.append(h);
-  const p=document.createElement('div');p.className='note';p.style.margin='4px 0 10px';el.append(p);
-  const bar=document.createElement('div');bar.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
-  const mv=(lab,patch,ev,pri,msg)=>{const b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.type='button';b.textContent=lab;
-    b.onclick=async()=>{b.disabled=true;if(await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev,!!patch.phase&&!googleOn('gmail'))}))toast(msg);else b.disabled=false};bar.append(b)};
-  const d=a.appliedAt?days(a.appliedAt):null,ago=d==null?'':d<=0?'Applied today. ':'Applied '+d+(d===1?' day':' days')+' ago. ';
-  p.textContent=ago+(quiet?'It has been quiet for '+days(a.lastMove)+' days. A short, friendly mail to your contact is fine now. ':'')+(googleOn('gmail')?'When a mail from the company arrives, the mail check suggests the next step. Or move it on yourself.':'Once the company replies, move the job on here.');
-  if(quiet)mv('I followed up',{},'Followed up',false,'Noted, the next reminder comes in a week');
-  mv('Move to Test',{phase:'test',next:'Prepare the test'},'Phase: Test',false,'Moved to Test');
-  mv('Move to Interviews',{phase:'interviews',next:'Prepare the interview'},'Phase: Interviews',true,'Moved to Interviews');
-  mv('Rejected',{phase:'absage',next:''},'Rejection',false,'Moved to Rejected');
-  el.append(bar);
+  /* Sichtbar ist nur, was man hier wirklich tut. Weiterschieben ist selten und liegt im Drei-Punkte-Menü, am Handy am Phasenknopf oben. */
+  const quiet=quietWeek(a),head=document.createElement('div');head.className='sthead';
+  const h=document.createElement('h2');h.textContent=quiet?'Follow up?':'Waiting for a reply';
+  const w=document.createElement('span');w.className='pmw';
+  w.innerHTML='<button class="ib" id="stMore" type="button" aria-label="Move this job" aria-haspopup="true" aria-expanded="'+menuOpen+'">'+MORE+'</button><div class="pmenu" id="stMenu"'+(menuOpen?'':' hidden')+'></div>';
+  head.append(h,w);el.append(head);
+  const more=w.firstChild,menu=w.lastChild;
+  more.onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden;more.setAttribute('aria-expanded',String(!menu.hidden));const top=$('dMenu');if(top){top.hidden=true;$('dMore').setAttribute('aria-expanded','false')}};
+  const d=a.appliedAt?days(a.appliedAt):null;
+  const text=quiet?'No reply for '+days(a.lastMove)+' days. Send a short, friendly mail.':d==null?'':d<=0?'Applied today.':'Applied '+d+(d===1?' day':' days')+' ago.';
+  if(text){const p=document.createElement('div');p.className='note';p.textContent=text;el.append(p)}
+  const mv=(box,lab,patch,ev,msg,cls)=>{const b=document.createElement('button');b.className=cls||'';b.type='button';b.textContent=lab;
+    b.onclick=async()=>{b.disabled=true;if(await save(a.id,{lastMove:today,nextDue:'',...patch,events:evAdd(a,ev,!!patch.phase&&!googleOn('gmail'))}))toast(msg);else b.disabled=false};box.append(b)};
+  if(quiet){const bar=document.createElement('div');bar.className='stact';mv(bar,'I followed up',{},'Followed up','Noted, the next reminder comes in a week','btn pri');el.append(bar)}
+  mv(menu,'Move to Test',{phase:'test',next:'Prepare the test'},'Phase: Test','Moved to Test');
+  mv(menu,'Move to Interviews',{phase:'interviews',next:'Prepare the interview'},'Phase: Interviews','Moved to Interviews');
+  mv(menu,'Rejected',{phase:'absage',next:''},'Rejection','Moved to Rejected');
 }
 /* Vorbereitung einer Runde: Plan, Briefing oder das Formular, je nachdem, was es schon gibt */
 export const openRound=(a,i)=>{const p=a.rounds[i].prep||{};return p.plan&&p.plan.topics?openPlan(a.id,i):p.briefing?openBriefing(a.id,i):openPrep(a.id,i)};
