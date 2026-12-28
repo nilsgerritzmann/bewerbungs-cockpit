@@ -1,26 +1,26 @@
 // Start application: Ordner der Bewerbung, Kopie des Anschreibens oder unsere Vorlage, Anpassung an die Stelle, PDF. Die Dateien liegen bei uns (ownfiles.js), ältere Bewerbungen in Google Drive. Alles in einem Lauf, der ohne offenes Fenster weitergeht.
 // Textlogik in letter.js, Fortschritt in progress.js, Leseansicht in files.js, eigene Dateien in basefiles.js.
-import { S } from '../core/state.js?v=1.3.205';
-import { toast, today } from '../core/util.js?v=1.3.205';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.205';
-import { user } from '../core/user.js?v=1.3.205';
-import { evAdd, renderStart, save } from './detail.js?v=1.3.205';
-import { getSample, tagged } from '../core/bridge.js?v=1.3.205';
-import { used } from '../track.js?v=1.3.205';
-import { supabase } from '../db.js?v=1.3.205';
-import { connectGoogle } from '../google.js?v=1.3.205';
-import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.205';
-import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.205';
-import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.205';
-import { moveApp } from './drag.js?v=1.3.205';
-import { renderAll } from './dashboard.js?v=1.3.205';
-import { renderSteps } from './steps.js?v=1.3.205';
-import { openViewer } from './files.js?v=1.3.205';
-import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.205';
-import { compose } from './letteragent.js?v=1.3.205';
-import { adapt, canAdapt } from './letteradapt.js?v=1.3.205';
-import { companyWeb, cvText } from './letterfacts.js?v=1.3.205';
-import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.205';
+import { S } from '../core/state.js?v=1.3.207';
+import { toast, today } from '../core/util.js?v=1.3.207';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.207';
+import { user } from '../core/user.js?v=1.3.207';
+import { evAdd, renderStart, save } from './detail.js?v=1.3.207';
+import { getSample, tagged } from '../core/bridge.js?v=1.3.207';
+import { used } from '../track.js?v=1.3.207';
+import { supabase } from '../db.js?v=1.3.207';
+import { connectGoogle } from '../google.js?v=1.3.207';
+import { LIB, NOCV, TEMPLATE, fileRow, library, takeOver, usable } from './basefiles.js?v=1.3.207';
+import { D, isAuth, loadDrive, when } from './drive.js?v=1.3.207';
+import { fileTool as docs, isOwn } from './ownfiles.js?v=1.3.207';
+import { moveApp } from './drag.js?v=1.3.207';
+import { renderAll } from './dashboard.js?v=1.3.207';
+import { renderSteps } from './steps.js?v=1.3.207';
+import { openViewer } from './files.js?v=1.3.207';
+import { bar, countText, newRun, paintRuns, STEPS } from './progress.js?v=1.3.207';
+import { compose } from './letteragent.js?v=1.3.207';
+import { adapt, canAdapt } from './letteradapt.js?v=1.3.207';
+import { companyWeb, cvText } from './letterfacts.js?v=1.3.207';
+import { buildEdits, fileName, jobPlain, letterPrompt, parseAnswer, personIn, personOf, pickAddress, postingLang, structure, toTarget } from './letter.js?v=1.3.207';
 
 export const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const PRE=['merkliste','anschreiben'];

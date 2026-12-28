@@ -1,22 +1,22 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { googleOn } from './extras.js?v=1.3.205';
-import { phaseRow } from './mobile.js?v=1.3.205';
-import { placeOf } from '../core/country.js?v=1.3.205';
-import { quietWeek } from './board.js?v=1.3.205';
-import { renderSteps } from './steps.js?v=1.3.205';
-import { S } from '../core/state.js?v=1.3.205';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.205';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.205';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.205';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.205';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.205';
-import { drawJob, fillAgain } from './job.js?v=1.3.205';
-import { radarSet } from './radar.js?v=1.3.205';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.205';
-import { moveApp } from './drag.js?v=1.3.205';
-import { docCount, showDocs } from './files.js?v=1.3.205';
-import { fillFailed, openManual } from './manual.js?v=1.3.205';
-import { getDb } from '../core/bridge.js?v=1.3.205';
+import { googleOn } from './extras.js?v=1.3.207';
+import { phaseRow } from './mobile.js?v=1.3.207';
+import { placeOf } from '../core/country.js?v=1.3.207';
+import { quietWeek } from './board.js?v=1.3.207';
+import { renderSteps } from './steps.js?v=1.3.207';
+import { S } from '../core/state.js?v=1.3.207';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.207';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.207';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.207';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.207';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.207';
+import { drawJob, fillAgain } from './job.js?v=1.3.207';
+import { radarSet } from './radar.js?v=1.3.207';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.207';
+import { moveApp } from './drag.js?v=1.3.207';
+import { docCount, showDocs } from './files.js?v=1.3.207';
+import { fillFailed, openManual } from './manual.js?v=1.3.207';
+import { getDb } from '../core/bridge.js?v=1.3.207';
 
 
 /* true, wenn gespeichert. Sonst steht die Meldung schon da. */
@@ -58,8 +58,8 @@ function ndHead(a){
 }
 function ndNext(a){
   const box=$('dNx');if(!box)return;const i=ndNextIdx(a),r=i>=0?a.rounds[i]:null;
-  /* Vor dem Bewerben steht der nächste Schritt schon in der Karte darunter */
-  if(!r&&(!a.next||['merkliste','anschreiben'].includes(a.phase))){box.hidden=true;return}
+  /* Vor dem Bewerben und beim Warten auf Antwort steht es schon in der Karte darunter. Ein eigener nächster Schritt bleibt. */
+  if(!r&&(!a.next||['merkliste','anschreiben'].includes(a.phase)||a.phase==='beworben'&&a.next==='Waiting for a reply')){box.hidden=true;return}
   box.hidden=false;box.textContent='';
   const f=(r&&r.prep&&r.prep.facts)||{},dt=String(f.date||'');
   const left=el('div','nd-nl');left.append(el('span','nd-k','Next up'),el('span','nd-nt',r?(r.name||'Round'):a.next));

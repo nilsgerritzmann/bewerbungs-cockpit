@@ -59,7 +59,7 @@ for (const width of [1440, 390]) test(`Nachfassen: nach 7 ruhigen Tagen, eigener
   if (width < 700) await tab(page, "pipeline");
   await expect(page.locator('[data-open="alt"]')).toContainText("Follow up?"); await shot(page, "nachfassen-" + width);
   if (width < 700) { await expect(page.locator('[data-open="neu"]')).not.toContainText("Follow up?"); await expect(page.locator('[data-open="eigen"]')).toContainText("Call Anna"); }
-  await page.locator('[data-open="alt"]').click(); await expect(page.locator("#stP")).toContainText("No reply for 7 days"); await expect(page.locator("#stMore")).toBeVisible({ visible: width > 700 }); await page.waitForTimeout(400); await shot(page, "nachfassen-stelle-" + width);
+  await page.locator('[data-open="alt"]').click(); await expect(page.locator("#stP")).toContainText("No reply for 7 days"); await expect(page.locator("#stMore")).toBeVisible({ visible: width > 700 }); await expect(page.locator("#dNx")).toBeHidden(); await page.waitForTimeout(400); await shot(page, "nachfassen-stelle-" + width);
   await page.getByRole("button", { name: "I followed up" }).click();
   await expect.poll(() => patches.find((p) => p.path === "apps/alt")?.patch).toMatchObject({ lastMove: ago(0) });
   const p = patches.find((x) => x.path === "apps/alt").patch; expect(p.phase).toBeUndefined(); expect(p.events.at(-1).title).toMatch(/Followed up/);
