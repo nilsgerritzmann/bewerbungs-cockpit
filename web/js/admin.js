@@ -1,7 +1,7 @@
 // Admin page. Only for accounts in app_admins, after a sign-in in two steps. The database checks both (see 0006_admin.sql), this page only shows.
 // It keeps its own sign-in, so the normal account can stay signed in next to it.
 import { captcha } from "./captcha.js?v=1.3.204";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "../vendor/supabase-js-2.121.0/supabase.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.204";
 import { LOGO, TEST, fnName, local } from "./stage.js?v=1.3.204";
 import { barChart, chartGrid, fillDays, timeChart } from "./charts.js?v=1.3.204";

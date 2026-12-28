@@ -316,7 +316,6 @@ select.fld{height:40px;-webkit-appearance:none;appearance:none;padding:8px 36px 
   .top{gap:8px}.top h1{font-size:15px}
   .acts0{flex-wrap:nowrap!important;overflow-x:auto;width:100%;margin:0 -12px;padding:0 12px 2px;width:calc(100% + 24px);scrollbar-width:none}.acts0::-webkit-scrollbar{display:none}
   .acts0 .btn{flex:none;height:40px;padding:0 12px}
-  #installBtn{display:none!important}
   .lay{display:flex;flex-direction:column;gap:12px}
   .today{order:1;height:auto;min-height:0}.today .tl{min-height:380px}
   .board{order:2;display:block;overflow:visible;padding:0}

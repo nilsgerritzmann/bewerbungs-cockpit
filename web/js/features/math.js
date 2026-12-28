@@ -556,7 +556,7 @@ $('mathBtn').onclick=openMath;
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.doc('meta/grundrechnen').onSnapshot(s=>{if(S.gr)return;const d=s.data();if(d&&d.st)S.grSt=JSON.parse(JSON.stringify(d.st))},()=>{});
+  db.doc('meta/grundrechnen').onSnapshot(s=>{if(S.gr)return;const d=s.data();if(d&&d.st)S.grSt=d.st},()=>{});
   db.doc('meta/kopfrechnen').onSnapshot(s=>{const w=(s.data()||{}).week||{};S.daily={week:w,kopfrechnen:!!w[today]};renderTop();renderStats()},()=>{});
 })();
 }

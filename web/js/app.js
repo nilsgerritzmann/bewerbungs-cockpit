@@ -32,7 +32,14 @@ function initData(){
   S.db=db;setTimeout(()=>window.initProfile&&window.initProfile(),0);
   const DOWN='Your jobs cannot be loaded right now. They appear once the connection is back.';
   const down=()=>{S.dataErr=true;$('status').textContent=DOWN;renderAll()},timer=setTimeout(()=>{if(!S.dbReady)down()},10000);
-  db.collection('apps').onSnapshot(snap=>{const before=S.appsInit?new Set(S.apps.keys()):null;S.apps=new Map(snap.docs.map(d=>{const a={...JSON.parse(JSON.stringify(d.data()||{})),id:d.id};if(a.position)a.position=plainPos(a.position);return[d.id,a]}));if(!snap.metadata.fromCache){if(before)snap.docs.forEach(d=>{if(!before.has(d.id))setTimeout(()=>jobAuto(d.id),1500)});S.appsInit=true;snap.docs.forEach(d=>{if((d.data()||{}).pending)setTimeout(()=>fillPending(d.id),800)})}if(!snap.metadata.fromCache){S.dbReady=true;S.dataErr=false;clearTimeout(timer);if($('status').textContent===DOWN)$('status').textContent=''}else S.dbReady=true;renderAll();if(!snap.metadata.fromCache){setTimeout(async()=>{learnSync();await grMigrateAll();stMigrate()},800);clearTimeout(S.ctT);S.ctT=setTimeout(countryFill,2500)}},()=>{clearTimeout(timer);down()});
+  const start=()=>{if(S.dbReady&&!S.dataErr)return;S.dbReady=true;S.dataErr=false;clearTimeout(timer);if($('status').textContent===DOWN)$('status').textContent=''};
+  db.collection('apps').onSnapshot(snap=>{
+    const before=S.appsInit&&S.apps;S.appsInit=true;
+    S.apps=new Map(snap.docs.map(d=>{const a={...d.data(),id:d.id};if(a.position)a.position=plainPos(a.position);return[d.id,a]}));
+    for(const a of S.apps.values()){if(before&&!before.has(a.id))setTimeout(()=>jobAuto(a.id),1500);if(a.pending)setTimeout(()=>fillPending(a.id),800)}
+    start();renderAll();
+    setTimeout(async()=>{learnSync();await grMigrateAll();stMigrate()},800);clearTimeout(S.ctT);S.ctT=setTimeout(countryFill,2500);
+  },()=>{clearTimeout(timer);down()});
 })();
 }
 

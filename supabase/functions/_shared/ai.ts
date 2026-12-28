@@ -63,8 +63,9 @@ export async function checkInvite(uid: string): Promise<void> {
 export async function askKey(uid: string): Promise<{ key: string; central: boolean }> {
   const central = Deno.env.get("GEMINI_API_KEY");
   if (central) {
+    const sum = spent(uid); // läuft neben der Prüfung der Einladung her
     await checkInvite(uid);
-    const s = await spent(uid);
+    const s = await sum;
     if (s) {
       const over = overLimit(s, limits());
       if (over) throw new AiError("ai_limit", over === "user" ? "Your AI limit for this month is used up" : "The app's AI budget for this month is used up", 402);

@@ -96,8 +96,6 @@ export function openPop(e,anchor){
 export function initShell(){
 $('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeDetail()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scrim').classList.contains('on')&&!$('as').contains(e.target))closeDetail()});
-
-(async()=>{const d=await window.claude?.use?.('desktop');try{const s=await d?.install?.state();if(s==='available'){const b=$('installBtn');b.style.display='';b.onclick=()=>d.install.request()}else if(s==='installed'&&d.install.open){const b=$('installBtn');b.style.display='';b.textContent='Open Mac app';b.onclick=()=>d.install.open()}}catch(e){}})();
 }
 
 

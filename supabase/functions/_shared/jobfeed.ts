@@ -47,7 +47,7 @@ async function direct(): Promise<string[]> {
 
 /** Liefert den Stand der gemeinsamen Stellen und sucht vorher neu, wenn es an der Zeit ist. Wirft nur, wenn die Tabellen fehlen. */
 export async function freshJobs(): Promise<string> {
-  const paid = await search(), free = await boardsAt().catch(() => "");
+  const [paid, free] = await Promise.all([search(), boardsAt().catch(() => "")]);
   return free ? paid + "|" + free : paid;
 }
 async function search(): Promise<string> {
@@ -89,8 +89,18 @@ async function search(): Promise<string> {
   }
 }
 
-/** Alle offenen Stellen. Direkt gelesene Listen sind vollständig, dort zählt nur, ob die Stelle noch dabei ist, bei der bezahlten Suche auch das Alter. */
-export async function openJobs() {
+type Jobs = ReturnType<typeof R.jobOf>[];
+const KEEP = 5 * 60000;
+let kept: { stamp: string; until: number; jobs: Promise<Jobs> } | undefined;
+/** Alle offenen Stellen, fünf Minuten je Instanz gemerkt: Jeder Start der App fragt danach. Hat sich der Stand (freshJobs) geändert, wird neu gelesen. Nur lesen, die Liste gehört allen. */
+export function openJobs(stamp?: string): Promise<Jobs> {
+  if (kept && kept.until > Date.now() && (stamp === undefined || stamp === kept.stamp)) return kept.jobs;
+  const mine = kept = { stamp: stamp ?? "", until: Date.now() + KEEP, jobs: readJobs() };
+  mine.jobs.catch(() => { if (kept === mine) kept = undefined; });
+  return mine.jobs;
+}
+/** Direkt gelesene Listen sind vollständig, dort zählt nur, ob die Stelle noch dabei ist, bei der bezahlten Suche auch das Alter. */
+async function readJobs(): Promise<Jobs> {
   const db = admin(), since = (days: number) => new Date(Date.now() - days * R.DAY).toISOString(), out: any[] = [];
   const list = async (q: (from: number) => any) => { for (let i = 0; i < 25; i++) { const { data, error } = await q(i * 1000); if (error) throw error; out.push(...data ?? []); if ((data ?? []).length < 1000) return; } };
   const base = () => db.from("shared_jobs").select("id,source,url,title,company,cities,language,level,facts,posted_at,valid_until,first_seen").is("gone_at", null).order("posted_at", { ascending: false }).order("id");
@@ -102,6 +112,6 @@ export async function stillOpen<T extends { job: { id: string | number; url: str
   const gone = new Set((await Promise.all(picks.map(async ({ job }) => {
     try { const r = await fetch(job.url, { signal: AbortSignal.timeout(5000) }); await r.body?.cancel(); return r.status === 404 || r.status === 410 ? String(job.id) : ""; } catch { return ""; }
   }))).filter(Boolean));
-  if (gone.size) { const { error } = await admin().from("shared_jobs").update({ gone_at: new Date().toISOString() }).in("id", [...gone].map(Number)); if (error) console.log("gone not saved", error.message); }
+  if (gone.size) { kept = undefined; const { error } = await admin().from("shared_jobs").update({ gone_at: new Date().toISOString() }).in("id", [...gone].map(Number)); if (error) console.log("gone not saved", error.message); }
   return picks.filter((p) => !gone.has(String(p.job.id)));
 }

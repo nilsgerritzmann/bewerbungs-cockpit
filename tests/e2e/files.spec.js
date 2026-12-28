@@ -1,19 +1,30 @@
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { APPS, mockBackend } from "./helpers.js";
 
-// Der „Reload“-Knopf in den Einstellungen lädt eine feste Dateiliste neu (web/js/settings.js).
-// Dieser Test stellt sicher, dass jede App-Datei in der Liste steht, damit nach einem Umbau keine Datei veraltet bleibt.
-const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+// index.html lädt alle Module vorab (Block "preload", schreibt scripts/release.sh).
+// Fehlt dort eine Datei, kommt sie erst spät, steht eine zu viel darin, lädt sie umsonst.
+test("Vorab geladen wird genau, was die App braucht", () => {
+  const html = fs.readFileSync("web/index.html", "utf8"), used = new Set();
+  const read = (url) => {
+    if (used.has(url)) return;
+    used.add(url);
+    const file = url.split("?")[0], js = fs.readFileSync("web/" + file, "utf8");
+    for (const m of file.startsWith("vendor/") ? [] : js.matchAll(/^\s*(?:import|export)\s[^;"']*?from\s*["'](\.[^"']+)["']/gm)) read(path.posix.join(path.posix.dirname(file), m[1]));
+  };
+  for (const m of html.matchAll(/<script type="module" src="([^"]+)"/g)) read(m[1]);
+  expect([...html.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]).sort()).toEqual([...used].sort());
+});
 
-test("Reload-Liste in settings.js enthält jede JS- und CSS-Datei der App", () => {
-  const src = fs.readFileSync("web/js/settings.js", "utf8");
-  const m = src.match(/const files = (\[[\s\S]*?\]);\n\s*await Promise\.all/);
-  expect(m, "Liste const files nicht gefunden").toBeTruthy();
-  const list = new Function("return " + m[1])();
-  const actual = [...walk("web/js"), ...walk("web/css"), "web/settings.css"].filter((f) => /\.(js|css)$/.test(f)).map((f) => f.replace(/^web\//, ""));
-  const missing = actual.filter((f) => !list.includes(f) && !/^(js|css)\/(admin|charts)\./.test(f)); // die Adminseite gehört nicht zur App
-  expect(missing).toEqual([]);
-  const stale = list.filter((f) => /\.(js|css)$/.test(f) && !fs.existsSync("web/" + f));
-  expect(stale).toEqual([]);
+test("Beim Start geht nichts an fremde Server, und die Dokumente kommen in einer Abfrage", async ({ page }) => {
+  const seen = [];
+  page.on("request", (r) => seen.push(r.url()));
+  await mockBackend(page, { docs: { "meta/profile": { name: "Test", done: true }, ...APPS } });
+  await page.goto("/");
+  await expect(page.locator("#board .card").first()).toBeVisible();
+  await page.waitForTimeout(500);
+  const own = new URL(page.url()).origin;
+  expect(seen.filter((u) => !u.startsWith(own) && !/^(data|blob):|\.supabase\.co\//.test(u))).toEqual([]);
+  expect(seen.filter((u) => /documents\?.*[?&]or=/.test(u) && !u.includes("events")).length).toBe(1);
 });

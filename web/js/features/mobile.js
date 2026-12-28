@@ -109,7 +109,8 @@ function row(a){
 const hit=(a,q)=>(a.company+' '+(a.position||'')+' '+(a.learnings||'')).toLowerCase().includes(q);
 /* Für das Board: Reiter Active, Saved und Rejected, darunter eine Liste nach Phasen. Die Suche geht über alle Phasen. */
 export function renderList(b){
-  const n=ks=>ks.reduce((s,k)=>s+cardsOf(k).length,0);
+  const cnt={};for(const a of S.apps.values())cnt[a.phase]=(cnt[a.phase]||0)+1;
+  const n=ks=>ks.reduce((s,k)=>s+(cnt[k]||0),0);
   if(!TABS.some(t=>t[0]===S.mTab))S.mTab=n(TABS[0][2])||!n(['merkliste'])?'active':'merkliste';
   if(S.mTab==='absage'&&!n(['absage']))S.mTab='active';
   const q=S.mQ==null?null:S.mQ.trim().toLowerCase(),typing=document.activeElement===$('mQ')&&$('mQ')?$('mQ').selectionStart:null;
@@ -133,7 +134,7 @@ export function phaseRow(a){
 
 /* ---------- Practice ---------- */
 export function renderPractice(){
-  const box=$('pracP');if(!box)return;
+  const box=$('pracP');if(!box||!MOB.matches)return; // die Seite gibt es nur am Handy
   const q=$('mSQ')?$('mSQ').value:'',typing=!!$('mSQ')&&document.activeElement===$('mSQ');box.textContent='';
   const wk=S.daily.week||{},done=Object.keys(wk).filter(k=>k>=iso(monday)&&wk[k]).length,wd=Math.min(5,((now.getDay()+6)%7)+1);
   const m=el('div','mcard mmath'),mt=el('div','mmt');mt.append(el('b','','Mental math'),el('span','note',wk[today]?'Done today':done+' of '+wd+' weekdays'));
@@ -156,5 +157,5 @@ export function initMobile(){
   const seen=new MutationObserver(syncNav);
   seen.observe($('scrim'),{attributes:true,attributeFilter:['class']});seen.observe($('drawer'),{attributes:true,attributeFilter:['class','aria-label']});
   seen.observe(document.body,{childList:true}); // Settings bringt ein eigenes Fenster mit
-  MOB.addEventListener('change',syncNav);
+  MOB.addEventListener('change',()=>{syncNav();renderPractice()});
   syncNav();renderPractice()}

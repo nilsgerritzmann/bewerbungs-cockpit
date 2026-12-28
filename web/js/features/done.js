@@ -25,6 +25,6 @@ export function initDone(){
 S.done=S.done||{};
 (async()=>{
   const db=await getDb();if(!db)return;
-  db.doc('meta/done').onSnapshot(s=>{const d=s.data()||{};S.done=JSON.parse(JSON.stringify(d.ids||{}));S.doneAuto=JSON.parse(JSON.stringify(d.auto||{}));renderToday();renderStats()},()=>{});
+  db.doc('meta/done').onSnapshot(s=>{const d=s.data()||{};S.done=d.ids||{};S.doneAuto=d.auto||{};renderToday();renderStats()},()=>{});
 })();
 }

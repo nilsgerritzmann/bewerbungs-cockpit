@@ -540,7 +540,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('as').hidden&&(!
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.doc('meta/assistant').onSnapshot(s=>{S.rules=JSON.parse(JSON.stringify((s.data()||{}).rules||[]));renderVorg()},()=>{});
-  db.doc('meta/chat').onSnapshot(s=>{if(S.chatBusy)return;const msgs=(s.data()||{}).msgs||[];S.chat=JSON.parse(JSON.stringify(msgs));renderChat();resumeDraft()},()=>{});
+  db.doc('meta/assistant').onSnapshot(s=>{S.rules=(s.data()||{}).rules||[];renderVorg()},()=>{});
+  db.doc('meta/chat').onSnapshot(s=>{if(S.chatBusy)return;S.chat=(s.data()||{}).msgs||[];renderChat();resumeDraft()},()=>{});
 })();
 }

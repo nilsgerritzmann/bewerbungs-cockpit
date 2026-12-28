@@ -1,5 +1,5 @@
 // Mail-Scan und Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.204';
+import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today, within } from '../core/util.js?v=1.3.204';
 import { S } from '../core/state.js?v=1.3.204';
 import { anorm } from './calendar.js?v=1.3.204';
 import { APP_WORDS, inboxQueries, mailCoMatch } from './mailquery.js?v=1.3.204';
@@ -137,10 +137,10 @@ export async function mailScan(force){
   mailBusy=true;confLast=Date.now();if(full)mailLast=Date.now();const st=$('status');
   try{
     if(full)st.textContent='Reading mails…';
-    const doc=await new Promise(res=>{let un=null,d=false;const fin=v=>{if(d)return;d=true;res(v);try{un&&un()}catch(e){}};un=S.db.doc('meta/mailSeen').onSnapshot(x=>fin(x&&x.data?(x.data()||{}):{}),()=>fin('err'));setTimeout(()=>fin('err'),8000)});
+    const doc=await within(S.db.doc('meta/mailSeen').get(),8000).then(x=>x.data()||{},()=>'err');
     if(doc==='err'){if(full)st.textContent='Mails could not be checked right now.';return}
     const cut=new Date(now);cut.setDate(cut.getDate()-30);const c30=iso(cut);
-    const seen={};for(const [k,v] of Object.entries(JSON.parse(JSON.stringify(doc.ids||{}))))if(v>=c30)seen[k]=v;
+    const seen={};for(const [k,v] of Object.entries(doc.ids||{}))if(v>=c30)seen[k]=v;
     const find=(query,pageSize)=>mcpCall('Gmail','search_threads',{query,pageSize,view:'THREAD_VIEW_SUMMARY'}).then(r=>(r&&r.threads)||[]);
     const [inbox,conf]=await Promise.all([full?Promise.all(inboxQueries([...S.apps.values()].flatMap(a=>[a.company,a.tab])).map(q=>find(q,40))).then(l=>l.flat()):[],full?find(CONF_Q,30).catch(()=>[]):find(CONF_Q,30)]);
     try{localStorage.setItem(CONF_KEY,String(Date.now()))}catch(e){}
@@ -251,7 +251,6 @@ export async function mailOf(s){
   const m=ms.find(v=>(v.id||v.messageId)===s.msgId)||ms[ms.length-1];if(!m)return null;
   c={from:String(m.sender||''),date:String(m.date||''),subject:String(m.subject||''),text:String(m.plaintextBody||m.snippet||'').replace(/\r/g,'').trim().slice(0,6000)};S.mailCache.set(ck,c);return c;
 }
-const isoMin=d=>iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
 async function sgLoad(s,sum,body,act){
   try{
     if(!s.threadId){
@@ -320,6 +319,6 @@ if(pk){S.sgI=Number(pk.dataset.sgpick);renderSugg();const f=$('sugg').querySelec
   const db=await getDb();if(!db)return;
 
   db.collection('suggestions').onSnapshot(snap=>{S.sugg=snap.docs.map(d=>({...d.data(),id:d.id}));renderSugg()},()=>{});
-  db.doc('meta/learnings').onSnapshot(s=>{const d=s.data()||{};S.learn=JSON.parse(JSON.stringify(Array.isArray(d.items)?d.items:[]));S.learnDone=JSON.parse(JSON.stringify(Array.isArray(d.done)?d.done:[]));if(!(s.metadata&&s.metadata.fromCache)){S.learnReady=true;setTimeout(learnSync,2000)}if(S.open)ndLearn(S.apps.get(S.open))},()=>{});
+  db.doc('meta/learnings').onSnapshot(s=>{const d=s.data()||{};S.learn=Array.isArray(d.items)?d.items:[];S.learnDone=Array.isArray(d.done)?d.done:[];S.learnReady=true;setTimeout(learnSync,2000);if(S.open)ndLearn(S.apps.get(S.open))},()=>{});
 })();
 }

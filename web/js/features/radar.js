@@ -399,7 +399,7 @@ $('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rChk
   const db=await getDb();
   if(!db){S.radarErr='The job radar is not available right now. Sign in again.';S.radarLoaded=true;renderRadarBtn();renderRadar();return}
   const show=snap=>{
-    S.radarDocs=snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]);compose();
+    S.radarDocs=snap.docs.map(d=>[d.id,d.data()||{}]);compose();
     S.radarErr=null;S.radarLoaded=true;S.radarAt=Date.now();renderRadarBtn();renderRadar();
   };
   S.radarLoad=async()=>show(await db.collection('radar').get()); // nach dem Füllen sofort zeigen, die Live-Meldung kann ausbleiben

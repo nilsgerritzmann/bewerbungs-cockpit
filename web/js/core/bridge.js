@@ -10,9 +10,9 @@ export async function getSample(){const s=cockpit.sample;if(!s)return null;retur
 export const newUse=u=>({run:Math.random().toString(36).slice(2,12),...u});
 export const tagged=(s,u)=>{const use=newUse(u);return s&&Object.assign((p,o)=>s(p,{...o,use}),{use})};
 const mcpShim={callTool:async(server,tool,input)=>({payload:await cockpit.google(server,tool,input)}),
-  /* wie der frühere Connector: ruft sofort ab und danach alle refetchInterval Millisekunden, meldet {type:'data',result:{payload}} oder {type:'error',error:{code}} */
-  watchTool(server,tool,input,cb,o){let off=false;const run=async()=>{if(off)return;try{const payload=await cockpit.google(server,tool,typeof input==='function'?input():input);if(!off)cb({type:'data',result:{payload}})}catch(e){if(!off)cb({type:'error',error:{code:e&&e.code||'tool_error',message:String(e&&e.message||e)}})}};
-    run();const iv=o&&o.refetchInterval?setInterval(run,o.refetchInterval):0;const vis=()=>{if(!document.hidden)run()};document.addEventListener('visibilitychange',vis);return Object.assign(()=>{off=true;clearInterval(iv);document.removeEventListener('visibilitychange',vis)},{refresh:run})}};
+  /* ruft sofort ab, danach alle refetchInterval Millisekunden und beim Zurückkommen in die App (höchstens einmal je Minute, nie im Hintergrund), meldet {type:'data',result:{payload}} oder {type:'error',error:{code}} */
+  watchTool(server,tool,input,cb,o){let off=false,at=0;const run=async()=>{if(off)return;at=Date.now();try{const payload=await cockpit.google(server,tool,typeof input==='function'?input():input);if(!off)cb({type:'data',result:{payload}})}catch(e){if(!off)cb({type:'error',error:{code:e&&e.code||'tool_error',message:String(e&&e.message||e)}})}};
+    run();const iv=o&&o.refetchInterval?setInterval(()=>{if(!document.hidden)run()},o.refetchInterval):0;const vis=()=>{if(!document.hidden&&Date.now()-at>6e4)run()};document.addEventListener('visibilitychange',vis);return Object.assign(()=>{off=true;clearInterval(iv);document.removeEventListener('visibilitychange',vis)},{refresh:run})}};
 /* wartet, bis die Anmeldung steht (cockpit.dbP wird dann aufgelöst) */
 export async function getMcp(){await cockpit.dbP;return mcpShim}
 

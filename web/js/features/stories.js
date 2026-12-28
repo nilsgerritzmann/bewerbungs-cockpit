@@ -520,6 +520,6 @@ S.stories=[];S.storyMeta={migrated:{}};S.storiesReady=false;S.storyView=null;
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.doc('meta/stories').onSnapshot(s=>{const d=s.data()||{};S.stories=JSON.parse(JSON.stringify(Array.isArray(d.items)?d.items:[]));S.storyMeta={migrated:JSON.parse(JSON.stringify(d.migrated||{}))};S.storiesReady=true;renderPractice();if(S.storyView)S.storyView();setTimeout(stMigrate,1200)},()=>{});
+  db.doc('meta/stories').onSnapshot(s=>{const d=s.data()||{};S.stories=Array.isArray(d.items)?d.items:[];S.storyMeta={migrated:d.migrated||{}};S.storiesReady=true;renderPractice();if(S.storyView)S.storyView();setTimeout(stMigrate,1200)},()=>{});
 })();
 }

@@ -202,7 +202,7 @@ export function initCalendar(){S.drag=null;S.justDrag=0;
   if(!mcp){S.calErr='Calendar is not available in this view.';renderToday();return}
   const range=()=>{tickNow();return{startTime:iso(monday)+'T00:00:00',endTime:iso(WEND)+'T00:00:00',orderBy:'startTime',pageSize:250}}; // bei jedem Abruf neu, die App bleibt oft über Nacht offen
   const w=mcp.watchTool('Google Calendar','list_events',range,ev=>{
-    if(ev.type==='data'){S.calErr=ev.result.payload&&ev.result.payload.reauth?'Reconnect Google in the settings under Extras.':null;S.events=JSON.parse(JSON.stringify(evList(ev.result.payload)||[]));renderTop();renderToday();renderStats();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
+    if(ev.type==='data'){S.calErr=ev.result.payload&&ev.result.payload.reauth?'Reconnect Google in the settings under Extras.':null;S.events=evList(ev.result.payload);renderTop();renderToday();renderStats();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
     else{const c=ev.error.code;S.calErr=c==='not_in_manifest'||c==='approval_required'?'Calendar access is not enabled for the cockpit.':'Calendar is not reachable right now.';renderToday();renderStats()}},{refetchInterval:300000});S.calFetch=w.refresh;
 })();
 }

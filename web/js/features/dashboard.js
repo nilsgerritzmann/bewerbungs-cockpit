@@ -13,14 +13,16 @@ import { askGmail, gmailHint, googleOn } from './extras.js?v=1.3.204';
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
 export function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}
 async function loadDay(ds){if(S.dayLoading.has(ds))return;S.dayLoading.add(ds);
-  try{const n=new Date(ds+'T00:00:00');n.setDate(n.getDate()+1);const r=await mcpCall('Google Calendar','list_events',{startTime:ds+'T00:00:00',endTime:iso(n)+'T00:00:00',orderBy:'startTime',pageSize:100});S.dayCache.set(ds,JSON.parse(JSON.stringify(evList(r)||[])));S.dayErr.delete(ds);if(r&&r.reauth)S.dayErr.set(ds,'Reconnect Google in the settings under Extras.')}
+  try{const n=new Date(ds+'T00:00:00');n.setDate(n.getDate()+1);const r=await mcpCall('Google Calendar','list_events',{startTime:ds+'T00:00:00',endTime:iso(n)+'T00:00:00',orderBy:'startTime',pageSize:100});S.dayCache.set(ds,evList(r));S.dayErr.delete(ds);if(r&&r.reauth)S.dayErr.set(ds,'Reconnect Google in the settings under Extras.')}
   catch(e){S.dayCache.set(ds,[]);S.dayErr.set(ds,'This day could not be loaded.')}
   S.dayLoading.delete(ds);renderToday()}
 /* Tage, die nicht geladen werden konnten, bekommen beim Blättern und bei neuer Verbindung einen neuen Versuch */
 const retryDays=()=>{for(const d of S.dayErr.keys())S.dayCache.delete(d);S.dayErr.clear()};
 export const goDay=n=>{S.dayOff=n;retryDays();closePop();renderToday()};
 /* Passt Titel plus Uhrzeit nicht in den Block, steht alles in einer Zeile mit … statt halb abgeschnitten. Der Tooltip zeigt den ganzen Namen. */
-function fitBlk(el,e){if(el.scrollHeight<=el.clientHeight)return;el.classList.add('one');if(e&&e.summary&&!el.title.startsWith(e.summary))el.title=e.summary+' · '+el.title}
+/* Erst alle messen, dann alle ändern, sonst rechnet der Browser das Layout für jeden Block neu */
+const fitBlks=l=>l.filter(([el])=>el.scrollHeight>el.clientHeight).forEach(([el,e])=>{el.classList.add('one');if(e.summary&&!el.title.startsWith(e.summary))el.title=e.summary+' · '+el.title});
+function drawHours(hrs,lane,H0,H1,ph,top){let a='',b='';for(let h=H0;h<=H1;h++){const y=top+(h-H0)*ph;a+='<div class="hl" style="top:'+(y-8)+'px">'+h+':00</div>';b+='<div class="hr" style="top:'+y+'px"></div>'}hrs.innerHTML=a;lane.innerHTML=b}
 export function renderToday(){
   if((S.drag&&S.drag.moved)||S.mk)return;
   if(MOB.matches){renderDay();return}
@@ -31,14 +33,14 @@ export function renderToday(){
   const hEnd=x=>x.en?(x.en>=t1?24:x.en.getHours()+x.en.getMinutes()/60):x.s.getHours()+x.s.getMinutes()/60+1;
   const H0=Math.min(10,...evs.map(x=>x.s.getHours())),H1=Math.min(24,Math.max(18,...evs.map(x=>Math.ceil(hEnd(x))))),lane=$('lane'),hrs=$('hrs');
   const hh=lane.clientHeight||380;const ph=hh/(H1-H0);S.tl={H0,H1,ph};
-  hrs.innerHTML='';lane.innerHTML='';
-  for(let h=H0;h<=H1;h++){const y=(h-H0)*ph;hrs.insertAdjacentHTML('beforeend','<div class="hl" style="top:'+(y-8)+'px">'+h+':00</div>');lane.insertAdjacentHTML('beforeend','<div class="hr" style="top:'+y+'px"></div>')}
+  drawHours(hrs,lane,H0,H1,ph,0);
   {const ds=iso(t0),ad=$('allDay');ad.textContent='';
     (src||[]).forEach(e=>{const sd=e.start&&e.start.date;if(!sd)return;const ed=(e.end&&e.end.date)||sd;if(!(ds===sd||(ds>sd&&ds<ed)))return;const b=document.createElement('button');b.type='button';b.className='k-'+kind(e.summary);b.textContent=e.summary||'All day';b.title=e.summary||'';b.onclick=()=>openPop(e,b);ad.append(b)});
     ad.hidden=!ad.childElementCount}
+  const fit=[];
   evs.forEach(({e,s,en})=>{const a=Math.max(H0,s.getHours()+s.getMinutes()/60);const b=Math.min(H1,en?en.getHours()+en.getMinutes()/60:a+1);if(b<=H0||a>=H1)return;
     const id=e.id||e.eventId||'';const lock=(e.attendees||[]).length>1||!id;const el=document.createElement('div');el.className='blk k-'+kind(e.summary)+((S.done||{})[id]?' done':'')+(lock?'':' mv');el.dataset.ev=id;el.tabIndex=0;el.setAttribute('role','button');el.title=lock?'Click for options':'Click for options, drag to move';el.style.top=((a-H0)*ph+2)+'px';el.style.height=Math.max(18,(b-a)*ph-4)+'px';
-    const bb=document.createElement('b');bb.style.fontWeight='600';bb.textContent=((S.done||{})[id]?'✓ ':'')+(e.summary||'Event');el.append(bb,' '+pad(s.getHours())+':'+pad(s.getMinutes()));lane.append(el);fitBlk(el,e)});
+    const bb=document.createElement('b');bb.style.fontWeight='600';bb.textContent=((S.done||{})[id]?'✓ ':'')+(e.summary||'Event');el.append(bb,' '+pad(s.getHours())+':'+pad(s.getMinutes()));lane.append(el);fit.push([el,e])});fitBlks(fit);
   if(isT){const nx=evs.find(x=>kind(x.e.summary)==='meet'&&hEnd(x)>new Date().getHours()+new Date().getMinutes()/60);const id=nx&&(nx.e.id||nx.e.eventId);if(id)[...lane.querySelectorAll('.blk')].find(b=>b.dataset.ev===id)?.classList.add('upnext')}
   const cn=new Date(),nh=cn.getHours()+cn.getMinutes()/60;if(isT&&nh>H0&&nh<H1)lane.insertAdjacentHTML('beforeend','<div class="now" style="top:'+((nh-H0)*ph)+'px"></div>');
   const off=Math.round((t0-new Date(today+'T00:00:00'))/864e5);
@@ -77,8 +79,8 @@ function renderWeek(){
   const all=cols.flatMap(c=>c.evs);
   const H0=Math.min(8,...all.map(x=>x.s.getHours())),H1=Math.min(24,Math.max(18,...all.map(x=>Math.ceil(hEnd(x)))));
   const lane=$('lane'),hrs=$('hrs'),HH=46;const ph=Math.max(10,((lane.clientHeight||380)-HH)/(H1-H0));S.tl={H0,H1,ph};
-  hrs.innerHTML='';lane.innerHTML='';
-  for(let h=H0;h<=H1;h++){const y=HH+(h-H0)*ph;hrs.insertAdjacentHTML('beforeend','<div class="hl" style="top:'+(y-8)+'px">'+h+':00</div>');lane.insertAdjacentHTML('beforeend','<div class="hr" style="top:'+y+'px"></div>')}
+  drawHours(hrs,lane,H0,H1,ph,HH);
+  const fit=[];
   cols.forEach((c,k)=>{
     const isT=iso(c.d)===today;const col=document.createElement('div');col.className='wcol'+(isT?' td':'');col.style.left=(k*100/7)+'%';col.style.width=(100/7)+'%';
     const hd=document.createElement('div');hd.className='wh';const b=document.createElement('b');b.textContent=WN[k]+' '+c.d.getDate();hd.append(b);
@@ -87,9 +89,9 @@ function renderWeek(){
     c.evs.forEach(({e,s,en})=>{const a=Math.max(H0,s.getHours()+s.getMinutes()/60);const b2=Math.min(H1,hEnd({s,en}));if(b2<=H0||a>=H1)return;
       const id=e.id||e.eventId||'';const el=document.createElement('div');el.className='blk k-'+kind(e.summary)+((S.done||{})[id]?' done':'');el.dataset.ev=id;el.tabIndex=0;el.setAttribute('role','button');el.title=(e.summary||'Event')+' (click for options)';
       el.style.top=(HH+(a-H0)*ph+2)+'px';el.style.height=Math.max(18,(b2-a)*ph-4)+'px';
-      const bb=document.createElement('b');bb.style.fontWeight='600';bb.textContent=((S.done||{})[id]?'✓ ':'')+(e.summary||'Event');el.append(bb,' '+pad(s.getHours())+':'+pad(s.getMinutes()));col.append(el)});
+      const bb=document.createElement('b');bb.style.fontWeight='600';bb.textContent=((S.done||{})[id]?'✓ ':'')+(e.summary||'Event');el.append(bb,' '+pad(s.getHours())+':'+pad(s.getMinutes()));col.append(el);fit.push([el,e])});
     if(isT){const cn=new Date(),nh=cn.getHours()+cn.getMinutes()/60;if(nh>H0&&nh<H1){const nl=document.createElement('div');nl.className='now';nl.style.top=(HH+(nh-H0)*ph)+'px';nl.style.left='0';col.append(nl)}}
-    lane.append(col);const own=c.evs.map(x=>x.e);col.querySelectorAll('.blk').forEach(el=>fitBlk(el,own.find(e=>(e.id||e.eventId||'')===el.dataset.ev)))});
+    lane.append(col)});fitBlks(fit);
   const we=new Date(ws);we.setDate(we.getDate()+6);
   $('todayH').textContent='Week '+isoWk(ws)+' · '+ws.getDate()+' '+MN[ws.getMonth()]+' to '+we.getDate()+' '+MN[we.getMonth()];
   $('dToday').disabled=iso(ws)===iso(monday);

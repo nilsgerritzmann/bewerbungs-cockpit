@@ -210,6 +210,6 @@ export function initDetail(){
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.collection('starts').onSnapshot(snap=>{S.starts=new Map(snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]));if(!S.startsReady){S.startsReady=true;resumeLetters()}if(S.open)renderStart(S.apps.get(S.open)||{})},()=>{});
+  db.collection('starts').onSnapshot(snap=>{S.starts=new Map(snap.docs.map(d=>[d.id,d.data()||{}]));if(!S.startsReady){S.startsReady=true;resumeLetters()}if(S.open)renderStart(S.apps.get(S.open)||{})},()=>{});
 })();
 }

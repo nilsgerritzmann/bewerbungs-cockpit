@@ -10,9 +10,9 @@ export const cors = {
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-export function admin() {
-  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-}
+let db: ReturnType<typeof createClient<any>> | undefined;
+/** Datenbankzugang des Servers. Er kennt keinen angemeldeten Nutzer, deshalb reicht einer je Instanz. */
+export const admin = () => db ??= createClient<any>(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
 
 /** Liefert die Nutzer-ID aus dem Login-Token oder null. */
 export async function userIdFrom(req: Request): Promise<string | null> {

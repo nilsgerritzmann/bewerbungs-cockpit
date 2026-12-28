@@ -124,9 +124,8 @@ async function gmail(uid: string, tool: string, i: any) {
       }
       const body = btoa(String.fromCharCode(...new TextEncoder().encode(String(i.body ?? "")))).replace(/(.{76})/g, "$1\r\n");
       lines.push("Subject: " + mime(String(i.subject ?? "")), "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", body);
-      const d = await gfetch(uid, `${GM}/drafts`, { method: "POST", body: JSON.stringify({ message: { raw: b64urlStr(lines.join("\r\n")), ...(threadId ? { threadId } : {}) } }) });
+      const [d, me] = await Promise.all([gfetch(uid, `${GM}/drafts`, { method: "POST", body: JSON.stringify({ message: { raw: b64urlStr(lines.join("\r\n")), ...(threadId ? { threadId } : {}) } }) }), gfetch(uid, `${GM}/profile`).catch(() => null)]);
       // Mit authuser öffnet der Link das verbundene Konto, auch wenn im Browser mehrere Google-Konten angemeldet sind
-      const me = await gfetch(uid, `${GM}/profile`).catch(() => null);
       return { id: d.id, viewUrl: `https://mail.google.com/mail/${me?.emailAddress ? "?authuser=" + encodeURIComponent(me.emailAddress) : "u/0/"}#drafts?compose=${d.message?.id ?? ""}` };
     }
   }
@@ -334,7 +333,8 @@ async function web(uid: string, tool: string, i: any, gate: Gate = noGate) {
     const results: { url: string; title: string; excerpts: string[]; full_content: string }[] = [];
     if (i.raw) { // Wortlaut der Seite, ohne Gemini
       const whys: string[] = [];
-      for (const u of urls) { const x = i.raw === "only" || i.raw === "render" ? await readJob(u, i.raw === "render", gate) : { ...(await directRead(u)), via: "direct" }; if (!x.text && x.why) whys.push(x.why); if (x.text) results.push({ url: u, title: "", excerpts: [x.text.slice(0, 18000)], full_content: x.text.slice(0, 18000), ...(x.job ? { job: x.job } : {}), ...(x.why ? { why: x.why } : {}), via: x.via } as any); }
+      const pages = await Promise.all(urls.map(async (u) => i.raw === "only" || i.raw === "render" ? await readJob(u, i.raw === "render", gate) : { ...(await directRead(u)), via: "direct" }));
+      for (const [n, u] of urls.entries()) { const x = pages[n]; if (!x.text && x.why) whys.push(x.why); if (x.text) results.push({ url: u, title: "", excerpts: [x.text.slice(0, 18000)], full_content: x.text.slice(0, 18000), ...(x.job ? { job: x.job } : {}), ...(x.why ? { why: x.why } : {}), via: x.via } as any); }
       if (!results.length && (i.raw === "only" || i.raw === "render")) throw new GoogleError("tool_error", "read failed: " + whys.join("; "), 502);
     }
     const rest = urls.filter((u) => !results.some((r) => r.url === u));
