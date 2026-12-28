@@ -101,7 +101,7 @@ export function prepSub(f,wd,rel){f=f||{};const dt=String(f.date||'');let d='',w
 /* Sucht im Kalender einen Termin um dieselbe Zeit, der zur Firma oder zu einem Interview passt. So entsteht kein doppelter Eintrag, wenn die Einladung schon im Kalender steht. */
 async function calTwin(a,start){
   const s=start.getTime(),from=new Date(s-3*3600e3),to=new Date(s+3*3600e3);
-  let evs=[];try{evs=evList(await mcpCall('Google Calendar','list_events',{startTime:locT(from),endTime:locT(to),orderBy:'startTime',pageSize:20}))}catch(e){evs=S.events||[]}
+  let evs;try{evs=evList(await mcpCall('Google Calendar','list_events',{startTime:locT(from),endTime:locT(to),orderBy:'startTime',pageSize:20}))}catch(e){evs=S.events||[]}
   return evs.find(e=>{const t=evTime(e,'start')||evTime(e,'startTime');if(!t||Math.abs(t.getTime()-s)>45*60e3)return false;const h=anorm(e.summary||'');return coMatch(a.company,h)||/interview|gespraech|kennenlern|call|teams|zoom/.test(h)})||null;
 }
 export async function addRound(s){
@@ -131,10 +131,6 @@ export async function addRound(s){
   toastUndo(name+' added'+(cal?', '+cal:''),async()=>{await S.db.doc('apps/'+a.id).update(before);if(evIdNew){try{await mcpCall('Google Calendar','delete_event',{eventId:evIdNew,notificationLevel:'NONE'});S.events=S.events.filter(e=>evId(e)!==evIdNew);calChanged()}catch(e){}}});
   return idx;
 }
-/* Prepare-Formular. Speichert jede Änderung nach 600 ms Pause in rounds[i].prep, flush sofort. */
-/* Kopfzeile der Vorbereitungsansichten: zurück, Umschalter Briefing, Plan, Overview, optional Extras, schließen. */
-function backBtn(to,fn){const b=el('button','ib','');b.type='button';b.title='Back to '+to;b.setAttribute('aria-label','Back to '+to);
-  b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5l-7 7 7 7"/></svg>';b.onclick=fn;return b}
 /* Kopf der Vorbereitung: Breadcrumb mit Schließen, dann drei Schritte mit Status */
 function prepCrumb(appId,idx){const a=S.apps.get(appId),r=a.rounds[idx];const bc=el('div','phbc');const nav=el('nav');nav.setAttribute('aria-label','Breadcrumb');
   const cr=(t,fn)=>{const b=el('button','bcl',t);b.type='button';b.onclick=fn;return b};
@@ -162,17 +158,6 @@ export function prepHead(appId,idx,cur,editLink){
   const sub=prepSub(ps.facts,true,false)||a.position||'';const sb=el('div','note',sub);
   if(editLink){const ef=el('button','lnk','Edit facts');ef.type='button';ef.style.cssText='padding:0;min-height:0;height:auto;border:0;background:none;font:inherit;line-height:inherit;color:var(--blue);cursor:pointer';ef.onclick=()=>openPrep(appId,idx,'briefing');if(sub)sb.append(document.createTextNode(' · '));sb.append(ef)}
   hd.style.cssText='margin:6px 0 0';hd.append(ttl,sb);dh.append(prepCrumb(appId,idx),hd,prepSteps(appId,idx,cur));return dh}
-function segPill(sg){const pl=document.createElement('i');pl.className='pill';sg.prepend(pl);const place=(l,w)=>{pl.style.width=w+'px';pl.style.transform='translateX('+l+'px)'};const f=S.segFrom;S.segFrom=null;
-  if(f){pl.style.transition='none';place(f.l,f.w);sg.classList.add('sl')}
-  requestAnimationFrame(()=>{if(!sg.isConnected)return;const on=sg.querySelector('button.on');if(!on)return;if(!f){pl.style.transition='none';place(on.offsetLeft,on.offsetWidth);pl.offsetWidth;pl.style.transition='';sg.classList.add('sl')}else{pl.offsetWidth;pl.style.transition='';place(on.offsetLeft,on.offsetWidth)}})}
-function prepNav(appId,idx,cur,extra){
-  const a=S.apps.get(appId),ps=prepOf(a.rounds[idx]),hasP=!!(ps.plan&&ps.plan.topics);
-  const nav=el('div','noprint');nav.style.cssText='display:flex;gap:8px;margin-left:auto;align-items:center;flex:none';
-  nav.append(backBtn('application',()=>{S.open=appId;renderDetail()}));
-  if(ps.briefing&&hasP){const sg=el('div','seg');sg.setAttribute('role','group');
-    [['briefing','Briefing',()=>openBriefing(appId,idx)],['plan','Plan',()=>openPlan(appId,idx)],['overview','Overview',()=>openOverview(appId,idx)]].forEach(([k,lb,fn])=>{const b=el('button',k===cur?'on':'',lb);b.type='button';if(k===cur)b.setAttribute('aria-current','true');b.onclick=()=>{if(k===cur)return;const o=sg.querySelector('button.on'),ks=['briefing','plan','overview'];S.segFrom=o?{l:o.offsetLeft,w:o.offsetWidth}:null;const d=$('drawer');d.style.setProperty('--sw',(ks.indexOf(k)>ks.indexOf(cur)?'14px':'-14px'));d.classList.add('sw');clearTimeout(S.swT);S.swT=setTimeout(()=>d.classList.remove('sw'),400);fn()};sg.append(b)});nav.append(sg);segPill(sg)}
-  (extra||[]).forEach(e=>nav.append(e));
-  const x=el('button','ib','✕');x.setAttribute('aria-label','Close');x.onclick=closeDetail;nav.append(x);return nav}
 /* Glassdoor leitet Besucher aus Deutschland von .com auf .de um, behält aber den englischen Pfad. Das endet in "Seite nicht gefunden" (P&G, Nordson 20.12.).
    Deshalb Interview- und Bewertungsseiten gleich auf den deutschen Pfad umschreiben. */
 export function gdDe(u){const m=String(u||'').match(/^https:\/\/(?:www\.)?glassdoor\.[a-z.]+\/(Interview|Reviews)\/([^?#]+)$/);if(!m)return u;
@@ -258,7 +243,6 @@ export function openBriefing(appId,idx,tab0){
   const chip=(u,tx,extra)=>{const c=link(u,tx,'bch');if(extra)c.title=extra;return c};
   const srcLine=arr=>{const d=el('div','bsl');arr.forEach((s,i)=>{if(i)d.append(document.createTextNode(' · '));d.append(s)});return d};
   const gone=v=>{const d=el('div','bgone');d.append(el('span','tst draft','Not found'));if(v&&v.reason)d.append(el('div','note',gapWhy(v.reason)));return d};
-  const h2=t=>{const h=el('h2','',t);h.style.cssText='margin:0 0 8px;font-size:15px';return h};
   const facts=rows=>{const g=el('div','bfacts');rows.forEach(([lab,val,src])=>{g.append(el('span','note',lab));const v=el('div','bfv');
       if(miss(val))v.append(gone(val));else v.append(el('span','',typeof val==='object'?JSON.stringify(val):String(val)));
       if(src&&https(src)){v.append(document.createTextNode(' '));v.append(chip(src))}g.append(v)});return g};
@@ -286,7 +270,6 @@ export function openBriefing(appId,idx,tab0){
   const btns={};defs.forEach(([id,lb])=>{const b=el('button','',lb);b.type='button';b.setAttribute('role','tab');b.onclick=()=>show(id);btns[id]=b;tabs.append(b)});
 
   /* Reiter Interview */
-  const lab=(cd,t)=>{cd.append(el('span','blab',t))};
   const pInterview=()=>{const I=B.interview||{},w=el('div','bcol');
     const f=I.format||{};const s1=el('section');s1.append(hrow('Format'));s1.append(facts([['Length',f.length],['Type',f.type],['Case',f.case],['Language',f.language]]));w.append(s1);
     const PR=B.process,sp=el('section');sp.append(hrow('Process'));

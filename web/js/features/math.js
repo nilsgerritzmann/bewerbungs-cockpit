@@ -336,10 +336,8 @@ function errKind(a,g){
       if(sr.tag)s+=`<text x="${(e[0]+7).toFixed(1)}" y="${(e[1]+4).toFixed(1)}" style="fill:${sr.color};font-weight:600;font-size:13px">${sr.tag}</text>`}
     return s+'</svg>'}
   function renderKpi(){
-    const mins=Math.min(Math.floor((st.days[day()]||0)/60),20),n=st.total,ok=st.right,ds=dayStreak();
-    const lg=st.log||[],last=lg[lg.length-1],prev=lg[lg.length-2];
+    const mins=Math.min(Math.floor((st.days[day()]||0)/60),20),ds=dayStreak();
     const tile=(l,v,sub,bar)=>`<div><small>${l}</small><b>${v}</b>${bar!=null?`<span class="kbar"><i style="width:${bar}%"></i></span>`:''}<small>${sub}</small></div>`;
-    const cmp=last&&prev&&last.avg&&prev.avg?(last.avg<prev.avg?'faster than the session before':last.avg>prev.avg?'slower than the session before':'same as the session before'):'per correct answer';
     $('kpi').innerHTML=tile('Today',`${mins} / 20 min`,mins>=20?'done for today':`${20-mins} min to go`,Math.round(mins/20*100))
       +tile('Streak',ds?`${ds} ${ds===1?'day':'days'}`:'none yet',ds?'with the full 20 min':'practise 20 min to start one')
       ;
@@ -347,11 +345,6 @@ function errKind(a,g){
   function renderLevels(){
     $('levels').innerHTML=KS.map(k=>{const on=st.on[k],l=st.lvl[k],b=st.best[k];
       return `<div class="glv${on?'':' off'}"><span>${OPS[k].name}</span><span class="gseg" role="img" aria-label="Level ${l} of 10, best ${b}">${Array.from({length:10},(_,i)=>`<i class="${i<l?'c':i<b?'b':''}"></i>`).join('')}</span><span class="note">${on?`${l} / 10`:'off'}</span></div>`}).join('');
-  }
-  function renderSpeed(){
-    const lg=(st.log||[]).filter(x=>x.avg).slice(-14);
-    const svg=lineChart([{color:'var(--blue)',v:lg.map(x=>x.avg)}],lg.map(x=>dl(x.d)),{label:'Seconds per correct answer in each session',yfmt:v=>fmt(v,1)+' s',R:14});
-    $('speed').innerHTML=svg?svg:'<p class="note">Appears after your second session.</p>';
   }
   function renderLvh(){
     const lg=(st.log||[]).filter(x=>x.lv).slice(-14),cols=['var(--blue)','var(--org)','var(--grn)','var(--ink)'];
@@ -361,8 +354,7 @@ function errKind(a,g){
   }
   const sk=p=>!p||!p.n?'u':({new:'n',weak:'w',learning:'l',solid:'s'})[pstat(p)];
   const SKN={u:'Not tried yet',n:'Just started',w:'Needs work',l:'Getting there',s:'Solid'};
-  const cellText=(op,l)=>{const p=st.prof[op+l],nm=tname(op,l);if(!p||!p.n)return nm+': not tried yet.';const d=dnum()-(p.last||0);
-    return `${nm}: ${SKN[sk(p)]}.`};
+  const cellText=(op,l)=>{const p=st.prof[op+l],nm=tname(op,l);if(!p||!p.n)return nm+': not tried yet.';return `${nm}: ${SKN[sk(p)]}.`};
   function renderGrid(){
     let h='<div class="ghm"><span></span>'+Array.from({length:10},(_,i)=>`<span class="ghh">${i+1}</span>`).join('');
     for(const k of KS){h+=`<span class="ghr${st.on[k]?'':' off'}">${SH[k]} ${OPS[k].name}</span>`;
@@ -374,7 +366,7 @@ function errKind(a,g){
   $('grid').addEventListener('click',e=>{const b=e.target.closest('.gc');if(!b)return;gcell={op:b.dataset.op,l:Number(b.dataset.l)};renderGrid()});
   function renderWeak(){
     const wk=weakTypes().filter(x=>st.on[x.op]).slice(0,3);
-    $('weak').innerHTML=wk.length?wk.map(x=>{const p=st.prof[x.op+x.l];return `<div class="gwk"><span>${tname(x.op,x.l)}</span></div>`}).join(''):'<p class="note">Nothing right now. A task type that gets hard for you shows up here.</p>';
+    $('weak').innerHTML=wk.length?wk.map(x=>`<div class="gwk"><span>${tname(x.op,x.l)}</span></div>`).join(''):'<p class="note">Nothing right now. A task type that gets hard for you shows up here.</p>';
   }
   function renderErrs(){
     const from=new Date();from.setDate(from.getDate()-13);const f=day(from),es=(st.errs||[]).filter(x=>x.d>=f);
@@ -385,13 +377,10 @@ function errKind(a,g){
       +`<div style="margin-top:8px">${es.slice(-6).reverse().map(x=>`<div class="gwk"><span>${esc2(x.q)} = ${esc2(x.a)}</span><span class="note">you ${esc2(x.g)}</span></div>`).join('')}</div>`;
   }
   function renderFacts(){
-    const F=st.facts,d=dnum(),pool=factPool();
+    const F=st.facts,pool=factPool();
     if(!pool.length){$('facts').innerHTML='<p class="note">Switch on multiplication or division to practise the flashcards.</p>';return}
-    const sets=['ein','quad','bruch'].map(k=>{const ps=pool.filter(f=>f.set===k);return{k,n:ps.length,known:ps.filter(f=>F[f.id]&&F[f.id].b>=3).length,fresh:ps.filter(f=>!F[f.id]).length,shaky:ps.filter(f=>F[f.id]&&F[f.id].b<=1).map(flabel)}}).filter(x=>x.n);
-    const due=pool.filter(f=>F[f.id]&&(F[f.id].ag!=null||F[f.id].due<=d)).length,fresh=sets.reduce((s,x)=>s+x.fresh,0),sh=sets.flatMap(x=>x.shaky);
-    const kn=sets.reduce((s,x)=>s+x.known,0),tt=sets.reduce((s,x)=>s+x.n,0);$('facts').innerHTML=`<div class="gfc"><span>Known</span><span class="gbar2"><i style="width:${Math.round(kn/tt*100)}%"></i></span><span class="note">${kn} of ${tt}</span></div>`;return;void sets.map(x=>`<div class="gfc"><span>${SETNAME[x.k]}</span><span class="gbar2"><i style="width:${Math.round(x.known/x.n*100)}%"></i></span><span class="note">${x.known} of ${x.n}</span></div>`).join('')
-      +`<p class="note">A fact counts as known once you recalled it quickly several times. ${due?`${due} due for review today.`:'Nothing due today.'}${fresh?` ${fresh} not asked yet.`:''}</p>`
-      +(sh.length?`<p class="note">Still shaky: ${sh.slice(0,10).join(', ')}.</p>`:'');
+    const known=pool.filter(f=>F[f.id]&&F[f.id].b>=3).length;
+    $('facts').innerHTML=`<div class="gfc"><span>Known</span><span class="gbar2"><i style="width:${Math.round(known/pool.length*100)}%"></i></span><span class="note">${known} of ${pool.length}</span></div>`;
   }
   return{render(){renderKpi();renderLevels();renderLvh();renderGrid();renderWeak();renderErrs();renderFacts()}};
   })();

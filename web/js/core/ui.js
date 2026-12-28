@@ -49,7 +49,6 @@ export function openPop(e,anchor){
     else{const f=descFrag(e.description);if(f)dsc.append(f)}
     dsc.hidden=!dsc.childNodes.length};fillD();
   if(e.description===undefined&&id&&!e._dl){e._dl=1;mcpCall('Google Calendar','get_event',{eventId:id}).then(r=>{const x=r&&(r.event||r);if(x&&typeof x.description==='string'){e.description=x.description;if(dsc.isConnected)fillD()}}).catch(()=>{})}
-  const row=btns=>{const r=document.createElement('div');r.className='row';btns.forEach(([l,f,pri])=>{const b=document.createElement('button');b.type='button';b.className='btn'+(pri?' pri':'');b.textContent=l;b.onclick=()=>{closePop();f()};r.append(b)});p.append(r)};
   const big=(l,f,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn big '+(cls||'');b.textContent=l;b.onclick=()=>{closePop();f()};p.append(b)};
   big(done?'Mark as open':'Done',()=>setDone(e,!done),done?'sec':'pri');
   if(/kopfrechn|mental math/i.test(e.summary||''))big('▶ Start training',()=>openMath(),'sec');

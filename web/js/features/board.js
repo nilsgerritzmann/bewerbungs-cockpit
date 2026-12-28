@@ -1,5 +1,5 @@
 // Board: Pipeline, Kopfzeile, Archiv, Neue Stelle. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PH, PHN, days, esc, now, toast, today } from '../core/util.js?v=1.3.205';
+import { $, PH, days, esc, now, toast, today } from '../core/util.js?v=1.3.205';
 import { placeOf } from '../core/country.js?v=1.3.205';
 import { S } from '../core/state.js?v=1.3.205';
 import { evTime, kind } from './calendar.js?v=1.3.205';
@@ -22,7 +22,6 @@ export function modeInfo(){
 }
 
 export function renderTop(){
-  const all=[...S.apps.values()];
   const dn=!!(S.daily.week||{})[today];$('pracOk').hidden=$('mathOk').hidden=!dn;
   {const t='Practice'+(dn?', mental math done today':'');$('pracBtn').title=t;$('pracBtn').setAttribute('aria-label',t)}
   syncNav();renderPractice();
@@ -79,7 +78,7 @@ export const RM=matchMedia('(prefers-reduced-motion: reduce)');
 function animCol(k,d,old){
   if(RM.matches)return;
   const col=$('board').querySelector('[data-col="'+k+'"]');if(!col)return;
-  const card=col.querySelector('.card');const ease='cubic-bezier(.22,1,.36,1)';
+  const card=col.querySelector('.card');
   if(old&&card&&old.el.animate){const g=old.el;g.removeAttribute('data-open');g.setAttribute('aria-hidden','true');g.tabIndex=-1;
     Object.assign(g.style,{position:'absolute',left:old.x+'px',top:old.y+'px',width:old.w+'px',height:old.h+'px',margin:'0',pointerEvents:'none',zIndex:'59',transition:'none'});
     col.appendChild(g);
@@ -108,7 +107,7 @@ export function openNew(){
   dr.innerHTML='<div class="dh"><div class="dht"><h2>Save a new job</h2></div><div class="dha"><button class="ib" id="nX" aria-label="Close">✕</button></div></div><form id="nF"><div style="display:flex;flex-direction:column;gap:8px"><label class="lbl" for="nL">Link to the job posting</label><input id="nL" class="fld" type="url" placeholder="https://" required><div class="note warn" id="nE"></div></div><button class="btn pri nsave">Save to list</button><div class="nalt">No link? <button type="button" class="lnk" id="nM">Enter manually</button></div></form>';
   $('nM').onclick=()=>openManual({link:$('nL').value.trim()});
   $('nX').onclick=closeDetail;setTimeout(()=>$('nL')?.focus(),0);
-  $('nF').onsubmit=async e=>{e.preventDefault();const u=$('nL').value.trim();let host='';try{const x=new URL(u);if(x.protocol!=='https:'&&x.protocol!=='http:')throw 0;host=x.hostname.replace(/^www\./,'')}catch(err){$('nE').textContent='That is not a valid link';return}if(!S.db){$('nE').textContent='Saving is not possible right now';return}
+  $('nF').onsubmit=async e=>{e.preventDefault();const u=$('nL').value.trim();let host;try{const x=new URL(u);if(x.protocol!=='https:'&&x.protocol!=='http:')throw 0;host=x.hostname.replace(/^www\./,'')}catch(err){$('nE').textContent='That is not a valid link';return}if(!S.db){$('nE').textContent='Saving is not possible right now';return}
     const id='neu-'+Date.now().toString(36);
     try{await S.db.doc('apps/'+id).set({id,company:host,tab:host,position:'Being filled in',location:'',link:u,category:'Trainee',prio:'B',phase:'merkliste',pending:true,next:'',lastMove:today,createdAt:today,events:[],rounds:[],docs:[]});closeDetail();toast('Saved to list, filling in the details');setTimeout(()=>fillPending(id),1200)}catch(err){$('nE').textContent='Could not save'}};
 }

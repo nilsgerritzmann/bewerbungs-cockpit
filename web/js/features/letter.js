@@ -98,7 +98,7 @@ export function pickAddress(results,company,location){
   const esc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),vote=(m,k,h)=>{if(!m.has(k))m.set(k,new Set());m.get(k).add(h)};
   const A=/((?:[\p{L}][\p{L}.'’-]*[ ]){0,3}\p{L}[\p{L}.'’-]*)[ ](\d{1,4}(?:\s?[-–\/]\s?\d{1,4})?(?:\s?[a-z])?)(?:\s*[,•|·]\s*|\s*\n\s*|\s+)(?:D[- ])?(\d{5})\s+(\p{Lu}[\p{L}.-]+(?:[ ](?:am|an|der|im|bei|ob)(?=[ ]\p{L})[ ]?(?:der[ ])?\p{Lu}\p{L}+)?)/gu;
   for(const r of results||[]){
-    let host='';try{host=new URL(r.url).hostname.replace(/^www\./,'')}catch(e){continue}
+    let host;try{host=new URL(r.url).hostname.replace(/^www\./,'')}catch(e){continue}
     const t=[r.title,...(r.excerpts||[])].join('\n').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_\\]/g,'').replace(/[ \t]+/g,' ');
     if(!has(t,name))continue;
     const own=slug.length>2&&host.replace(/[^a-z0-9]/g,'').includes(slug);
@@ -236,7 +236,7 @@ const SKIP=/(^|\.)(kununu|glassdoor|indeed|stepstone|linkedin|xing|facebook|inst
 export function pickWeb(results,full){
   const company=groupOf(full),unit=company===one(full)?'':one(full).slice(company.length).replace(/\b(gmbh|ag|se|kg|mbh)\b/gi,'').toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim();
   const name=String(company||'').replace(/\s+(gmbh|ag|se|kg|kgaa|mbh|ohg|eg|&|co\.?|inc\.?|ltd\.?)(?=\s|$)/gi,'').trim().toLowerCase();if(name.length<2)return[];
-  return(results||[]).map(r=>{let host='';try{host=new URL(r.url).hostname}catch(e){return null}
+  return(results||[]).map(r=>{let host;try{host=new URL(r.url).hostname}catch(e){return null}
     const text=(r.excerpts||[]).join('\n').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[ \t]+/g,' ').trim().slice(0,2000);
     return SKIP.test(host)||text.length<80||!(r.title+' '+text).toLowerCase().includes(name)?null:{url:r.url,title:String(r.title||host).slice(0,120),text}}).filter(Boolean)
     /* Seiten über die Firma selbst vor Seiten über die Einheit, sonst weiß der Brief nur etwas über die Abteilung */

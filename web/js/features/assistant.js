@@ -18,7 +18,7 @@ import { rsLine } from './research.js?v=1.3.205';
 import { ownQueries } from './mailquery.js?v=1.3.205';
 import { logGmail } from './maillog.js?v=1.3.205';
 import { connectGoogle } from '../google.js?v=1.3.205';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.205';
+import { getDb, getMcp, getSample, newUse } from '../core/bridge.js?v=1.3.205';
 import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.205';
 
 export let CUR=null;
@@ -129,7 +129,7 @@ function asTools(poke,wish){
     if(!isoT.test(i.start)||!isoT.test(i.ende))throw new Error('Zeit bitte als YYYY-MM-DDTHH:MM:SS');
     {const nt=norm(i.titel);if(/(teil|modul|lernpfad)\s*\d/i.test(i.titel)){const now=Date.now();
       const dup=[...S.evCache.values()].find(x=>{const o=evShort(x);return o.id&&!o.ganztags&&!o.erledigt&&!o.teilnehmer&&norm(o.titel)===nt&&new Date(o.ende).getTime()<now});
-      if(dup){const r=await moveEv(dup,evId(dup),i.start,i.ende);return{id:evId(dup),hinweis:'Es gab schon einen verpassten Termin mit diesem Titel. Er wurde auf die neue Zeit verschoben, es wurde kein zweiter angelegt.'}}}}
+      if(dup){await moveEv(dup,evId(dup),i.start,i.ende);return{id:evId(dup),hinweis:'Es gab schon einen verpassten Termin mit diesem Titel. Er wurde auf die neue Zeit verschoben, es wurde kein zweiter angelegt.'}}}}
     const inp={summary:String(i.titel).slice(0,120),startTime:i.start,endTime:i.ende,notificationLevel:'NONE'};if(i.beschreibung)inp.description=String(i.beschreibung).slice(0,2000);
     const r=await mcpCall('Google Calendar','create_event',inp);const e0=r&&(r.event||r);const id=evId(e0);
     if(id){S.events.push({id,summary:inp.summary,start:{dateTime:i.start},end:{dateTime:i.ende}});calChanged()}

@@ -116,7 +116,7 @@ async function rsPart(part,a,r,log,extra){
         res=await p;log.searchOk=true;
         (res&&res.queries||[]).forEach(q=>log.queries.push(String(q)));
         urls=((res&&res.results)||[]).map(x=>x&&x.url).filter(isUrl)}
-      else{const src=await rsSources(a,r,log);const nt=await rsNotes(a,r,log,src);const list=rsPick(src,part);
+      else{const src=await rsSources(a,r,log);const nt=await rsNotes(a,r,log,src);
         // Lesen und Auswerten getrennt: Mit dem langen Auftrag öffnete Gemini die Seiten oft gar nicht (Nordson, 20.12.). Deshalb lesen zwei kurze Aufrufe vorab alle Seiten (rsNotes), hier wertet Gemini nur noch diese Notizen aus.
         const grp=['company','check'].includes(part)?nt.a:part==='check'?nt.a+nt.b:nt.b;
         // Kurztexte aus den Trefferseiten: Glassdoor und Indeed lassen sich nicht lesen (Bot-Sperre), ihre Kurztexte schon. Sie zählen als Quelle mit der URL des Treffers.

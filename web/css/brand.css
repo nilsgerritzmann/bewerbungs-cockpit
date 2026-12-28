@@ -10,7 +10,7 @@
 
 /* Auf Weiß brauchen Karten einen feinen Rand */
 @media(min-width:701px){
-  :root[data-brand][data-look] :is(.card,.panel,.pcard,.bcard,.rj,.mrow,.sgc,.rlist,.rcard,.tab){border:1px solid #E8E8EB}
+  :root[data-brand][data-look] :is(.card,.panel,.pcard,.bcard,.mrow,.sgc,.rlist,.rcard,.tab){border:1px solid #E8E8EB}
   :root[data-brand][data-look] .top{box-shadow:none;border:1px solid #E8E8EB}
 }
 @media(max-width:700px){
@@ -25,7 +25,7 @@
 :root[data-brand][data-look] .mbar.k-meet{color:var(--blue)}
 
 /* Limette sparsam: Zähler und nächster Termin */
-:root[data-brand][data-look] .bdg,:root[data-brand][data-look] .bdg.gy{background:var(--lime)!important;color:var(--ink)}
+:root[data-brand][data-look] .bdg{background:var(--lime)!important;color:var(--ink)}
 :root[data-brand][data-look] .blk.k-meet.upnext{background:var(--lime);color:var(--ink)}
 
 /* Schriftzug in der Kopfzeile, am Handy stattdessen nur auf Today das Symbol */

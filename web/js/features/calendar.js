@@ -7,7 +7,7 @@ import { $, WEND, esc, fmtD, iso, monday, pad, tickNow, toast, today } from '../
 import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.205';
 import { setDone } from './done.js?v=1.3.205';
 import { evAdd, save } from './detail.js?v=1.3.205';
-import { renderSugg, renderToday, selDay } from './dashboard.js?v=1.3.205';
+import { renderToday, selDay } from './dashboard.js?v=1.3.205';
 import { renderTop } from './board.js?v=1.3.205';
 import { getDb, getMcp } from '../core/bridge.js?v=1.3.205';
 import { closePop, openPop } from '../core/ui.js?v=1.3.205';
@@ -27,7 +27,6 @@ function appFor(name){const n=coKeys(name);let best=null;for(const a of S.apps.v
 let autoBusy=false,autoLast=0;
 export async function autoCheck(force){
   if(autoBusy||!S.db||!S.dbReady||!S.events.length)return;if(!force&&Date.now()-autoLast<240000)return;
-  const nowT=new Date();
   const open=S.events.filter(e=>{const id=evId(e),s=evS(e);if(!id||!s||iso(s)!==today||(S.done||{})[id]||(S.doneAuto||{})[id])return false;return /^(nachfassen|bewerbung|follow up|application)\s*:/i.test(e.summary||'')});
   if(!open.length)return;
   autoBusy=true;autoLast=Date.now();
@@ -73,21 +72,6 @@ export async function moveEvent(e,ns){
     toast('Moved to '+(iso(ns)===today?'':fmtD(iso(ns))+' ')+pad(ns.getHours())+':'+pad(ns.getMinutes()));
   }catch(x){for(const k in old){if(old[k]===undefined)delete e[k];else e[k]=old[k]}renderToday();renderTop();toast(x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not move the event',x&&x.code==='needs_reauth'?{action:['Reconnect',()=>openSettings('google')]}:{})}
 }
-function freeSlot(e){
-  const s=evS(e),en=evE(e);if(!s)return null;const dur=en?en-s:36e5;const H0=Math.min(10,s.getHours()),H1=Math.max(18,Math.ceil(en?en.getHours()+en.getMinutes()/60:s.getHours()+1));
-  const d=new Date(s);
-  for(let i=0;i<10;i++){
-    do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);
-    const day0=new Date(d);day0.setHours(0,0,0,0);const day1=new Date(day0);day1.setDate(day1.getDate()+1);
-    const lo=new Date(day0);lo.setHours(H0);const hi=new Date(day0);hi.setHours(H1);
-    const busy=S.events.filter(x=>x!==e).map(x=>[evS(x),evE(x)]).filter(([a,b])=>a&&b&&a<day1&&b>day0);
-    const pref=new Date(day0);pref.setHours(s.getHours(),s.getMinutes(),0,0);const cands=[pref];
-    for(let m=H0*60;m+dur/6e4<=H1*60;m+=15){const c=new Date(day0);c.setMinutes(m);cands.push(c)}
-    for(const c of cands){const ce=new Date(c.getTime()+dur);if(c<lo||ce>hi)continue;if(!busy.some(([a,b])=>c<b&&ce>a))return c}
-  }
-  return null;
-}
-async function notToday(e){const c=freeSlot(e);if(!c)return toast('No free slot in the next days');await moveEvent(e,c)}
 export async function deleteEvent(e){
   const id=e.id||e.eventId,i=S.events.indexOf(e),was=[...S.dayCache].filter(([,v])=>v.includes(e)).map(([k])=>k);S.events=S.events.filter(x=>x!==e);for(const [k,v] of S.dayCache)S.dayCache.set(k,v.filter(x=>x!==e));renderToday();renderTop();
   try{const mcp=await getMcp();if(!mcp)throw new Error('mcp');await mcp.callTool('Google Calendar','delete_event',{eventId:id,notificationLevel:'NONE'});toast('Deleted')}

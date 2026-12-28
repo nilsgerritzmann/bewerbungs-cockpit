@@ -108,7 +108,7 @@ export function openPlan(appId,idx){
   const have=new Set(P.topics.map(t=>t.cat));const rest=PLAN_CATS.filter(c=>!have.has(c[0]));let more=null;
   if(rest.length){more=el('details','pmore');more.append(el('summary','',rest.length+' topics not expected, add if you want'));const w=el('div');w.style.cssText='display:flex;flex-wrap:wrap;gap:6px;padding-top:8px';
     rest.forEach(([cat,title])=>{const b=el('button','btn',' + '+title);b.style.cssText='height:32px;font-size:13px;padding:0 10px';b.onclick=async()=>{const np={...P,topics:[...P.topics,{cat,title,likely:'unlikely',start:'missing',added:true,clean:[],asks:[],material:[],answer:[],feedback:[],log:[]}]};if(await planSave(appId,idx,np))openPlan(appId,idx)};w.append(b)});more.append(w)}
-  const ready=topics.filter(t=>t.st==='ready').length,pr=topics.filter(t=>t.st==='practising').length,tot=topics.length;
+  const ready=topics.filter(t=>t.st==='ready').length,tot=topics.length;
   const foot=el('div');foot.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap';
   const bar=el('span','pbar');const g=el('i');g.style.cssText='width:'+(tot?ready/tot*100:0)+'%;background:'+(tot&&ready===tot?'var(--grn)':'var(--blue)');bar.append(g);
   const rb=el('button','btn','Rebuild');rb.className='btn sm';rb.title='Updates questions and material from the briefing, keeps your progress';rb.onclick=()=>createPlan(appId,idx);

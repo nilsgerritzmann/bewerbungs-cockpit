@@ -48,14 +48,9 @@
 .ds-pop .obl { display: inline-flex; align-items: center; gap: 4px; }
 .ds-pop .obsteps li.done svg { color: var(--grn); }
 .ds-pop .stsl { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
-.ds-pop .stinline { justify-content: space-between; }
 .ds-pop .drawer.psm .stbody { gap: 16px; }
 
 /* Logo and version */
-.ds-pop .stlogo { display: block; border-radius: 22%; flex: none; }
-.ds-pop .nd-t:has(.stlogo) { display: flex; align-items: center; gap: 12px; }
-.ds-pop .stabout { gap: 16px; padding: 16px; }
-.ds-pop .stid { display: flex; flex-direction: column; gap: 2px; }
 
 /* Keep the layout (and the close button) in the same place on every tab, with or without a scrollbar */
 :root[data-look] .ds-pop .drawer { overflow-y: scroll !important; scrollbar-gutter: stable !important; }
@@ -92,11 +87,6 @@ html.starting body { background: var(--bg, #EEF2FC); }
 .cvbox .note { overflow-wrap: anywhere; }
 .cvbox .fld { width: 100%; resize: vertical; }
 .lgside { background: var(--blueBg); padding: 48px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
-.lgprev { background: var(--panel); border-radius: 16px; box-shadow: var(--shCard); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.lgrows { display: flex; flex-direction: column; }
-.lgrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-.lgrn { font-weight: 600; min-width: 0; }
-.lgcap { margin: 0; color: var(--blueInk); font-size: 15px; font-weight: 600; }
 @media (max-width: 760px) {
   .lg { padding: 12px; }
   .lgcard { grid-template-columns: minmax(0, 1fr); }
@@ -120,7 +110,6 @@ html.starting body { background: var(--bg, #EEF2FC); }
 .ds-pop .ggacc { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 8px; }
 .ds-pop .ggav { flex: none; width: 20px; height: 20px; border-radius: 50%; background: #1a73e8; color: #fff; display: grid; place-items: center; font-weight: 500; }
 .ds-pop .ggav2 { background: #fff; color: #5f6368; border: 1px solid #dadce0; }
-.ds-pop .ggbar { display: block; height: 5px; border-radius: 3px; background: #e8eaed; }
 .ds-pop .ggacts { margin-top: auto; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .ds-pop .ggpill { background: #1a73e8; color: #fff; font-weight: 500; padding: 4px 10px; border-radius: 999px; }
 .ds-pop .ggghost { color: #1a73e8; border: 1px solid #dadce0; padding: 3px 9px; border-radius: 999px; }
@@ -235,7 +224,6 @@ button[aria-label="Close"]:not(:has(svg))::before{content:"";display:block;width
 .ds-pop .fbt { font-size: 15px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ds-pop .fbdone .fbt { color: var(--mute); }
 @media (max-width: 560px) { .ds-pop .fbrow .strt { flex: 1 0 100%; } }
-.ds-pop .stck:not([hidden]) { display: grid; place-items: center; color: var(--grn); }
 
 /* ===== Job search: vier Schritte und die Übersicht (js/features/jobsearch.js) ===== */
 #stDrawer .jsr{gap:20px}

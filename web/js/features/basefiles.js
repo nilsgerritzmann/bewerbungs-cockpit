@@ -6,7 +6,7 @@ import { user } from '../core/user.js?v=1.3.205';
 import { googleStatus } from '../google.js?v=1.3.205';
 import { fileName, structure } from './letter.js?v=1.3.205';
 import { readCv, saveCv } from './cvread.js?v=1.3.205';
-import { DOCX, MAX, PDF, adopt, fileTool, isOwn } from './ownfiles.js?v=1.3.205';
+import { DOCX, MAX, adopt, fileTool, isOwn } from './ownfiles.js?v=1.3.205';
 import { pick, typeOf } from './drive.js?v=1.3.205';
 
 export const LIB=()=>S.db.doc('meta/letters');

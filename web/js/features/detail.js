@@ -5,7 +5,7 @@ import { placeOf } from '../core/country.js?v=1.3.205';
 import { quietWeek } from './board.js?v=1.3.205';
 import { renderSteps } from './steps.js?v=1.3.205';
 import { S } from '../core/state.js?v=1.3.205';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.205';
+import { $, PHN, catN, days, esc, fmtD, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.205';
 import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.205';
 import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.205';
 import { PLAN_CATS, openPlan } from './plan.js?v=1.3.205';
@@ -77,28 +77,6 @@ function ndNext(a){
     b.onclick=async()=>{b.disabled=true;const rs=[...(a.rounds||[]),{name:'Interview '+((a.rounds||[]).length+1),state:'next'}];if(!await save(a.id,{rounds:rs})){b.disabled=false;return}
       const cur=S.apps.get(a.id);if(cur&&!(cur.rounds||[])[rs.length-1])S.apps.set(a.id,{...cur,rounds:rs}); // sofort lokal, die Rückmeldung vom Server kommt später
       openPrep(a.id,rs.length-1)};box.append(b)}
-}
-/* Job card like the approved draft: title Job, posting link, then Description with the saved date and the Show button */
-function ndJobFix(a){
-  const b=$('dJob');if(!b||b.querySelector(':scope>.nd-jt'))return;
-  const btn=b.querySelector('button');
-  const leaves=[...b.querySelectorAll('*')].filter(n=>!n.children.length&&!n.closest('button'));
-  const title=leaves.find(n=>/^(job )?description$/i.test(n.textContent.trim()));
-  const note=leaves.find(n=>n!==title&&/^saved/i.test(n.textContent.trim()));
-  if(!btn||!title)return;
-  title.textContent='Description';
-  const parts=[el('h2','nd-jt','Job')];
-  if(a&&a.link&&/^https:\/\//.test(a.link)){
-    const l=el('a','nd-jl');l.href=a.link;l.target='_blank';l.rel='noopener noreferrer';
-    const t=el('span','nd-jlt');t.append(el('b','','Job posting'),el('span','note','via '+(host(a.link)||'')));
-    l.append(t);l.insertAdjacentHTML('beforeend','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>');parts.push(l)}
-  const d=el('div','nd-jd'),dl=el('div','nd-jdl');dl.append(title);if(note)dl.append(note);d.append(dl,btn);parts.push(d);
-  b.prepend(...parts);
-}
-function ndJobWatch(a){
-  const b=$('dJob');if(!b)return;
-  const run=()=>{ob.disconnect();try{ndJobFix(a)}catch(e){}ob.observe(b,{childList:true,subtree:true})};
-  const ob=new MutationObserver(run);run();
 }
 /* Learnings in der Übersicht, gleicher Aufbau wie Rounds. Neueste zuerst. Die Themen kommen aus meta/learnings. */
 const LN_SEC='<section class="psec"><div class="psh"><h3>Learnings</h3><span class="note" id="lnCnt"></span></div><div class="panel nd-card"><div class="nd-rl" id="lnList"></div><div class="nd-add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="lnNew" class="nd-in" maxlength="600" placeholder="Add learning" aria-label="New learning"><button class="btn sm" id="lnAdd" type="button">Add</button></div></div></section>';

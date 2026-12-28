@@ -1,24 +1,12 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { renewSession, supabase } from "./db.js?v=1.3.205";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.205";
-import { fnName } from "./stage.js?v=1.3.205";
+import { err, server } from "./server.js?v=1.3.205";
 import { failed } from "./track.js?v=1.3.205";
 
 const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off", "ai_locked"];
-const err = (code, message) => Object.assign(new Error(message), { code });
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "Europe/Berlin"; } };
 
-async function post(fn, body, again = false) {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw err("not_signed_in", "Please sign in");
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName(fn)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
-    body: JSON.stringify(body),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && j.error === "not_signed_in" && !again && await renewSession()) return post(fn, body, true);
+async function post(fn, body) {
+  const r = await server(fn, body), j = await r.json().catch(() => ({}));
   if (!r.ok) {
     // Die App kennt die Codes der früheren Connectoren
     const MAP = { not_connected: "server_not_connected", google_not_configured: "server_not_connected", no_gemini_key: "server_not_connected", scope_missing: "needs_reauth" };

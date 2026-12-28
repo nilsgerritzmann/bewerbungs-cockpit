@@ -2,7 +2,6 @@
 import { supabase, db, auth, returned } from "./db.js?v=1.3.205";
 import { S } from "./core/state.js?v=1.3.205";
 import { user } from "./core/user.js?v=1.3.205";
-import { VERSION } from "./version.js?v=1.3.205";
 import { LOGO, local } from "./stage.js?v=1.3.205";
 import { googleMissing, missingText } from "./gguide.js?v=1.3.205";
 import { slideShow } from "./slides.js?v=1.3.205";
