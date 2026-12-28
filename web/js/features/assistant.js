@@ -1,26 +1,26 @@
 // Assistent (Chat und Werkzeuge). Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
 // Schalter für den ganzen Assistenten. false blendet Knopf, Fenster und Chat-Knöpfe aus.
 export const ASSISTANT_ON=true;
-import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.205';
-import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.205';
-import { S } from '../core/state.js?v=1.3.205';
-import { user } from '../core/user.js?v=1.3.205';
-import { norm } from './coverletter.js?v=1.3.205';
-import { autoCheck, evList, evTime } from './calendar.js?v=1.3.205';
-import { modeInfo, renderTop } from './board.js?v=1.3.205';
-import { renderStats, renderToday } from './dashboard.js?v=1.3.205';
-import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.205';
-import { prepBrief, rundeDetail } from './prep.js?v=1.3.205';
-import { evAdd } from './detail.js?v=1.3.205';
-import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.205';
-import { setDone } from './done.js?v=1.3.205';
-import { rsLine } from './research.js?v=1.3.205';
-import { ownQueries } from './mailquery.js?v=1.3.205';
-import { logGmail } from './maillog.js?v=1.3.205';
-import { needPass, passMissing } from '../core/pass.js?v=1.3.205';
-import { connectGoogle } from '../google.js?v=1.3.205';
-import { getDb, getMcp, getSample, newUse, tagged } from '../core/bridge.js?v=1.3.205';
-import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.205';
+import { countryOf, normCountry, placeOf } from '../core/country.js?v=1.3.206';
+import { $, PH, PHN, days, esc, https, iso, monday, pad, toast, today } from '../core/util.js?v=1.3.206';
+import { S } from '../core/state.js?v=1.3.206';
+import { user } from '../core/user.js?v=1.3.206';
+import { norm } from './coverletter.js?v=1.3.206';
+import { autoCheck, evList, evTime } from './calendar.js?v=1.3.206';
+import { modeInfo, renderTop } from './board.js?v=1.3.206';
+import { renderToday } from './dashboard.js?v=1.3.206';
+import { ST_F, TAGS, answerFeedback, grDropQ, grFind, grNorm, grRename, hasAns, hasGr, normAns, sitId, stById, stClean, stSave, stUsage, topicOf, topicSave } from './stories.js?v=1.3.206';
+import { prepBrief, rundeDetail } from './prep.js?v=1.3.206';
+import { evAdd } from './detail.js?v=1.3.206';
+import { PLAN_CATS, PLAN_RANK, planSave } from './plan.js?v=1.3.206';
+import { setDone } from './done.js?v=1.3.206';
+import { rsLine } from './research.js?v=1.3.206';
+import { ownQueries } from './mailquery.js?v=1.3.206';
+import { logGmail } from './maillog.js?v=1.3.206';
+import { needPass, passMissing } from '../core/pass.js?v=1.3.206';
+import { connectGoogle } from '../google.js?v=1.3.206';
+import { getDb, getMcp, getSample, newUse } from '../core/bridge.js?v=1.3.206';
+import { feedbackAdmin, sendFeedback } from '../feedback.js?v=1.3.206';
 
 export let CUR=null;
 export const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -41,7 +41,7 @@ function evShort(e){const s=evTime(e,'start')||evTime(e,'startTime'),en=evTime(e
 function findEv(id){return S.events.find(e=>evId(e)===id)||S.evCache.get(id)||null}
 const activeRules=()=>(S.rules||[]).filter(r=>!r.bis||r.bis>=today);
 function act(t,undo,u){if(!CUR)return;CUR.am.acts.push(u&&/^https:\/\//.test(u)?{t,u}:{t});if(undo)CUR.undos.push(undo);renderChat()}
-export function calChanged(){renderTop();renderToday();renderStats()}
+export function calChanged(){renderTop();renderToday()}
 async function setRules(next,label){
   const before=(S.rules||[]).map(r=>({...r}));
   await S.db.doc('meta/assistant').set({rules:next});S.rules=next;renderVorg();
@@ -130,7 +130,7 @@ function asTools(poke,wish){
     if(!isoT.test(i.start)||!isoT.test(i.ende))throw new Error('Zeit bitte als YYYY-MM-DDTHH:MM:SS');
     {const nt=norm(i.titel);if(/(teil|modul|lernpfad)\s*\d/i.test(i.titel)){const now=Date.now();
       const dup=[...S.evCache.values()].find(x=>{const o=evShort(x);return o.id&&!o.ganztags&&!o.erledigt&&!o.teilnehmer&&norm(o.titel)===nt&&new Date(o.ende).getTime()<now});
-      if(dup){const r=await moveEv(dup,evId(dup),i.start,i.ende);return{id:evId(dup),hinweis:'Es gab schon einen verpassten Termin mit diesem Titel. Er wurde auf die neue Zeit verschoben, es wurde kein zweiter angelegt.'}}}}
+      if(dup){await moveEv(dup,evId(dup),i.start,i.ende);return{id:evId(dup),hinweis:'Es gab schon einen verpassten Termin mit diesem Titel. Er wurde auf die neue Zeit verschoben, es wurde kein zweiter angelegt.'}}}}
     const inp={summary:String(i.titel).slice(0,120),startTime:i.start,endTime:i.ende,notificationLevel:'NONE'};if(i.beschreibung)inp.description=String(i.beschreibung).slice(0,2000);
     const r=await mcpCall('Google Calendar','create_event',inp);const e0=r&&(r.event||r);const id=evId(e0);
     if(id){S.events.push({id,summary:inp.summary,start:{dateTime:i.start},end:{dateTime:i.ende}});calChanged()}
@@ -544,7 +544,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('as').hidden&&(!
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.doc('meta/assistant').onSnapshot(s=>{S.rules=JSON.parse(JSON.stringify((s.data()||{}).rules||[]));renderVorg()},()=>{});
-  db.doc('meta/chat').onSnapshot(s=>{if(S.chatBusy)return;const msgs=(s.data()||{}).msgs||[];S.chat=JSON.parse(JSON.stringify(msgs));renderChat();resumeDraft()},()=>{});
+  db.doc('meta/assistant').onSnapshot(s=>{S.rules=(s.data()||{}).rules||[];renderVorg()},()=>{});
+  db.doc('meta/chat').onSnapshot(s=>{if(S.chatBusy)return;S.chat=(s.data()||{}).msgs||[];renderChat();resumeDraft()},()=>{});
 })();
 }

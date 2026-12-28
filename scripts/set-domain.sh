@@ -22,7 +22,7 @@ def swap(path, old, new):
 old = '  "https://nilsgerritzmann.github.io/bewerbungs-cockpit/",\n'
 edits = [
     swap("supabase/functions/_shared/google.ts", old, old + f'  "https://{d}/",\n'),
-    swap("web/privacy.html", "<li>GitHub Pages, esm.sh", "<li>Cloudflare, GitHub Pages, esm.sh"),
+    swap("web/privacy.html", "<li>GitHub Pages liefert die Webseite aus und erhält", "<li>Cloudflare und GitHub Pages liefern die Webseite aus und erhalten"),
     swap("web/index.html", "https://nilsgerritzmann.github.io/bewerbungs-cockpit/icons/", f"https://{d}/icons/"),
     # workers_dev off: the app should have one address only
     swap("wrangler.jsonc", '"assets": {', f'"routes": [{{ "pattern": "{d}", "custom_domain": true }}],\n  "workers_dev": false,\n  "assets": {{'),

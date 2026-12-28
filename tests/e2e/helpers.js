@@ -45,10 +45,10 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
       return route.fulfill({ status: 204, body: "" });
     }
     if (url.pathname.startsWith("/rest/v1/documents")) {
-      const like = url.searchParams.get("path");
-      const eq = like?.startsWith("eq.") ? like.slice(3) : null;
-      const pre = like?.startsWith("like.") ? like.slice(5).replace(/%$/, "") : null;
-      const rows = Object.entries(current()).filter(([p, d]) => d && (eq ? p === eq : pre ? p.startsWith(pre) : true)).map(([path, data]) => ({ path, data }));
+      // path=eq.… für ein Dokument, or=(path.eq."…",path.like."…%") für alles andere
+      const eq = url.searchParams.get("path")?.slice(3), or = [...(url.searchParams.get("or") || "").matchAll(/path\.(eq|like)\."([^"]*)"/g)].map((m) => [m[1], m[2].replace(/%$/, "")]);
+      const hit = (p) => (eq ? p === eq : !or.length || or.some(([op, v]) => (op === "eq" ? p === v : p.startsWith(v))));
+      const from = +url.searchParams.get("offset") || 0, rows = Object.entries(current()).filter(([p, d]) => d && hit(p)).map(([path, data]) => ({ path, data })).slice(from, from + 1000);
       const single = (route.request().headers().accept || "").includes("vnd.pgrst.object");
       return single ? (rows[0] ? json(rows[0]) : json({ message: "none" }, 406)) : json(rows);
     }
@@ -100,9 +100,6 @@ export async function mockBackend(page, { docs = {}, signedIn = true, google = n
     if (url.pathname.startsWith("/auth/v1/")) return json({ ...fakeSession().user, session: fakeSession() });
     return json({ error: "mocked_off" }, 503); // Edge Functions (Gemini, Google) laufen im Test nie
   });
-  // supabase-js kommt vom CDN. Ohne Zugang zu esm.sh zeigt SUPABASE_JS_FILE auf ein lokales Bündel.
-  const sbFile = process.env.SUPABASE_JS_FILE;
-  await page.route("**/esm.sh/**", (route) => (sbFile ? route.fulfill({ path: sbFile, contentType: "application/javascript" }) : route.continue()));
   return { calls, patches, sets, store };
 }
 

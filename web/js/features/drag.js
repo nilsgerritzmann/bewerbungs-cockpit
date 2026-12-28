@@ -1,16 +1,16 @@
 // Karten im Board in eine andere Phase ziehen. Maus: ziehen. Touch: gedrückt halten, dann ziehen, damit Wischen und Tippen frei bleiben.
-import { googleOn } from './extras.js?v=1.3.205';
-import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.205';
-import { drop } from '../core/notify.js?v=1.3.205';
-import { S } from '../core/state.js?v=1.3.205';
-import { el } from '../core/ui.js?v=1.3.205';
-import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.205';
-import { renderAll } from './dashboard.js?v=1.3.205';
-import { evAdd } from './detail.js?v=1.3.205';
+import { googleOn } from './extras.js?v=1.3.206';
+import { $, PH, PHN, toast, toastUndo, today } from '../core/util.js?v=1.3.206';
+import { drop } from '../core/notify.js?v=1.3.206';
+import { S } from '../core/state.js?v=1.3.206';
+import { el } from '../core/ui.js?v=1.3.206';
+import { MOB, RM, cardsOf, renderBoard } from './board.js?v=1.3.206';
+import { renderAll } from './dashboard.js?v=1.3.206';
+import { evAdd } from './detail.js?v=1.3.206';
 
 /* Was sich beim Wechsel in eine Phase mit ändert, gleich wie bei den Knöpfen im Detailfenster */
 const NEXT={merkliste:'',anschreiben:'Adapt and send cover letter',beworben:'Waiting for a reply',test:'Prepare the test',interviews:'Prepare the interview',angebot:'Review the offer',absage:''};
-/* Ohne Gmail zählt der Schritt aus Applied heraus als Antwort der Firma (This week, Replies). Mit Gmail zählt die Mail. */
+/* Ohne Gmail zählt der Schritt aus Applied heraus als Antwort der Firma (e.reply). Mit Gmail zählt die Mail. */
 const REPLY=['test','interviews','angebot','absage'];
 const EVENT={anschreiben:'Application started',beworben:'Applied',absage:'Rejection'};
 const HOLD=350,SLOP=6,EDGE=56;

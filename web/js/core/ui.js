@@ -1,11 +1,11 @@
 // Gemeinsame UI: Elemente, Drawer, Popover. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from './state.js?v=1.3.205';
-import { $, iso, pad, toast } from './util.js?v=1.3.205';
-import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.205';
-import { renderToday } from '../features/dashboard.js?v=1.3.205';
-import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.205';
-import { setDone } from '../features/done.js?v=1.3.205';
-import { openMath } from '../features/math.js?v=1.3.205';
+import { S } from './state.js?v=1.3.206';
+import { $, iso, pad, toast } from './util.js?v=1.3.206';
+import { mcpCall, rtFill } from '../features/assistant.js?v=1.3.206';
+import { renderToday } from '../features/dashboard.js?v=1.3.206';
+import { deleteEvent, descFrag, editEvent, evE, evRehome, evS, moveEvent } from '../features/calendar.js?v=1.3.206';
+import { setDone } from '../features/done.js?v=1.3.206';
+import { openMath } from '../features/math.js?v=1.3.206';
 
 /* Gemeinsame Bausteine für die Fenster (Mail, Prepare, Briefing, Skill-Plan). Alle Texte per textContent, Links nur mit https. */
 export const el=(t,c,tx)=>{const e=document.createElement(t);if(c)e.className=c;if(tx!=null){if(c&&/(^|\s)qav(\s|$)/.test(c))rtFill(e,tx);else e.textContent=tx}return e};
@@ -49,7 +49,6 @@ export function openPop(e,anchor){
     else{const f=descFrag(e.description);if(f)dsc.append(f)}
     dsc.hidden=!dsc.childNodes.length};fillD();
   if(e.description===undefined&&id&&!e._dl){e._dl=1;mcpCall('Google Calendar','get_event',{eventId:id}).then(r=>{const x=r&&(r.event||r);if(x&&typeof x.description==='string'){e.description=x.description;if(dsc.isConnected)fillD()}}).catch(()=>{})}
-  const row=btns=>{const r=document.createElement('div');r.className='row';btns.forEach(([l,f,pri])=>{const b=document.createElement('button');b.type='button';b.className='btn'+(pri?' pri':'');b.textContent=l;b.onclick=()=>{closePop();f()};r.append(b)});p.append(r)};
   const big=(l,f,cls)=>{const b=document.createElement('button');b.type='button';b.className='btn big '+(cls||'');b.textContent=l;b.onclick=()=>{closePop();f()};p.append(b)};
   big(done?'Mark as open':'Done',()=>setDone(e,!done),done?'sec':'pri');
   if(/kopfrechn|mental math/i.test(e.summary||''))big('▶ Start training',()=>openMath(),'sec');
@@ -96,8 +95,6 @@ export function openPop(e,anchor){
 export function initShell(){
 $('scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeDetail()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scrim').classList.contains('on')&&!$('as').contains(e.target))closeDetail()});
-
-(async()=>{const d=await window.claude?.use?.('desktop');try{const s=await d?.install?.state();if(s==='available'){const b=$('installBtn');b.style.display='';b.onclick=()=>d.install.request()}else if(s==='installed'&&d.install.open){const b=$('installBtn');b.style.display='';b.textContent='Open Mac app';b.onclick=()=>d.install.open()}}catch(e){}})();
 }
 
 

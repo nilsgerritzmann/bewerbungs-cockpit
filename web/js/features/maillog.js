@@ -1,11 +1,11 @@
 // Welche Mails die App geöffnet hat, zum Nachsehen in den Settings. Es bleiben nur Absender, Betreff und Zeitpunkt, nie der Text.
-import { logMerge } from './mailquery.js?v=1.3.205';
-import { S } from '../core/state.js?v=1.3.205';
+import { logMerge } from './mailquery.js?v=1.3.206';
+import { S } from '../core/state.js?v=1.3.206';
+import { within } from '../core/util.js?v=1.3.206';
 
 const PATH='meta/mailLog';
 let queue=[],timer=0,chain=Promise.resolve();
-const read=()=>new Promise((res,rej)=>{let un=null,d=false;const end=(f,v)=>{if(d)return;d=true;f(v);setTimeout(()=>{try{un&&un()}catch(e){}},0)};
-  un=S.db.doc(PATH).onSnapshot(x=>end(res,((x&&x.data?x.data():null)||{}).items||[]),()=>end(rej,new Error('mailLog')));setTimeout(()=>end(rej,new Error('mailLog')),8000)});
+const read=()=>within(S.db.doc(PATH).get(),8000).then(x=>(x.data()||{}).items||[]);
 function flush(){clearTimeout(timer);timer=0;if(!queue.length||!S.db)return chain;const add=queue;queue=[];
   /* Lässt sich die Liste nicht lesen, wird sie nicht überschrieben. Die Einträge warten auf den nächsten Versuch. */
   return chain=chain.then(async()=>{try{await S.db.doc(PATH).set({items:logMerge(await read(),add)})}catch(e){queue=add.concat(queue)}})}

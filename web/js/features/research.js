@@ -1,15 +1,15 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { countryOf, placeOf } from '../core/country.js?v=1.3.205';
-import { S } from '../core/state.js?v=1.3.205';
-import { user } from '../core/user.js?v=1.3.205';
-import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.205';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.205';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.205';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.205';
-import { anorm, coKeys } from './calendar.js?v=1.3.205';
-import { renderAll } from './dashboard.js?v=1.3.205';
-import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.205';
-import { loadPass } from '../google.js?v=1.3.205';
+import { countryOf, placeOf } from '../core/country.js?v=1.3.206';
+import { S } from '../core/state.js?v=1.3.206';
+import { user } from '../core/user.js?v=1.3.206';
+import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.206';
+import { prepOf, prepUpdate } from './prep.js?v=1.3.206';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.206';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.206';
+import { anorm, coKeys } from './calendar.js?v=1.3.206';
+import { renderAll } from './dashboard.js?v=1.3.206';
+import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.206';
+import { loadPass } from '../google.js?v=1.3.206';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
@@ -117,7 +117,7 @@ async function rsPart(part,a,r,log,extra){
         res=await p;log.searchOk=true;
         (res&&res.queries||[]).forEach(q=>log.queries.push(String(q)));
         urls=((res&&res.results)||[]).map(x=>x&&x.url).filter(isUrl)}
-      else{const src=await rsSources(a,r,log);const nt=await rsNotes(a,r,log,src);const list=rsPick(src,part);
+      else{const src=await rsSources(a,r,log);const nt=await rsNotes(a,r,log,src);
         // Lesen und Auswerten getrennt: Mit dem langen Auftrag öffnete Gemini die Seiten oft gar nicht (Nordson, 20.12.). Deshalb lesen zwei kurze Aufrufe vorab alle Seiten (rsNotes), hier wertet Gemini nur noch diese Notizen aus.
         const grp=['company','check'].includes(part)?nt.a:part==='check'?nt.a+nt.b:nt.b;
         // Kurztexte aus den Trefferseiten: Glassdoor und Indeed lassen sich nicht lesen (Bot-Sperre), ihre Kurztexte schon. Sie zählen als Quelle mit der URL des Treffers.

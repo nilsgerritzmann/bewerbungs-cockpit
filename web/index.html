@@ -14,7 +14,6 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="fjuture logo">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="A personal job application cockpit with a pipeline board of applications by phase, a day and week calendar with blocks you can check off, Gmail suggestions and an assistant chat. It also prepares interviews with a researched briefing and a skill plan board. Calm, dense work tool on warm paper tones.">
 <meta name="theme-color" content="#14513A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,19 +24,91 @@ Written while the page loads, because Safari ignores icons that a script swaps l
 (function(){var t=/\/test\/[^/]*$/.test(location.pathname),p="icons/fj/"+(t?"test-":"");
 if(t){document.title="fjuture Test";document.querySelector('meta[name="apple-mobile-web-app-title"]').content="fjuture Test"}
 document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="'+p+'icon-180.png"><link rel="icon" type="image/svg+xml" href="'+p+'logo.svg"><link rel="icon" type="image/png" sizes="192x192" href="'+p+'icon-192.png">')})();</script>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="settings.css?v=1.3.205">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=1.3.205">
-<link rel="stylesheet" href="css/nd.css?v=1.3.205">
-<link rel="stylesheet" href="css/ds.css?v=1.3.205">
-<link rel="stylesheet" href="css/files.css?v=1.3.205">
-<link rel="stylesheet" href="css/overrides.css?v=1.3.205">
-<link rel="stylesheet" href="css/mobile.css?v=1.3.205">
-<link rel="stylesheet" href="css/brand.css?v=1.3.205">
-<link rel="stylesheet" href="css/onboard.css?v=1.3.205">
-<link rel="stylesheet" href="css/pass.css?v=1.3.205">
+<!-- preload: scripts/release.sh writes this block, so the browser fetches all files at once instead of finding them one by one -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="vendor/fonts/manrope-latin.woff2">
+<link rel="modulepreload" href="vendor/supabase-js-2.121.0/supabase.js">
+<link rel="modulepreload" href="config.js?v=1.3.206">
+<link rel="modulepreload" href="js/app.js?v=1.3.206">
+<link rel="modulepreload" href="js/boot.js?v=1.3.206">
+<link rel="modulepreload" href="js/brand.js?v=1.3.206">
+<link rel="modulepreload" href="js/captcha.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/bridge.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/country.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/lang.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/notify.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/pass.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/search.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/state.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/ui.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/user.js?v=1.3.206">
+<link rel="modulepreload" href="js/core/util.js?v=1.3.206">
+<link rel="modulepreload" href="js/db.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/assistant.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/back.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/basefiles.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/board.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/calendar.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/country.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/coverletter.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/cvread.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/dashboard.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/detail.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/docx.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/done.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/drag.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/drive.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/extras.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/files.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/job.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/jobsearch.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/letter.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/letteradapt.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/letteragent.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/letterfacts.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/lettertext.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/mail.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/mailconf.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/maillog.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/mailquery.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/manual.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/math.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/mobile.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/owncal.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/ownfiles.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/pdfview.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/plan.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/prep.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/progress.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/radar.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/research.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/steps.js?v=1.3.206">
+<link rel="modulepreload" href="js/features/stories.js?v=1.3.206">
+<link rel="modulepreload" href="js/feedback.js?v=1.3.206">
+<link rel="modulepreload" href="js/gemini.js?v=1.3.206">
+<link rel="modulepreload" href="js/gguide.js?v=1.3.206">
+<link rel="modulepreload" href="js/google.js?v=1.3.206">
+<link rel="modulepreload" href="js/invite.js?v=1.3.206">
+<link rel="modulepreload" href="js/onboard.js?v=1.3.206">
+<link rel="modulepreload" href="js/passpage.js?v=1.3.206">
+<link rel="modulepreload" href="js/passreward.js?v=1.3.206">
+<link rel="modulepreload" href="js/server.js?v=1.3.206">
+<link rel="modulepreload" href="js/settings.js?v=1.3.206">
+<link rel="modulepreload" href="js/slides.js?v=1.3.206">
+<link rel="modulepreload" href="js/stage.js?v=1.3.206">
+<link rel="modulepreload" href="js/tour.js?v=1.3.206">
+<link rel="modulepreload" href="js/track.js?v=1.3.206">
+<link rel="modulepreload" href="js/version.js?v=1.3.206">
+<!-- /preload -->
+<link rel="stylesheet" href="settings.css?v=1.3.206">
+<link rel="stylesheet" href="css/base.css?v=1.3.206">
+<link rel="stylesheet" href="css/nd.css?v=1.3.206">
+<link rel="stylesheet" href="css/ds.css?v=1.3.206">
+<link rel="stylesheet" href="css/files.css?v=1.3.206">
+<link rel="stylesheet" href="css/overrides.css?v=1.3.206">
+<link rel="stylesheet" href="css/mobile.css?v=1.3.206">
+<link rel="stylesheet" href="css/brand.css?v=1.3.206">
+<link rel="stylesheet" href="css/onboard.css?v=1.3.206">
+<link rel="stylesheet" href="css/pass.css?v=1.3.206">
 </head>
 <body>
 <div class="wrap">
@@ -51,7 +122,6 @@ document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest
       <span class="pmw" id="pracW"><button class="btn mbtn" id="pracBtn" type="button" aria-label="Practice" title="Practice" aria-haspopup="menu" aria-expanded="false" aria-controls="pracMenu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.2V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.8"/><path d="M22 9v6"/></svg><span class="bdg ok" id="pracOk" aria-hidden="true" hidden><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button><div class="pmenu" id="pracMenu" role="menu" aria-label="Practice" hidden><button type="button" role="menuitem" id="storyBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/></svg>Interview stories</button><button type="button" role="menuitem" id="mathBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>Mental math<span class="note" id="mathOk" hidden>Done today</span></button></div></span>
       <button class="btn mbtn" id="filesBtn" type="button" aria-label="Files" title="Files"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/></svg></button>
       <button class="btn mbtn" id="setupBtn" title="Settings" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="btn" id="newBtn" aria-label="New job"><svg class="nbi" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="nbt">+ New job</span></button>
-      <button class="btn" id="installBtn" style="display:none">Install as Mac app</button>
     </div>
   </div>
 
@@ -63,9 +133,9 @@ document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest
       <div class="note" id="todayNote" style="margin-bottom:12px">Loading calendar…</div><div class="adl" id="allDay" hidden></div>
       <div class="tl"><div class="hrs" id="hrs"></div><div class="lane" id="lane"></div></div>
     </section>
-    <section class="panel pStats" style="display:flex;flex-direction:column">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="margin:0">This week</h2><span class="note" id="kw"></span></div>
-      <div class="stats" id="stats"></div>
+    <section class="panel pSteps" style="display:flex;flex-direction:column">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="margin:0">Next steps</h2></div>
+      <div class="ns" id="steps"></div>
     </section>
     <section class="panel pSugg">
       <h2>Suggestions</h2>
@@ -93,52 +163,8 @@ document.write('<link rel="manifest" href="'+(t?"test":"manifest")+'.webmanifest
   <form class="asf" id="asF"><label for="asI" class="sr">Instruction for the assistant</label><textarea id="asI" rows="1" placeholder="What should I do?"></textarea><button class="btn pri asb" id="asS" aria-label="Send"></button></form>
 </section>
 
-<script>
-/* Look switch with Liquid Glass as 4th look: Classic, Soft Light, Graphite Night, Liquid Glass */
-(function(){
-  var R=document.documentElement,K='cockpit-look-glass',ORDER=['glass'],NAME={glass:'Liquid Glass',nachtglas:'Nachtglas',schlicht:'Schlicht'};
-  var cur=function(){return R.getAttribute('data-look')||'glass'};
-  var set=function(v){R.setAttribute('data-look',v)};
-  var saved=null;
-  var want=function(){return saved&&ORDER.indexOf(saved)>=0?saved:'glass'};
-  var raw=function(){return R.getAttribute('data-look')||''};
-  var apply=function(){if(ORDER.indexOf(raw())<0||(saved&&raw()!==saved))set(want())};
-  apply();setTimeout(apply,300);setTimeout(apply,1200);
-  try{new MutationObserver(function(){if(ORDER.indexOf(raw())<0)set(want())}).observe(R,{attributes:true,attributeFilter:['data-look']})}catch(e){}
-  var b=document.getElementById('lookBtn');
-  if(b)b.addEventListener('click',function(e){
-    e.stopImmediatePropagation();e.preventDefault();
-    var n=ORDER[(Math.max(0,ORDER.indexOf(cur()))+1)%ORDER.length];
-    saved=n;set(n);try{localStorage.setItem(K,n)}catch(x){}
-  },true);
-})();
-</script>
-<script>
-/* App icon (Kompass, Nadel). Only has an effect in the installed desktop app. */
-(async function(){
-  try{
-    var desktop=await claude.use('desktop');
-    if(!desktop||!desktop.app||!desktop.app.dock)return;
-    var S=512,c=document.createElement('canvas');c.width=c.height=S;
-    var x=c.getContext('2d'),m=44,w=S-2*m,r=w*0.2237;
-    function rr(){x.beginPath();x.moveTo(m+r,m);x.arcTo(m+w,m,m+w,m+w,r);x.arcTo(m+w,m+w,m,m+w,r);x.arcTo(m,m+w,m,m,r);x.arcTo(m,m,m+w,m,r);x.closePath();}
-    var g=x.createRadialGradient(m+w*0.8,m,0,m+w*0.8,m,w*1.25);
-    g.addColorStop(0,'#B7A6FF');g.addColorStop(0.45,'#4C6BFF');g.addColorStop(1,'#1530A8');
-    x.save();x.shadowColor='rgba(20,40,110,.35)';x.shadowBlur=26;x.shadowOffsetY=10;rr();x.fillStyle=g;x.fill();x.restore();
-    x.save();rr();x.clip();
-    var h=x.createLinearGradient(m+w*0.15,m,m+w*0.55,m+w*0.55);h.addColorStop(0,'rgba(255,255,255,.38)');h.addColorStop(1,'rgba(255,255,255,0)');
-    x.fillStyle=h;x.fillRect(m,m,w,w);
-    x.translate(m+w/2,m+w/2);x.rotate(38*Math.PI/180);x.scale(w/100,w/100);x.translate(-50,-50);
-    x.beginPath();x.moveTo(50,18);x.lineTo(65,62);x.lineTo(50,53);x.lineTo(35,62);x.closePath();x.fillStyle='#fff';x.fill();
-    x.restore();
-    x.save();rr();x.lineWidth=2;x.strokeStyle='rgba(255,255,255,.45)';x.stroke();x.restore();
-    await desktop.app.dock.setIcon(c.toDataURL('image/png'));
-  }catch(e){}
-})();
-</script>
-
-<script type="module" src="js/app.js?v=1.3.205"></script>
-<script type="module" src="js/boot.js?v=1.3.205"></script>
+<script type="module" src="js/app.js?v=1.3.206"></script>
+<script type="module" src="js/boot.js?v=1.3.206"></script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body>
 </html>

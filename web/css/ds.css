@@ -21,11 +21,10 @@
 :root[data-look] .ract3 .btn{height:40px;border-radius:10px;font-size:15px}
 :root[data-look] :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* cards and surfaces: corner 16, white, soft shadow, no frames */
-:root[data-look] :is(.card,.panel,.pcard,.bcard,.rj,.mrow,.sgc,.rlist,.rcard){border-radius:16px;border:0;background:var(--panel);box-shadow:var(--shCard)}
+:root[data-look] :is(.card,.panel,.pcard,.bcard,.mrow,.sgc,.rlist,.rcard){border-radius:16px;border:0;background:var(--panel);box-shadow:var(--shCard)}
 :root[data-look] .rstage>.rk{background:var(--panel)}
 :root[data-look] .colm{border-radius:16px;background:var(--col);box-shadow:none}
 :root[data-look] .tab{border-radius:16px;border:0;background:var(--panel);box-shadow:var(--shCard);margin-top:8px;padding:0 14px;min-height:44px}
-:root[data-look] .st{border-radius:16px;background:var(--col)}
 :root[data-look] .dtl .nd-card{border-radius:16px!important;box-shadow:var(--shCard)!important;border:0!important}
 :root[data-look] .empty{border:0;background:transparent}
 /* fields: 40 high, corner 10 */
@@ -36,9 +35,6 @@
 /* chips: corner 8, 13/600. Filters are tabs with an underline */
 :root[data-look] :not(.seg)>.pill{border-radius:8px;padding:2px 8px}
 :root[data-look] :is(.rchips span,.bpill){border-radius:8px}
-:root[data-look] .stfilter{gap:24px;border-bottom:1px solid var(--line);font-size:15px}
-:root[data-look] .stfilter .stchip{height:auto;padding:0 0 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mute);font-size:15px;margin-bottom:-1px}
-:root[data-look] .stfilter .stchip.on{background:transparent;color:var(--ink);border-color:var(--ink);font-weight:600}
 :root[data-look] .stchip{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font-size:13px}
 :root[data-look] .stchip.on{background:var(--blueBg);border-color:transparent;color:var(--blueInk);font-weight:600}
 /* segmented switches read as tabs, like everywhere else */
@@ -53,20 +49,14 @@
 :root[data-look]{--dbg:#FAFBFE}
 :root[data-look] .drawer:focus,:root[data-look] .drawer:focus-visible{outline:none}
 :root[data-look] .btn.sm{height:32px;padding:0 12px}
-:root[data-look] .st{background:transparent;padding:0}
-:root[data-look] .stats{gap:32px}
-:root[data-look] .st{border:0;border-radius:0}
 :root[data-look] .colm.merk{border:0;background:var(--col)}
-:root[data-look] :is(.rin,.nd-pl){border-radius:8px}
 :root[data-look] .ilist{background:var(--panel);border-radius:16px;box-shadow:var(--shCard);display:flex;flex-direction:column}
 :root[data-look] .irow{display:flex;flex-direction:column;gap:4px;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;width:100%;cursor:pointer;color:var(--ink)}
 :root[data-look] .irow:last-child{border-bottom:0;border-radius:0 0 16px 16px}:root[data-look] .irow:first-child{border-radius:16px 16px 0 0}:root[data-look] .irow:only-child{border-radius:16px}
 :root[data-look] .irow:hover{background:var(--hover)}
-:root[data-look] .dtl .nd-pill{border-radius:10px}
 :root[data-look] .md.rt{display:block;font-weight:400}
 :root[data-look] .dh .dht{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 :root[data-look] .dh .dha{display:flex;gap:8px;align-items:center}
-:root[data-look] .dha .stq{width:200px;height:40px}
 /* every close button shows the same icon */
 :root[data-look] :is(.phx,button[aria-label="Close"]){width:40px;height:40px;min-width:40px;border-radius:10px;border:0;background:transparent;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;padding:0}
 :root[data-look] :is(.phx,button[aria-label="Close"]):hover{background:var(--hover);color:var(--ink)}
@@ -263,7 +253,7 @@
 :root[data-look] .top .acts0{gap:4px!important;align-items:center}
 :root[data-look] .mbtn.dn{background:transparent!important;color:var(--ink)!important}
 :root[data-look] .mbtn{position:relative;overflow:visible}
-:root[data-look] .bdg,:root[data-look] .bdg.gy{background:var(--blue)!important;color:#fff;border:2px solid var(--dbg)!important;top:-4px;right:-4px}
+:root[data-look] .bdg{background:var(--blue)!important;color:#fff;border:2px solid var(--dbg)!important;top:-4px;right:-4px}
 :root[data-look] .bdg.ok{background:var(--grn)!important;min-width:18px;width:18px;height:18px;padding:0}
 :root[data-look] #newBtn .nbi{display:none}
 :root[data-look] #newBtn{margin-left:8px!important}
@@ -401,3 +391,28 @@
 
 /* Zurück per Geste (features/back.js): das Fenster ist schon weggewischt */
 html.navback .bye,html.navback .bye *{animation:none!important;transition:none!important;opacity:0!important}
+
+/* Next steps (features/steps.js): der dringendste Schritt groß in Tanne, die übrigen als Zeilen */
+.ns{flex:1;display:grid;gap:12px 24px}
+.ns:has(.nsrest){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ns button{font:inherit;text-align:left;border:0;cursor:pointer}
+.nstx{flex:1;min-width:0}.nstx>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nstx b{font-size:15px;line-height:20px;font-weight:600}.nstx small{display:flex;font-size:13px;line-height:18px}.nstx small span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.nstx small span+span{flex:none}
+.nsbig{display:flex;align-items:center;gap:12px;min-width:0;padding:16px;border-radius:16px;background:var(--blue);color:#fff}
+.nsbig small{color:rgba(255,255,255,.8)}
+.nsgo{flex:none;display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:10px;background:var(--lime,#fff);color:var(--ink);font-size:15px;font-weight:600}
+.nsrest{display:flex;flex-direction:column;min-width:0}
+.nsrow{flex:1;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 8px;border-radius:10px;background:none;color:var(--ink)}
+.nsrow+.nsrow{border-top:1px solid var(--line)!important;border-radius:0 0 10px 10px}
+.nsrow:first-child:not(:last-child){border-radius:10px 10px 0 0}
+.nsrow small,.nsrow svg{color:var(--mute)}.nsrow svg{flex:none}
+@media(hover:hover){.nsrow:hover{background:var(--hover)}.nsbig:hover{filter:brightness(1.12)}}
+@media(min-width:701px){.nsrow .nstx{display:flex;align-items:baseline;gap:12px}.nsrow .nstx b{flex:none;max-width:60%}}
+@media(min-width:1301px){.pSteps{min-height:160px}}
+@media(max-width:700px){
+  .lay.nosteps>.pSteps{display:none!important}
+  .ns:has(.nsrest){grid-template-columns:minmax(0,1fr)}.ns{gap:8px}
+  .nsbig .nstx b{white-space:normal}
+  .nsrest{border-radius:16px;background:var(--panel);box-shadow:var(--shCard);overflow:hidden}
+  .nsrow{min-height:60px;padding:10px 12px 10px 16px;border-radius:0!important}
+}

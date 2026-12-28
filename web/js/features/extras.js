@@ -1,37 +1,25 @@
-// Freiwillige Google-Extras: was verbunden ist, der eine Hinweis auf Gmail und das Menü am Kalender.
-import { S } from '../core/state.js?v=1.3.205';
-import { $ } from '../core/util.js?v=1.3.205';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.205';
-import { getDb } from '../core/bridge.js?v=1.3.205';
-import { callGoogle } from '../google.js?v=1.3.205';
-import { openSettings } from '../settings.js?v=1.3.205';
-import { local } from '../stage.js?v=1.3.205';
-import { MOB } from './board.js?v=1.3.205';
-import { addEvent } from './calendar.js?v=1.3.205';
-import { renderAll, selDay } from './dashboard.js?v=1.3.205';
-import { sheet } from './mobile.js?v=1.3.205';
+// Freiwillige Google-Extras: was verbunden ist und das Menü am Kalender.
+import { S } from '../core/state.js?v=1.3.206';
+import { $ } from '../core/util.js?v=1.3.206';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.206';
+import { getDb } from '../core/bridge.js?v=1.3.206';
+import { callGoogle } from '../google.js?v=1.3.206';
+import { openSettings } from '../settings.js?v=1.3.206';
+import { local } from '../stage.js?v=1.3.206';
+import { MOB } from './board.js?v=1.3.206';
+import { addEvent } from './calendar.js?v=1.3.206';
+import { renderAll, selDay } from './dashboard.js?v=1.3.206';
+import { sheet } from './mobile.js?v=1.3.206';
 
 /* Der letzte Stand liegt im Browser, damit beim Laden nichts springt */
 const KEY=local('google-extras');
 const remembered=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
 export const googleOn=part=>!!(S.google||(S.googleWas=S.googleWas||remembered()))[part];
 
-/* Antwort auf den Hinweis, je Konto: 'no' abgelehnt, 'had' Gmail war schon einmal verbunden. In beiden Fällen kommt er nie (wieder). */
-const DOC=()=>S.db.doc('meta/extras');
-async function answer(v){if(S.gmailAsk===v)return;S.gmailAsk=v;renderAll();try{await DOC().set({gmail:v})}catch(e){S.gmailAsk=''}}
 export async function loadExtras(){
   let g;try{g=await callGoogle('Google','status')}catch(e){return} // nicht erreichbar: es bleibt beim letzten Stand
   S.google=g||{};try{localStorage.setItem(KEY,JSON.stringify({gmail:!!S.google.gmail,calendar:!!S.google.calendar}))}catch(e){}
-  try{const s=await DOC().get();S.gmailAsk=(s.exists&&s.data().gmail)||''}catch(e){S.gmailAsk='no'} // im Zweifel nicht fragen
-  if(S.google.gmail&&!S.gmailAsk)await answer('had');
   renderAll()}
-
-/* Einmal, nach der ersten verschickten Bewerbung: dort, wo die Antworten stünden */
-export const askGmail=()=>!!S.google&&!S.google.gmail&&S.gmailAsk===''&&[...S.apps.values()].some(a=>a.appliedAt||a.phase==='beworben');
-export function gmailHint(){
-  const b=el('div','sghint'),r=el('div','sgb'),yes=el('button','','Connect Gmail'),no=el('button','','No thanks');
-  yes.type=no.type='button';yes.onclick=()=>openSettings('google');no.onclick=()=>answer('no');
-  r.append(yes,no);b.append(el('div','note','Want replies from companies to show up here?'),r);return b}
 
 /* ---------- Kalender ---------- */
 const calItems=()=>[['New event',newEvent],...(googleOn('calendar')?[]:[['Show my Google Calendar',()=>openSettings('google')]])];
@@ -61,5 +49,5 @@ export function initExtras(){
     if(m.hidden)return;const l=[...m.children],i=l.indexOf(document.activeElement);
     if(e.key==='Escape'){e.stopPropagation();set(false);b.focus()}
     else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();l[(i+(e.key==='ArrowDown'?1:l.length-1))%l.length].focus()}});
-  addEventListener('google-changed',e=>{if(e.detail==='off')answer('no');loadExtras();S.calFetch&&S.calFetch()}); // selbst getrennt: nie danach fragen
+  addEventListener('google-changed',()=>{loadExtras();S.calFetch&&S.calFetch()});
   getDb().then(()=>setTimeout(loadExtras,0))}

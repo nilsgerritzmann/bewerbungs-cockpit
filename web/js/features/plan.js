@@ -1,9 +1,9 @@
 // Skill-Plan. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { host, https, toast } from '../core/util.js?v=1.3.205';
-import { S } from '../core/state.js?v=1.3.205';
-import { grSync, hasGr, openTopic } from './stories.js?v=1.3.205';
-import { prepHead, prepOf, prepUpdate } from './prep.js?v=1.3.205';
-import { drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.205';
+import { host, https, toast } from '../core/util.js?v=1.3.206';
+import { S } from '../core/state.js?v=1.3.206';
+import { grSync, hasGr, openTopic } from './stories.js?v=1.3.206';
+import { prepHead, prepOf, prepUpdate } from './prep.js?v=1.3.206';
+import { drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.206';
 
 /* Interviewvorbereitung, Schritt 5: Skill-Plan. Reiner Code ohne Modell, gleiche Daten ergeben immer denselben Plan.
    Ergebnis: rounds[i].prep.plan = {builtAt, topics:[{cat,title,likely,start,added,clean:[{date}],asks,material,answer,feedback,log}]}. */
@@ -108,7 +108,7 @@ export function openPlan(appId,idx){
   const have=new Set(P.topics.map(t=>t.cat));const rest=PLAN_CATS.filter(c=>!have.has(c[0]));let more=null;
   if(rest.length){more=el('details','pmore');more.append(el('summary','',rest.length+' topics not expected, add if you want'));const w=el('div');w.style.cssText='display:flex;flex-wrap:wrap;gap:6px;padding-top:8px';
     rest.forEach(([cat,title])=>{const b=el('button','btn',' + '+title);b.style.cssText='height:32px;font-size:13px;padding:0 10px';b.onclick=async()=>{const np={...P,topics:[...P.topics,{cat,title,likely:'unlikely',start:'missing',added:true,clean:[],asks:[],material:[],answer:[],feedback:[],log:[]}]};if(await planSave(appId,idx,np))openPlan(appId,idx)};w.append(b)});more.append(w)}
-  const ready=topics.filter(t=>t.st==='ready').length,pr=topics.filter(t=>t.st==='practising').length,tot=topics.length;
+  const ready=topics.filter(t=>t.st==='ready').length,tot=topics.length;
   const foot=el('div');foot.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap';
   const bar=el('span','pbar');const g=el('i');g.style.cssText='width:'+(tot?ready/tot*100:0)+'%;background:'+(tot&&ready===tot?'var(--grn)':'var(--blue)');bar.append(g);
   const rb=el('button','btn','Rebuild');rb.className='btn sm';rb.title='Updates questions and material from the briefing, keeps your progress';rb.onclick=()=>createPlan(appId,idx);

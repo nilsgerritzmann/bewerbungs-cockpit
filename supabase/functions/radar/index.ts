@@ -33,7 +33,7 @@ async function fill(uid: string, listOnly: boolean) {
   const meta = Object.fromEntries((await rows(docs().in("path", ["meta/profile", R.STATE]))).map((d: any) => [d.path, d.data]));
   const w = R.wishes(meta["meta/profile"]);
   if (R.nothing(w)) return { state: "profile", jobs: [] };
-  if (!listOnly) await freshJobs();
+  const stamp = listOnly ? undefined : await freshJobs();
 
   // Kurzprofil: gilt, bis sich der CV ändert. Ein neuer Ort oder ein neues Fach kostet nichts.
   const old = meta[R.STATE] ?? {}, cvHash = R.hashOf([R.CV_V, w.cv]), guess = R.guessCv(w.cv), known = old.cvHash === cvHash && old.byAi;
@@ -42,12 +42,15 @@ async function fill(uid: string, listOnly: boolean) {
   const prefs = R.prefsOf(w, cv);
 
   // Was der Nutzer schon entschieden oder gespeichert hat, kommt nicht wieder, auch nicht neu geschaltet unter anderer Nummer
-  const mine = await rows(db.from("documents").select("path,status:data->>status,link:data->>link,title:data->>stelle,company:data->>firma").eq("user_id", uid).like("path", "radar/%"));
+  const [mine, apps, open] = await Promise.all([
+    rows(db.from("documents").select("path,status:data->>status,link:data->>link,title:data->>stelle,company:data->>firma").eq("user_id", uid).like("path", "radar/%")),
+    rows(db.from("documents").select("link:data->>link,title:data->>position,company:data->>company").eq("user_id", uid).like("path", "apps/%")),
+    openJobs(stamp),
+  ]);
   const done = mine.filter((d: any) => !(d.path.startsWith("radar/job-") && d.status === "Neu"));
-  const apps = await rows(db.from("documents").select("link:data->>link,title:data->>position,company:data->>company").eq("user_id", uid).like("path", "apps/%"));
   const ids = new Set(done.map((d: any) => d.path.slice("radar/job-".length))), had = [...done, ...apps];
   const links = new Set(had.map((x: any) => R.urlKey(x.link)).filter(Boolean)), titles = new Set(had.filter((x: any) => x.title && x.company).map(titleKey));
-  const jobs = (await openJobs()).filter((j) => !ids.has(j.id) && !links.has(R.urlKey(j.url)) && !titles.has(titleKey(j)));
+  const jobs = open.filter((j) => !ids.has(j.id) && !links.has(R.urlKey(j.url)) && !titles.has(titleKey(j)));
 
   let list = rank(jobs, prefs) as R.Pick[], checked = Number(old.checked) || 0;
   if (!listOnly && Date.now() - checked > CHECK_EVERY) { list = [...await stillOpen(list.slice(0, CHECK)), ...list.slice(CHECK)]; checked = Date.now(); }

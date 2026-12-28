@@ -1,16 +1,16 @@
 // Kalender: Termine, Zuordnung, Verschieben. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { openSettings } from '../settings.js?v=1.3.205';
-import { anorm, anyOf, coKeys, coTerms, shortBrand } from './mailquery.js?v=1.3.205';
+import { openSettings } from '../settings.js?v=1.3.206';
+import { anorm, anyOf, coKeys, coTerms, shortBrand } from './mailquery.js?v=1.3.206';
 export { anorm, coKeys };
-import { S } from '../core/state.js?v=1.3.205';
-import { $, WEND, esc, fmtD, iso, monday, pad, tickNow, toast, today } from '../core/util.js?v=1.3.205';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.205';
-import { setDone } from './done.js?v=1.3.205';
-import { evAdd, save } from './detail.js?v=1.3.205';
-import { renderStats, renderSugg, renderToday, selDay } from './dashboard.js?v=1.3.205';
-import { renderTop } from './board.js?v=1.3.205';
-import { getDb, getMcp } from '../core/bridge.js?v=1.3.205';
-import { closePop, openPop } from '../core/ui.js?v=1.3.205';
+import { S } from '../core/state.js?v=1.3.206';
+import { $, WEND, esc, fmtD, iso, monday, pad, tickNow, toast, today } from '../core/util.js?v=1.3.206';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.206';
+import { setDone } from './done.js?v=1.3.206';
+import { evAdd, save } from './detail.js?v=1.3.206';
+import { renderToday, selDay } from './dashboard.js?v=1.3.206';
+import { renderTop } from './board.js?v=1.3.206';
+import { getDb, getMcp } from '../core/bridge.js?v=1.3.206';
+import { closePop, openPop } from '../core/ui.js?v=1.3.206';
 
 
 export function kind(sum){const s=(sum||'').toLowerCase();if(/pl-?300/.test(s))return'learn';if(/kopfrechn|mental math/.test(s))return'rout';if(/interview|gespräch|assessment|onlinetest|online test|telefonat|call|case/.test(s))return'meet';if(/weiterbild|lernen|power bi|sap|\bki\b|kurs|learning|course/.test(s))return'learn';if(/nachfass|follow/.test(s))return'follow';return'app'}
@@ -27,7 +27,6 @@ function appFor(name){const n=coKeys(name);let best=null;for(const a of S.apps.v
 let autoBusy=false,autoLast=0;
 export async function autoCheck(force){
   if(autoBusy||!S.db||!S.dbReady||!S.events.length)return;if(!force&&Date.now()-autoLast<240000)return;
-  const nowT=new Date();
   const open=S.events.filter(e=>{const id=evId(e),s=evS(e);if(!id||!s||iso(s)!==today||(S.done||{})[id]||(S.doneAuto||{})[id])return false;return /^(nachfassen|bewerbung|follow up|application)\s*:/i.test(e.summary||'')});
   if(!open.length)return;
   autoBusy=true;autoLast=Date.now();
@@ -55,43 +54,28 @@ export function evRehome(e){const s=evS(e);if(!s)return;const ds=iso(s),d0=new D
 export async function editEvent(e,title,st,en){
   const id=e.id||e.eventId;const old={summary:e.summary,start:e.start,end:e.end,startTime:e.startTime,endTime:e.endTime};
   e.summary=title;e.start={dateTime:isoL(st)};e.end={dateTime:isoL(en)};delete e.startTime;delete e.endTime;evRehome(e);
-  renderToday();renderTop();renderStats();
+  renderToday();renderTop();
   try{const mcp=await getMcp();if(!mcp)throw new Error('mcp');
     await mcp.callTool('Google Calendar','update_event',{eventId:id,summary:title,startTime:isoL(st),endTime:isoL(en),notificationLevel:'NONE'});
     toast('Saved')}
-  catch(x){for(const k in old){if(old[k]===undefined)delete e[k];else e[k]=old[k]}evRehome(e);renderToday();renderTop();renderStats();toast(x&&x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not save the changes',x&&x.code==='needs_reauth'?{action:['Reconnect',()=>openSettings('google')]}:{})}
+  catch(x){for(const k in old){if(old[k]===undefined)delete e[k];else e[k]=old[k]}evRehome(e);renderToday();renderTop();toast(x&&x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not save the changes',x&&x.code==='needs_reauth'?{action:['Reconnect',()=>openSettings('google')]}:{})}
 }
 export async function moveEvent(e,ns){
   const s=evS(e),en=evE(e);if(!s)return;
   const ne=new Date(ns.getTime()+(en?en-s:36e5));
   const old={start:e.start,end:e.end,startTime:e.startTime,endTime:e.endTime};
   e.start={dateTime:isoL(ns)};e.end={dateTime:isoL(ne)};delete e.startTime;delete e.endTime;
-  renderToday();renderTop();renderStats();
+  renderToday();renderTop();
   try{
     const mcp=await getMcp();if(!mcp)throw new Error('mcp');
     await mcp.callTool('Google Calendar','update_event',{eventId:e.id||e.eventId,startTime:isoL(ns),endTime:isoL(ne),notificationLevel:'NONE'});
     toast('Moved to '+(iso(ns)===today?'':fmtD(iso(ns))+' ')+pad(ns.getHours())+':'+pad(ns.getMinutes()));
-  }catch(x){for(const k in old){if(old[k]===undefined)delete e[k];else e[k]=old[k]}renderToday();renderTop();renderStats();toast(x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not move the event',x&&x.code==='needs_reauth'?{action:['Reconnect',()=>openSettings('google')]}:{})}
+  }catch(x){for(const k in old){if(old[k]===undefined)delete e[k];else e[k]=old[k]}renderToday();renderTop();toast(x.code==='needs_reauth'?'Reconnect Google Calendar':'Could not move the event',x&&x.code==='needs_reauth'?{action:['Reconnect',()=>openSettings('google')]}:{})}
 }
-function freeSlot(e){
-  const s=evS(e),en=evE(e);if(!s)return null;const dur=en?en-s:36e5;const H0=Math.min(10,s.getHours()),H1=Math.max(18,Math.ceil(en?en.getHours()+en.getMinutes()/60:s.getHours()+1));
-  const d=new Date(s);
-  for(let i=0;i<10;i++){
-    do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6);
-    const day0=new Date(d);day0.setHours(0,0,0,0);const day1=new Date(day0);day1.setDate(day1.getDate()+1);
-    const lo=new Date(day0);lo.setHours(H0);const hi=new Date(day0);hi.setHours(H1);
-    const busy=S.events.filter(x=>x!==e).map(x=>[evS(x),evE(x)]).filter(([a,b])=>a&&b&&a<day1&&b>day0);
-    const pref=new Date(day0);pref.setHours(s.getHours(),s.getMinutes(),0,0);const cands=[pref];
-    for(let m=H0*60;m+dur/6e4<=H1*60;m+=15){const c=new Date(day0);c.setMinutes(m);cands.push(c)}
-    for(const c of cands){const ce=new Date(c.getTime()+dur);if(c<lo||ce>hi)continue;if(!busy.some(([a,b])=>c<b&&ce>a))return c}
-  }
-  return null;
-}
-async function notToday(e){const c=freeSlot(e);if(!c)return toast('No free slot in the next days');await moveEvent(e,c)}
 export async function deleteEvent(e){
-  const id=e.id||e.eventId,i=S.events.indexOf(e),was=[...S.dayCache].filter(([,v])=>v.includes(e)).map(([k])=>k);S.events=S.events.filter(x=>x!==e);for(const [k,v] of S.dayCache)S.dayCache.set(k,v.filter(x=>x!==e));renderToday();renderTop();renderStats();
+  const id=e.id||e.eventId,i=S.events.indexOf(e),was=[...S.dayCache].filter(([,v])=>v.includes(e)).map(([k])=>k);S.events=S.events.filter(x=>x!==e);for(const [k,v] of S.dayCache)S.dayCache.set(k,v.filter(x=>x!==e));renderToday();renderTop();
   try{const mcp=await getMcp();if(!mcp)throw new Error('mcp');await mcp.callTool('Google Calendar','delete_event',{eventId:id,notificationLevel:'NONE'});toast('Deleted')}
-  catch(x){if(i>=0)S.events.splice(i,0,e);for(const k of was)S.dayCache.get(k)?.push(e);renderToday();renderTop();renderStats();toast('Could not delete the event')}
+  catch(x){if(i>=0)S.events.splice(i,0,e);for(const k of was)S.dayCache.get(k)?.push(e);renderToday();renderTop();toast('Could not delete the event')}
 }
 /* Event notes: Google Calendar descriptions are HTML. Only text, line breaks, bold, italic, lists and https links are kept. */
 function linkify(t,out){const re=/https:\/\/[^\s<>"')]+/g;let i=0,m;while((m=re.exec(t))){if(m.index>i)out.append(t.slice(i,m.index));const a=document.createElement('a');a.href=m[0];a.target='_blank';a.rel='noopener noreferrer';a.textContent=m[0].length>48?m[0].slice(0,46)+'…':m[0];out.append(a);i=m.index+m[0].length}if(i<t.length)out.append(t.slice(i))}
@@ -202,7 +186,7 @@ export function initCalendar(){S.drag=null;S.justDrag=0;
   if(!mcp){S.calErr='Calendar is not available in this view.';renderToday();return}
   const range=()=>{tickNow();return{startTime:iso(monday)+'T00:00:00',endTime:iso(WEND)+'T00:00:00',orderBy:'startTime',pageSize:250}}; // bei jedem Abruf neu, die App bleibt oft über Nacht offen
   const w=mcp.watchTool('Google Calendar','list_events',range,ev=>{
-    if(ev.type==='data'){S.calErr=ev.result.payload&&ev.result.payload.reauth?'Reconnect Google in the settings under Extras.':null;S.events=JSON.parse(JSON.stringify(evList(ev.result.payload)||[]));renderTop();renderToday();renderStats();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
-    else{const c=ev.error.code;S.calErr=c==='not_in_manifest'||c==='approval_required'?'Calendar access is not enabled for the cockpit.':'Calendar is not reachable right now.';renderToday();renderStats()}},{refetchInterval:300000});S.calFetch=w.refresh;
+    if(ev.type==='data'){S.calErr=ev.result.payload&&ev.result.payload.reauth?'Reconnect Google in the settings under Extras.':null;S.events=evList(ev.result.payload);renderTop();renderToday();if(!S.autoFirst){S.autoFirst=1;setTimeout(()=>autoCheck(true),800)}}
+    else{const c=ev.error.code;S.calErr=c==='not_in_manifest'||c==='approval_required'?'Calendar access is not enabled for the cockpit.':'Calendar is not reachable right now.';renderToday()}},{refetchInterval:300000});S.calFetch=w.refresh;
 })();
 }

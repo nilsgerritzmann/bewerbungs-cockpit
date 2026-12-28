@@ -5,7 +5,7 @@ const dec=s=>s.replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(
 const enc=s=>s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const OBJ=/^(w:drawing|w:pict|w:object|w:fldChar|w:instrText|w:fldSimple|w:footnoteReference|w:endnoteReference|w:commentReference|w:sym|m:oMath)$/;
 function scan(xml){
-  const re=/<(\/?)([\w:]+)((?:"[^"]*"|'[^']*'|[^>"'])*?)(\/?)>/g,ps=[],st=[];let m,skip=0,run=null,t=null;
+  const re=/<(\/?)([\w:]+)((?:"[^"]*"|'[^']*'|[^>"'])*?)(\/?)>/g,ps=[],st=[];let m,skip=0;
   while(m=re.exec(xml)){const [all,close,name,,self]=m,at=m.index,end=re.lastIndex;
     // Fallback wiederholt Textfelder für alte Word-Versionen, gelöschter Text (Änderungsverfolgung) zählt nicht
     if(/^(mc:Fallback|w:del|w:moveFrom)$/.test(name)&&!self){skip+=close?-1:1;continue}
@@ -30,7 +30,7 @@ const runXml=(rpr,text)=>text?'<w:r>'+rpr+text.split(/(\t|\v)/).filter(Boolean).
 /** Neuer Inhalt eines Absatzes: Was vorn und hinten gleich bleibt, behält seine Schrift. Das Neue bekommt die Schrift, die im ersetzten Teil überwiegt. */
 function rebuild(xml,p,edits){
   const ch=[];for(const a of p.atoms)for(const c of a.text)ch.push([c,a.r.rpr]);
-  const flat=[];let i=0;for(const [c,r] of ch){for(let k=0;k<c.length;k++)flat.push([c[k],r])}
+  const flat=[];for(const [c,r] of ch){for(let k=0;k<c.length;k++)flat.push([c[k],r])}
   // Betreff und Datum stehen oft in einer Zeile mit Tabulator dazwischen, dann zählt jeder Teil für sich
   const parts=edits.flatMap(e=>{const o=flat.slice(e.from,e.to).map(x=>x[0]).join('').split('\t'),n=e.text.split('\t');if(o.length<2||o.length!==n.length)return[e];let at=e.from;return o.map((t,i)=>{const q={from:at,to:at+t.length,text:n[i]};at+=t.length+1;return q})});
   for(const {from,to,text} of parts.sort((a,b)=>b.from-a.from)){
@@ -74,7 +74,7 @@ const SERIF=/serif(?! ?free)|roman|garamond|georgia|palat|book|baskerville|caslo
 const swapName=f=>/sans/i.test(f)||!SERIF.test(f)?'Liberation Sans':'Liberation Serif';
 /** Teile der Datei mit ersetzten Schriften, dazu die Namen der ersetzten Schriften, die der Text wirklich nutzt. */
 export function pdfFonts(parts){
-  const used=new Set(),theme=parts.theme||'',main=k=>(theme.match(new RegExp('<a:'+k+'Font>\\s*<a:latin typeface="([^"]*)"'))||[])[1]||'';
+  const used=new Set(),theme=parts.theme||'';
   const swap=f=>{const n=dec(f);if(!n||n.startsWith('+')||FONTS.test(n))return f;used.add(n);return swapName(n)};
   const fix=x=>x.replace(/<w:rFonts\b[^>]*>/g,t=>t.replace(/ w:(ascii|hAnsi|cs)="([^"]*)"/g,(a,k,f)=>` w:${k}="${k==='cs'?f:swap(f)}"`));
   const doc=fix(parts.doc),styles=parts.styles.replace(/<w:docDefaults>[\s\S]*?<\/w:docDefaults>|<w:style [^>]*w:styleId="([^"]*)"[^>]*>[\s\S]*?<\/w:style>/g,(x,id)=>!id||/w:default="1"/.test(x)||parts.doc.includes(`w:val="${id}"`)?fix(x):x);

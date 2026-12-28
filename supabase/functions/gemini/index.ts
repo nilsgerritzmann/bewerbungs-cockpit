@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
   if (!uid) return json({ error: "not_signed_in" }, 401);
 
   const { body: sent, tier, status, use, redeem } = await req.json().catch(() => ({}));
-  if (status) return json({ included: await centralActive(uid), locked: await aiLocked(uid) });
+  if (status) { const [included, locked] = await Promise.all([centralActive(uid), aiLocked(uid)]); return json({ included, locked }); }
   if (redeem !== undefined) {
     // Ohne eingerichtete Codes oder bei freien Konten wird nichts verbraucht
     if (!codes(inviteCode()).length) return json({ ok: false, off: true });

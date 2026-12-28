@@ -1,14 +1,10 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.205";
-import { fnName } from "./stage.js?v=1.3.205";
-import { renewSession, supabase } from "./db.js?v=1.3.205";
-import { failed } from "./track.js?v=1.3.205";
-import { loadPass } from "./google.js?v=1.3.205";
+import { err, server } from "./server.js?v=1.3.206";
+import { failed } from "./track.js?v=1.3.206";
+import { loadPass } from "./google.js?v=1.3.206";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
-
-const err = (code, message) => Object.assign(new Error(message), { code });
 
 // Gemini versteht nur eine Teilmenge von JSON-Schema.
 function cleanSchema(s) {
@@ -45,19 +41,11 @@ async function call(...a) {
 }
 async function request(body, signal, tier, use) {
   for (let attempt = 0; ; attempt++) {
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    if (!token) throw err("not_signed_in", "Please sign in");
     const t0 = Date.now();
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("gemini")}`, {
-      method: "POST", signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
-      body: JSON.stringify({ tier, body, use }),
-    }).catch((e) => { throw e.name === "AbortError" ? e : err("unavailable", "No connection. Try again"); });
+    const r = await server("gemini", { tier, body, use }, signal).catch((e) => { throw e.name === "AbortError" || e.code ? e : err("unavailable", "No connection. Try again"); });
     if (r.ok) return r.json();
     const j = await r.json().catch(() => ({}));
     if (r.status === 412 || j.error === "no_gemini_key") throw err("no_gemini_key", "AI is not available right now. Try again later");
-    if (r.status === 401 && !attempt && await renewSession()) continue;
     if (r.status === 401) throw err("not_signed_in", "Please sign in again");
     if (j.error === "ai_limit") throw err("ai_limit", j.message);
     if (j.error === "ai_locked") { dispatchEvent(new Event("ai-locked")); throw err("ai_locked", j.message); }
@@ -106,29 +94,12 @@ export async function sample(input, opts = {}) {
   return { text: text || "That took too many steps, so I stopped." };
 }
 
-export async function manage(action) {
-  const { data } = await supabase.auth.getSession();
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("manage-account")}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
-    body: JSON.stringify({ action }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw err(j.error || "failed", j.message || "That did not work");
-  return true;
-}
-
-async function gem(body) {
-  const { data } = await supabase.auth.getSession();
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/${fnName("gemini")}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}`, apikey: SUPABASE_ANON_KEY },
-    body: JSON.stringify(body),
-  });
-  const j = await r.json().catch(() => ({}));
+async function ask(fn, body) {
+  const r = await server(fn, body), j = await r.json().catch(() => ({}));
   if (!r.ok) throw err(j.error || "failed", j.message || "That did not work, try again");
   return j;
 }
+export const manage = (action) => ask("manage-account", { action });
 /** Muss erst der Einladungscode eingegeben werden? Im Zweifel nein, dann meldet es der erste KI-Aufruf. */
-export const aiLocked = () => gem({ status: true }).then((j) => j.locked === true, () => false);
-export const redeemCode = (code) => gem({ redeem: code });
+export const aiLocked = () => ask("gemini", { status: true }).then((j) => j.locked === true, () => false);
+export const redeemCode = (code) => ask("gemini", { redeem: code });

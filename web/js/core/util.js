@@ -1,5 +1,5 @@
 // Gemeinsame Helfer: Escaping, Datum, Toast. Aus dem Hauptscript ausgelagert, Code unverändert.
-import { notify } from './notify.js?v=1.3.205';
+import { notify } from './notify.js?v=1.3.206';
 export const PH=[['merkliste','Saved'],['anschreiben','Cover letter'],['beworben','Applied'],['test','Test'],['interviews','Interviews'],['angebot','Offer']];
 export const PHN=Object.fromEntries([...PH,['absage','Rejected']]);
 /* Kategorien: gespeichert wird der deutsche Wert, angezeigt der englische */
@@ -21,6 +21,8 @@ export const isoWk=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.
 export const errText=c=>(/^gemini_5/.test(c)?'AI is not available right now':{no_gemini_key:'AI is not available right now',not_granted:'AI is not available right now',server_not_connected:'AI is not available right now',ai_limit:'your AI limit is reached',ai_locked:'AI is locked',no_pass:'you need a pass for this',rate_limited:'too many requests at once',unavailable:'no connection',not_signed_in:'you were signed out'}[c]||'something went wrong');
 export const days=s=>s?Math.max(0,Math.floor((new Date(today)-new Date(String(s).slice(0,10)))/864e5)):null;
 export const fmtD=s=>{if(!s)return'';const d=new Date(String(s).slice(0,10));return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]};
+/* Antwortet ein Aufruf nicht rechtzeitig, zählt das als Fehler */
+export const within=(p,ms)=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>no(new Error('timeout')),ms)})]).finally(()=>clearTimeout(t))};
 /* Meldungen unten links, Aussehen und Bewegung in notify.js */
 export const toastUndo=(m,fn,sub)=>notify(m,{kind:'ok',sub,ms:8000,undo:true,action:['Undo',fn]});
 export const toast=(m,opts)=>notify(m,opts);

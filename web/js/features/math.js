@@ -1,12 +1,12 @@
 // Kopfrechnen-Trainer. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.205';
-import { $, iso, toast, today } from '../core/util.js?v=1.3.205';
-import { setDone } from './done.js?v=1.3.205';
-import { evS } from './calendar.js?v=1.3.205';
-import { closeDetail, closePop, scrimOn } from '../core/ui.js?v=1.3.205';
-import { getDb } from '../core/bridge.js?v=1.3.205';
-import { renderTop } from './board.js?v=1.3.205';
-import { renderStats } from './dashboard.js?v=1.3.205';
+import { S } from '../core/state.js?v=1.3.206';
+import { $, iso, toast, today } from '../core/util.js?v=1.3.206';
+import { setDone } from './done.js?v=1.3.206';
+import { evS } from './calendar.js?v=1.3.206';
+import { closeDetail, closePop, scrimOn } from '../core/ui.js?v=1.3.206';
+import { getDb } from '../core/bridge.js?v=1.3.206';
+import { renderTop } from './board.js?v=1.3.206';
+
 
 
 const GR_HTML="\n  <div class=\"gbar\">\n    <span class=\"count\" id=\"g-count\">20:00</span>\n    <button type=\"button\" class=\"gb go\" id=\"g-sessBtn\">Start</button>\n  </div>\n  <main id=\"g-main\">\n    <p class=\"meta\"><span class=\"badge\" id=\"g-badge\">Level 1</span><span aria-hidden=\"true\">\u00b7</span><span class=\"tsec\" id=\"g-time\"><span id=\"g-sec\">0</span> of <span id=\"g-tgt\">4</span> s</span></p>\n    <div class=\"task\" id=\"g-task\" aria-live=\"polite\">\u2026</div>\n    <form id=\"g-form\" autocomplete=\"off\">\n      <label for=\"g-ans\" class=\"sr\">Your answer</label>\n      <input type=\"text\" id=\"g-ans\" inputmode=\"decimal\" placeholder=\"?\">\n      <button class=\"gb go\" type=\"submit\" id=\"g-check\">Check</button>\n    </form>\n    <div class=\"fb\" id=\"g-fb\" aria-live=\"polite\">\n      <p class=\"pen\" id=\"g-pen\"></p>\n      <ol id=\"g-steps\"></ol>\n      <p class=\"up\" id=\"g-up\" hidden></p>\n    </div>\n    <p class=\"pnote\">Paused</p>\n    <div class=\"summary\" id=\"g-summary\" aria-live=\"polite\"></div>\n  </main>\n  <details>\n    <summary>Progress and settings</summary>\n    <div class='seg gtabs' role='tablist' aria-label='Mental math sections'><button type='button' role='tab' data-tab='progress' aria-selected='true' class='on'>Progress</button><button type='button' role='tab' data-tab='types' aria-selected='false'>Task types</button><button type='button' role='tab' data-tab='settings' aria-selected='false'>Settings</button></div><div class='gpane' data-pane='progress'><p class='sr' id='g-today'></p><div class='gk' id='g-kpi'></div><div class='sec'><h3>Levels</h3><div id='g-levels'></div></div><div class='sec'><h3>Level over time</h3><div id='g-lvh'></div></div></div><div class='gpane' data-pane='types' hidden><div class='sec'><h3>All task types</h3><div id='g-grid'></div><div class='glg'><span><i class='gsw s'></i>Solid</span><span><i class='gsw l'></i>Getting there</span><span><i class='gsw w'></i>Needs work</span><span><i class='gsw n'></i>Just started</span><span><i class='gsw u'></i>Not tried yet</span></div><p class='note' id='g-cell' style='margin-top:10px'></p></div><div class='sec'><h3>Needs work</h3><div id='g-weak'></div></div><div class='sec'><h3>Mistakes, last 14 days</h3><div id='g-errs'></div></div><div class='sec'><h3>Flashcards</h3><div id='g-facts'></div></div></div><div class='gpane' data-pane='settings' hidden><div class='sec'><h3>Practise these</h3><p class='note'>Switch an operation off to leave it out. − and + set the level where practice continues.</p><div id='g-ops'></div></div>\n      <details class='gh'><summary>How it works</summary>\n      <ul class=\"rules\">\n        <li>A session lasts 20 minutes and starts one level below where you stopped last time. Until your first mistake you climb fast. Below your best level one answer within one and a half times the target time is enough, otherwise one within the target time.</li>\n        <li>Each level practises one method, for example compensating, halving or splitting. If you are wrong or too slow, the solution shows exactly that method.</li>\n        <li>Levels adjust so that you get about three out of four right. Right within one and a half times the target time gives one point, clearly faster than the target time two, a mistake costs four. Five points move you up a level, minus six back down.</li>\n        <li>For a new task type only correctness counts at first. Speed counts from the sixth task of that type on.</li>\n        <li>Operations and older methods are mixed so you learn which method fits which task.</li>\n        <li>The flashcards ask times tables, square numbers and fractions in percent until you recall instead of calculate. What sticks comes back after 1, 3, 7, 16 and 40 days. A mistake comes back a few tasks later in the same session.</li>\n        <li>The learning log keeps a long-term profile of every task type, with accuracy and speed weighted towards your recent answers. Weak types come up more often. Types that come easy return as review at growing gaps of 1, 2, 4, 8, 16 and 32 days, so they stay fresh without eating your 20 minutes.</li><li>Task types where you make mistakes or are slow come up more often with new numbers. An operation that lags behind your strongest one comes up more often until it catches up.</li>\n      </ul></details>\n    <div class='sec'><button type='button' class='gb' id='g-reset'>Reset everything</button></div></div>\n    \n  </details>\n";
@@ -336,10 +336,8 @@ function errKind(a,g){
       if(sr.tag)s+=`<text x="${(e[0]+7).toFixed(1)}" y="${(e[1]+4).toFixed(1)}" style="fill:${sr.color};font-weight:600;font-size:13px">${sr.tag}</text>`}
     return s+'</svg>'}
   function renderKpi(){
-    const mins=Math.min(Math.floor((st.days[day()]||0)/60),20),n=st.total,ok=st.right,ds=dayStreak();
-    const lg=st.log||[],last=lg[lg.length-1],prev=lg[lg.length-2];
+    const mins=Math.min(Math.floor((st.days[day()]||0)/60),20),ds=dayStreak();
     const tile=(l,v,sub,bar)=>`<div><small>${l}</small><b>${v}</b>${bar!=null?`<span class="kbar"><i style="width:${bar}%"></i></span>`:''}<small>${sub}</small></div>`;
-    const cmp=last&&prev&&last.avg&&prev.avg?(last.avg<prev.avg?'faster than the session before':last.avg>prev.avg?'slower than the session before':'same as the session before'):'per correct answer';
     $('kpi').innerHTML=tile('Today',`${mins} / 20 min`,mins>=20?'done for today':`${20-mins} min to go`,Math.round(mins/20*100))
       +tile('Streak',ds?`${ds} ${ds===1?'day':'days'}`:'none yet',ds?'with the full 20 min':'practise 20 min to start one')
       ;
@@ -347,11 +345,6 @@ function errKind(a,g){
   function renderLevels(){
     $('levels').innerHTML=KS.map(k=>{const on=st.on[k],l=st.lvl[k],b=st.best[k];
       return `<div class="glv${on?'':' off'}"><span>${OPS[k].name}</span><span class="gseg" role="img" aria-label="Level ${l} of 10, best ${b}">${Array.from({length:10},(_,i)=>`<i class="${i<l?'c':i<b?'b':''}"></i>`).join('')}</span><span class="note">${on?`${l} / 10`:'off'}</span></div>`}).join('');
-  }
-  function renderSpeed(){
-    const lg=(st.log||[]).filter(x=>x.avg).slice(-14);
-    const svg=lineChart([{color:'var(--blue)',v:lg.map(x=>x.avg)}],lg.map(x=>dl(x.d)),{label:'Seconds per correct answer in each session',yfmt:v=>fmt(v,1)+' s',R:14});
-    $('speed').innerHTML=svg?svg:'<p class="note">Appears after your second session.</p>';
   }
   function renderLvh(){
     const lg=(st.log||[]).filter(x=>x.lv).slice(-14),cols=['var(--blue)','var(--org)','var(--grn)','var(--ink)'];
@@ -361,8 +354,7 @@ function errKind(a,g){
   }
   const sk=p=>!p||!p.n?'u':({new:'n',weak:'w',learning:'l',solid:'s'})[pstat(p)];
   const SKN={u:'Not tried yet',n:'Just started',w:'Needs work',l:'Getting there',s:'Solid'};
-  const cellText=(op,l)=>{const p=st.prof[op+l],nm=tname(op,l);if(!p||!p.n)return nm+': not tried yet.';const d=dnum()-(p.last||0);
-    return `${nm}: ${SKN[sk(p)]}.`};
+  const cellText=(op,l)=>{const p=st.prof[op+l],nm=tname(op,l);if(!p||!p.n)return nm+': not tried yet.';return `${nm}: ${SKN[sk(p)]}.`};
   function renderGrid(){
     let h='<div class="ghm"><span></span>'+Array.from({length:10},(_,i)=>`<span class="ghh">${i+1}</span>`).join('');
     for(const k of KS){h+=`<span class="ghr${st.on[k]?'':' off'}">${SH[k]} ${OPS[k].name}</span>`;
@@ -374,7 +366,7 @@ function errKind(a,g){
   $('grid').addEventListener('click',e=>{const b=e.target.closest('.gc');if(!b)return;gcell={op:b.dataset.op,l:Number(b.dataset.l)};renderGrid()});
   function renderWeak(){
     const wk=weakTypes().filter(x=>st.on[x.op]).slice(0,3);
-    $('weak').innerHTML=wk.length?wk.map(x=>{const p=st.prof[x.op+x.l];return `<div class="gwk"><span>${tname(x.op,x.l)}</span></div>`}).join(''):'<p class="note">Nothing right now. A task type that gets hard for you shows up here.</p>';
+    $('weak').innerHTML=wk.length?wk.map(x=>`<div class="gwk"><span>${tname(x.op,x.l)}</span></div>`).join(''):'<p class="note">Nothing right now. A task type that gets hard for you shows up here.</p>';
   }
   function renderErrs(){
     const from=new Date();from.setDate(from.getDate()-13);const f=day(from),es=(st.errs||[]).filter(x=>x.d>=f);
@@ -385,13 +377,10 @@ function errKind(a,g){
       +`<div style="margin-top:8px">${es.slice(-6).reverse().map(x=>`<div class="gwk"><span>${esc2(x.q)} = ${esc2(x.a)}</span><span class="note">you ${esc2(x.g)}</span></div>`).join('')}</div>`;
   }
   function renderFacts(){
-    const F=st.facts,d=dnum(),pool=factPool();
+    const F=st.facts,pool=factPool();
     if(!pool.length){$('facts').innerHTML='<p class="note">Switch on multiplication or division to practise the flashcards.</p>';return}
-    const sets=['ein','quad','bruch'].map(k=>{const ps=pool.filter(f=>f.set===k);return{k,n:ps.length,known:ps.filter(f=>F[f.id]&&F[f.id].b>=3).length,fresh:ps.filter(f=>!F[f.id]).length,shaky:ps.filter(f=>F[f.id]&&F[f.id].b<=1).map(flabel)}}).filter(x=>x.n);
-    const due=pool.filter(f=>F[f.id]&&(F[f.id].ag!=null||F[f.id].due<=d)).length,fresh=sets.reduce((s,x)=>s+x.fresh,0),sh=sets.flatMap(x=>x.shaky);
-    const kn=sets.reduce((s,x)=>s+x.known,0),tt=sets.reduce((s,x)=>s+x.n,0);$('facts').innerHTML=`<div class="gfc"><span>Known</span><span class="gbar2"><i style="width:${Math.round(kn/tt*100)}%"></i></span><span class="note">${kn} of ${tt}</span></div>`;return;void sets.map(x=>`<div class="gfc"><span>${SETNAME[x.k]}</span><span class="gbar2"><i style="width:${Math.round(x.known/x.n*100)}%"></i></span><span class="note">${x.known} of ${x.n}</span></div>`).join('')
-      +`<p class="note">A fact counts as known once you recalled it quickly several times. ${due?`${due} due for review today.`:'Nothing due today.'}${fresh?` ${fresh} not asked yet.`:''}</p>`
-      +(sh.length?`<p class="note">Still shaky: ${sh.slice(0,10).join(', ')}.</p>`:'');
+    const known=pool.filter(f=>F[f.id]&&F[f.id].b>=3).length;
+    $('facts').innerHTML=`<div class="gfc"><span>Known</span><span class="gbar2"><i style="width:${Math.round(known/pool.length*100)}%"></i></span><span class="note">${known} of ${pool.length}</span></div>`;
   }
   return{render(){renderKpi();renderLevels();renderLvh();renderGrid();renderWeak();renderErrs();renderFacts()}};
   })();
@@ -556,7 +545,7 @@ $('mathBtn').onclick=openMath;
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.doc('meta/grundrechnen').onSnapshot(s=>{if(S.gr)return;const d=s.data();if(d&&d.st)S.grSt=JSON.parse(JSON.stringify(d.st))},()=>{});
-  db.doc('meta/kopfrechnen').onSnapshot(s=>{const w=(s.data()||{}).week||{};S.daily={week:w,kopfrechnen:!!w[today]};renderTop();renderStats()},()=>{});
+  db.doc('meta/grundrechnen').onSnapshot(s=>{if(S.gr)return;const d=s.data();if(d&&d.st)S.grSt=d.st},()=>{});
+  db.doc('meta/kopfrechnen').onSnapshot(s=>{const w=(s.data()||{}).week||{};S.daily={week:w,kopfrechnen:!!w[today]};renderTop()},()=>{});
 })();
 }

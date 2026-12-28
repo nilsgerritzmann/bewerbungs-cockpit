@@ -1,17 +1,17 @@
 // Job-Radar und Online-Check. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.205';
-import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.205';
-import { norm } from './coverletter.js?v=1.3.205';
-import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.205';
-import { MOB } from './board.js?v=1.3.205';
-import { sheet } from './mobile.js?v=1.3.205';
-import { anorm } from './calendar.js?v=1.3.205';
-import { mcpCall } from './assistant.js?v=1.3.205';
-import { renderAll } from './dashboard.js?v=1.3.205';
-import { openDetail } from './detail.js?v=1.3.205';
-import { getDb } from '../core/bridge.js?v=1.3.205';
-import { fillRadar, listRadar, readBoards } from '../google.js?v=1.3.205';
-import { openSettings } from '../settings.js?v=1.3.205';
+import { S } from '../core/state.js?v=1.3.206';
+import { $, PHN, esc, fmtD, toast, today } from '../core/util.js?v=1.3.206';
+import { norm } from './coverletter.js?v=1.3.206';
+import { blankState, closeDetail, scrimOn } from '../core/ui.js?v=1.3.206';
+import { MOB } from './board.js?v=1.3.206';
+import { sheet } from './mobile.js?v=1.3.206';
+import { anorm } from './calendar.js?v=1.3.206';
+import { mcpCall } from './assistant.js?v=1.3.206';
+import { renderAll } from './dashboard.js?v=1.3.206';
+import { openDetail } from './detail.js?v=1.3.206';
+import { getDb } from '../core/bridge.js?v=1.3.206';
+import { fillRadar, listRadar, readBoards } from '../google.js?v=1.3.206';
+import { openSettings } from '../settings.js?v=1.3.206';
 
 
 /* Job-Radar: Die Liste kommt fertig sortiert vom Server (Funktion radar) und wird nicht gespeichert. In der Sammlung radar stehen nur die Stellen, die der Nutzer gespeichert oder ausgeblendet hat, dazu ältere Vorschläge.
@@ -399,7 +399,7 @@ $('drawer').addEventListener('click',e=>{if(S.radarOpen&&e.target.closest('#rChk
   const db=await getDb();
   if(!db){S.radarErr='The job radar is not available right now. Sign in again.';S.radarLoaded=true;renderRadarBtn();renderRadar();return}
   const show=snap=>{
-    S.radarDocs=snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]);compose();
+    S.radarDocs=snap.docs.map(d=>[d.id,d.data()||{}]);compose();
     S.radarErr=null;S.radarLoaded=true;S.radarAt=Date.now();renderRadarBtn();renderRadar();
   };
   S.radarLoad=async()=>show(await db.collection('radar').get()); // nach dem Füllen sofort zeigen, die Live-Meldung kann ausbleiben

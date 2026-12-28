@@ -41,7 +41,7 @@ for (const from of ["merkliste", "anschreiben"]) test(`eindeutige Mail verschieb
   await expect(page.locator("#sugg")).toContainText("Moved to Applied · Acme AG");
   await expect(page.locator("#sugg")).toContainText("Data Analyst · Ihre Bewerbung bei Acme");
   await expect.poll(() => r.sets.some((s) => s.path === "meta/mailSeen" && s.data.ids.c1)).toBe(true);
-  await expect(page.locator("body")).toContainText(/Replies\s*0/); // eine automatische Bestätigung ist keine Antwort
+  expect(r.appPatches()[0].patch.events.some((e) => e.reply)).toBe(false); // eine automatische Bestätigung ist keine Antwort
   await shot(page, "auto-" + from);
   await page.locator("#sugg [data-sok]").click();
   await expect(page.locator("#toast")).toContainText("Undone");

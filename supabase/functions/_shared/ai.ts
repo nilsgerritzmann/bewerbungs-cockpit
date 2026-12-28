@@ -82,11 +82,12 @@ export type Key = { key: string; central: boolean; count?: boolean };
 export async function askKey(uid: string, use: Use = {}): Promise<Key> {
   const central = Deno.env.get("GEMINI_API_KEY");
   if (central) {
+    const sum = spent(uid); // läuft neben der Prüfung von Pass und Einladung her
     const pass = await readPass(uid, use.job), no = pass && refuse(use.kind, pass);
     if (no?.code === "no_pass") throw new AiError(no.code, no.message, 402);
     await invite(uid, pass);
     if (no) throw new AiError(no.code, no.message, 402);
-    const s = await spent(uid);
+    const s = await sum;
     if (s) {
       const over = overLimit(s, limits());
       if (over) throw new AiError("ai_limit", over === "user" ? "Your AI limit for this month is used up" : "The app's AI budget for this month is used up", 402);
