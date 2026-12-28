@@ -25,7 +25,6 @@
 :root[data-look] .rstage>.rk{background:var(--panel)}
 :root[data-look] .colm{border-radius:16px;background:var(--col);box-shadow:none}
 :root[data-look] .tab{border-radius:16px;border:0;background:var(--panel);box-shadow:var(--shCard);margin-top:8px;padding:0 14px;min-height:44px}
-:root[data-look] .st{border-radius:16px;background:var(--col)}
 :root[data-look] .dtl .nd-card{border-radius:16px!important;box-shadow:var(--shCard)!important;border:0!important}
 :root[data-look] .empty{border:0;background:transparent}
 /* fields: 40 high, corner 10 */
@@ -53,9 +52,6 @@
 :root[data-look]{--dbg:#FAFBFE}
 :root[data-look] .drawer:focus,:root[data-look] .drawer:focus-visible{outline:none}
 :root[data-look] .btn.sm{height:32px;padding:0 12px}
-:root[data-look] .st{background:transparent;padding:0}
-:root[data-look] .stats{gap:32px}
-:root[data-look] .st{border:0;border-radius:0}
 :root[data-look] .colm.merk{border:0;background:var(--col)}
 :root[data-look] :is(.rin,.nd-pl){border-radius:8px}
 :root[data-look] .ilist{background:var(--panel);border-radius:16px;box-shadow:var(--shCard);display:flex;flex-direction:column}
@@ -401,3 +397,28 @@
 
 /* Zurück per Geste (features/back.js): das Fenster ist schon weggewischt */
 html.navback .bye,html.navback .bye *{animation:none!important;transition:none!important;opacity:0!important}
+
+/* Next steps (features/steps.js): der dringendste Schritt groß in Tanne, die übrigen als Zeilen */
+.ns{flex:1;display:grid;gap:12px 24px}
+.ns:has(.nsrest){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ns button{font:inherit;text-align:left;border:0;cursor:pointer}
+.nstx{flex:1;min-width:0}.nstx>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nstx b{font-size:15px;line-height:20px;font-weight:600}.nstx small{display:flex;font-size:13px;line-height:18px}.nstx small span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.nstx small span+span{flex:none}
+.nsbig{display:flex;align-items:center;gap:12px;min-width:0;padding:16px;border-radius:16px;background:var(--blue);color:#fff}
+.nsbig small{color:rgba(255,255,255,.8)}
+.nsgo{flex:none;display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:10px;background:var(--lime,#fff);color:var(--ink);font-size:15px;font-weight:600}
+.nsrest{display:flex;flex-direction:column;min-width:0}
+.nsrow{flex:1;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 8px;border-radius:10px;background:none;color:var(--ink)}
+.nsrow+.nsrow{border-top:1px solid var(--line)!important;border-radius:0 0 10px 10px}
+.nsrow:first-child:not(:last-child){border-radius:10px 10px 0 0}
+.nsrow small,.nsrow svg{color:var(--mute)}.nsrow svg{flex:none}
+@media(hover:hover){.nsrow:hover{background:var(--hover)}.nsbig:hover{filter:brightness(1.12)}}
+@media(min-width:701px){.nsrow .nstx{display:flex;align-items:baseline;gap:12px}.nsrow .nstx b{flex:none;max-width:60%}}
+@media(min-width:1301px){.pSteps{min-height:160px}}
+@media(max-width:700px){
+  .lay.nosteps>.pSteps{display:none!important}
+  .ns:has(.nsrest){grid-template-columns:minmax(0,1fr)}.ns{gap:8px}
+  .nsbig .nstx b{white-space:normal}
+  .nsrest{border-radius:16px;background:var(--panel);box-shadow:var(--shCard);overflow:hidden}
+  .nsrow{min-height:60px;padding:10px 12px 10px 16px;border-radius:0!important}
+}

@@ -23,21 +23,21 @@
   /* ---------- Pages ---------- */
   .lay{display:flex;flex-direction:column;gap:24px}
   .lay>*{order:1}
-  .pSugg{order:2}
-  .pStats{order:3}
+  .pSteps{order:2}
+  .pSugg{order:3}
   body:not([data-page=pipeline]) .lay>.board,
-  body:not([data-page=today]) .lay>:is(.today,.pStats,.pSugg),
+  body:not([data-page=today]) .lay>:is(.today,.pSteps,.pSugg),
   body:not([data-page=practice]) .lay>#pracP{display:none!important}
   :root[data-look] .lay>.panel{padding:0;background:none;box-shadow:none;border-radius:0;height:auto;min-height:0;overflow:visible}
   .lay>.board{display:block;overflow:visible;padding:0}
   .today>:not(#mDay){display:none!important}
   #mDay,#pracP,#mPh{display:block}
 
-  .mlab,.pStats>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:24px 4px 8px!important}
-  .pStats>div:first-child{margin-top:0!important}
-  .mlab h2,.pStats h2,.pSugg h2{margin:0;font-size:13px!important;line-height:18px;font-weight:600;color:var(--mute)}
+  .mlab,.pSteps>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:24px 4px 8px!important}
+  .pSteps>div:first-child{margin-top:0!important}
+  .mlab h2,.pSteps h2,.pSugg h2{margin:0;font-size:13px!important;line-height:18px;font-weight:600;color:var(--mute)}
   .pSugg h2{margin:0 4px 8px}
-  .mlab span,#kw{font-size:13px;color:var(--mute)}
+  .mlab span{font-size:13px;color:var(--mute)}
   .mcard{background:var(--panel);border-radius:16px;box-shadow:var(--shCard);overflow:hidden}
   .mtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left}
   .mtx>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -62,8 +62,6 @@
   .mfree{padding:8px 16px 8px 88px;font-size:13px;line-height:18px;color:var(--mute);background:var(--col2)}
   :root[data-look] .pSugg .sgc{background:var(--panel);color:var(--ink);padding:16px}
   #sugg>.note{padding:16px!important;background:var(--panel);border-radius:16px;box-shadow:var(--shCard);font-size:15px}
-  :root[data-look] .pStats .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;padding:16px;background:var(--panel);border-radius:16px;box-shadow:var(--shCard)}
-  :root[data-look] .pStats .st{padding:0;background:none;border-radius:0}
 
   /* Pipeline */
   :root[data-look] .mtabs{display:flex;border:0;align-items:center;justify-content:space-between;gap:4px;padding:4px 0;overflow:visible}

@@ -1,21 +1,22 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { googleOn } from './extras.js?v=1.3.204';
-import { phaseRow } from './mobile.js?v=1.3.204';
-import { placeOf } from '../core/country.js?v=1.3.204';
-import { quietWeek } from './board.js?v=1.3.204';
-import { S } from '../core/state.js?v=1.3.204';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.204';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.204';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.204';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.204';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.204';
-import { drawJob, fillAgain } from './job.js?v=1.3.204';
-import { radarSet } from './radar.js?v=1.3.204';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.204';
-import { moveApp } from './drag.js?v=1.3.204';
-import { docCount, showDocs } from './files.js?v=1.3.204';
-import { fillFailed, openManual } from './manual.js?v=1.3.204';
-import { getDb } from '../core/bridge.js?v=1.3.204';
+import { googleOn } from './extras.js?v=1.3.205';
+import { phaseRow } from './mobile.js?v=1.3.205';
+import { placeOf } from '../core/country.js?v=1.3.205';
+import { quietWeek } from './board.js?v=1.3.205';
+import { renderSteps } from './steps.js?v=1.3.205';
+import { S } from '../core/state.js?v=1.3.205';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.205';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.205';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.205';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.205';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.205';
+import { drawJob, fillAgain } from './job.js?v=1.3.205';
+import { radarSet } from './radar.js?v=1.3.205';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.205';
+import { moveApp } from './drag.js?v=1.3.205';
+import { docCount, showDocs } from './files.js?v=1.3.205';
+import { fillFailed, openManual } from './manual.js?v=1.3.205';
+import { getDb } from '../core/bridge.js?v=1.3.205';
 
 
 /* true, wenn gespeichert. Sonst steht die Meldung schon da. */
@@ -26,7 +27,7 @@ export async function save(id,patch){
 export function evAdd(a,title,reply){return[{date:today,title,reply:!!reply},...(a.events||[])].slice(0,40)}
 
 /* Vorbereitung gibt es nur für Gesprächsrunden. Runden mit vorhandenen Vorbereitungsdaten bleiben erreichbar. */
-function isIv(r){const p=r&&r.prep;return /interview|gespr/i.test(String(r&&r.name||''))||!!(p&&(p.briefing||p.plan||(p.facts&&Object.keys(p.facts).length)))}
+export function isIv(r){const p=r&&r.prep;return /interview|gespr/i.test(String(r&&r.name||''))||!!(p&&(p.briefing||p.plan||(p.facts&&Object.keys(p.facts).length)))}
 /* Kontakt: ein Textfeld in den Daten (Name, Rolle, Mail). Die Anzeige zerlegt ihn, bearbeitet wird der ganze Text. */
 function contactParse(t){t=String(t||'').trim();const m=t.match(/[^\s,;<>()|]+@[^\s,;<>()|]+\.[^\s,;<>()|]+/);const mail=m?m[0]:'';const rest=t.replace(mail,'').split(/\s*[,;|]\s*/).map(x=>x.replace(/^[\s<(]+|[\s>)]+$/g,'')).filter(Boolean);let name=rest[0]||'';const pr=[];{const pm=name.match(/^(.*?)\s*\(([^)]*)\)?\s*$/);if(pm&&pm[1].trim()){name=pm[1].trim();if(pm[2].trim())pr.push(pm[2].trim())}}return{mail,name,role:[...pr,...rest.slice(1)].join(', ')}}
 let ctEdit=null,redraw=false; // offenes Kontaktfeld (Stelle) und ob das Fenster gerade nur neu gezeichnet wird
@@ -49,7 +50,7 @@ function drawContact(a){
   draw()}
 const ND_TRASH='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>';
 /* Bewerbungs-Dialog: naechster Schritt oben, Phase und Link zur Anzeige im Kopf, Zaehler fuer die Runden. */
-function ndNextIdx(a){const rs=a.rounds||[];let i=rs.findIndex(r=>r&&r.state==='next');if(i<0)i=rs.findIndex(r=>r&&r.state!=='done');return i}
+export function ndNextIdx(a){const rs=a.rounds||[];let i=rs.findIndex(r=>r&&r.state==='next');if(i<0)i=rs.findIndex(r=>r&&r.state!=='done');return i}
 function ndHead(a){
   const ph=$('dPh');if(ph)ph.textContent=PHN[a.phase]||a.phase||'';
   const pl=$('dPost');if(pl)pl.textContent='';
@@ -202,6 +203,8 @@ export function renderStart(a){
   mv('Rejected',{phase:'absage',next:''},'Rejection',false,'Moved to Rejected');
   el.append(bar);
 }
+/* Vorbereitung einer Runde: Plan, Briefing oder das Formular, je nachdem, was es schon gibt */
+export const openRound=(a,i)=>{const p=a.rounds[i].prep||{};return p.plan&&p.plan.topics?openPlan(a.id,i):p.briefing?openBriefing(a.id,i):openPrep(a.id,i)};
 export function openDetail(id){ctEdit=null;S.radarOpen=false;S.mathOpen=false;if(S.gr){S.gr.close();S.gr=null}S.open=id;scrimOn();renderDetail();$('drawer').scrollTop=0;setTimeout(()=>$('drawer').focus({preventScroll:true}),0)}
 
 
@@ -210,6 +213,6 @@ export function initDetail(){
 (async()=>{
   const db=await getDb();if(!db)return;
 
-  db.collection('starts').onSnapshot(snap=>{S.starts=new Map(snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]));if(!S.startsReady){S.startsReady=true;resumeLetters()}if(S.open)renderStart(S.apps.get(S.open)||{})},()=>{});
+  db.collection('starts').onSnapshot(snap=>{S.starts=new Map(snap.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()||{}))]));if(!S.startsReady){S.startsReady=true;resumeLetters()}renderSteps();if(S.open)renderStart(S.apps.get(S.open)||{})},()=>{});
 })();
 }

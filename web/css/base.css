@@ -161,9 +161,6 @@ a{color:var(--blue)}
 .dnav{gap:0;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--panel)}.dnav button{height:30px;min-width:30px;border:0;border-radius:0;background:transparent;transition:background-color .15s}.dnav button+button{border-left:1px solid var(--line)}.dnav button:hover:not([disabled]){background:var(--col)}.dnav .xb{color:var(--mute)}.dnav .xb:hover{color:var(--ink)}
 .adl{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px}.adl button{border:0;border-radius:7px;padding:3px 9px;font-size:13px;font-weight:600;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .k-app{background:var(--blueBg);color:var(--blueInk)}.k-learn{background:var(--grnBg);color:var(--grnInk)}.k-follow{background:var(--orgBg);color:var(--orgInk)}.k-rout{background:var(--gry);color:var(--gryInk)}.k-meet{background:var(--meetBg);color:var(--meetInk)}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex:1}
-.st{background:var(--bg);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between}
-.st .v{font-size:24px;font-weight:600;margin:2px 0 8px;font-variant-numeric:tabular-nums}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);border-radius:3px}
 .sg{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 .sg .x{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -320,7 +317,7 @@ select.fld{height:40px;-webkit-appearance:none;appearance:none;padding:8px 36px 
   .lay{display:flex;flex-direction:column;gap:12px}
   .today{order:1;height:auto;min-height:0}.today .tl{min-height:380px}
   .board{order:2;display:block;overflow:visible;padding:0}
-  .pSugg{order:3}.pStats{order:4}
+  .pSteps{order:3}.pSugg{order:4}
   .panel{padding:14px}
   .scrim{padding:12px}.drawer{padding:16px 14px 24px;border-radius:14px}.drawer .dh{top:-16px;margin-top:-16px;padding-top:16px}.dh{flex-wrap:wrap}.dh h2{font-size:15px}
   .ask input{font-size:15px}
@@ -328,7 +325,7 @@ select.fld{height:40px;-webkit-appearance:none;appearance:none;padding:8px 36px 
 }
 @media(max-width:1300px){.lay{grid-template-columns:minmax(0,1fr)}.today{height:auto;min-height:440px}}
 @media(max-width:1100px){.board{grid-template-columns:repeat(6,minmax(180px,1fr));overflow-x:auto;padding-bottom:8px;overscroll-behavior-x:contain}}
-@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.card,.tab{transition:transform .15s}.tab:hover{transform:translateY(1px)}}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;padding:2px;background:var(--panel)}.seg button{height:32px;border:0;border-radius:8px;background:transparent;padding:0 12px;font:inherit;font-size:15px;color:var(--mute);cursor:pointer}.seg button.on{background:var(--ink);color:var(--panel)}
 .seg{position:relative}.seg button{position:relative;z-index:1;transition:color .2s}.seg .pill{position:absolute;left:0;top:2px;bottom:2px;border-radius:8px;background:var(--ink);z-index:0;transition:transform .36s cubic-bezier(.22,.8,.3,1),width .36s cubic-bezier(.22,.8,.3,1);pointer-events:none}.seg.sl button.on{background:transparent}
@@ -492,7 +489,6 @@ body:has(.scrim.on){background:var(--bg)!important}
   :root .drawer.dtl #dCt .ctl{grid-column:1/-1;grid-row:3}
   :root .drawer.dtl .rnm{white-space:normal}
   :root .drawer.dtl .dh h2{font-size:24px}
-  .stats{row-gap:16px}
   :root .as{background:var(--dbg,var(--bg))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 -10px 40px rgba(0,0,0,.18)!important;border-radius:24px 24px 0 0!important}
   :root .ash{padding:14px 64px 12px 18px}
   .ash .ib{display:none}body:has(.scrim.on) .ash .ib{display:inline-flex}
@@ -564,12 +560,10 @@ body:has(.scrim.on) .pgn{display:none}
 :root[data-look] .pgq{margin:0 -8px 0 -4px;width:32px;min-width:32px}
 @media(max-width:600px){.pgs{left:16px;right:16px;bottom:82px;width:auto}.pgr{gap:8px}body:has(#fab[hidden]) .pgs{bottom:16px}}
 @media(prefers-reduced-motion:reduce){.pgb>i{transition:none}}
-/* Without Gmail the suggestions leave the page and "This week" takes the whole row (features/extras.js) */
+/* Without Gmail the suggestions leave the page and "Next steps" takes the whole row (features/extras.js) */
 .lay.nosugg>.pSugg{display:none!important}
-.lay.nosugg>.pStats{grid-column:1/-1}
-.sghint{display:flex;flex-direction:column;gap:8px;padding:6px 0}.sghint .sgb{margin:0}
+.lay.nosugg>.pSteps{grid-column:1/-1}
 .evtime{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #calW{flex:none}
 :root[data-look] #calMore{width:28px;min-width:28px;padding:0;margin-right:-8px}
 @media(min-width:701px){:root[data-look] .today .dnav button{min-width:34px}}
-@media(max-width:700px){.sghint{padding:0 4px}}

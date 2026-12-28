@@ -93,30 +93,18 @@ test("Es wird nur angefragt, was eingeschaltet ist", async ({ page }) => {
 
 test("Alles aus: der Knopf trennt Google, danach kommt kein Hinweis", async ({ page }) => {
   let on = true; const tools = [];
-  const { sets } = await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true } }, google: (q) => { tools.push(q.tool); if (q.tool === "disconnect") { on = false; return {}; } return q.tool === "status" ? status(false, on, false) : on ? {} : { __error: { error: "not_connected", status: 412 } }; } });
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true } }, google: (q) => { tools.push(q.tool); if (q.tool === "disconnect") { on = false; return {}; } return q.tool === "status" ? status(false, on, false) : on ? {} : { __error: { error: "not_connected", status: 412 } }; } });
   await page.goto("/"); await expect(page.locator(".pSugg h2")).toHaveText("Suggestions from Gmail"); await settings(page); await sw(page, "Gmail").uncheck();
   await page.locator("#stDrawer > .pfoot").getByRole("button", { name: "Disconnect Google" }).click(); await expect.poll(() => tools.includes("disconnect")).toBe(true);
   await expect(page.getByText("These are optional.")).toBeVisible(); await page.keyboard.press("Escape");
-  await expect(page.locator(".pSugg")).toBeHidden(); expect(sets.filter((x) => x.path === "meta/extras").at(-1).data).toEqual({ gmail: "no" });
+  await expect(page.locator(".pSugg")).toBeHidden();
 });
 
-// Der eine Hinweis auf Gmail (features/extras.js): erst nach der ersten Bewerbung, Ablehnen gilt für immer
-for (const width of [1440, 390]) test("Hinweis auf Gmail: einmal nach der ersten Bewerbung, No thanks gilt für immer, " + width, async ({ page }) => {
-  await page.setViewportSize({ width, height: 900 }); const shot = async (n) => { if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${n}-${width}.png` }); };
-  const { sets } = await mockBackend(page, { docs: { "apps/a2": APPS["apps/a2"], "meta/profile": { name: "Test User", done: true } }, google: (q) => (q.tool === "status" ? status(false, false, false) : { __error: { error: "not_connected", status: 412 } }) });
-  const go = async (p) => { if (width < 700) await page.locator(`[data-nav="${p}"]`).click(); };
-  await page.goto("/"); await expect.poll(() => page.evaluate(() => !!window.S.google)).toBe(true); await go("today"); await expect(page.locator(".pSugg")).toBeHidden(); await shot("vor-bewerbung");
-  await go("pipeline"); if (width < 700) await page.locator('[data-mtab="merkliste"]').click();
-  await page.locator('[data-open="a2"]').click(); await page.locator("#dMore").click(); await page.locator("#dAp").click(); await go("today");
-  const hint = page.locator(".pSugg"); await expect(hint).toContainText("Want replies from companies to show up here?"); await page.waitForTimeout(400); await shot("hinweis");
-  await hint.getByRole("button", { name: "Connect Gmail" }).click(); await expect(sw(page, "Gmail")).toBeVisible(); await page.keyboard.press("Escape"); await expect(page.locator("#stDrawer")).toHaveCount(0);
-  await hint.getByRole("button", { name: "No thanks" }).click(); await expect(hint).toBeHidden(); expect(sets.find((x) => x.path === "meta/extras").data).toEqual({ gmail: "no" });
-  await page.reload(); await expect.poll(() => page.evaluate(() => window.S.gmailAsk)).toBe("no"); await go("today"); await expect(hint).toBeHidden(); await shot("abgelehnt");
-});
-
-test("Hinweis auf Gmail bleibt aus, wenn Gmail schon verbunden war", async ({ page }) => {
-  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true }, "meta/extras": { gmail: "had" } }, google: (q) => (q.tool === "status" ? status(false, false, false) : { __error: { error: "not_connected", status: 412 } }) });
-  await page.goto("/"); await expect.poll(() => page.evaluate(() => window.S.gmailAsk)).toBe("had"); await expect(page.locator(".pSugg")).toBeHidden();
+test("Ohne Gmail kein Feld Suggestions, auch nicht nach der ersten Bewerbung, Next steps nimmt die volle Breite", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test User", done: true } }, google: (q) => (q.tool === "status" ? status(false, false, false) : { __error: { error: "not_connected", status: 412 } }) });
+  await page.goto("/"); await expect.poll(() => page.evaluate(() => !!window.S.google)).toBe(true); await expect(page.locator(".pSugg")).toBeHidden();
+  expect(await page.evaluate(() => document.querySelector(".lay").clientWidth - document.querySelector(".pSteps").offsetWidth)).toBeLessThan(2);
 });
 
 test("Abgelaufene Verbindung: die Startseite bittet um Neuverbinden, Termine aus der App bleiben", async ({ page }) => {
