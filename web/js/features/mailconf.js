@@ -9,6 +9,7 @@ const RECEIPT=new RegExp([
   '(?:du hast|sie haben) (?:dich|sich) erfolgreich (?:[^.!?]{0,60} )?beworben',
   '(?:received|receiving|receipt of|got) your (?:[a-z-]+ ){0,2}application',
   'your (?:[a-z-]+ ){0,2}application\\b[^.!?]{0,200}\\b(?:has been|was|is|been)(?: \\w+)? (?:received|submitted|sent|delivered)',
+  'der erste schritt ist (?:gemacht|geschafft)[^.!?]{0,20}'+YOUR+' '+APP,'first step is (?:made|done)[^.!?]{0,20}your application',
   'application (?:successfully )?(?:received|submitted|confirmation)','(?:successfully|have) (?:applied|submitted your application)',
 ].join('|'));
 const THANKS=new RegExp('dank fuer '+YOUR+' '+APP+'|dass (?:sie|du) (?:sich|dich) [^.!?]{0,60}(?:beworben|bewerben)|appreciate your (?:[a-z-]+ ){0,2}application|(?:thank you|thanks|thank you so much)(?: again)? for (?:applying|your (?:[a-z-]+ ){0,2}application|submitting your application)');
@@ -25,11 +26,16 @@ const SURVEY=/umfrage|befragung|survey/;
 /* Leider und unfortunately stehen auch in harmlosen Hinweisen, etwa zum Spamordner. */
 const HARMLESS=/\b(?:spam\w*|junk|individuell\w*|individually|laenger dauern|verzoegerung\w*)\b|nachrichten gelegentlich/;
 const flat=t=>String(t||'').replace(/\s+/g,' ');
+const ENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',auml:'ä',ouml:'ö',uuml:'ü',Auml:'Ä',Ouml:'Ö',Uuml:'Ü',szlig:'ß',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”',bdquo:'„',ndash:'–',mdash:'—',hellip:'…',eacute:'é',egrave:'è'};
+/** Manche Mails und die Gmail-Vorschau kommen mit HTML-Zeichen wie &#39; oder &uuml; an */
+export const unEnt=t=>String(t||'').replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]+);/gi,(all,e)=>{if(e[0]!=='#')return Object.hasOwn(ENT,e)?ENT[e]:all;const n=e[1]==='x'||e[1]==='X'?parseInt(e.slice(2),16):+e.slice(1);return n<=0x10ffff?String.fromCodePoint(n):all});
+/** "Leiten Sie diese Mail nicht weiter" ist keine Absage */
+export const noFwd=t=>flat(t).replace(/\bleite[nt]?\b[^.!?]{0,60}?\bnicht weiter\b/g,' ');
 const facts=t=>flat(t).split(/(?<=[.!?])\s+/).filter(x=>!COND.test(x)&&!HARMLESS.test(x)).join(' ');
 
 /** 'yes' ist eine klare Eingangsbestätigung, 'maybe' klingt danach, '' ist etwas anderes. */
 export function confKind(subject,text){
-  const all=flat(subject)+'. '+flat(text),f=facts(subject)+'. '+facts(text);
+  const all=flat(subject)+'. '+flat(text),f=facts(noFwd(subject))+'. '+facts(noFwd(text));
   const rec=RECEIPT.test(all),th=THANKS.test(all);
   if(!rec&&!th)return'';
   if(OPEN.test(all)||SURVEY.test(all)||REJECT.test(f)||INVITE.test(f))return'';

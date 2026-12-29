@@ -1,15 +1,16 @@
 // Dashboard: Heute, Woche, Statistik, Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, WEND, esc, iso, isoWk, monday, now, pad, tickNow, today } from '../core/util.js?v=1.3.207';
-import { S } from '../core/state.js?v=1.3.207';
-import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.207';
-import { evList, evTime, kind } from './calendar.js?v=1.3.207';
-import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.207';
-import { closePop, openPop } from '../core/ui.js?v=1.3.207';
-import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.207';
-import { renderDay } from './mobile.js?v=1.3.207';
-import { renderSteps } from './steps.js?v=1.3.207';
-import { renderDetail } from './detail.js?v=1.3.207';
-import { googleOn } from './extras.js?v=1.3.207';
+import { $, PHN, WEND, esc, iso, isoWk, monday, now, pad, tickNow, today } from '../core/util.js?v=1.3.208';
+import { S } from '../core/state.js?v=1.3.208';
+import { ASSISTANT_ON, mcpCall, renderVorg } from './assistant.js?v=1.3.208';
+import { evList, evTime, kind } from './calendar.js?v=1.3.208';
+import { MOB, RM, modeInfo, renderBoard, renderTop } from './board.js?v=1.3.208';
+import { closePop, openPop } from '../core/ui.js?v=1.3.208';
+import { renderRadar, renderRadarBtn } from './radar.js?v=1.3.208';
+import { renderDay } from './mobile.js?v=1.3.208';
+import { renderSteps } from './steps.js?v=1.3.208';
+import { unEnt } from './mailconf.js?v=1.3.208';
+import { renderDetail } from './detail.js?v=1.3.208';
+import { googleOn } from './extras.js?v=1.3.208';
 
 export function selDay(){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+(S.dayOff||0));return d}
 export function dayEvents(t0){if(t0>=monday&&t0<WEND)return S.events;const ds=iso(t0);if(S.dayCache.has(ds))return S.dayCache.get(ds);loadDay(ds);return null}
@@ -94,7 +95,7 @@ export function renderSugg(){
   const sgInfo=s=>{const p=s.patch||{};const co=s.company||(s.newApp&&s.newApp.company)||'';
     const ti=s.title||(s.newApp?'New job':p.phase?'Phase: '+(PHN[p.phase]||p.phase):p.rounds?'Interview round':p.next?'Next step':'Update');
     const ac=s.action||(s.newApp?'Add job':p.rounds?'Add round':p.phase?'Move to '+(PHN[p.phase]||p.phase):'Apply');
-    return{title:co?ti+' · '+co:ti,detail:s.detail||s.text||s.event||'',act:ac}};
+    return{title:co?ti+' · '+co:ti,detail:unEnt(s.detail||s.text||s.event),act:ac}};
   const n=S.sugg.length,i=Math.min(Math.max(S.sgI||0,0),n-1);S.sgI=i;const t=S.sugg[i],q=sgInfo(t);
   let h='<div class="sgc" data-sgid="'+esc(t.id)+'" style="cursor:pointer" title="Click to read the mail"><div class="sgh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><b>'+esc(q.title)+'</b></div><div class="sgd">'+esc(q.detail)+'</div><div class="sgb"><button type="button" class="sgy" data-sok="'+esc(t.id)+'">'+esc(q.act)+'</button><button type="button" class="sgx" data-sno="'+esc(t.id)+'" aria-label="Dismiss" title="Dismiss"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button></div></div>';
   if(n>1){const M=7,st=Math.max(0,Math.min(i-Math.floor(M/2),n-M)),en=Math.min(n,st+M);h+='<div class="sgdots" role="group" aria-label="Suggestions">';for(let k=st;k<en;k++){const edge=n>M&&((k===st&&st>0)||(k===en-1&&en<n));h+='<button type="button" class="sgdot'+(k===i?' on':'')+(edge?' sm':'')+'" data-sgpick="'+k+'" aria-label="Suggestion '+(k+1)+' of '+n+'"'+(k===i?' aria-current="true"':'')+'></button>'}h+='</div>'}

@@ -1,22 +1,22 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { googleOn } from './extras.js?v=1.3.207';
-import { phaseRow } from './mobile.js?v=1.3.207';
-import { placeOf } from '../core/country.js?v=1.3.207';
-import { quietWeek } from './board.js?v=1.3.207';
-import { renderSteps } from './steps.js?v=1.3.207';
-import { S } from '../core/state.js?v=1.3.207';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.207';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.207';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.207';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.207';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.207';
-import { drawJob, fillAgain } from './job.js?v=1.3.207';
-import { radarSet } from './radar.js?v=1.3.207';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.207';
-import { moveApp } from './drag.js?v=1.3.207';
-import { docCount, showDocs } from './files.js?v=1.3.207';
-import { fillFailed, openManual } from './manual.js?v=1.3.207';
-import { getDb } from '../core/bridge.js?v=1.3.207';
+import { googleOn } from './extras.js?v=1.3.208';
+import { phaseRow } from './mobile.js?v=1.3.208';
+import { placeOf } from '../core/country.js?v=1.3.208';
+import { quietWeek } from './board.js?v=1.3.208';
+import { renderSteps } from './steps.js?v=1.3.208';
+import { S } from '../core/state.js?v=1.3.208';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.208';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.208';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.208';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.208';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.208';
+import { drawJob, fillAgain } from './job.js?v=1.3.208';
+import { radarSet } from './radar.js?v=1.3.208';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.208';
+import { moveApp } from './drag.js?v=1.3.208';
+import { docCount, showDocs } from './files.js?v=1.3.208';
+import { fillFailed, openManual } from './manual.js?v=1.3.208';
+import { getDb } from '../core/bridge.js?v=1.3.208';
 
 
 /* true, wenn gespeichert. Sonst steht die Meldung schon da. */
@@ -127,7 +127,7 @@ export function renderDetail(){
   const stOpen=dr.dataset.app===a.id&&$('stMenu')?.hidden===false;
   redraw=dr.dataset.app===a.id;dr.dataset.app=a.id;
   dr.innerHTML='<div class="dh"><div class="dht"><div class="nd-t"><h2 id="dT"></h2><span class="chip'+(a.prio==='A'?' info':'')+'">Priority '+esc(a.prio||'B')+'</span><span class="chip" id="dPh"></span></div><div class="note" id="dSub"></div><span id="dCat" hidden></span><div id="dPost"></div></div>'
-  +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button>'+(pre?'<button type="button" id="dAp">Mark as applied</button>':'')+'<button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
+  +'<div class="dha"><span class="pmw"><button class="ib" id="dMore" type="button" aria-label="More actions" aria-expanded="false">'+MORE+'</button><div class="pmenu" id="dMenu" hidden><button type="button" id="dEd">Edit job</button>'+(pre?'<button type="button" id="dAp">Mark as applied</button>':'')+(a.phase==='absage'?'<button type="button" id="dBack">Move back to '+(a.appliedAt?'Applied':'Saved')+'</button>':'')+'<button type="button" class="danger" id="dDel">Delete application</button></div></span><button class="ib" id="dX" type="button" aria-label="Close">✕</button></div></div>'
   +'<div id="mPh"></div><div class="ptabs" role="tablist"><button type="button" role="tab" data-dt="ov">Overview</button><button type="button" role="tab" data-dt="hist">History '+nEv+'</button><button type="button" role="tab" data-dt="docs">Documents '+nDoc+'</button></div>'
   +'<div class="ptp" data-tp="ov" style="display:flex;flex-direction:column;gap:24px"><section class="panel nd-card" id="dFail" hidden></section><section class="nd-next" id="dNx" hidden></section>'
   +'<section class="panel nd-card" id="stP" hidden></section>'
@@ -159,6 +159,7 @@ export function renderDetail(){
   if(!(a.events||[]).length)ev.innerHTML='<span class="note">Nothing yet. New mails show up here automatically.</span>';
   renderStart(a,stOpen);drawFail(a);typing();
   if(pre)$('dAp').onclick=()=>{closeDetail();moveApp(a.id,'beworben')};
+  if(a.phase==='absage')$('dBack').onclick=()=>{closeDetail();moveApp(a.id,a.appliedAt?'beworben':'merkliste')};
   $('dEd').onclick=()=>openManual({id:a.id});if(a.pending&&!fillFailed(a))$('dEd').hidden=true; // wird gerade befüllt
   $('dX').onclick=closeDetail;
   {const b=$('dDel');const ic=b.innerHTML;let armed=false,tm;const rest=()=>{armed=false;b.innerHTML=ic};b.onclick=async()=>{

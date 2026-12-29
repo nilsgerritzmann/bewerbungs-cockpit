@@ -133,3 +133,24 @@ test("Gmail nicht verbunden: die häufige Suche meldet keinen Fehler", async ({ 
   await expect(page.locator("#status")).not.toContainText(/Google|Mails could not|Reconnect/);
   expect(r.errors).toEqual([]);
 });
+
+const BOSCH = mail("Bosch Group <notification@smartrecruiters.com>", "Der erste Schritt ist gemacht: Ihre Bewerbung als Junior Managers Program", "So geht&rsquo;s jetzt weiter: Wir werden Ihre Unterlagen sorgf&auml;ltig pr&uuml;fen und uns melden. Bitte leiten Sie diese E-Mail nicht weiter.");
+test("falsch gemeldete Absage wird nachträglich als Bestätigung eingeordnet", async ({ page }) => {
+  const old = { company: "Bosch", appId: "a", title: "Rejection?", action: "Move to Rejected", at: today, threadId: "tc9", msgId: "c9", aiRead: true, detail: "So geht&#39;s", patch: { phase: "absage", next: "" } };
+  const r = await open(page, { apps: { "apps/a": job("Bosch", "Junior Managers Program", "beworben") }, mails: { c9: BOSCH }, docs: { "suggestions/mail-c9": old, "meta/mailSeen": { ids: { c9: today } } } });
+  await expect(page.locator("#sugg")).toContainText("Nothing new");
+  await expect.poll(() => r.appPatches().length).toBe(1);
+  expect(r.appPatches()[0].patch.phase).toBeUndefined();
+  expect(r.errors).toEqual([]);
+});
+
+test("Absage am Rechner zurücknehmen", async ({ page }) => {
+  const r = await open(page, { apps: { "apps/a": job("Acme AG", "Data Analyst", "absage") }, mails: {} });
+  await page.locator("#filesBtn").click();
+  await page.locator("#drawer").getByRole("button", { name: "Rejections" }).click();
+  await page.locator("#drawer").getByText("Acme AG").first().click();
+  await page.locator("#dMore").click();
+  await page.locator("#dBack").click();
+  await expect(col(page, "merkliste").locator(".card")).toContainText("Acme AG");
+  expect(r.errors).toEqual([]);
+});

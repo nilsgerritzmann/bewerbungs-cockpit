@@ -1,7 +1,7 @@
 // Eingangsbestätigungen erkennen und zuordnen. Die Texte sind echten Vorlagen nachgebaut, Firmen und Namen sind erfunden.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { confKind, confMatch, titleScore } from "../../web/js/features/mailconf.js";
+import { confKind, confMatch, titleScore, unEnt } from "../../web/js/features/mailconf.js";
 const n = (t) => t.toLowerCase().replace(/[äöüß]/g, (c) => ({ ä: "ae", ö: "oe", ü: "ue", ß: "ss" })[c]).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const kind = (s, t) => confKind(n(s), n(t));
 
@@ -48,3 +48,9 @@ test("Firma nur im Text: Titel muss passen", () => {
 test("Portalmail mit fremdem Titel: nur fragen", () => assert.equal(go([app("a", "Trainee Finance")], m("your application was sent to Acme", "Data Analyst", "jobs-noreply@linkedin.com")), "a:ask"));
 test("fremde Firma: nichts", () => assert.equal(go([app("a", "Trainee", { inHead: false, inBody: false })], plain), null));
 test("Titelvergleich ohne m/w/d und Beugung", () => assert.equal(titleScore("analystin (m/w/d)", "data analyst"), 1));
+
+// Echte Form einer Mail über SmartRecruiters: HTML-Zeichen im Klartext und ein Hinweis, die Mail nicht weiterzuleiten
+test("Bosch-Bestätigung mit HTML-Zeichen und Weiterleitungshinweis", () => assert.equal(kind(
+  "Der erste Schritt ist gemacht: Ihre Bewerbung als Junior Managers Program (Trainee) / The first step is made: Your application as Junior Managers Program (Trainee)",
+  unEnt("So geht&rsquo;s jetzt weiter: Wir werden Ihre Unterlagen sorgf&auml;ltig pr&uuml;fen und uns dann schnellstm&ouml;glich wieder bei Ihnen melden. Bitte teilen Sie diese E-Mail nicht und leiten Sie sie nicht weiter, da sie sich auf Ihre Bewerbung bezieht.")), "yes"));
+test("HTML-Zeichen werden lesbar", () => assert.equal(unEnt("geht&#39;s &amp; f&uuml;r &#x41; &unbekannt;"), "geht's & für A &unbekannt;"));
