@@ -60,9 +60,23 @@ test("Jeder zweite Lauf sucht große Arbeitgeber, zum gleichen Preis", () => {
 });
 
 test("Gratis gelesene Firmen werden nicht noch einmal bezahlt", () => {
-  assert.deepEqual(R.without({ a: 1 }, ["SIXT", "SIXT ", "", "AB"]), { a: 1, organizationExclusionSearch: ["SIXT"] }); assert.deepEqual(R.without({ a: 1 }, []), { a: 1 }); assert.equal(R.without({}, Array.from({ length: 999 }, (_, i) => "Firma " + i)).organizationExclusionSearch.length, 300);
+  assert.deepEqual(R.without({ a: 1 }, ["Moss", "SIXT", "SIXT ", "", "AB"]), { a: 1, organizationExclusionSearch: ["SIXT", "Moss"] }); assert.deepEqual(R.without({ a: 1 }, []), { a: 1 }); assert.equal(R.without({}, Array.from({ length: 999 }, (_, i) => "Firma " + i)).organizationExclusionSearch.length, 60);
 });
 
 test("Entscheidungen werden je Stufe gezählt", () => {
   assert.deepEqual(R.tally([{ status: "In Job List", score: "90" }, { status: "Nicht relevant", score: "85" }, { status: "Nicht relevant", score: 70 }, { status: "In Job List", score: null }, { status: "Offline", score: 99 }]), [["Strong match", 1, 1], ["Good match", 0, 1], ["Worth a look", 1, 0]]);
+});
+
+test("Anfrage an die Quelle bleibt kurz und ohne Sonderzeichen", () => {
+  assert.deepEqual(["K+S", "L'Oréal", "Procter & Gamble", "AUG. PRIEN Bauunternehmung (GmbH & Co. KG) - 10", "E.ON", "Coca-Cola", "Kleintierpraxis B&C GmbH", "Aircall.io, Inc."].map(R.plain), ["K S", "L Oréal", "Procter Gamble", "AUG. PRIEN Bauunternehmung GmbH Co. KG 10", "E.ON", "Coca-Cola", "Kleintierpraxis B C GmbH", "Aircall.io Inc."]);
+  const big = R.bigQuery(["Generali Deutschland AG", "SAP SE"]); assert.equal(big.organizationExclusionSearch, undefined); assert.ok(!big.organizationSearch.includes("SAP")); assert.ok(big.organizationSearch.length > 150);
+  for (const q of [big, R.without(R.openQuery(), Array.from({ length: 999 }, (_, i) => "Beispiel & Söhne (Süd) GmbH " + i))]) {
+    for (const c of [...(q.organizationSearch ?? []), ...(q.organizationExclusionSearch ?? [])]) assert.match(c, /^[\p{L}\p{N}.\- ]+$/u);
+    assert.ok(encodeURIComponent(JSON.stringify(q)).length < 8000, String(encodeURIComponent(JSON.stringify(q)).length));
+  }
+});
+
+test("Ein Lauf ohne brauchbare Stelle ist erledigt, ein abgebrochener wird wiederholt", () => {
+  for (const n of ["487 jobs", "employers, 200 jobs", "employers, nothing usable"]) assert.ok(R.settled(n), n);
+  for (const n of ["employers, no usable jobs", "employers, started", "fields, run FAILED", ""]) assert.ok(!R.settled(n), n);
 });
