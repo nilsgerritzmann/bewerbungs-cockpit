@@ -11,7 +11,8 @@ export const SOURCE = "fantastic", DAY = 864e5;
  * Gesucht wird nach Erfahrung (0 bis 2 Jahre) und Bereich, nie nach Wörtern wie Trainee oder Consultant im Titel (Nils, 27.12.2026). */
 export const QUERY = {
   limit: 200, locationSearch: ["Germany"], aiEmploymentTypeFilter: ["FULL_TIME"], aiExperienceLevelFilter: ["0-2"], removeAgency: true, descriptionType: "text",
-  aiTaxonomiesFilter: ["Consulting", "Finance & Accounting", "Management & Leadership", "Human Resources", "Sales", "Marketing", "Legal", "Engineering", "Science & Research", "Logistics", "Manufacturing", "Data & Analytics", "Software", "Technology", "Energy", "Construction", "Environmental & Sustainability", "Creative & Media", "Government & Public Sector", "Education"],
+  // Nur der Hauptbereich zählt (Nils, 29.12.2026). Mit Nebenbereichen und Logistik, Fertigung, Bau passte nur rund ein Viertel eines Laufs zu Absolventen
+  aiTaxonomiesPrimaryFilter: ["Consulting", "Finance & Accounting", "Management & Leadership", "Human Resources", "Sales", "Marketing", "Legal", "Engineering", "Science & Research", "Data & Analytics", "Software", "Technology", "Energy", "Environmental & Sustainability", "Creative & Media", "Government & Public Sector"],
   titleExclusionSearch: ["Filiale:*", "Filial:*", "Kaufmann", "Residenzleitung", "Pflege:*", "Intensivpflege", "Grünpflege", "Finanzvertrieb", "Area Manager", "Areamanager:*", "Tierarzt", "Möbelverkäufer", "Servicetechniker", "Mechatroniker", "Mechanic", "Fachinformatiker", "Sozialarbeiter:*", "Rooms Division", "Shift Manager", "Agenturpartner", "Industriekaufmann", "Handelsfachwirt", "Objektbetreuer:*"],
 };
 // Einstiegsstellen ohne Studium: Zustellung, Lager, Verkauf, Handwerk. Ohne Suchtitel füllten sie sonst den ganzen Lauf
@@ -21,8 +22,8 @@ const NO_OFFICE = ["Zusteller:*", "Postbote:*", "Kurier:*", "Fahrer:*", "Driver"
 export const openQuery = () => ({ ...QUERY, titleExclusionSearch: [...new Set([...QUERY.titleExclusionSearch, ...NO_OFFICE])] });
 /** Firmenname für die Quelle: nur Buchstaben, Ziffern, Punkt und Bindestrich. Am 29.12.2026 hat sie einen Lauf mit "K+S", "L'Oréal", "(GmbH & Co. KG)" und rund 500 Namen abgelehnt. */
 export const plain = (c: string) => c.replace(/[^\p{L}\p{N}.\- ]+/gu, " ").replace(/(^|\s)[.-]+(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
-/** Jeder zweite Lauf: nur große Arbeitgeber, auch außerhalb der Bereiche. Menge und Kosten gleich. Wen wir gratis direkt lesen, der fehlt in der Liste, eine zweite Liste zum Ausschließen braucht es nicht. */
-export const bigQuery = (companies: string[] = []) => { const { aiTaxonomiesFilter: _, ...q } = openQuery(), free = new Set(companies.map(companyKey)); return { ...q, organizationSearch: [...new Set(EMPLOYERS.filter((c) => !free.has(companyKey(c))).map(plain))] }; };
+/** Jeder zweite Lauf: nur große Arbeitgeber, gleiche Bereiche. Menge und Kosten gleich. Wen wir gratis direkt lesen, der fehlt in der Liste, eine zweite Liste zum Ausschließen braucht es nicht. */
+export const bigQuery = (companies: string[] = []) => { const free = new Set(companies.map(companyKey)); return { ...openQuery(), organizationSearch: [...new Set(EMPLOYERS.filter((c) => !free.has(companyKey(c))).map(plain))] }; };
 /** Firmen, deren Stellen wir gratis direkt lesen, bezahlen wir nicht noch einmal. Nur die 60 mit den meisten Stellen, sonst wird die Anfrage zu lang. */
 export const without = <T extends object>(q: T, companies: string[]) => {
   const n = new Map<string, number>(); for (const c of companies.map(plain)) if (c.length > 2) n.set(c, (n.get(c) ?? 0) + 1);
