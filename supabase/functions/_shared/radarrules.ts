@@ -20,16 +20,9 @@ const NO_OFFICE = ["Zusteller:*", "Postbote:*", "Kurier:*", "Fahrer:*", "Driver"
 /** Lauf nach Bereichen: ganz Deutschland */
 export const openQuery = () => ({ ...QUERY, titleExclusionSearch: [...new Set([...QUERY.titleExclusionSearch, ...NO_OFFICE])] });
 /** Jeder zweite Lauf: nur große Arbeitgeber, auch außerhalb der Bereiche. Menge und Kosten gleich. */
-export const bigQuery = () => { const { aiTaxonomiesFilter: _, ...q } = openQuery(); return { ...q, organizationSearch: [...new Set(EMPLOYERS.map(orgName))] }; };
-/** Firmenname, wie die Quelle ihn sucht: ohne Rechtsform und Satzzeichen. Apostroph, Klammern und Ähnliches können die ganze Suche ungültig machen. */
-export const orgName = (c: string) => c.split(/[,(|]| - /)[0].replace(/\b(gmbh|mbh|ggmbh|partgmbb|ag|se|kgaa|kg|ohg|co|inc|ltd|b\.v|e\.v)\b\.?/gi, " ").replace(/\b[LlDd]['’]/g, "").replace(/[^\p{L}\d. -]+/gu, " ").replace(/\s+/g, " ").replace(/^[ .-]+|[ .-]+$/g, "");
-/** Die Firmen mit den meisten gratis gelesenen Stellen bezahlen wir nicht noch einmal. Nur 40, weil die Quelle zu lange Anfragen ablehnt. companies nennt jede Firma einmal je Stelle. */
-export const without = <T extends object>(q: T, companies: string[]) => {
-  const n = new Map<string, number>();
-  for (const c of companies) { const k = orgName(c); if (k.length > 3) n.set(k, (n.get(k) ?? 0) + 1); }
-  const l = [...n].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([c]) => c);
-  return l.length ? { ...q, organizationExclusionSearch: l } : q;
-};
+export const bigQuery = () => { const { aiTaxonomiesFilter: _, ...q } = openQuery(); return { ...q, organizationSearch: EMPLOYERS }; };
+/** Firmen, deren Stellen wir gratis direkt lesen, bezahlen wir nicht noch einmal */
+export const without = <T extends object>(q: T, companies: string[]) => { const l = [...new Set(companies.map((c) => c.trim()).filter((c) => c.length > 2))].slice(0, 300); return l.length ? { ...q, organizationExclusionSearch: l } : q; };
 export type Run = "fields" | "employers";
 /** Welche Art der letzte Lauf war, steht am Anfang des Vermerks. Der nächste ist die andere. */
 export const runOf = (note: unknown): Run => (/^employers/.test(String(note ?? "")) ? "employers" : "fields");
