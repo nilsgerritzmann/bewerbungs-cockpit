@@ -21,7 +21,7 @@ async function store(run: any, kind: R.Run) {
   const db = admin(), now = new Date().toISOString();
   const items: any[] = await api(`/datasets/${encodeURIComponent(run.defaultDatasetId)}/items?clean=true&format=json&limit=1000&fields=${R.FIELDS.join(",")}`);
   const rows = [...new Map(items.map((x) => R.rowOf(x, now)).filter((r) => !!r).map((r) => [r!.source_id, r!])).values()];
-  if (!rows.length) throw new Error("no usable jobs");
+  if (!rows.length) return 0; // etwa eine abgelehnte Anfrage: Der Lauf gilt als gelungen, enthält aber nur eine Fehlerzeile
   // Vor dem Übernehmen lesen, was auf Wunsch einer Firma entfernt wurde: das darf nicht wiederkommen
   const { data: blocked, error } = await db.from("shared_jobs").select("source_id").eq("source", R.SOURCE).eq("facts->>blocked", "true");
   must({ error });
@@ -55,7 +55,7 @@ async function search(): Promise<string> {
   const { data: s, error } = await db.from("shared_jobs_run").select("*").eq("source", R.SOURCE).maybeSingle();
   if (error || !s) throw Object.assign(new Error("shared_jobs is not set up: " + (error?.message ?? "no row")), { off: true });
   const last = s.imported_at ? new Date(s.imported_at).toISOString() : ""; // Postgres schreibt die Zeit anders als JavaScript, der Radar vergleicht den Text
-  const due = last && / jobs$/.test(s.note) ? Math.min(Date.parse(s.next_start), Date.parse(last) + EVERY) : Date.parse(s.next_start); // gilt auch, wenn der Abstand kürzer geworden ist
+  const due = last && /\d jobs$/.test(s.note) ? Math.min(Date.parse(s.next_start), Date.parse(last) + EVERY) : Date.parse(s.next_start); // gilt auch, wenn der Abstand kürzer geworden ist
   if (!Deno.env.get("APIFY_TOKEN") || due > at) return last;
   // Sperre in einem Schritt setzen: Nur wer die Zeile ändert, darf suchen
   const { data: mine } = await db.from("shared_jobs_run").update({ locked_until: new Date(at + 3 * 60000).toISOString() }).eq("source", R.SOURCE).lte("locked_until", now).eq("next_start", s.next_start).select("source");
@@ -69,16 +69,21 @@ async function search(): Promise<string> {
     let run = (await api(`/actors/${ACTOR}/runs/last`).catch((e) => { if (/ 404 /.test(e.message)) return null; throw e; }))?.data;
     if (going(run)) return await wait(5 * 60000, "still running");
     if (run && run.status !== "SUCCEEDED" && at - Date.parse(run.startedAt) < RETRY) return await wait(RETRY, "run " + run.status);
-    if (run?.status !== "SUCCEEDED" || run.id === s.last_run_id || at - Date.parse(run.finishedAt) > EVERY) {
+    let n = 0;
+    if (run?.status === "SUCCEEDED" && run.id !== s.last_run_id && at - Date.parse(run.finishedAt) <= EVERY) n = await store(run, kind);
+    if (!n) {
       // Vor dem Start vormerken: Bricht die Funktion ab, geht es frühestens in einer Stunde weiter, und dann zuerst mit diesem Lauf
-      if (/ jobs$/.test(s.note)) kind = R.nextRun(s.note); // nach einem Fehlschlag dieselbe Art noch einmal
+      if (R.settled(s.note)) kind = R.nextRun(s.note);
       must(await db.from("shared_jobs_run").update({ next_start: new Date(at + 3600e3).toISOString(), note: kind + ", started" }).eq("source", R.SOURCE));
-      const query = R.without(kind === "employers" ? R.bigQuery() : R.openQuery(), await direct());
+      const free = await direct(), query = kind === "employers" ? R.bigQuery(free) : R.without(R.openQuery(), free);
       run = (await api(`/actors/${ACTOR}/runs?${new URLSearchParams(START)}`, { method: "POST", body: JSON.stringify(query) })).data;
       if (going(run)) return await wait(5 * 60000, "still running");
       if (run.status !== "SUCCEEDED") return await wait(RETRY, "run " + run.status);
+      n = await store(run, kind);
+      // Als erledigt merken, sonst würde derselbe leere Lauf immer wieder gelesen. Morgen ist die andere Art dran
+      if (!n) { console.log("job feed: nothing usable", run.id); await done({ last_run_id: run.id }); return await wait(RETRY, "nothing usable"); }
     }
-    const n = await store(run, kind), next = Math.max(at + 3600e3, Date.parse(run.finishedAt) + EVERY);
+    const next = Math.max(at + 3600e3, Date.parse(run.finishedAt) + EVERY);
     await done({ last_run_id: run.id, imported_at: now, next_start: new Date(next).toISOString(), note: `${kind}, ${n} jobs` });
     return now;
   } catch (e) {
