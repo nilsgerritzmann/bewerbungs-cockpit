@@ -19,9 +19,9 @@ const must = ({ error }: { error: any }) => { if (error) throw new Error("shared
 
 async function store(run: any, kind: R.Run) {
   const db = admin(), now = new Date().toISOString();
-  const items: any[] = await api(`/datasets/${encodeURIComponent(run.defaultDatasetId)}/items?clean=true&format=json&limit=1000&fields=${R.FIELDS.join(",")}`);
+  const items: any[] = await api(`/datasets/${encodeURIComponent(run.defaultDatasetId)}/items?clean=true&format=json&limit=1000&fields=${[...R.FIELDS, "error"].join(",")}`);
   const rows = [...new Map(items.map((x) => R.rowOf(x, now)).filter((r) => !!r).map((r) => [r!.source_id, r!])).values()];
-  if (!rows.length) throw new Error("no usable jobs");
+  if (!rows.length) { console.log("job feed empty", String(items[0]?.error ?? "")); return 0; }
   // Vor dem Übernehmen lesen, was auf Wunsch einer Firma entfernt wurde: das darf nicht wiederkommen
   const { data: blocked, error } = await db.from("shared_jobs").select("source_id").eq("source", R.SOURCE).eq("facts->>blocked", "true");
   must({ error });
@@ -69,16 +69,21 @@ async function search(): Promise<string> {
     let run = (await api(`/actors/${ACTOR}/runs/last`).catch((e) => { if (/ 404 /.test(e.message)) return null; throw e; }))?.data;
     if (going(run)) return await wait(5 * 60000, "still running");
     if (run && run.status !== "SUCCEEDED" && at - Date.parse(run.startedAt) < RETRY) return await wait(RETRY, "run " + run.status);
-    if (run?.status !== "SUCCEEDED" || run.id === s.last_run_id || at - Date.parse(run.finishedAt) > EVERY) {
+    const open = run?.status === "SUCCEEDED" && run.id !== s.last_run_id && at - Date.parse(run.finishedAt) <= EVERY;
+    let n = open ? await store(run, kind) : 0;
+    if (!n) { // auch, wenn der vorige Lauf nichts gebracht hat
       // Vor dem Start vormerken: Bricht die Funktion ab, geht es frühestens in einer Stunde weiter, und dann zuerst mit diesem Lauf
-      if (/ jobs$/.test(s.note)) kind = R.nextRun(s.note); // nach einem Fehlschlag dieselbe Art noch einmal
+      if (open || / (jobs|empty)$/.test(s.note)) kind = R.nextRun(s.note); // nach einer Störung dieselbe Art noch einmal, nach einem leeren Lauf die andere
       must(await db.from("shared_jobs_run").update({ next_start: new Date(at + 3600e3).toISOString(), note: kind + ", started" }).eq("source", R.SOURCE));
-      const query = R.without(kind === "employers" ? R.bigQuery() : R.openQuery(), await direct());
+      const query = kind === "employers" ? R.bigQuery() : R.without(R.openQuery(), await direct());
       run = (await api(`/actors/${ACTOR}/runs?${new URLSearchParams(START)}`, { method: "POST", body: JSON.stringify(query) })).data;
       if (going(run)) return await wait(5 * 60000, "still running");
       if (run.status !== "SUCCEEDED") return await wait(RETRY, "run " + run.status);
+      n = await store(run, kind);
+      // Die Quelle meldet auch eine ungültige Suche als Erfolg. Der Lauf gilt als erledigt, morgen kommt die andere Art dran
+      if (!n) { await done({ last_run_id: run.id, next_start: new Date(at + RETRY).toISOString(), note: kind + ", empty" }); return last; }
     }
-    const n = await store(run, kind), next = Math.max(at + 3600e3, Date.parse(run.finishedAt) + EVERY);
+    const next = Math.max(at + 3600e3, Date.parse(run.finishedAt) + EVERY);
     await done({ last_run_id: run.id, imported_at: now, next_start: new Date(next).toISOString(), note: `${kind}, ${n} jobs` });
     return now;
   } catch (e) {

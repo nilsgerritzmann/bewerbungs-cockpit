@@ -60,7 +60,18 @@ test("Jeder zweite Lauf sucht große Arbeitgeber, zum gleichen Preis", () => {
 });
 
 test("Gratis gelesene Firmen werden nicht noch einmal bezahlt", () => {
-  assert.deepEqual(R.without({ a: 1 }, ["SIXT", "SIXT ", "", "AB"]), { a: 1, organizationExclusionSearch: ["SIXT"] }); assert.deepEqual(R.without({ a: 1 }, []), { a: 1 }); assert.equal(R.without({}, Array.from({ length: 999 }, (_, i) => "Firma " + i)).organizationExclusionSearch.length, 300);
+  assert.deepEqual(R.without({ a: 1 }, ["SIXT", "SIXT ", "", "AB"]), { a: 1, organizationExclusionSearch: ["SIXT"] }); assert.deepEqual(R.without({ a: 1 }, []), { a: 1 });
+  const l = R.without({}, [...Array.from({ length: 999 }, (_, i) => "Firma " + i), "Bosch Group", "Bosch Group"]).organizationExclusionSearch; assert.equal(l.length, 40); assert.equal(l[0], "Bosch Group", "die mit den meisten Stellen zuerst");
+});
+
+test("Suche bleibt gültig: keine Sonderzeichen in Firmennamen, nicht zu lang", () => { // am 29.12.2026 lehnte die Quelle den ersten echten Lauf mit 400 ab
+  const e = { "BEB+ Real Invest GmbH": "BEB Real Invest", "AUG. PRIEN Bauunternehmung (GmbH & Co. KG) - 10": "AUG. PRIEN Bauunternehmung", "1KOMMA5° Berlin GmbH": "1KOMMA5 Berlin", "Aircall.io, Inc.": "Aircall.io", "L'Oréal": "Oréal", "K+S": "K S", "E.ON": "E.ON", "Procter & Gamble": "Procter Gamble", "Drees & Sommer SE": "Drees Sommer", "Artemed SE": "Artemed" };
+  for (const [a, b] of Object.entries(e)) assert.equal(R.orgName(a), b);
+  const names = Array.from({ length: 99 }, (_, i) => `Musterfirma ${i} L'Été & Söhne GmbH & Co. KG`);
+  for (const q of [R.bigQuery(), R.without(R.openQuery(), names)]) {
+    for (const c of [...q.organizationSearch ?? [], ...q.organizationExclusionSearch ?? []]) assert.match(c, /^[\p{L}\d. -]+$/u);
+    assert.ok(encodeURIComponent(Object.values(q).flat().join()).length < 5000, String(encodeURIComponent(Object.values(q).flat().join()).length));
+  }
 });
 
 test("Entscheidungen werden je Stufe gezählt", () => {
