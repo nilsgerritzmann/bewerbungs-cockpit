@@ -48,13 +48,13 @@ test("Fächer kommen aus der Auswahl, ohne Auswahl wird nicht gesucht", () => {
 test("Suchauftrag: gültige Menge, keine Titelwörter als Bedingung", () => {
   assert.ok(R.QUERY.limit >= 200 && R.QUERY.limit * 0.0025 + 0.1 <= 0.62, "Die Quelle verlangt mindestens 200, je Lauf sind höchstens 0,62 $ erlaubt");
   const q = R.openQuery();
-  assert.equal(q.titleSearch, undefined); assert.deepEqual(q.aiExperienceLevelFilter, ["0-2"]); assert.ok(q.aiTaxonomiesFilter.includes("Engineering") && !q.aiTaxonomiesFilter.includes("Trades"));
+  assert.equal(q.titleSearch, undefined); assert.deepEqual(q.aiExperienceLevelFilter, ["0-2"]); assert.ok(q.aiTaxonomiesPrimaryFilter.includes("Engineering") && !q.aiTaxonomiesPrimaryFilter.includes("Trades") && !q.aiTaxonomiesPrimaryFilter.includes("Logistics"));
   for (const t of q.titleExclusionSearch) assert.ok(!/trainee|consultant|graduate|junior/i.test(t), t);
   assert.equal(new Set(q.titleExclusionSearch).size, q.titleExclusionSearch.length);
 });
 
 test("Jeder zweite Lauf sucht große Arbeitgeber, zum gleichen Preis", () => {
-  const q = R.bigQuery(); assert.equal(q.limit, R.QUERY.limit); assert.equal(q.titleSearch, undefined); assert.deepEqual(q.aiExperienceLevelFilter, ["0-2"]); assert.equal(q.aiTaxonomiesFilter, undefined); for (const c of ["Siemens", "Allianz", "BMW", "KPMG", "Amazon"]) assert.ok(q.organizationSearch.includes(c), c);
+  const q = R.bigQuery(); assert.equal(q.limit, R.QUERY.limit); assert.equal(q.titleSearch, undefined); assert.deepEqual(q.aiExperienceLevelFilter, ["0-2"]); assert.deepEqual(q.aiTaxonomiesPrimaryFilter, R.QUERY.aiTaxonomiesPrimaryFilter); for (const c of ["Siemens", "Allianz", "BMW", "KPMG", "Amazon"]) assert.ok(q.organizationSearch.includes(c), c);
   assert.equal(new Set(EMPLOYERS).size, EMPLOYERS.length); assert.ok(EMPLOYERS.every((c) => c === c.trim() && c)); assert.equal(new Set(q.titleExclusionSearch).size, q.titleExclusionSearch.length);
   assert.equal(R.nextRun("487 jobs"), "employers", "der erste Lauf nach dem Umbau"); assert.equal(R.nextRun("employers, 200 jobs"), "fields"); assert.equal(R.nextRun("fields, 200 jobs"), "employers"); assert.equal(R.runOf("employers, still running"), "employers");
 });
