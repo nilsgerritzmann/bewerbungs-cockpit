@@ -567,3 +567,5 @@ body:has(.scrim.on) .pgn{display:none}
 #calW{flex:none}
 :root[data-look] #calMore{width:28px;min-width:28px;padding:0;margin-right:-8px}
 @media(min-width:701px){:root[data-look] .today .dnav button{min-width:34px}}
+/* In niedrigen Fenstern schnitt die Gmail-Karte am Rechner die Blätterpunkte ab. Sie stehen dort neben der Überschrift, die Karte ist etwas knapper. */
+@media(min-width:1301px){.pSugg .sgdots{position:absolute;top:13px;right:10px;margin:0}.pSugg .sgdot{width:14px}.pSugg .sgdot.on{width:24px}.pSugg #sugg .sgc{padding-top:6px;padding-bottom:6px}.pSugg #sugg .sgb{margin-top:0}}

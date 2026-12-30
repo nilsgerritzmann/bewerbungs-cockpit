@@ -1,5 +1,5 @@
 // Gemeinsame Helfer: Escaping, Datum, Toast. Aus dem Hauptscript ausgelagert, Code unverändert.
-import { notify } from './notify.js?v=1.3.213';
+import { notify } from './notify.js?v=1.3.214';
 export const PH=[['merkliste','Saved'],['anschreiben','Cover letter'],['beworben','Applied'],['test','Test'],['interviews','Interviews'],['angebot','Offer']];
 export const PHN=Object.fromEntries([...PH,['absage','Rejected']]);
 /* Kategorien: gespeichert wird der deutsche Wert, angezeigt der englische */
