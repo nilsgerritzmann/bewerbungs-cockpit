@@ -218,18 +218,20 @@ for (const [name, size] of [["Rechner", { width: 1440, height: 900 }], ["Handy",
     await expect(page.locator("body")).toContainText("Gamma");
     const open = () => page.evaluate(async () => { const v = [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]; (await import("/js/features/prep.js?v=" + v)).openPrep("g1", 0); });
     const card = page.locator(".pgn"), drawer = page.locator("#drawer");
-    const start = async () => { await open(); await drawer.getByRole("button", { name: /Start deep research|Research again/ }).click(); await expect(drawer.locator(".rsp")).toBeVisible(); await expect(card).toBeHidden(); await page.keyboard.press("Escape"); await expect(drawer).toBeHidden(); };
+    const start = async () => { await open(); await drawer.getByRole("button", { name: /Start deep research|Research again/ }).click(); await expect(drawer).toBeHidden(); await expect(card).toBeVisible(); }; // wie beim Anschreiben
     const shot = (s) => process.env.SHOTS && page.screenshot({ path: process.env.SHOTS + "/" + name + "-" + s + ".png" });
     await start();
     await expect(card).toContainText("Gamma"); await expect(card).toContainText("Researching the"); await expect(card).toContainText("%"); await shot("laeuft");
+    await open(); await expect(drawer).toContainText("Research is running."); await expect(card).toBeHidden();
     free();
+    await expect(drawer.getByRole("button", { name: "View briefing" })).toBeVisible(); await page.keyboard.press("Escape");
     await expect(card).toContainText("Briefing ready"); await shot("fertig");
     await card.getByRole("button", { name: "View" }).click();
     await expect(drawer.getByRole("tab", { name: "Interview", exact: true })).toBeVisible(); await expect(card).toHaveCount(0);
     await page.keyboard.press("Escape");
     fail = true; gate = Promise.resolve();
     await start();
-    await expect(card).toContainText("Research did not finish"); await page.waitForTimeout(1200); await expect(drawer).toBeHidden(); await shot("fehler"); // das geschlossene Fenster springt nicht wieder auf
+    await expect(card).toContainText("Research did not finish"); await expect(drawer).toBeHidden(); await shot("fehler");
     await card.getByRole("button", { name: "Dismiss" }).click(); await expect(card).toHaveCount(0);
     expect(errors).toEqual([]);
   });
