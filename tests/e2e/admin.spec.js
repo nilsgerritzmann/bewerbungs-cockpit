@@ -140,7 +140,7 @@ async function app(page, opts = {}) {
   const events = [], uses = [];
   await mockBackend(page, { docs: { ...APPS, "meta/profile": { name: "Test Nutzer", done: true } }, feedback: {}, ...opts, gemini: opts.gemini && (async (b) => { uses.push(b.use); return opts.gemini(uses.length); }) });
   await page.route("**/rest/v1/rpc/log_event", (r) => { events.push(r.request().postDataJSON()); return r.fulfill({ status: opts.noTable ? 404 : 204, contentType: "application/json", body: opts.noTable ? '{"code":"PGRST202","message":"x"}' : "" }); });
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
   await page.goto("/"); await expect(page.locator("body")).toContainText("Gamma SE");
   return { events, uses, names: (k) => events.filter((e) => e.p_kind === k).map((e) => e.p_name) };
 }

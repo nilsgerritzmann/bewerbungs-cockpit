@@ -14,7 +14,7 @@ async function open(page, { replies = [], feedback = {}, width } = {}) {
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   const bodies = [];
   const be = await mockBackend(page, { docs: DOCS, feedback, gemini: async (b) => { bodies.push(b.body); const r = replies[bodies.length - 1]; return r === undefined ? "Fertig." : r; } });
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
   await page.goto("/");
   await expect(page.locator("body")).toContainText("Gamma SE");
   return { errors, bodies, ...be };

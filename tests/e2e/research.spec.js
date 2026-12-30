@@ -40,7 +40,7 @@ test("Recherche: vier Teile mit je einem Aufruf, nicht belegte Quellen fallen ra
     },
     gemini: async () => { ai++; return "{}"; },
   });
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
   await page.goto("/");
   await expect(page.locator("body")).toContainText("Gamma");
   const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
@@ -88,7 +88,7 @@ test("Recherche ohne Google-Suche: Trefferseiten einmal, Seiten in zwei kurzen A
       return JSON.stringify(o);
     },
   });
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
   await page.goto("/");
   await expect(page.locator("body")).toContainText("Gamma");
   const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
@@ -147,7 +147,7 @@ async function runShared(page, { shared, docs = SDOCS, fit }) {
       return JSON.stringify(ANS[partOf(t)] || {});
     },
   });
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
   await page.goto("/");
   await expect(page.locator("body")).toContainText("Gamma");
   const res = await page.evaluate(async () => { const v = [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]; const m = await import("/js/features/research.js?v=" + v); return m.researchDry("g1", 0); });

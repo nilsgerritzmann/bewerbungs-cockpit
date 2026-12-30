@@ -15,7 +15,7 @@ const shot = async (page, name) => { if (process.env.SHOTS) await page.screensho
 /** full: auch die ganze Prüfung ist fällig, sonst läuft nur die Suche nach Bestätigungen */
 async function open(page, { apps, mails, docs = {}, full = false, ai = async () => { throw new Error("no ai"); }, error }) {
   const errors = [], prompts = []; page.on("pageerror", (e) => errors.push(e.message));
-  if (!full) await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
+  if (!full) await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
   const google = async ({ tool, input }) => {
     if (tool === "status") return { connected: true, calendar: true, gmail: true, drafts: false, docs: true };
     if (tool === "search_threads") {

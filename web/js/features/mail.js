@@ -1,17 +1,17 @@
 // Mail-Scan und Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.212';
-import { S } from '../core/state.js?v=1.3.212';
-import { anorm } from './calendar.js?v=1.3.212';
-import { APP_WORDS, inboxQueries, inviteQueries, inviteSubject, mailCoMatch } from './mailquery.js?v=1.3.212';
-import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.212';
-import { PLAN_CATS } from './plan.js?v=1.3.212';
-import { renderAll, renderSugg } from './dashboard.js?v=1.3.212';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.212';
-import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.212';
-import { confKind, confMatch, noFwd, unEnt } from './mailconf.js?v=1.3.212';
-import { addRound } from './prep.js?v=1.3.212';
-import { evAdd, ndLearn } from './detail.js?v=1.3.212';
-import {local} from '../stage.js?v=1.3.212';
+import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.213';
+import { S } from '../core/state.js?v=1.3.213';
+import { anorm } from './calendar.js?v=1.3.213';
+import { APP_WORDS, inboxQueries, inviteQueries, inviteSubject, mailCoMatch } from './mailquery.js?v=1.3.213';
+import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.213';
+import { PLAN_CATS } from './plan.js?v=1.3.213';
+import { renderAll, renderSugg } from './dashboard.js?v=1.3.213';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.213';
+import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.213';
+import { confKind, confMatch, noFwd, unEnt } from './mailconf.js?v=1.3.213';
+import { addRound } from './prep.js?v=1.3.213';
+import { evAdd, ndLearn } from './detail.js?v=1.3.213';
+import {local} from '../stage.js?v=1.3.213';
 
 /* Mail scan, at most every two hours: asks Gmail only for mails of the last 7 days that name a company on the board (mailquery.js), other mails are never loaded. Mails that belong to an application become suggestions. Already seen mails are remembered in meta/mailSeen. */
 const MAIL_REJ=/absage|leider|bedauer|nicht beruecksichtigen|nicht weiter|nicht in die engere|andere kandidat|anderen bewerber|gegen (sie|dich) entschieden|fuer andere|unfortunately|regret|not moving forward|not be moving|other candidates/;
@@ -63,7 +63,7 @@ export async function learnSync(){
 export let mailBusy=false,mailLast=0;
 /* Höchstens alle zwei Stunden prüfen. Der Zeitpunkt der letzten erfolgreichen Prüfung steht im Browser, damit ein Neuladen keine neue Prüfung auslöst. */
 /* Neue Nummer, wenn sich die Suche ändert, dann prüft die App nach dem Update sofort neu. */
-const MAIL_GAP=2*3600e3,MAIL_KEY=local('cockpit-mail-last-2');
+const MAIL_GAP=2*3600e3,MAIL_KEY=local('cockpit-mail-last-3');
 export function mailDue(){let t=0;try{t=+localStorage.getItem(MAIL_KEY)||0}catch(e){}return Date.now()-Math.max(t,mailLast)>=MAIL_GAP}
 /* Ein einziger Gemini-Aufruf für alle neuen Mails eines Laufs: Art, Feedback, Einladungsdetails und Kurzfassung. Vorher ging jede Mail einzeln an Gemini. */
 const MAIL_N=8,MAIL_TX=2500;
@@ -159,13 +159,15 @@ export async function mailScan(force){
     const find=(query,pageSize)=>mcpCall('Gmail','search_threads',{query,pageSize,view:'THREAD_VIEW_SUMMARY'}).then(r=>(r&&r.threads)||[]);
     const [inbox,conf]=await Promise.all([full?Promise.all((names=>[...inboxQueries(names),...inviteQueries(names)])([...S.apps.values()].flatMap(a=>[a.company,a.tab])).map(q=>find(q,40))).then(l=>l.flat()):[],full?find(CONF_Q,30).catch(()=>[]):find(CONF_Q,30)]);
     try{localStorage.setItem(CONF_KEY,String(Date.now()))}catch(e){}
+    /* Einmalig auch schon gelesene Mails nach Absagen durchsehen. Bis 1.3.212 ging eine Absage verloren, wenn eine frühere Mail denselben Betreff hatte. */
+    const redo=full&&doc.v!==2;
     const lim=Date.now()-7*864e5,fresh=[],got=new Set(),confIds=new Set(conf.map(t=>String(t.id||t.threadId||'')));
     for(const t of [...inbox,...conf])for(const m of ((t.messages&&t.messages.length)?t.messages:[t])){
-      const id=m.id||m.messageId;if(!id||seen[id]||got.has(id))continue;
+      const id=m.id||m.messageId;if(!id||got.has(id)||(seen[id]&&!redo))continue;
       const lb=(m.labelIds||[]).join(' ');if(/SENT|DRAFT/.test(lb)&&!/INBOX/.test(lb))continue;
       const d=m.date?new Date(m.date):null;if(d&&!isNaN(d)&&d.getTime()<lim)continue;
       got.add(id);
-      fresh.push({id:String(id),tid:String(t.id||t.threadId||''),from:String(m.sender||m.from||''),subject:unEnt(m.subject||t.subject),snip:unEnt(m.snippet||t.snippet).slice(0,300),date:String(m.date||''),cc:[].concat(m.ccRecipients||[]).join(' '),maybe:confIds.has(String(t.id||t.threadId||''))});
+      fresh.push({old:!!seen[id],id:String(id),tid:String(t.id||t.threadId||''),from:String(m.sender||m.from||''),subject:unEnt(m.subject||t.subject),snip:unEnt(m.snippet||t.snippet).slice(0,300),date:String(m.date||''),cc:[].concat(m.ccRecipients||[]).join(' '),maybe:confIds.has(String(t.id||t.threadId||''))});
     }
     const loadText=async m=>{if(m.text!==undefined||!m.tid)return;try{const c=await mailOf({threadId:m.tid,msgId:m.id});if(c){m.text=noQuote(c.text);if(c.date)m.date=c.date;if(!m.snip)m.snip=m.text.replace(/\s+/g,' ').slice(0,200)}}catch(e){}};
     const upd={},rest=[],moved=[];let nConf=0,nAsk=0;
@@ -173,7 +175,7 @@ export async function mailScan(force){
     await confHeal();
     /* Schritt 0, ohne KI: Eingangsbestätigungen. Eindeutige setzen die Stelle auf Applied, bei unklarer Zuordnung entsteht ein Vorschlag. */
     for(const m of fresh){
-      if(!m.maybe||S.sugg.some(x=>x.id==='mail-'+m.id)){rest.push(m);continue}
+      if(m.old||!m.maybe||S.sugg.some(x=>x.id==='mail-'+m.id)){rest.push(m);continue}
       if(!S.mailCache.has(m.tid+'/'+m.id)&&nConf++>=CONF_N){rest.push(m);continue}
       await loadText(m);
       if(m.text===undefined||confKind(anorm(m.subject),anorm(m.text))!=='yes'){rest.push(m);continue}
@@ -182,11 +184,11 @@ export async function mailScan(force){
       const r=await confApply(f,m);if(r.moved)moved.push(r.moved);if(r.asked)nAsk++;
       upd[m.id]=today;
     }
-    const mark=async()=>{if(Object.keys(upd).length)await S.db.doc('meta/mailSeen').set({ids:{...seen,...upd}})};
+    const mark=async()=>{if(Object.keys(upd).length)await S.db.doc('meta/mailSeen').set({ids:{...seen,...upd},...(redo||doc.v===2?{v:2}:{})})};
     const tell=n=>{if(moved.length===1&&!n)toastUndo(moved[0].company+' moved to Applied',async()=>{try{await confUndo(moved[0]);await delSugg(moved[0].id)}catch(e){toast('That did not work')}});else if(moved.length)toast(moved.length+(moved.length>1?' jobs':' job')+' moved to Applied'+(n?', '+n+' new suggestion'+(n>1?'s':''):''));else if(n)toast(n+' new suggestion'+(n>1?'s':'')+' from Gmail')};
     if(!full){await mark();tell(nAsk);return}
     /* Schritt 1, ohne KI: Mails einer Bewerbung zuordnen und den Text laden */
-    const cand=[];let nBody=0;
+    const cand=[];let nBody=0,nOld=0;
     for(const m of rest){
       upd[m.id]=today;
       const hay=anorm(m.from+' '+m.subject);let best=null,arch=null;
@@ -197,10 +199,12 @@ export async function mailScan(force){
       if(!best&&!arch&&inviteSubject(m.subject)&&nBody<16){nBody++;await loadText(m);
         const all=anorm(m.cc+' '+(m.text||''));const rank=a=>(PRE.includes(a.phase)?'0':'1')+(a.lastMove||'');
         for(const a of S.apps.values()){if(a.phase==='absage'||!(mailCoMatch(a.company,all)||(a.tab&&mailCoMatch(a.tab,all))))continue;if(!best||rank(a)>rank(best)){best=a;viaBody=true}}}
-      if(!best&&!arch)continue;
+      if(!best&&!arch||m.old&&(!best||viaBody))continue;
       const sj=m.subject.slice(0,90)||'(no subject)';const app=best||arch;
-      if((app.events||[]).some(e=>e&&e.title&&e.title.includes(sj.slice(0,40))))continue;
-      if(!viaBody&&nBody<16){nBody++;await loadText(m)}
+      /* Derselbe Betreff zählt nur als erledigt, wenn der Eintrag nicht älter ist als die Mail. Firmen schreiben Bestätigung und Absage oft unter demselben Betreff. */
+      if((app.events||[]).some(e=>e&&e.title&&e.title.includes(sj.slice(0,40))&&String(e.date||'')>=dayOf(m)))continue;
+      if(m.old){if(nOld++>=20)continue;await loadText(m);if(mailKind(anorm(m.subject+' '+(m.text||m.snip)))!=='rej')continue}
+      else if(!viaBody&&nBody<16){nBody++;await loadText(m)}
       cand.push({...m,sj,best,arch,viaBody,company:app.company});
     }
     /* Schritt 2, ein KI-Aufruf für alle Kandidaten */
@@ -212,7 +216,7 @@ export async function mailScan(force){
       let k=mailKind(anorm(m.subject+' '+(m.text||m.snip)));
       if(x&&x.art)k=x.art==='absage'?'rej':x.art==='einladung'?'inv':'mail';
       /* Nur im Text genannt ist ein schwächerer Hinweis, er zählt nur für Einladungen. */
-      if(m.viaBody&&k!=='inv')continue;
+      if(m.viaBody&&k!=='inv'||m.old&&k!=='rej')continue;
       if(m.best&&PRE.includes(m.best.phase)&&(x&&x.art?x.art==='bestaetigung':k==='mail'&&confKind(anorm(m.subject),anorm(m.text||m.snip)))){const sg=confAsk(m.best,m),sum=String(x&&x.summary||'').trim().slice(0,700);if(sum)sg.sum=sum;await putSugg('mail-'+m.id,sg);n++;continue}
       /* Bestätigung zu einer Stelle, die schon weiter ist. Nur ein Eintrag im Verlauf. */
       if(m.best&&x&&x.art==='bestaetigung'){await putApp(m.best.id,{events:evAdd(S.apps.get(m.best.id),CONF_EV)});continue}

@@ -35,7 +35,7 @@ test("Mail-Prüfung: ein Gemini-Aufruf für alle neuen Mails, Vorschläge mit Fe
   expect(sg["suggestions/mail-m1"]).toMatchObject({ company: "Acme AG", title: "Rejection?", patch: { phase: "absage" }, fb: "Die Fallstudie war gut. Im Business Case fehlten die Zahlen.", sum: "• Absage von Acme" });
   expect(sg["suggestions/mail-m2"]).toMatchObject({ company: "Gamma SE", title: "Interview invitation", action: "Add round", round: { runde: "Interview 1", datum: "2027-01-12", start: "10:00", dauerMin: 60, format: "Teams" } });
   expect(sets.some((s) => s.path === "meta/mailSeen" && s.data.ids.m3)).toBe(true);
-  expect(await page.evaluate(() => +localStorage.getItem("cockpit-mail-last-2"))).toBeGreaterThan(0);
+  expect(await page.evaluate(() => +localStorage.getItem("cockpit-mail-last-3"))).toBeGreaterThan(0);
   expect(counter.search).toBe(2);
   await expect.poll(() => sets.filter((s) => s.path === 'meta/mailLog').at(-1)?.data.items.map((x) => x.subject).sort()).toEqual(['Einladung zum Interview', 'Ihre Bewerbung bei Acme']); // nur geöffnete Mails, nicht der Newsletter
   expect(JSON.stringify(sets.filter((s) => s.path === 'meta/mailLog'))).not.toContain('Fallstudie'); // nie der Text
@@ -45,7 +45,7 @@ test("Mail-Prüfung: ein Gemini-Aufruf für alle neuen Mails, Vorschläge mit Fe
 });
 
 test("Mail-Prüfung: innerhalb von zwei Stunden nach der letzten Prüfung wird nur nach Eingangsbestätigungen gesucht, ohne KI", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now() - 30 * 60e3)));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now() - 30 * 60e3)));
   const counter = { search: 0 }; let ai = 0;
   await mockBackend(page, { docs: DOCS, google: gmail(counter), gemini: async () => { ai++; return AI; } });
   await page.goto("/");
@@ -70,7 +70,7 @@ test("Mail-Prüfung: ohne KI-Antwort entstehen Vorschläge aus den Suchmustern",
 });
 
 test("Vorschlag öffnen: die gespeicherte Kurzfassung erscheint ohne neuen Gemini-Aufruf", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
   const counter = { search: 0 }; let ai = 0;
   const docs = { ...DOCS, "suggestions/mail-m2": { company: "Gamma SE", appId: "a3", title: "Invitation", action: "Set next step", threadId: "tm2", msgId: "m2", aiRead: true, sum: "• Interview am 12.01. um 10 Uhr", detail: "Einladung zum Interview", patch: { next: "Reply to invitation" } } };
   await mockBackend(page, { docs, google: gmail(counter), gemini: async () => { ai++; return "{}"; } });
@@ -101,4 +101,28 @@ test("Mail-Prüfung: Einladung eines Dienstleisters wird über die Firma im Text
   const sg = sets.filter((s) => s.path.startsWith("suggestions/"));
   expect(sg.map((s) => s.path)).toEqual(["suggestions/mail-a"]);
   expect(sg[0].data).toMatchObject({ company: "Musterwerk AG", title: "Invitation", patch: { next: "Reply to invitation", phase: "interviews" } });
+});
+
+test("Mail-Prüfung: Absage mit demselben Betreff wie eine frühere Mail geht nicht verloren, auch wenn sie schon gelesen war", async ({ page }) => {
+  const day = (n) => new Date(Date.now() - n * 864e5).toISOString();
+  const mails = {
+    r1: { from: "Acme Talent <no-reply@acme.de>", subject: "Ihre Bewerbung bei Acme", text: "Wir bedauern, Sie nicht weiter berücksichtigen zu können." },
+    r2: { from: "Acme Talent <no-reply@acme.de>", subject: "Acme Newsletter", text: "Schön, dass Sie dabei sind." },
+  };
+  const google = async ({ server, tool, input }) => {
+    if (tool === "status") return { connected: true, calendar: true, gmail: true, drafts: false, docs: true };
+    if (server === "Gmail" && tool === "search_threads") return { threads: /for applying|subject:"einladung"/.test(input.query) ? [] : Object.entries(mails).map(([id, m]) => ({ id: "t" + id, messages: [{ id, sender: m.from, subject: m.subject, snippet: "", date: day(1), labelIds: ["INBOX"] }] })) };
+    if (server === "Gmail" && tool === "get_thread") { const id = input.threadId.slice(1); const m = mails[id]; return { messages: [{ id, sender: m.from, subject: m.subject, date: day(1), plaintextBody: m.text }] }; }
+    if (tool === "list_events") return { items: [] };
+    return { results: [] };
+  };
+  const ai = JSON.stringify({ mails: [{ nr: 1, art: "absage", feedback: "", termin: null, summary: "• Absage" }] });
+  const events = [{ date: day(8).slice(0, 10), title: "Mail · Ihre Bewerbung bei Acme" }];
+  const docs = { "apps/acme": { company: "Acme AG", position: "Trainee Finance", phase: "beworben", events }, "meta/profile": DOCS["meta/profile"], "meta/mailSeen": { ids: { r1: day(1).slice(0, 10), r2: day(1).slice(0, 10) } } };
+  const { sets } = await mockBackend(page, { docs, google, gemini: async () => ai });
+  await page.goto("/");
+  await expect.poll(() => sets.some((s) => s.path === "meta/mailSeen" && s.data.v === 2), { timeout: 15_000 }).toBe(true);
+  const sg = sets.filter((s) => s.path.startsWith("suggestions/"));
+  expect(sg.map((s) => s.path)).toEqual(["suggestions/mail-r1"]);
+  expect(sg[0].data).toMatchObject({ company: "Acme AG", title: "Rejection?", patch: { phase: "absage" } });
 });

@@ -33,7 +33,7 @@ test("Online-Check: erkennt entfernte Anzeigen ohne Gemini", async ({ page }) =>
     },
     gemini: async () => { ai++; return "{}"; },
   });
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
   await page.goto("/");
   await page.locator("#radarBtn").click();
   await page.locator("#rChk").click();
