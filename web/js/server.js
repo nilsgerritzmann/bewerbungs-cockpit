@@ -1,7 +1,7 @@
 // Aufruf einer unserer Edge Functions mit der Anmeldung des Nutzers. Ist sie abgelaufen, wird sie einmal erneuert.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.206";
-import { fnName } from "./stage.js?v=1.3.206";
-import { renewSession, supabase } from "./db.js?v=1.3.206";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.210";
+import { fnName } from "./stage.js?v=1.3.210";
+import { renewSession, supabase } from "./db.js?v=1.3.210";
 
 export const err = (code, message) => Object.assign(new Error(message), { code });
 

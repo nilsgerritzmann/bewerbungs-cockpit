@@ -1,8 +1,8 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App.
-import { err, server } from "./server.js?v=1.3.206";
-import { failed } from "./track.js?v=1.3.206";
-import { loadPass } from "./google.js?v=1.3.206";
+import { err, server } from "./server.js?v=1.3.210";
+import { failed } from "./track.js?v=1.3.210";
+import { loadPass } from "./google.js?v=1.3.210";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 

@@ -1,7 +1,7 @@
 // Google-Anbindung (Gmail, Kalender, Websuche) über die Edge Functions.
-import { err, server } from "./server.js?v=1.3.206";
-import { failed } from "./track.js?v=1.3.206";
-import { passInfo, setPass } from "./core/pass.js?v=1.3.206";
+import { err, server } from "./server.js?v=1.3.210";
+import { failed } from "./track.js?v=1.3.210";
+import { passInfo, setPass } from "./core/pass.js?v=1.3.210";
 
 const QUIET = ["not_signed_in", "server_not_connected", "service_off", "needs_reauth", "shared_off", "ai_locked", "no_pass"];
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return "Europe/Berlin"; } };
