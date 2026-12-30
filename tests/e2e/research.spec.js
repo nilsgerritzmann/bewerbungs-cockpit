@@ -194,3 +194,43 @@ test("Abgleich schlägt fehl: das gemeinsame Wissen steht trotzdem im Briefing",
   expect(res.briefing.interview.roleNeeds.missing).toBe(true);
   expect(res.briefing.process.stages).toHaveLength(3);
 });
+
+// Nils (30.12.2026): Deep research steht wie das Anschreiben als Meldung unten
+for (const [name, size] of [["Rechner", { width: 1440, height: 900 }], ["Handy", { width: 390, height: 844 }]]) {
+  test("Meldung unten zeigt den Lauf, dann fertig oder Fehler " + name, async ({ page }) => {
+    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    let fail = false, free;
+    let gate = new Promise((ok) => (free = ok));
+    await page.setViewportSize(size);
+    await mockBackend(page, {
+      docs: SDOCS,
+      google: async ({ server, tool, input }) => {
+        if (server === "Shared research") { await gate; return fail ? { __error: { status: 429, error: "ai_limit" } } : SH[input.kind]; }
+        if (tool === "web_research") return { answer: '{"hits":[]}', results: [] };
+        if (tool === "parallel_search") return { results: [] };
+        if (tool === "web_sources") return { wiki: [] };
+        if (tool === "list_events") return { items: [] };
+      },
+      gemini: async (b) => { const t = b.body.contents[0].parts[0].text; return t.startsWith("Du passt") ? "{}" : JSON.stringify(ANS[partOf(t)] || {}); },
+    });
+    await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
+    await page.goto("/");
+    await expect(page.locator("body")).toContainText("Gamma");
+    const open = () => page.evaluate(async () => { const v = [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]; (await import("/js/features/prep.js?v=" + v)).openPrep("g1", 0); });
+    const card = page.locator(".pgn"), drawer = page.locator("#drawer");
+    const start = async () => { await open(); await drawer.getByRole("button", { name: /Start deep research|Research again/ }).click(); await expect(drawer.locator(".rsp")).toBeVisible(); await expect(card).toBeHidden(); await page.keyboard.press("Escape"); await expect(drawer).toBeHidden(); };
+    const shot = (s) => process.env.SHOTS && page.screenshot({ path: process.env.SHOTS + "/" + name + "-" + s + ".png" });
+    await start();
+    await expect(card).toContainText("Gamma"); await expect(card).toContainText("Researching the"); await expect(card).toContainText("%"); await shot("laeuft");
+    free();
+    await expect(card).toContainText("Briefing ready"); await shot("fertig");
+    await card.getByRole("button", { name: "View" }).click();
+    await expect(drawer.getByRole("tab", { name: "Interview", exact: true })).toBeVisible(); await expect(card).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    fail = true; gate = Promise.resolve();
+    await start();
+    await expect(card).toContainText("Research did not finish"); await page.waitForTimeout(1200); await expect(drawer).toBeHidden(); await shot("fehler"); // das geschlossene Fenster springt nicht wieder auf
+    await card.getByRole("button", { name: "Dismiss" }).click(); await expect(card).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}

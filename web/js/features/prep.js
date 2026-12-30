@@ -1,15 +1,16 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.214';
-import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.214';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.214';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.214';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.214';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.214';
-import { evAdd, renderDetail } from './detail.js?v=1.3.214';
-import { invExtract, mailOf } from './mail.js?v=1.3.214';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.214';
-import { RS_PARTS, startResearch } from './research.js?v=1.3.214';
-import { jobBody } from './job.js?v=1.3.214';
+import { S } from '../core/state.js?v=1.3.215';
+import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.215';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.215';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.215';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.215';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.215';
+import { evAdd, renderDetail } from './detail.js?v=1.3.215';
+import { invExtract, mailOf } from './mail.js?v=1.3.215';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.215';
+import { RS_PARTS, rsPercent, startResearch } from './research.js?v=1.3.215';
+import { dropResearch } from './progress.js?v=1.3.215';
+import { jobBody } from './job.js?v=1.3.215';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};
@@ -214,7 +215,7 @@ export function openPrep(appId,idx,from){
   const np=el('section','panel');const nl=el('label','lbl','Anything else you know, optional');nl.htmlFor='prNotes';const nt=el('textarea','fld');nt.id='prNotes';nt.style.minHeight='64px';nt.value=pr.notes||'';nt.placeholder='e.g. the recruiter said there will be a short case';nt.oninput=()=>{pr.notes=nt.value;save2()};np.append(nl,nt);
   const foot=el('div');foot.style.cssText='display:flex;justify-content:flex-end;gap:10px;align-items:center;flex-wrap:wrap';
   const running=!!(S.rs&&S.rs[appId+'#'+idx]);const ps=prepOf(r);const bf=ps.briefing;
-  const prog=rsProgress(appId,idx,()=>{if(dr.isConnected&&dr.contains(prog))openPrep(appId,idx,from)});
+  const prog=rsProgress(appId,idx,()=>{const c=document.getElementById('scrim');if(dr.contains(prog)&&c.classList.contains('on')&&!c.classList.contains('bye'))openPrep(appId,idx,from)}); // nur solange das Fenster noch offen ist
   const st=el('span','note',running?'Research is running.':ps.status==='researching'?'The last research was interrupted.':bf?'Briefing from '+fmtD(ps.researchedAt||'')+' · '+((bf.interview&&Array.isArray(bf.interview.questions))?bf.interview.questions.length:0)+' questions'+(bf.log&&bf.log.gaps&&bf.log.gaps.length?' · '+bf.log.gaps.length+' gaps':''):ps.researchError&&ps.researchError!=='stopped'?'Last attempt failed, '+errText(ps.researchError):'Takes about 3 to 6 minutes. Keep the cockpit open.');
   st.style.cssText='flex:1 1 200px;min-width:0';
   const go=el('button','btn pri',running?'Research running…':bf||ps.status==='researching'?'Research again':'Start deep research');go.disabled=running;if(bf&&!running){const vb=el('button','btn','View briefing');vb.onclick=async()=>{upd();await flush();openBriefing(appId,idx)};foot.append(st,vb,go)}else foot.append(st,go);
@@ -228,17 +229,14 @@ function rsProgress(appId,idx,onEnd){
   const top=el('div','rsph');const lab=el('b','','Deep research');const pc=el('span','note','0 %');top.append(lab,pc);
   const bar=el('div','rspbar');const fill=el('i');bar.append(fill);
   const steps=el('div','rspsteps');const sub=el('div','note');
-  box.append(top,bar,steps,sub);let tm=null,shown=0;
+  box.append(top,bar,steps,sub);let tm=null;
   const NAMES=RS_PARTS;
   const tick=()=>{const lg=S.rs&&S.rs[key];
     if(!lg){clearInterval(tm);fill.style.width='100%';pc.textContent='100 %';box.classList.add('done');
       const p=prepOf((S.apps.get(appId).rounds||[])[idx]);lab.textContent=p.briefing&&p.status!=='researching'?'Briefing ready':'Research stopped';
       setTimeout(()=>onEnd&&onEnd(),900);return}
     const P=lg.parts||{},el2=(Date.now()-(lg.t0||Date.now()))/1000;
-    const res=['interviewer','interview','process','company'],dn=res.filter(k=>P[k]==='done'||P[k]==='failed').length;
-    let pct=dn*18+Math.min(17,el2/150*17)*(res.length-dn)/res.length;
-    if(P.check==='running')pct=Math.max(pct,74)+Math.min(20,(el2%240)/12);
-    pct=Math.min(97,Math.max(shown,pct));shown=pct;fill.style.width=pct.toFixed(1)+'%';pc.textContent=Math.round(pct)+' %';
+    const pct=rsPercent(lg);fill.style.width=pct.toFixed(1)+'%';pc.textContent=Math.round(pct)+' %';
     steps.replaceChildren(...NAMES.map(([k,l])=>{const v=P[k]||'waiting';const s=el('span','rsps '+v);s.append(el('i'),document.createTextNode(l));return s}));
     sub.textContent=lg.queries.length+' searches · '+lg.fetched.size+' pages read · '+Math.floor(el2/60)+':'+String(Math.floor(el2%60)).padStart(2,'0')};
   box.start=()=>{box.hidden=false;clearInterval(tm);setTimeout(tick,50);tm=setInterval(()=>{if(!box.isConnected){clearInterval(tm);return}tick()},500)};
@@ -249,6 +247,7 @@ function rsProgress(appId,idx,onEnd){
 export function openBriefing(appId,idx,tab0){
   const a=S.apps.get(appId);if(!a||!a.rounds||!a.rounds[idx])return;
   const r=a.rounds[idx],ps=prepOf(r),B=ps.briefing;if(!B)return openPrep(appId,idx);
+  if(!(S.rs&&S.rs[appId+'#'+idx]))dropResearch(appId+'#'+idx); // angesehen, die Meldung ist erledigt
   const dr=drawerOpen(true);
   const miss=v=>!v||(typeof v==='object'&&!Array.isArray(v)&&v.missing);
   const cut=(s,n)=>{s=String(s||'').trim();if(s.length<=n)return s;const k=s.lastIndexOf(' ',n);return s.slice(0,k>n*.6?k:n).replace(/[\s,;:]+$/,'')+'…'};

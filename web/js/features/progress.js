@@ -1,7 +1,7 @@
-// Kleine Meldungen unten links: Fortschritt beim Schreiben, fertig, Fehler. Der Stand liegt in S.letterUi, coverletter.js pflegt ihn.
-import { S } from '../core/state.js?v=1.3.214';
-import { drop, ICON, show } from '../core/notify.js?v=1.3.214';
-import { el } from '../core/ui.js?v=1.3.214';
+// Kleine Meldungen unten links: Fortschritt beim Schreiben und bei Deep research, fertig, Fehler. Der Stand beim Schreiben liegt in S.letterUi, coverletter.js pflegt ihn.
+import { S } from '../core/state.js?v=1.3.215';
+import { drop, ICON, show } from '../core/notify.js?v=1.3.215';
+import { el } from '../core/ui.js?v=1.3.215';
 
 /* Anteil der Schritte an der Dauer. list im Lauf sagt, welche davon dran sind. */
 export const STEPS={folder:['Creating the folder',12],write:['Writing the cover letter',64],fit:['Fitting it on one page',12],pdf:['Creating the PDF',12]};
@@ -20,6 +20,25 @@ function beat(){const on=[...S.letterUi.values()].some(u=>u.run);if(on&&!tick)ti
 
 const PRE=['merkliste','anschreiben'];
 const nodes=new Map();
+/* Deep research: dieselbe Karte. state() liefert beim Laufen Prozent und Schritt, finish macht daraus fertig oder Fehler */
+const research=new Map();
+export function dropResearch(key){const n=research.get(key);if(!n)return;clearInterval(n.timer);drop(n);research.delete(key)}
+export function runResearch(key,company,state){
+  dropResearch(key);
+  const n=el('div','pgn'),r=el('div','pgr'),t=el('div','pgx'),step=el('div','note pgs1'),pc=el('span','note pgc'),b=el('div','pgb'),i=el('i');
+  n.setAttribute('role','status');n.dataset.kind='research';
+  b.setAttribute('role','progressbar');b.setAttribute('aria-label','Progress');b.setAttribute('aria-valuemin','0');b.setAttribute('aria-valuemax','100');b.append(i);
+  t.append(el('div','pgt',company),step);r.append(t,pc);n.append(r,b);
+  const tick=()=>{const s=state();step.textContent=s.step;pc.textContent=s.pct+' %';i.style.width=s.pct+'%';b.setAttribute('aria-valuenow',String(s.pct))};
+  tick();n.timer=setInterval(tick,1000);research.set(key,n);show(n);
+}
+export function finishResearch(key,{ok,title,company,label,act}){
+  const n=research.get(key);if(!n)return;clearInterval(n.timer);n.textContent='';n.dataset.kind=ok?'ready':'err';
+  const r=el('div','pgr'),ic=el('span','pgi '+(ok?'ready':'err')),t=el('div','pgx'),b=el('button','btn sm'+(ok?' pri':''),label),x=el('button','ib pgq');
+  ic.innerHTML=ok?ICON.ok:ICON.err;b.type=x.type='button';x.setAttribute('aria-label','Dismiss');x.innerHTML=ICON.x;
+  t.append(el('div','pgt',title),el('div','note',company));
+  b.onclick=()=>{dropResearch(key);act()};x.onclick=()=>dropResearch(key);r.append(ic,t,b,x);n.append(r);
+}
 /* review(id) öffnet das fertige Anschreiben */
 export function paintRuns(review){
   beat();

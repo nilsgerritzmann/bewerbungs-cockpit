@@ -1,21 +1,21 @@
 // Settings pop-up, built from the cockpit design system: header, tabs, body, footer.
 // Uses the shared classes (.scrim .drawer .dh .psec .pfoot .btn .fld), no styles of its own beyond settings.css.
-import { notify } from "./core/notify.js?v=1.3.214";
-import { supabase, auth } from "./db.js?v=1.3.214";
-import { S } from "./core/state.js?v=1.3.214";
-import { aiLocked, manage } from "./gemini.js?v=1.3.214";
-import { askCode } from "./invite.js?v=1.3.214";
-import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.214";
-import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.214";
-import { VERSION, RELEASED } from "./version.js?v=1.3.214";
-import { mailLog } from "./features/maillog.js?v=1.3.214";
-import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.214";
-import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.214";
-import { zip } from "./features/docx.js?v=1.3.214";
-import { exportFiles } from "./features/ownfiles.js?v=1.3.214";
-import { cvField, cvPatch } from "./features/cvread.js?v=1.3.214";
-import { jobSearch } from "./features/jobsearch.js?v=1.3.214";
-import { startIntroTour } from "./tour.js?v=1.3.214";
+import { notify } from "./core/notify.js?v=1.3.215";
+import { supabase, auth } from "./db.js?v=1.3.215";
+import { S } from "./core/state.js?v=1.3.215";
+import { aiLocked, manage } from "./gemini.js?v=1.3.215";
+import { askCode } from "./invite.js?v=1.3.215";
+import { callGoogle, connectGoogle, googleDisconnect } from "./google.js?v=1.3.215";
+import { feedbackAdmin, ownFeedback } from "./feedback.js?v=1.3.215";
+import { VERSION, RELEASED } from "./version.js?v=1.3.215";
+import { mailLog } from "./features/maillog.js?v=1.3.215";
+import { googleGuide, googlePicker, googlePrivacy } from "./gguide.js?v=1.3.215";
+import { TEMPLATE, fileRow, importFile, usable } from "./features/basefiles.js?v=1.3.215";
+import { zip } from "./features/docx.js?v=1.3.215";
+import { exportFiles } from "./features/ownfiles.js?v=1.3.215";
+import { cvField, cvPatch } from "./features/cvread.js?v=1.3.215";
+import { jobSearch } from "./features/jobsearch.js?v=1.3.215";
+import { startIntroTour } from "./tour.js?v=1.3.215";
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const NS = "http://www.w3.org/2000/svg";

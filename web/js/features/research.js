@@ -1,14 +1,15 @@
 // Recherche. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { countryOf, placeOf } from '../core/country.js?v=1.3.214';
-import { S } from '../core/state.js?v=1.3.214';
-import { user } from '../core/user.js?v=1.3.214';
-import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.214';
-import { prepOf, prepUpdate } from './prep.js?v=1.3.214';
-import { jobLoadApp, jobPlain } from './job.js?v=1.3.214';
-import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.214';
-import { anorm, coKeys } from './calendar.js?v=1.3.214';
-import { renderAll } from './dashboard.js?v=1.3.214';
-import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.214';
+import { countryOf, placeOf } from '../core/country.js?v=1.3.215';
+import { S } from '../core/state.js?v=1.3.215';
+import { user } from '../core/user.js?v=1.3.215';
+import { errText, host, iso, now, toast, today } from '../core/util.js?v=1.3.215';
+import { openBriefing, openPrep, prepOf, prepUpdate } from './prep.js?v=1.3.215';
+import { dropResearch, finishResearch, runResearch } from './progress.js?v=1.3.215';
+import { jobLoadApp, jobPlain } from './job.js?v=1.3.215';
+import { mcpCall, renderChat, saveChat, uid } from './assistant.js?v=1.3.215';
+import { anorm, coKeys } from './calendar.js?v=1.3.215';
+import { renderAll } from './dashboard.js?v=1.3.215';
+import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.215';
 
 
 /* Interviewvorbereitung, Schritt 3: Recherche im Hintergrund. Ergebnis: rounds[i].prep.briefing.
@@ -17,6 +18,16 @@ import { getSample, newUse, tagged } from '../core/bridge.js?v=1.3.214';
 const CATS=[['intro','Selbstvorstellung und Lebenslauf'],['motivation','Motivation für Firma, Programm, Bereich'],['behavioral','Verhaltensfragen nach Kompetenzen'],['technical','Fachfragen zum Bereich'],['case','Case oder Rechenaufgaben'],['cv','Kritische Stellen im Lebenslauf'],['situational','Situative Fragen, hypothetisch wie What would you do if'],['brainteaser','Denk- und Schätzaufgaben, Brain Teaser'],['strengths','Stärken und Schwächen'],['company','Firmenwissen'],['formal','Formales (Start, Standort, Gehalt, andere Bewerbungen)'],['language','Sprachwechsel'],['ownq','Eigene Fragen an den Interviewer'],['logistics','Logistik und Technik-Check']];
 const CATK=CATS.map(c=>c[0]);
 export const RS_PARTS=[['interviewer','Interviewer'],['interview','Interview'],['process','Process'],['company','Company'],['check','Check']];
+/* Stand eines Laufs in Prozent, für das Fenster und die Meldung unten. Geht nie zurück. */
+export function rsPercent(lg){
+  const P=lg.parts||{},sec=(Date.now()-(lg.t0||Date.now()))/1000;
+  const res=['interviewer','interview','process','company'],dn=res.filter(k=>P[k]==='done'||P[k]==='failed').length;
+  let pct=dn*18+Math.min(17,sec/150*17)*(res.length-dn)/res.length;
+  if(P.check==='running')pct=Math.max(pct,74)+Math.min(20,(sec%240)/12);
+  return lg.shown=Math.min(97,Math.max(lg.shown||0,pct));
+}
+const RS_STEP={interviewer:'Researching the interviewer',interview:'Researching the interview',process:'Researching the process',company:'Researching the company',check:'Checking the briefing'};
+const rsStep=lg=>{const P=lg.parts||{},k=P.check==='running'?'check':['interviewer','interview','process','company'].find(x=>P[x]==='running');return RS_STEP[k]||'Starting the research'};
 /* Briefings sind ganz auf Englisch (Nils, 25.12.2026). Der Schlusssatz steht hinter dem Material, sonst rutscht die Antwort bei deutschen Quellen ins Deutsche. */
 const RS_EN='Schreib alle Texte auf Englisch, auch wenn Quellen, Anzeige und dieser Auftrag deutsch sind. Das gilt auch für Interviewfragen, Beispielfragen, Schlagzeilen, Auszüge und den Grund bei missing, übersetze sie natürlich. Eigennamen, Stellentitel und Namen von Programmen bleiben. Zahlen in englischer Schreibweise. Keine Doppelpunkte, Gedankenstriche und Semikolons.';
 const RS_END='\n\nWrite every text value of the JSON in English.';
@@ -429,6 +440,7 @@ export async function startResearch(appId,idx){
   const parts={interviewer:'waiting',interview:'waiting',process:'waiting',company:'waiting',check:'waiting'};
   S.chat.push({id:mid,role:'assistant',kind:'research',appId,idx,text:'Research for '+a.company+' · '+r.name,parts:{...parts},at:Date.now(),acts:[]});renderChat();saveChat();
   const upd=(k,v,extra)=>{parts[k]=v;log.parts[k]=v;rsMsgUpd(mid,{parts:{...parts},...(extra||{})})};
+  runResearch(key,a.company,()=>({pct:Math.round(rsPercent(log)),step:rsStep(log)}));
   try{
     await setRound({status:'researching',researchStart:new Date().toISOString()});
     if(!(S.apps.get(appId)||a).job){try{await jobLoadApp(appId)}catch(e){}}
@@ -436,9 +448,10 @@ export async function startResearch(appId,idx){
     await setRound({status:'briefing',researchError:'',briefing:b,researchedAt:new Date().toISOString(),researchSec:Math.round((Date.now()-t0)/1000)});
     const nq=(b.interview&&Array.isArray(b.interview.questions))?b.interview.questions.length:0;
     upd('check','done',{text:'Research for '+a.company+' · '+r.name+' is ready. '+nq+' questions, '+b.log.sources.filter(s=>s.used).length+' sources used'+(gaps.length?', '+gaps.length+' gaps marked':'')+'. '+Math.round((Date.now()-t0)/60000*10)/10+' min.'});
-    toast('Briefing ready for '+a.company);
+    finishResearch(key,{ok:true,title:'Briefing ready',company:a.company,label:'View',act:()=>openBriefing(appId,idx)});
   }catch(e){
     const stop=log.ctrl.signal.aborted;
+    if(stop)dropResearch(key);else finishResearch(key,{ok:false,title:'Research did not finish',company:a.company,label:'Open',act:()=>openPrep(appId,idx)});
     try{await setRound({status:'idle',researchError:stop?'stopped':String(e&&(e.code||e.message)||e).slice(0,120)})}catch(x){}
     rsMsgUpd(mid,{text:'Research for '+a.company+' · '+r.name+(stop?' stopped.':' did not finish, '+errText(e&&e.code)+'. Start it again from Prepare.'),parts:{...parts}});
   }finally{delete RS[key];if(S.apps.get(appId))renderAll()}

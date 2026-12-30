@@ -1,9 +1,9 @@
 // Text des Anschreibens in der App ändern: Anschrift, Betreff, Anrede und jeder Absatz als Feld. Gespeichert wird von selbst in die Word-Datei, danach entsteht das PDF neu.
-import { toast } from '../core/util.js?v=1.3.214';
-import { el } from '../core/ui.js?v=1.3.214';
-import { fieldEdits, fields, structure } from './letter.js?v=1.3.214';
-import { loadDrive, say } from './drive.js?v=1.3.214';
-import { fileTool } from './ownfiles.js?v=1.3.214';
+import { toast } from '../core/util.js?v=1.3.215';
+import { el } from '../core/ui.js?v=1.3.215';
+import { fieldEdits, fields, structure } from './letter.js?v=1.3.215';
+import { loadDrive, say } from './drive.js?v=1.3.215';
+import { fileTool } from './ownfiles.js?v=1.3.215';
 
 const IDLE=1500;
 /* info: { id, company, top } der Datei. sync(rev) lädt neu, wenn eine andere Fassung da ist, flush() speichert sofort. */
