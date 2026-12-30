@@ -1,17 +1,17 @@
 // Mail-Scan und Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.211';
-import { S } from '../core/state.js?v=1.3.211';
-import { anorm } from './calendar.js?v=1.3.211';
-import { APP_WORDS, inboxQueries, inviteQueries, inviteSubject, mailCoMatch } from './mailquery.js?v=1.3.211';
-import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.211';
-import { PLAN_CATS } from './plan.js?v=1.3.211';
-import { renderAll, renderSugg } from './dashboard.js?v=1.3.211';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.211';
-import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.211';
-import { confKind, confMatch, noFwd, unEnt } from './mailconf.js?v=1.3.211';
-import { addRound } from './prep.js?v=1.3.211';
-import { evAdd, ndLearn } from './detail.js?v=1.3.211';
-import {local} from '../stage.js?v=1.3.211';
+import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.212';
+import { S } from '../core/state.js?v=1.3.212';
+import { anorm } from './calendar.js?v=1.3.212';
+import { APP_WORDS, inboxQueries, inviteQueries, inviteSubject, mailCoMatch } from './mailquery.js?v=1.3.212';
+import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.212';
+import { PLAN_CATS } from './plan.js?v=1.3.212';
+import { renderAll, renderSugg } from './dashboard.js?v=1.3.212';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.212';
+import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.212';
+import { confKind, confMatch, noFwd, unEnt } from './mailconf.js?v=1.3.212';
+import { addRound } from './prep.js?v=1.3.212';
+import { evAdd, ndLearn } from './detail.js?v=1.3.212';
+import {local} from '../stage.js?v=1.3.212';
 
 /* Mail scan, at most every two hours: asks Gmail only for mails of the last 7 days that name a company on the board (mailquery.js), other mails are never loaded. Mails that belong to an application become suggestions. Already seen mails are remembered in meta/mailSeen. */
 const MAIL_REJ=/absage|leider|bedauer|nicht beruecksichtigen|nicht weiter|nicht in die engere|andere kandidat|anderen bewerber|gegen (sie|dich) entschieden|fuer andere|unfortunately|regret|not moving forward|not be moving|other candidates/;
@@ -62,7 +62,8 @@ export async function learnSync(){
 }
 export let mailBusy=false,mailLast=0;
 /* Höchstens alle zwei Stunden prüfen. Der Zeitpunkt der letzten erfolgreichen Prüfung steht im Browser, damit ein Neuladen keine neue Prüfung auslöst. */
-const MAIL_GAP=2*3600e3,MAIL_KEY=local('cockpit-mail-last');
+/* Neue Nummer, wenn sich die Suche ändert, dann prüft die App nach dem Update sofort neu. */
+const MAIL_GAP=2*3600e3,MAIL_KEY=local('cockpit-mail-last-2');
 export function mailDue(){let t=0;try{t=+localStorage.getItem(MAIL_KEY)||0}catch(e){}return Date.now()-Math.max(t,mailLast)>=MAIL_GAP}
 /* Ein einziger Gemini-Aufruf für alle neuen Mails eines Laufs: Art, Feedback, Einladungsdetails und Kurzfassung. Vorher ging jede Mail einzeln an Gemini. */
 const MAIL_N=8,MAIL_TX=2500;

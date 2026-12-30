@@ -21,7 +21,7 @@ async function setup(page, replies) {
     },
     gemini: async (b) => { bodies.push(b.body); return replies[bodies.length - 1] ?? "Fertig."; },
   });
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now())));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
   await page.goto("/");
   await expect(page.locator("body")).toContainText("Gamma");
   const v = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes("app.js")).split("?v=")[1]);
@@ -101,7 +101,7 @@ test("Assistent liest nur Bewerbungsmails: Suche fest begrenzt, fremde Threads g
     if (tool === "get_thread") { opened.push(input.threadId); return { messages: [m] }; }
     return tool === "list_events" ? { items: [] } : {};
   } });
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now()))); await page.goto("/");
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now()))); await page.goto("/");
   await page.locator("#fab").click(); await page.locator("#as textarea").first().fill("Such meine Rechnungen"); await page.locator("#asS").click(); await expect(page.locator("#asM")).toContainText("Fertig.");
   expect(queries).toHaveLength(2); for (const q of queries) expect(q).toMatch(/^\{("ihre bewerbung"|from:"gamma" to:"gamma")[^{}]*\} rechnung in:anywhere$/);
   expect(opened).toEqual(["t1"]); expect(bodies.at(-1)).toContain("Dieser Thread ist gesperrt");

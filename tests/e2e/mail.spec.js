@@ -35,7 +35,7 @@ test("Mail-Prüfung: ein Gemini-Aufruf für alle neuen Mails, Vorschläge mit Fe
   expect(sg["suggestions/mail-m1"]).toMatchObject({ company: "Acme AG", title: "Rejection?", patch: { phase: "absage" }, fb: "Die Fallstudie war gut. Im Business Case fehlten die Zahlen.", sum: "• Absage von Acme" });
   expect(sg["suggestions/mail-m2"]).toMatchObject({ company: "Gamma SE", title: "Interview invitation", action: "Add round", round: { runde: "Interview 1", datum: "2027-01-12", start: "10:00", dauerMin: 60, format: "Teams" } });
   expect(sets.some((s) => s.path === "meta/mailSeen" && s.data.ids.m3)).toBe(true);
-  expect(await page.evaluate(() => +localStorage.getItem("cockpit-mail-last"))).toBeGreaterThan(0);
+  expect(await page.evaluate(() => +localStorage.getItem("cockpit-mail-last-2"))).toBeGreaterThan(0);
   expect(counter.search).toBe(2);
   await expect.poll(() => sets.filter((s) => s.path === 'meta/mailLog').at(-1)?.data.items.map((x) => x.subject).sort()).toEqual(['Einladung zum Interview', 'Ihre Bewerbung bei Acme']); // nur geöffnete Mails, nicht der Newsletter
   expect(JSON.stringify(sets.filter((s) => s.path === 'meta/mailLog'))).not.toContain('Fallstudie'); // nie der Text
@@ -45,7 +45,7 @@ test("Mail-Prüfung: ein Gemini-Aufruf für alle neuen Mails, Vorschläge mit Fe
 });
 
 test("Mail-Prüfung: innerhalb von zwei Stunden nach der letzten Prüfung wird nur nach Eingangsbestätigungen gesucht, ohne KI", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now() - 30 * 60e3)));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now() - 30 * 60e3)));
   const counter = { search: 0 }; let ai = 0;
   await mockBackend(page, { docs: DOCS, google: gmail(counter), gemini: async () => { ai++; return AI; } });
   await page.goto("/");
@@ -70,7 +70,7 @@ test("Mail-Prüfung: ohne KI-Antwort entstehen Vorschläge aus den Suchmustern",
 });
 
 test("Vorschlag öffnen: die gespeicherte Kurzfassung erscheint ohne neuen Gemini-Aufruf", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last", String(Date.now())));
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-2", String(Date.now())));
   const counter = { search: 0 }; let ai = 0;
   const docs = { ...DOCS, "suggestions/mail-m2": { company: "Gamma SE", appId: "a3", title: "Invitation", action: "Set next step", threadId: "tm2", msgId: "m2", aiRead: true, sum: "• Interview am 12.01. um 10 Uhr", detail: "Einladung zum Interview", patch: { next: "Reply to invitation" } } };
   await mockBackend(page, { docs, google: gmail(counter), gemini: async () => { ai++; return "{}"; } });

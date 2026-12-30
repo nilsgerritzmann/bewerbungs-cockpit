@@ -1,11 +1,11 @@
 // Zurück per Wischen: iPhone und iPad vom linken Rand, Android mit der Zurück-Geste, am Rechner mit dem Zurück des Browsers.
 // Jede Ebene, aus der man zurück kann, bekommt einen Eintrag im Verlauf. Zurück drückt den Knopf, den man dort auch antippen würde.
-import { $ } from '../core/util.js?v=1.3.211';
-import { S } from '../core/state.js?v=1.3.211';
-import { closeDetail, closePop } from '../core/ui.js?v=1.3.211';
-import { MOB } from './board.js?v=1.3.211';
-import { openPage, pageOf } from './mobile.js?v=1.3.211';
-import { asToggle } from './assistant.js?v=1.3.211';
+import { $ } from '../core/util.js?v=1.3.212';
+import { S } from '../core/state.js?v=1.3.212';
+import { closeDetail, closePop } from '../core/ui.js?v=1.3.212';
+import { MOB } from './board.js?v=1.3.212';
+import { openPage, pageOf } from './mobile.js?v=1.3.212';
+import { asToggle } from './assistant.js?v=1.3.212';
 
 const shown=n=>!!n&&n.getClientRects().length>0;
 const home=()=>S.appsInit&&!S.apps.size?'pipeline':'today';
