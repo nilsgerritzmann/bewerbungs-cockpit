@@ -1,7 +1,7 @@
 // Bewertet gemeinsam gespeicherte Stellen für einen Nutzer, ohne KI. Reine Rechenlogik ohne Deno und Netz, damit die Tests sie laden können.
 // Eingabe sind die Merkmale, die die Jobquelle mitliefert, und die Wünsche aus dem Profil. Ergebnis ist ein Score von 0 bis 100 mit Begründung.
 
-import { AREAS, areaOf, type Field, fieldOf, isTrainee, LABEL, topicField } from "./fields.ts";
+import { AREAS, areaOf, type Field, fieldOf, isIntern, isTrainee, LABEL, topicField } from "./fields.ts";
 import { cityKey, km, placeOf, plain } from "./geo.ts";
 import { found, foundStudies, weightOf } from "./terms.ts";
 import { fits, placesIn, type PickedPlace, type Search, wanted } from "./searchrules.ts";
@@ -21,7 +21,7 @@ export type Prefs = {
 export type Match = { score: number; track: Field | "rot" | ""; pro: string[]; con: string[] };
 
 // Titel, die unter Trainee laufen, für Hochschulabsolventen im Büro aber nicht gemeint sind
-const OUT = /filial|kaufmann -frau|kaufmann frau|kauffrau|residenzleitung|pflege|einrichtungsleit|mechanic\b|mechanik|mechatronike|servicetechnik|verkaeufer|area ?manager|shift manager|agenturpartner|finanzvertrieb|tierarzt|rooms division|fachinformatiker|kaeltetechnik|store manag|ausbildung|auszubild|werkstudent|praktik|intern(ship)?\b|(industrie|buero|aussenhandels)kaufmann|fachwirt|objektbetreuer|zum operator|location management|management candidate|zusteller|postbote|kurier|\bfahrer|kraftfahr|lagerist|lagermitarbeit|lagerhelfer|kommissionier|monteur|elektroniker\b|elektriker|maschinenbedien|anlagenfuehrer|produktionsmitarbeit|produktionshelf|schweisser|schlosser|kassier|servicekraft|reinigungskraft|flugbegleit|cabin crew/;
+const OUT = /filial|kaufmann -frau|kaufmann frau|kauffrau|residenzleitung|pflege|einrichtungsleit|mechanic\b|mechanik|mechatronike|servicetechnik|verkaeufer|area ?manager|shift manager|agenturpartner|finanzvertrieb|tierarzt|rooms division|fachinformatiker|kaeltetechnik|store manag|ausbildung|auszubild|werkstudent|schuelerpraktik|(industrie|buero|aussenhandels)kaufmann|fachwirt|objektbetreuer|zum operator|location management|management candidate|zusteller|postbote|kurier|\bfahrer|kraftfahr|lagerist|lagermitarbeit|lagerhelfer|kommissionier|monteur|elektroniker\b|elektriker|maschinenbedien|anlagenfuehrer|produktionsmitarbeit|produktionshelf|schweisser|schlosser|kassier|servicekraft|reinigungskraft|flugbegleit|cabin crew/;
 /** Verlangte Sprachen aus dem kurzen Anforderungstext und der Sprache der Anzeige */
 function needs(j: Job): string[] {
   const r = plain(j.requirements), out = new Set<string>();
@@ -92,7 +92,8 @@ export function matchJob(j: Job, p: Prefs): Match | null {
   else if (!places.length) { score += 8; con.push("Location not stated"); }
   else con.push(`Only in ${places.slice(0, 2).join(" and ")}`);
 
-  if (isTrainee(j.title)) { score += 8; pro.push("Programme for graduates"); }
+  if (isIntern(j.title)) { score += 5; pro.push("Internship"); }
+  else if (isTrainee(j.title)) { score += 8; pro.push("Programme for graduates"); }
   else if (/junior|associate/.test(t)) { score += 7; pro.push("Entry level"); }
   else score += 3;
 

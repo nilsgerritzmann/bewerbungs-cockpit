@@ -1,7 +1,7 @@
 // Offene Stellen direkt aus den öffentlichen Schnittstellen der Bewerbungssysteme, ohne Kosten. Reine Regeln ohne Deno, damit die Tests sie laden können.
 // Ein Board ist die Stellenliste einer Firma, geschrieben als "system:name", z. B. "smartrecruiters:BoschGroup". Gelesen wird nur, was die Systeme dafür dokumentiert veröffentlichen.
 import { companyKey } from "./company.ts";
-import { type Field, fieldOf } from "./fields.ts";
+import { type Field, fieldOf, isIntern } from "./fields.ts";
 import { urlKey } from "./radarrules.ts";
 
 /** Stelle aus einer Liste. text fehlt, wenn das System ihn nur einzeln liefert, dann führt detail zur Anzeige. */
@@ -123,7 +123,7 @@ export function germanCities(places: string[]): string[] | null {
   return de ? [...new Set(out)].slice(0, 12) : null;
 }
 const START = /trainee|graduate|absolvent|berufseinst|direkteinst|(?<!quer)einsteiger|young (professional|engineer)|berufsanfänger|nachwuchs|early career|\bjunior|associate consultant|entry[ -]level/i;
-const NOT = /werkstud|working student|praktik|\bintern(ship)?\b|ausbildung|auszubild|\bazubi|dual(es|er|en)? stud|\blead\b|head of|teamleit|abschlussarbeit|thesis|bachelorarbeit|masterarbeit|initiativ|talent ?pool|speculative|unsolicited|workshop|aushilf|minijob/i;
+const NOT = /werkstud|working student|sch(ü|ue)lerpraktik|ausbildung|auszubild|\bazubi|dual(es|er|en)? stud|\blead\b|head of|teamleit|abschlussarbeit|thesis|bachelorarbeit|masterarbeit|initiativ|talent ?pool|speculative|unsolicited|workshop|aushilf|minijob/i;
 // Ohne Hinweis im Titel, etwa bei "Entwicklungsingenieur": Die Anzeige lädt Absolventen selbst ein
 const WELCOME = /(auch|gerne?|oder|als|für) (\p{L}+ ){0,3}(berufseinsteiger|berufsanfänger|absolvent)|(berufseinsteiger|berufsanfänger|absolvent)[^.\n]{0,70} (willkommen|geeignet)|recent graduates?|(recent|fresh|new) graduate|graduates (are )?welcome|entry[ -]level (position|role)/iu;
 // Die Anzeige verlangt wenig Erfahrung: "erste Berufserfahrung", "0 bis 2 Jahre"
@@ -131,12 +131,12 @@ const FIRST = /erste[nr]? (\p{L}+[ -]){0,2}(berufs|praxis|arbeits)?(erfahrung|pr
 // Zahl der Jahre nur zusammen mit "Erfahrung", sonst zählte "seit 30 Jahren am Markt" mit
 const N = "(?<![\\d.,])(?<![01] ?(?:-|–|bis|to) ?)([3-9]|1\\d|drei|vier|fünf|three|four|five)\\+?(?: ?(?:-|–|bis|to) ?\\d+)? ?(?:jahre[n]?|years?)";
 const YEARS = new RegExp(`${N}[^.\\n]{0,40}(erfahrung|praxis|experience)|(erfahrung|experience)[^.\\n]{0,30}${N}|mehrjährig|langjährig|several years`, "i");
-/** Kommt nach dem Titel überhaupt in Frage? Ausgeschlossen sind nur Praktikum, Ausbildung, Leitung und Senior. */
+/** Kommt nach dem Titel überhaupt in Frage? Ausgeschlossen sind Werkstudent, Ausbildung, Leitung und Senior. */
 export const possible = (p: Posting) => { const t = String(p.title ?? ""); return !!t && !NOT.test(t) && !(/senior/i.test(t) && !/junior/i.test(t)) && (!p.senior || START.test(t)); };
 /** "sure" steht im Titel. "maybe" braucht keinen Titel wie Trainee oder Junior: Das System oder der Anzeigentext nennt den Einstieg. */
 export function entryOf(p: Posting): "sure" | "maybe" | "" {
   if (!possible(p)) return "";
-  if (START.test(p.title)) return "sure";
+  if (START.test(p.title) || isIntern(p.title)) return "sure";
   const t = p.text ?? "";
   return p.entry || WELCOME.test(t) || (FIRST.test(t) && !YEARS.test(t)) ? "maybe" : "";
 }

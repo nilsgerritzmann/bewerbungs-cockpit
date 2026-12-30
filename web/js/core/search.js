@@ -41,7 +41,7 @@ const F = {
 export const LABEL = Object.fromEntries(Object.entries(F).map(([k, v]) => [k, v[0]]));
 // Wörter, die einen ganzen Bereich meinen
 const WHOLE = { cons: "consulting consultant beratung berater", fin: "finance finanzen finanzwesen", eng: "engineering engineer ingenieur ingenieurwesen technik", tech: "it informatik computer science", ops: "operations", sci: "science naturwissenschaft" };
-export const ENTRY = { trainee: "Trainee programme", direct: "Direct entry", rot: "Rotation across areas" };
+export const ENTRY = { trainee: "Trainee programme", direct: "Direct entry", rot: "Rotation across areas", intern: "Internship" };
 export const STATES = { 1: ["Baden-Württemberg", "bw"], 2: ["Bavaria", "bayern by"], 11: ["Brandenburg", ""], 5: ["Hesse", "hessen"], 12: ["Mecklenburg-Vorpommern", "ostsee"], 6: ["Lower Saxony", "niedersachsen"], 7: ["North Rhine-Westphalia", "nrw nordrhein-westfalen nordrhein westfalen"], 8: ["Rhineland-Palatinate", "rheinland-pfalz rheinland pfalz rlp"],
   9: ["Saarland", ""], 13: ["Saxony", "sachsen"], 14: ["Saxony-Anhalt", "sachsen-anhalt"], 10: ["Schleswig-Holstein", ""], 15: ["Thuringia", "thüringen"], 3: ["Bremen state", ""], 4: ["Hamburg state", ""], 16: ["Berlin state", ""] };
 const CITY = { Munich: "münchen muenchen", Cologne: "köln koeln", Nuremberg: "nürnberg nuernberg", Hanover: "hannover", Frankfurt: "ffm frankfurt am main", "Düsseldorf": "duesseldorf dusseldorf", Berlin: "bln", Hamburg: "hh" };

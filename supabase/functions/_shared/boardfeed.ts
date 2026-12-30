@@ -3,6 +3,7 @@
 import { admin } from "./crypto.ts";
 import { type Posting, boardOf, detailText, entryOf, germanCities, readBoard, rowFrom, possible, SKIP, trim } from "./boardrules.ts";
 import { BOARDS, LIST } from "./boardlist.ts";
+import { isIntern } from "./fields.ts";
 import { DAY } from "./radarrules.ts";
 
 const EVERY = 0.9 * DAY, BATCH = 16, DETAILS = 40;
@@ -42,7 +43,7 @@ async function pull(source: string) {
   const state = must(await db.from("shared_jobs_run").select("last_run_id").eq("source", source).maybeSingle()) as any;
   const no = new Set<string>(String(state?.last_run_id ?? "").split(",").filter(Boolean));
   // Bekannte zuerst, dann sichere Treffer, der Rest zufällig, damit jede Runde andere prüft
-  const order = (p: Posting) => (known.has(p.id) && !known.get(p.id).gone_at ? 2 : 0) + (entryOf(p) === "sure" ? 1 : 0) + Math.random() / 2;
+  const order = (p: Posting) => (known.has(p.id) && !known.get(p.id).gone_at ? 2 : 0) + (entryOf(p) === "sure" ? isIntern(p.title) ? 0.5 : 1 : 0) + Math.random() / 2;
   // Ohne Text in der Liste (SmartRecruiters) entscheidet erst die einzelne Anzeige
   const can = all.filter((p) => (p.detail ? possible(p) && !no.has(p.id) : entryOf(p)) && germanCities(p.places));
   const hits = trim(can.map((p) => ({ p, k: order(p) })).sort((a, b) => b.k - a.k).map((x) => x.p));
