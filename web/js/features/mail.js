@@ -1,17 +1,17 @@
 // Mail-Scan und Vorschläge. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.209';
-import { S } from '../core/state.js?v=1.3.209';
-import { anorm } from './calendar.js?v=1.3.209';
-import { APP_WORDS, inboxQueries, mailCoMatch } from './mailquery.js?v=1.3.209';
-import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.209';
-import { PLAN_CATS } from './plan.js?v=1.3.209';
-import { renderAll, renderSugg } from './dashboard.js?v=1.3.209';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.209';
-import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.209';
-import { confKind, confMatch, noFwd, unEnt } from './mailconf.js?v=1.3.209';
-import { addRound } from './prep.js?v=1.3.209';
-import { evAdd, ndLearn } from './detail.js?v=1.3.209';
-import {local} from '../stage.js?v=1.3.209';
+import { $, PHN, days, fmtD, iso, now, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.211';
+import { S } from '../core/state.js?v=1.3.211';
+import { anorm } from './calendar.js?v=1.3.211';
+import { APP_WORDS, inboxQueries, inviteQueries, inviteSubject, mailCoMatch } from './mailquery.js?v=1.3.211';
+import { NF, eintraege, h4, mcpCall } from './assistant.js?v=1.3.211';
+import { PLAN_CATS } from './plan.js?v=1.3.211';
+import { renderAll, renderSugg } from './dashboard.js?v=1.3.211';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.211';
+import { forUser, getDb, getSample, tagged } from '../core/bridge.js?v=1.3.211';
+import { confKind, confMatch, noFwd, unEnt } from './mailconf.js?v=1.3.211';
+import { addRound } from './prep.js?v=1.3.211';
+import { evAdd, ndLearn } from './detail.js?v=1.3.211';
+import {local} from '../stage.js?v=1.3.211';
 
 /* Mail scan, at most every two hours: asks Gmail only for mails of the last 7 days that name a company on the board (mailquery.js), other mails are never loaded. Mails that belong to an application become suggestions. Already seen mails are remembered in meta/mailSeen. */
 const MAIL_REJ=/absage|leider|bedauer|nicht beruecksichtigen|nicht weiter|nicht in die engere|andere kandidat|anderen bewerber|gegen (sie|dich) entschieden|fuer andere|unfortunately|regret|not moving forward|not be moving|other candidates/;
@@ -156,7 +156,7 @@ export async function mailScan(force){
     const cut=new Date(now);cut.setDate(cut.getDate()-30);const c30=iso(cut);
     const seen={};for(const [k,v] of Object.entries(JSON.parse(JSON.stringify(doc.ids||{}))))if(v>=c30)seen[k]=v;
     const find=(query,pageSize)=>mcpCall('Gmail','search_threads',{query,pageSize,view:'THREAD_VIEW_SUMMARY'}).then(r=>(r&&r.threads)||[]);
-    const [inbox,conf]=await Promise.all([full?Promise.all(inboxQueries([...S.apps.values()].flatMap(a=>[a.company,a.tab])).map(q=>find(q,40))).then(l=>l.flat()):[],full?find(CONF_Q,30).catch(()=>[]):find(CONF_Q,30)]);
+    const [inbox,conf]=await Promise.all([full?Promise.all((names=>[...inboxQueries(names),...inviteQueries(names)])([...S.apps.values()].flatMap(a=>[a.company,a.tab])).map(q=>find(q,40))).then(l=>l.flat()):[],full?find(CONF_Q,30).catch(()=>[]):find(CONF_Q,30)]);
     try{localStorage.setItem(CONF_KEY,String(Date.now()))}catch(e){}
     const lim=Date.now()-7*864e5,fresh=[],got=new Set(),confIds=new Set(conf.map(t=>String(t.id||t.threadId||'')));
     for(const t of [...inbox,...conf])for(const m of ((t.messages&&t.messages.length)?t.messages:[t])){
@@ -164,7 +164,7 @@ export async function mailScan(force){
       const lb=(m.labelIds||[]).join(' ');if(/SENT|DRAFT/.test(lb)&&!/INBOX/.test(lb))continue;
       const d=m.date?new Date(m.date):null;if(d&&!isNaN(d)&&d.getTime()<lim)continue;
       got.add(id);
-      fresh.push({id:String(id),tid:String(t.id||t.threadId||''),from:String(m.sender||m.from||''),subject:unEnt(m.subject||t.subject),snip:unEnt(m.snippet||t.snippet).slice(0,300),date:String(m.date||''),maybe:confIds.has(String(t.id||t.threadId||''))});
+      fresh.push({id:String(id),tid:String(t.id||t.threadId||''),from:String(m.sender||m.from||''),subject:unEnt(m.subject||t.subject),snip:unEnt(m.snippet||t.snippet).slice(0,300),date:String(m.date||''),cc:[].concat(m.ccRecipients||[]).join(' '),maybe:confIds.has(String(t.id||t.threadId||''))});
     }
     const loadText=async m=>{if(m.text!==undefined||!m.tid)return;try{const c=await mailOf({threadId:m.tid,msgId:m.id});if(c){m.text=noQuote(c.text);if(c.date)m.date=c.date;if(!m.snip)m.snip=m.text.replace(/\s+/g,' ').slice(0,200)}}catch(e){}};
     const upd={},rest=[],moved=[];let nConf=0,nAsk=0;
@@ -190,11 +190,17 @@ export async function mailScan(force){
       upd[m.id]=today;
       const hay=anorm(m.from+' '+m.subject);let best=null,arch=null;
       for(const a of S.apps.values()){if(!(mailCoMatch(a.company,hay)||(a.tab&&mailCoMatch(a.tab,hay))))continue;if(a.phase==='absage'){if(!arch||(a.lastMove||'')>(arch.lastMove||''))arch=a}else if(!best||(a.lastMove||'')>(best.lastMove||''))best=a}
-      if(!best&&!arch)continue;if(S.sugg.some(x=>x.id===m.id||x.id==='mail-'+m.id))continue;
+      if(S.sugg.some(x=>x.id===m.id||x.id==='mail-'+m.id))continue;
+      /* Einladung von einem Dienstleister: die Firma steht nur im Text oder in Cc. Laufende Bewerbungen gehen vor gemerkten Stellen. */
+      let viaBody=false;
+      if(!best&&!arch&&inviteSubject(m.subject)&&nBody<16){nBody++;await loadText(m);
+        const all=anorm(m.cc+' '+(m.text||''));const rank=a=>(PRE.includes(a.phase)?'0':'1')+(a.lastMove||'');
+        for(const a of S.apps.values()){if(a.phase==='absage'||!(mailCoMatch(a.company,all)||(a.tab&&mailCoMatch(a.tab,all))))continue;if(!best||rank(a)>rank(best)){best=a;viaBody=true}}}
+      if(!best&&!arch)continue;
       const sj=m.subject.slice(0,90)||'(no subject)';const app=best||arch;
       if((app.events||[]).some(e=>e&&e.title&&e.title.includes(sj.slice(0,40))))continue;
-      if(nBody<16){nBody++;await loadText(m)}
-      cand.push({...m,sj,best,arch,company:app.company});
+      if(!viaBody&&nBody<16){nBody++;await loadText(m)}
+      cand.push({...m,sj,best,arch,viaBody,company:app.company});
     }
     /* Schritt 2, ein KI-Aufruf für alle Kandidaten */
     const ai=await mailsRead(cand);
@@ -204,6 +210,8 @@ export async function mailScan(force){
       const x=ai.get(m.id);
       let k=mailKind(anorm(m.subject+' '+(m.text||m.snip)));
       if(x&&x.art)k=x.art==='absage'?'rej':x.art==='einladung'?'inv':'mail';
+      /* Nur im Text genannt ist ein schwächerer Hinweis, er zählt nur für Einladungen. */
+      if(m.viaBody&&k!=='inv')continue;
       if(m.best&&PRE.includes(m.best.phase)&&(x&&x.art?x.art==='bestaetigung':k==='mail'&&confKind(anorm(m.subject),anorm(m.text||m.snip)))){const sg=confAsk(m.best,m),sum=String(x&&x.summary||'').trim().slice(0,700);if(sum)sg.sum=sum;await putSugg('mail-'+m.id,sg);n++;continue}
       /* Bestätigung zu einer Stelle, die schon weiter ist. Nur ein Eintrag im Verlauf. */
       if(m.best&&x&&x.art==='bestaetigung'){await putApp(m.best.id,{events:evAdd(S.apps.get(m.best.id),CONF_EV)});continue}

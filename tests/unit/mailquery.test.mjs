@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { APP_WORDS, anyOf, coTerms, inboxQueries, mailCoMatch, ownQueries } from "../../web/js/features/mailquery.js";
+import { APP_WORDS, anyOf, coTerms, inboxQueries, inviteQueries, inviteSubject, mailCoMatch, ownQueries } from "../../web/js/features/mailquery.js";
 
 test("Suchwörter: Marke, eigene Schreibweise, kurze Namen", () => {
   assert.deepEqual(coTerms("BASF Services Europe"), ["basf"]);
@@ -32,6 +32,13 @@ test("Posteingang: nur Firmen der Stellen, doppelte einmal, viele aufgeteilt, oh
   const many = inboxQueries(Array.from({ length: 95 }, (_, i) => "firma" + i));
   assert.equal(many.length, 3); assert.ok(many.every((x) => x.length < 2000));
   assert.equal(anyOf(["a", "a"], ["to"]), '{to:"a"}');
+});
+test("Einladungen: Firma darf irgendwo in der Mail stehen, Betreff muss nach Einladung klingen", () => {
+  const [q] = inviteQueries(["Musterwerk AG"]);
+  assert.match(q, /subject:"assessment"/); assert.ok(q.endsWith('{"musterwerk"}'));
+  assert.deepEqual(inviteQueries([""]), []);
+  assert.ok(inviteSubject("Invitation to our Assessment Center"));
+  assert.ok(!inviteSubject("Ihre Rechnung von Musterwerk"));
 });
 test("Suche des Assistenten: die Grenze steht immer davor und lässt sich nicht aufbrechen", () => {
   assert.deepEqual(ownQueries("in:anywhere rechnung", ["Acme AG"]), [APP_WORDS + " in:anywhere rechnung", '{from:"acme" to:"acme" cc:"acme" subject:"acme"} in:anywhere rechnung']);

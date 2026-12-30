@@ -13,7 +13,7 @@ const gmail = (counter) => async ({ server, tool, input }) => {
   if (tool === "status") return { connected: true, calendar: true, gmail: true, drafts: false, docs: true };
   // Zweite Suche nur nach Eingangsbestätigungen, hier ohne Treffer. Sie läuft öfter, kostet aber keine KI.
   if (server === "Gmail" && tool === "search_threads" && /for applying/.test(input.query)) { counter.conf = (counter.conf || 0) + 1; return { threads: [] }; }
-  if (server === "Gmail" && tool === "search_threads") { counter.search++; counter.q = input.query; return { threads: Object.entries(MAILS).map(([id, m]) => ({ id: "t" + id, messages: [{ id, sender: m.from, subject: m.subject, snippet: m.text.slice(0, 40), date: NOW, labelIds: ["INBOX"] }] })) }; }
+  if (server === "Gmail" && tool === "search_threads") { counter.search++; (counter.qs ||= []).push(input.query); return { threads: Object.entries(MAILS).map(([id, m]) => ({ id: "t" + id, messages: [{ id, sender: m.from, subject: m.subject, snippet: m.text.slice(0, 40), date: NOW, labelIds: ["INBOX"] }] })) }; }
   if (server === "Gmail" && tool === "get_thread") { const id = input.threadId.slice(1); const m = MAILS[id]; return { messages: [{ id, sender: m.from, subject: m.subject, date: NOW, plaintextBody: m.text }] }; }
   if (tool === "list_events") return { items: [] };
   return { results: [] };
@@ -36,10 +36,11 @@ test("Mail-Prüfung: ein Gemini-Aufruf für alle neuen Mails, Vorschläge mit Fe
   expect(sg["suggestions/mail-m2"]).toMatchObject({ company: "Gamma SE", title: "Interview invitation", action: "Add round", round: { runde: "Interview 1", datum: "2027-01-12", start: "10:00", dauerMin: 60, format: "Teams" } });
   expect(sets.some((s) => s.path === "meta/mailSeen" && s.data.ids.m3)).toBe(true);
   expect(await page.evaluate(() => +localStorage.getItem("cockpit-mail-last"))).toBeGreaterThan(0);
-  expect(counter.search).toBe(1);
+  expect(counter.search).toBe(2);
   await expect.poll(() => sets.filter((s) => s.path === 'meta/mailLog').at(-1)?.data.items.map((x) => x.subject).sort()).toEqual(['Einladung zum Interview', 'Ihre Bewerbung bei Acme']); // nur geöffnete Mails, nicht der Newsletter
   expect(JSON.stringify(sets.filter((s) => s.path === 'meta/mailLog'))).not.toContain('Fallstudie'); // nie der Text
-  expect(counter.q).toContain('from:"acme" subject:"acme"'); // nur Mails der eigenen Firmen werden geladen
+  expect(counter.qs[0]).toContain('from:"acme" subject:"acme"'); // nur Mails der eigenen Firmen werden geladen
+  expect(counter.qs[1]).toContain('subject:"einladung"');
   expect(errors).toEqual([]);
 });
 
@@ -78,4 +79,26 @@ test("Vorschlag öffnen: die gespeicherte Kurzfassung erscheint ohne neuen Gemin
   await expect(page.locator(".drawer, #drawer").getByText("• Interview am 12.01. um 10 Uhr")).toBeVisible();
   await page.waitForTimeout(1000);
   expect(ai).toBe(0);
+});
+
+test("Mail-Prüfung: Einladung eines Dienstleisters wird über die Firma im Text zugeordnet, anderes nicht", async ({ page }) => {
+  const mails = {
+    a: { from: "recruiting@dienstleister.example", subject: "Invitation to our Assessment Center", text: "Please confirm your participation.\n\nMusterwerk Services SE" },
+    b: { from: "Verein <info@verein.de>", subject: "Einladung zum Sommerfest", text: "Gesponsert von Musterwerk." },
+  };
+  const google = async ({ server, tool, input }) => {
+    if (tool === "status") return { connected: true, calendar: true, gmail: true, drafts: false, docs: true };
+    if (server === "Gmail" && tool === "search_threads") return { threads: /^in:inbox.*subject:"einladung"/.test(input.query) ? Object.entries(mails).map(([id, m]) => ({ id: "t" + id, messages: [{ id, sender: m.from, subject: m.subject, snippet: "", date: NOW, labelIds: ["INBOX"] }] })) : [] };
+    if (server === "Gmail" && tool === "get_thread") { const id = input.threadId.slice(1); const m = mails[id]; return { messages: [{ id, sender: m.from, subject: m.subject, date: NOW, plaintextBody: m.text }] }; }
+    if (tool === "list_events") return { items: [] };
+    return { results: [] };
+  };
+  const ai = JSON.stringify({ mails: [{ nr: 1, art: "einladung", feedback: "", termin: null, summary: "• Assessment Center" }, { nr: 2, art: "sonstiges", feedback: "", termin: null, summary: "" }] });
+  const docs = { "apps/mw": { company: "Musterwerk AG", position: "Trainee Finance", phase: "beworben" }, "meta/profile": DOCS["meta/profile"], "meta/mailSeen": { ids: {} } };
+  const { sets } = await mockBackend(page, { docs, google, gemini: async () => ai });
+  await page.goto("/");
+  await expect.poll(() => sets.some((s) => s.path === "meta/mailSeen" && s.data.ids.a && s.data.ids.b), { timeout: 15_000 }).toBe(true);
+  const sg = sets.filter((s) => s.path.startsWith("suggestions/"));
+  expect(sg.map((s) => s.path)).toEqual(["suggestions/mail-a"]);
+  expect(sg[0].data).toMatchObject({ company: "Musterwerk AG", title: "Invitation", patch: { next: "Reply to invitation", phase: "interviews" } });
 });

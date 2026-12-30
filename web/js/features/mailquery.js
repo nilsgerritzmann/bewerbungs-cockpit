@@ -22,6 +22,10 @@ export function coTerms(name,all=false){
   if(!keys.length&&!b.length){const c=anorm(n).replace(/[^a-z0-9]/g,'');return c.length<2?[]:[...new Set([c,n])]}
   const own=n.normalize('NFC').split(/[^\p{L}\p{N}'’]+/u).filter(w=>keys.includes(anorm(w).replace(/['’]/g,'')));
   return[...new Set([...b,...keys,...own])]}
+/* Einladungen kommen oft von Dienstleistern, bei denen die Firma nur im Text oder in Cc steht (etwa eine Tochterfirma oder ein Bewerbungsportal).
+   Deshalb eine zweite Suche: Einladungswort im Betreff und eine Firma irgendwo in der Mail. */
+const INV_WORDS=['einladung','invitation','invite','interview','assessment','vorstellungsgespräch','kennenlernen','hiring day','auswahltag'];
+export const inviteSubject=s=>/einladung|\binvit(?:e|ation)|interview|assessment|vorstellungsgespraech|kennenlernen|hiring day|auswahltag/.test(anorm(s));
 /* {from:"acme" subject:"acme"} trifft bei Gmail, sobald eines davon passt */
 export const anyOf=(terms,fields)=>'{'+[...new Set(terms)].flatMap(t=>fields.map(f=>f+':"'+t+'"')).join(' ')+'}';
 /* Wendungen, an denen man Mails zu einer Bewerbung auch ohne Firmennamen erkennt */
@@ -30,6 +34,10 @@ const PER=40; /* Suchwörter je Anfrage, sonst wird sie bei vielen Stellen zu la
 export function inboxQueries(names){
   const terms=[...new Set(names.flatMap(n=>coTerms(n)))],out=[];
   for(let i=0;i<terms.length;i+=PER)out.push('in:inbox newer_than:7d -category:promotions -category:social -category:forums -category:updates '+anyOf(terms.slice(i,i+PER),['from','subject']));
+  return out}
+export function inviteQueries(names){
+  const terms=[...new Set(names.flatMap(n=>coTerms(n)))],out=[];
+  for(let i=0;i<terms.length;i+=PER)out.push('in:inbox newer_than:7d -category:promotions -category:social -category:forums '+anyOf(INV_WORDS,['subject'])+' {'+terms.slice(i,i+PER).map(t=>'"'+t+'"').join(' ')+'}');
   return out}
 /* Suche des Assistenten, fest auf Bewerbungsmails begrenzt. Was Gemini als Suche schickt, verliert Klammern und OR,
    dadurch gilt die Einschränkung davor immer für alles. Davor, weil ein offenes Minus oder from: am Ende sonst auf sie wirken könnte. */
