@@ -75,6 +75,8 @@ export function fieldOf(j: { title: string; topics?: string[] | null }): { field
   if (GRADUATE.test(t) && (general || !top)) return { field: "rot", by: "title" };
   return top && !general ? { field: top, by: "topic" } : { field: "", by: "" };
 }
-export type Entry = "trainee" | "direct" | "rot";
-export const ENTRY: Entry[] = ["trainee", "direct", "rot"];
-export const entryKind = (title: string, field: string): Entry => field === "rot" ? "rot" : GRADUATE.test(plain(title)) ? "trainee" : "direct";
+/** Praktikum am Titel. "intern / extern" heißt intern im deutschen Sinn, Schülerpraktika zählen nicht. */
+export const isIntern = (title: string) => /praktik(um|a\b|ant)|praxissemester|\binternships?\b|\bintern\b(?!\s*[\/&+]\s*extern)/i.test(title) && !/sch(ü|ue)lerpraktik/i.test(title);
+export type Entry = "trainee" | "direct" | "rot" | "intern";
+export const ENTRY: Entry[] = ["trainee", "direct", "rot", "intern"];
+export const entryKind = (title: string, field: string): Entry => isIntern(title) ? "intern" : field === "rot" ? "rot" : GRADUATE.test(plain(title)) ? "trainee" : "direct";

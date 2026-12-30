@@ -13,8 +13,8 @@ test("Oberfläche und Server haben dieselben Bereiche, Fächer und Namen", () =>
 });
 
 test("Oberfläche und Server kommen bei jeder Auswahl zum selben Ergebnis", () => {
-  const titles = ["Junior Consultant", "Trainee Controlling", "Trainee Audit", "Junior Mechanical Engineer", "Trainee Vertrieb", "360° Trainee", "Junior SAP Consultant", "Junior Jurist", "Spezialist"], cities = [[], ["Munich"], ["Garching bei München", "Berlin"], ["Darmstadt"], ["Nirgendwo"]];
-  const picks = [{}, { areas: ["cons"] }, { areas: ["fin", "eng"], fields: ["audit"], no: ["mech"] }, { areas: ["law"], no: ["law"] }, { words: ["sap"] }, { places: [{ n: "Munich", km: 25 }], remote: false }, { areas: ["cons"], places: [{ s: 5 }] }, { places: [{ n: "Frankfurt", km: 50 }, { n: "Berlin", km: 0 }] }, { entry: ["trainee"] }, { entry: ["rot"], areas: ["com"] }, { hide: ["Firma"] }, { skip: ["0"] }];
+  const titles = ["Junior Consultant", "Trainee Controlling", "Trainee Audit", "Junior Mechanical Engineer", "Trainee Vertrieb", "360° Trainee", "Junior SAP Consultant", "Junior Jurist", "Spezialist", "Praktikum Controlling"], cities = [[], ["Munich"], ["Garching bei München", "Berlin"], ["Darmstadt"], ["Nirgendwo"]];
+  const picks = [{}, { areas: ["cons"] }, { areas: ["fin", "eng"], fields: ["audit"], no: ["mech"] }, { areas: ["law"], no: ["law"] }, { words: ["sap"] }, { places: [{ n: "Munich", km: 25 }], remote: false }, { areas: ["cons"], places: [{ s: 5 }] }, { places: [{ n: "Frankfurt", km: 50 }, { n: "Berlin", km: 0 }] }, { entry: ["trainee"] }, { entry: ["intern"] }, { entry: ["rot"], areas: ["com"] }, { hide: ["Firma"] }, { skip: ["0"] }];
   let n = 0, yes = 0;
   for (const p of picks) for (const [i, title] of titles.entries()) for (const c of cities) for (const remote of [0, 1]) {
     const s = pick(p), { field } = fieldOf({ title }), a = W.fits([i, title, i % 2 ? "Firma" : "Andere", c, field, entryKind(title, field), remote], s), b = fits({ id: i, title, company: i % 2 ? "Firma" : "Andere", cities: c, arrangement: remote ? "Remote" : "" }, field, pickOf({ pick: s }));

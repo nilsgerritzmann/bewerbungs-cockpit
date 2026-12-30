@@ -15,9 +15,14 @@ test("Ortsnamen auf Deutsch und Englisch sind gleich, Zusätze stören nicht", (
   assert.ok(Math.abs(km(placeOf("München"), placeOf("Hamburg")) - 612) < 10);
 });
 
-test("Filialleitung, Pflege und Praktika erscheinen nicht, Bauleitung und Mechanical schon", () => {
-  for (const title of ["Trainee zur Führungskraft - Filiale (m/w/d)", "Trainee zum/zur selbstständigen REWE-Kaufmann/-frau (m/w/d)", "Trainee Residenzleitung (m/w/d)", "Trainee Pflegedienstleitung", "Graduate Area Manager - bei Berlin", "Praktikum Consulting", "Intern Consulting", "Mechatroniker"]) assert.equal(matchJob(job({ title }), { ...prefs, tracks: [] }), null, title);
+test("Filialleitung, Pflege und Schülerpraktika erscheinen nicht, Bauleitung und Mechanical schon", () => {
+  for (const title of ["Trainee zur Führungskraft - Filiale (m/w/d)", "Trainee zum/zur selbstständigen REWE-Kaufmann/-frau (m/w/d)", "Trainee Residenzleitung (m/w/d)", "Trainee Pflegedienstleitung", "Graduate Area Manager - bei Berlin", "Schülerpraktikum Consulting", "Mechatroniker"]) assert.equal(matchJob(job({ title }), { ...prefs, tracks: [] }), null, title);
   for (const title of ["International Trainee Consulting", "Trainee Bauleitung", "Junior Mechanical Engineer", "Entwicklungsingenieur Mechatronik"]) assert.ok(matchJob(job({ title }), { ...prefs, tracks: [] }), title);
+});
+
+test("Praktika erscheinen, bei gewählter Art des Einstiegs nur mit Internship", () => {
+  for (const title of ["Praktikum Consulting", "Intern Consulting", "Internship Strategy Consulting", "Praktikant Beratung"]) { assert.equal(entryKind(title, "cons"), "intern", title); assert.ok(matchJob(job({ title }), { ...prefs, tracks: [] }).pro.includes("Internship"), title); }
+  assert.equal(entryKind("Consultant intern / extern", "cons"), "direct"); assert.equal(entryKind("International Consultant", "cons"), "direct");
 });
 
 test("Zu viel Erfahrung und fremdes Fach schließen aus, der CV senkt nur die Bewertung", () => {

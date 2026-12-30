@@ -331,7 +331,7 @@ const APP_INFO='Was die App kann\n'
   +'- Der Kalender funktioniert ohne Google, Termine liegen dann in der App. Gmail und Google Kalender sind freiwillige Extras (Settings › Extras). Erwähne sie nur, wenn danach gefragt wird, und dränge nie zum Verbinden.\n'
   +'- Mit verbundenem Google zeigt sie auch den Google Kalender, erkennt in Gmail Eingangsbestätigungen, Einladungen und Absagen und schlägt den nächsten Schritt vor. Sie verschickt keine Mails. Alles lässt sich in den Settings unter Extras einzeln abschalten, dort steht auch, welche Mails geöffnet wurden. Du und die App durchsuchen in Gmail nur Mails zu Bewerbungen.\n'
   +'- Interviewvorbereitung je Runde mit Briefing und Skill-Plan. Practice oben hat Interview stories und Mental math.\n'
-  +'- Job radar: schlägt beim Öffnen passende Einstiegsstellen in Deutschland vor (Karriereseiten der Firmen, etwa zweimal je Woche neu), in den Stufen Strong match, Good match und Worth a look. Job search in den Settings bestimmt, was erscheint, der CV nur die Reihenfolge. Nutzer wischen: links ausblenden, hoch speichern, rechts später.\n'
+  +'- Job radar: schlägt beim Öffnen passende Einstiegsstellen und Praktika in Deutschland vor (Karriereseiten der Firmen, etwa zweimal je Woche neu), in den Stufen Strong match, Good match und Worth a look. Job search in den Settings bestimmt, was erscheint, der CV nur die Reihenfolge. Nutzer wischen: links ausblenden, hoch speichern, rechts später.\n'
   +'- Settings oben hat die Seiten Account (Name, Ort, CV hochladen, Export, Daten oder Konto löschen, Abmelden, Intro-Tour), Job search und Extras. Einen eigenen KI-Schlüssel braucht niemand.';
 function asCtx(){
   const n=new Date();const m=modeInfo();
