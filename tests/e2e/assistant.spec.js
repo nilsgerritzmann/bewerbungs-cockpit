@@ -107,3 +107,42 @@ test("Assistent liest nur Bewerbungsmails: Suche fest begrenzt, fremde Threads g
   expect(opened).toEqual(["t1"]); expect(bodies.at(-1)).toContain("Dieser Thread ist gesperrt");
   await expect.poll(() => sets.filter((s) => s.path === "meta/mailLog").at(-1)?.data.items.map((x) => x.q || x.tid).sort()).toEqual(["rechnung) OR (in:anywhere", "t1"]); expect(errors).toEqual([]);
 });
+
+const PREP = { status: "idle", facts: { date: "2027-01-20T10:00" }, interviewers: [], notes: "Start up!" };
+const TWO = {
+  "meta/profile": { name: "Test Nutzer", done: true },
+  "apps/c1": { company: "Telko", tab: "Telko", position: "Consultant Strategy", phase: "interviews", next: "Interview 1 20.1. 10:00", nextDue: "2027-01-20", lastMove: TODAY, appliedAt: "2026-12-01", events: [], rounds: [{ name: "Interview 1", state: "next", prep: PREP }] },
+  "apps/t1": { company: "Telko", tab: "Telko", position: "Trainee Finance", phase: "beworben", lastMove: TODAY, events: [], rounds: [] },
+};
+
+test("Assistent: verschiebt Interview samt Vorbereitung zur anderen Stelle, mit Undo", async ({ page }) => {
+  const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+  const call = { functionCall: { name: "runde_verschieben", args: { von: "c1", nach: "t1" } } };
+  const { patches } = await mockBackend(page, { docs: TWO, gemini: async () => ({ parts: [call] }) });
+  await page.addInitScript(() => localStorage.setItem("cockpit-mail-last-3", String(Date.now())));
+  await page.goto("/"); await page.locator("#fab").click(); await page.locator("#as textarea").first().fill("Schieb das Interview von Consultant zu Trainee"); await page.locator("#asS").click();
+  await expect(page.locator("#asM")).toContainText("Interview 1 moved to Trainee Finance, old one back to Applied");
+  const last = (p) => Object.assign({}, TWO[p], ...patches.filter((s) => s.path === p).map((s) => s.patch));
+  await expect.poll(() => patches.filter((s) => s.path === "apps/c1").length).toBe(1);
+  expect(last("apps/t1")).toMatchObject({ phase: "interviews", next: "Interview 1 20.1. 10:00", nextDue: "2027-01-20", rounds: [{ name: "Interview 1", prep: PREP }] });
+  expect(last("apps/c1")).toMatchObject({ phase: "beworben", next: "", rounds: [] });
+  await page.locator("#asM").getByRole("button", { name: "Undo" }).click();
+  await expect.poll(() => last("apps/t1").rounds.length).toBe(0);
+  expect(last("apps/c1")).toMatchObject({ phase: "interviews" }); expect(last("apps/c1").rounds).toHaveLength(1); expect(last("apps/t1")).toMatchObject({ phase: "beworben", rounds: [] }); expect(errors).toEqual([]);
+});
+
+test("Assistent: meldet nicht Done, wenn nichts geändert wurde", async ({ page }) => {
+  const call = { functionCall: { name: "bewerbung_aendern", args: { id: "g1", phase: "interviews" } } };
+  const { errors, bodies, v } = await setup(page, [{ parts: [call] }, "Gamma steht schon auf Interviews, ich habe nichts geändert."]);
+  await page.evaluate(async (v) => { const m = await import("/js/features/assistant.js?v=" + v); await m.asSend("Setz Gamma auf Interviews"); }, v);
+  expect(bodies).toHaveLength(2); // vorher Schluss mit Done nach dem ersten
+  await page.locator("#fab").click(); await expect(page.locator("#asM")).toContainText("ich habe nichts geändert"); await expect(page.locator("#asM")).not.toContainText("Done.");
+  expect(errors).toEqual([]);
+});
+
+test("Assistent: ein bloßes Done ohne ausgeführten Schritt wird ersetzt", async ({ page }) => {
+  const { errors, v } = await setup(page, ["Done."]);
+  await page.evaluate(async (v) => { const m = await import("/js/features/assistant.js?v=" + v); await m.asSend("Verschieb das bitte"); }, v);
+  await page.locator("#fab").click(); await expect(page.locator("#asM")).toContainText("I did not change anything");
+  expect(errors).toEqual([]);
+});

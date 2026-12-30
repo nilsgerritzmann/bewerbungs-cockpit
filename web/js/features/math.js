@@ -1,11 +1,11 @@
 // Kopfrechnen-Trainer. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.215';
-import { $, iso, toast, today } from '../core/util.js?v=1.3.215';
-import { setDone } from './done.js?v=1.3.215';
-import { evS } from './calendar.js?v=1.3.215';
-import { closeDetail, closePop, scrimOn } from '../core/ui.js?v=1.3.215';
-import { getDb } from '../core/bridge.js?v=1.3.215';
-import { renderTop } from './board.js?v=1.3.215';
+import { S } from '../core/state.js?v=1.3.216';
+import { $, iso, toast, today } from '../core/util.js?v=1.3.216';
+import { setDone } from './done.js?v=1.3.216';
+import { evS } from './calendar.js?v=1.3.216';
+import { closeDetail, closePop, scrimOn } from '../core/ui.js?v=1.3.216';
+import { getDb } from '../core/bridge.js?v=1.3.216';
+import { renderTop } from './board.js?v=1.3.216';
 
 
 

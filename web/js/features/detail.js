@@ -1,22 +1,22 @@
 // Bewerbung im Detail. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { googleOn } from './extras.js?v=1.3.215';
-import { phaseRow } from './mobile.js?v=1.3.215';
-import { placeOf } from '../core/country.js?v=1.3.215';
-import { quietWeek } from './board.js?v=1.3.215';
-import { renderSteps } from './steps.js?v=1.3.215';
-import { S } from '../core/state.js?v=1.3.215';
-import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.215';
-import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.215';
-import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.215';
-import { PLAN_CATS, openPlan } from './plan.js?v=1.3.215';
-import { NF, eintraege, h4 } from './assistant.js?v=1.3.215';
-import { drawJob, fillAgain } from './job.js?v=1.3.215';
-import { radarSet } from './radar.js?v=1.3.215';
-import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.215';
-import { moveApp } from './drag.js?v=1.3.215';
-import { docCount, showDocs } from './files.js?v=1.3.215';
-import { fillFailed, openManual } from './manual.js?v=1.3.215';
-import { getDb } from '../core/bridge.js?v=1.3.215';
+import { googleOn } from './extras.js?v=1.3.216';
+import { phaseRow } from './mobile.js?v=1.3.216';
+import { placeOf } from '../core/country.js?v=1.3.216';
+import { quietWeek } from './board.js?v=1.3.216';
+import { renderSteps } from './steps.js?v=1.3.216';
+import { S } from '../core/state.js?v=1.3.216';
+import { $, PHN, catN, days, esc, fmtD, host, initials, toast, toastUndo, today } from '../core/util.js?v=1.3.216';
+import { closeDetail, el, scrimOn } from '../core/ui.js?v=1.3.216';
+import { openBriefing, openPrep, prepSub } from './prep.js?v=1.3.216';
+import { PLAN_CATS, openPlan } from './plan.js?v=1.3.216';
+import { NF, eintraege, h4 } from './assistant.js?v=1.3.216';
+import { drawJob, fillAgain } from './job.js?v=1.3.216';
+import { radarSet } from './radar.js?v=1.3.216';
+import { letterPanel, resumeLetters } from './coverletter.js?v=1.3.216';
+import { moveApp } from './drag.js?v=1.3.216';
+import { docCount, showDocs } from './files.js?v=1.3.216';
+import { fillFailed, openManual } from './manual.js?v=1.3.216';
+import { getDb } from '../core/bridge.js?v=1.3.216';
 
 
 /* true, wenn gespeichert. Sonst steht die Meldung schon da. */

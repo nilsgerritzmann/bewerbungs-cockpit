@@ -1,11 +1,11 @@
 // Next steps auf Today: höchstens drei Dinge, die bei den Bewerbungen gerade anstehen, das Dringendste zuerst.
 // Nur feste Regeln über gespeicherte Daten (Phase, Datum, letzter Wechsel, Stand des Anschreibens), nie KI.
 // Ein Klick öffnet nur die passende Ansicht. Was dort Gemini benutzt, startet erst der Nutzer selbst.
-import { S } from '../core/state.js?v=1.3.215';
-import { $, days, esc, today } from '../core/util.js?v=1.3.215';
-import { quietWeek } from './board.js?v=1.3.215';
-import { isIv, ndNextIdx, openDetail, openRound } from './detail.js?v=1.3.215';
-import { openReview } from './coverletter.js?v=1.3.215';
+import { S } from '../core/state.js?v=1.3.216';
+import { $, days, esc, today } from '../core/util.js?v=1.3.216';
+import { quietWeek } from './board.js?v=1.3.216';
+import { isIv, ndNextIdx, openDetail, openRound } from './detail.js?v=1.3.216';
+import { openReview } from './coverletter.js?v=1.3.216';
 
 const MAX=3;
 const AHEAD=14;  // so viele Tage vorher erscheint ein Termin
