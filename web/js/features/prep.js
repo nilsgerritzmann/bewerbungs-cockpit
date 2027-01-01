@@ -1,16 +1,16 @@
 // Interviewvorbereitung und Briefing. Aus dem früheren Hauptscript (app.js) ausgelagert, Code unverändert.
-import { S } from '../core/state.js?v=1.3.217';
-import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.217';
-import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.217';
-import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.217';
-import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.217';
-import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.217';
-import { evAdd, renderDetail } from './detail.js?v=1.3.217';
-import { invExtract, mailOf } from './mail.js?v=1.3.217';
-import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.217';
-import { startResearch } from './research.js?v=1.3.217';
-import { dropResearch } from './progress.js?v=1.3.217';
-import { jobBody } from './job.js?v=1.3.217';
+import { S } from '../core/state.js?v=1.3.219';
+import { $, errText, fmtD, host, https, initials, pad, toast, toastUndo, today } from '../core/util.js?v=1.3.219';
+import { PLAN_CATS, createPlan, openPlan, planStatus } from './plan.js?v=1.3.219';
+import { grOut, hasGr, normAns, openOverview } from './stories.js?v=1.3.219';
+import { anorm, coMatch, evList, evTime } from './calendar.js?v=1.3.219';
+import { calChanged, evId, locT, mcpCall } from './assistant.js?v=1.3.219';
+import { evAdd, renderDetail } from './detail.js?v=1.3.219';
+import { invExtract, mailOf } from './mail.js?v=1.3.219';
+import { closeDetail, drawerFocus, drawerOpen, el } from '../core/ui.js?v=1.3.219';
+import { startResearch } from './research.js?v=1.3.219';
+import { dropResearch } from './progress.js?v=1.3.219';
+import { jobBody } from './job.js?v=1.3.219';
 
 /* Kurzfassung einer Runde für den Assistenten. Das volle Briefing hat 30 bis 50 KB und sprengt die Antwort von bewerbung_lesen. */
 export function prepBrief(r){const p=r&&r.prep,o={name:r&&r.name||'',state:r&&r.state||'open'};if(!p)return o;const f=p.facts||{};

@@ -1,15 +1,15 @@
 // Freiwillige Google-Extras: was verbunden ist und das Menü am Kalender.
-import { S } from '../core/state.js?v=1.3.217';
-import { $ } from '../core/util.js?v=1.3.217';
-import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.217';
-import { getDb } from '../core/bridge.js?v=1.3.217';
-import { callGoogle } from '../google.js?v=1.3.217';
-import { openSettings } from '../settings.js?v=1.3.217';
-import { local } from '../stage.js?v=1.3.217';
-import { MOB } from './board.js?v=1.3.217';
-import { addEvent } from './calendar.js?v=1.3.217';
-import { renderAll, selDay } from './dashboard.js?v=1.3.217';
-import { sheet } from './mobile.js?v=1.3.217';
+import { S } from '../core/state.js?v=1.3.219';
+import { $ } from '../core/util.js?v=1.3.219';
+import { closeDetail, dialog, el } from '../core/ui.js?v=1.3.219';
+import { getDb } from '../core/bridge.js?v=1.3.219';
+import { callGoogle } from '../google.js?v=1.3.219';
+import { openSettings } from '../settings.js?v=1.3.219';
+import { local } from '../stage.js?v=1.3.219';
+import { MOB } from './board.js?v=1.3.219';
+import { addEvent } from './calendar.js?v=1.3.219';
+import { renderAll, selDay } from './dashboard.js?v=1.3.219';
+import { sheet } from './mobile.js?v=1.3.219';
 
 /* Der letzte Stand liegt im Browser, damit beim Laden nichts springt */
 const KEY=local('google-extras');

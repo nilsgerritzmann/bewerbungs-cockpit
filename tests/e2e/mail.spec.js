@@ -126,3 +126,28 @@ test("Mail-Prüfung: Absage mit demselben Betreff wie eine frühere Mail geht ni
   expect(sg.map((s) => s.path)).toEqual(["suggestions/mail-r1"]);
   expect(sg[0].data).toMatchObject({ company: "Acme AG", title: "Rejection?", patch: { phase: "absage" } });
 });
+
+test("Mail-Prüfung: Einladung trägt Termin und Antwortfrist ohne Klick in den Kalender ein", async ({ page }) => {
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const mail = { from: "Acme AG <jobs@acme.de>", subject: "Invitation to our Assessment Center", text: "Please confirm your participation." };
+  const created = [];
+  const google = async ({ server, tool, input }) => {
+    if (tool === "status") return { connected: true, calendar: true, gmail: true, drafts: false, docs: true };
+    if (server === "Gmail" && tool === "search_threads") return { threads: /^in:inbox/.test(input.query) ? [{ id: "ta", messages: [{ id: "a", sender: mail.from, subject: mail.subject, snippet: "", date: NOW, labelIds: ["INBOX"] }] }] : [] };
+    if (server === "Gmail" && tool === "get_thread") return { messages: [{ id: "a", sender: mail.from, subject: mail.subject, date: NOW, plaintextBody: mail.text }] };
+    if (tool === "create_event") { created.push(input); return { id: "ev" + created.length }; }
+    if (tool === "list_events") return { items: [{ id: "x", summary: "Bewerbung: Acme", start: { dateTime: day(20) + "T10:00:00" }, end: { dateTime: day(20) + "T11:00:00" } }] };
+    return { results: [] };
+  };
+  const ai = JSON.stringify({ mails: [{ nr: 1, art: "einladung", feedback: "", frist: day(4), termin: { art: "assessment", runde: "", datum: day(20), start: "", ende: "", dauerMin: 0 }, summary: "• Assessment Center" }] });
+  const docs = { "apps/acme": { company: "Acme AG", position: "Trainee", phase: "beworben" }, "meta/profile": DOCS["meta/profile"], "meta/mailSeen": { ids: {} } };
+  const { sets } = await mockBackend(page, { docs, google, gemini: async () => ai });
+  await page.goto("/");
+  await expect.poll(() => created.length, { timeout: 15_000 }).toBe(2);
+  expect(created).toMatchObject([
+    { summary: "Acme AG · Assessment Center", startTime: day(20), endTime: day(21), notificationLevel: "NONE" },
+    { summary: "Acme AG · Reply deadline", startTime: day(4), endTime: day(5) },
+  ]);
+  await expect.poll(() => sets.find((s) => s.path === "suggestions/mail-a")?.data.detail).toContain("In your calendar");
+  await expect(page.locator("body")).toContainText("Acme AG added to your calendar");
+});
