@@ -1,7 +1,7 @@
 // Kleine Meldungen unten links: Fortschritt beim Schreiben und bei Deep research, fertig, Fehler. Der Stand beim Schreiben liegt in S.letterUi, coverletter.js pflegt ihn.
-import { S } from '../core/state.js?v=1.3.218';
-import { drop, ICON, show } from '../core/notify.js?v=1.3.218';
-import { el } from '../core/ui.js?v=1.3.218';
+import { S } from '../core/state.js?v=1.3.217';
+import { drop, ICON, show } from '../core/notify.js?v=1.3.217';
+import { el } from '../core/ui.js?v=1.3.217';
 
 /* Anteil der Schritte an der Dauer. list im Lauf sagt, welche davon dran sind. */
 export const STEPS={folder:['Creating the folder',12],write:['Writing the cover letter',64],fit:['Fitting it on one page',12],pdf:['Creating the PDF',12]};

@@ -1,7 +1,7 @@
 // Eigenen Brief anpassen: Die Sätze des Bewerbers bleiben stehen, nur was an der alten Stelle oder Firma hängt, wird ausgetauscht. Entscheidung von Nils (27.12.2026), siehe README.
 // Ohne Oberfläche und Netz, sample und step kommen von außen. Ohne eigenen Brief schreibt weiter letteragent.js.
-import { addressLines, copied, goalText, groupOf, has, parseAnswer, unproven } from './letter.js?v=1.3.218';
-import { sentences } from './letteragent.js?v=1.3.218';
+import { addressLines, copied, goalText, groupOf, has, parseAnswer, unproven } from './letter.js?v=1.3.217';
+import { sentences } from './letteragent.js?v=1.3.217';
 
 const one=x=>String(x??'').replace(/\s+/g,' ').trim(),LEGAL=/\s+(gmbh|ggmbh|ag|se|kg|kgaa|eg|ohg|mbh|ltd\.?|inc\.?|llc|plc|&|co\.?)(?=\s|$)/gi;
 const FORM=/(?<!\p{L})(gmbh|ggmbh|ag|se|kg|kgaa|ohg|mbh|ltd|inc|llc|plc)(?!\p{L})/iu;
