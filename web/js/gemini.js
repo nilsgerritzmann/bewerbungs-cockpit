@@ -1,9 +1,9 @@
 // Gemini-Adapter: gleiche Aufrufform wie das bisherige `sample(prompt|messages, {tools, onText, signal})`.
 // Alle Aufrufe gehen über die Edge Function `gemini`, der Key bleibt serverseitig. Er gehört der App.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.217";
-import { fnName } from "./stage.js?v=1.3.217";
-import { renewSession, supabase } from "./db.js?v=1.3.217";
-import { failed } from "./track.js?v=1.3.217";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "../config.js?v=1.3.218";
+import { fnName } from "./stage.js?v=1.3.218";
+import { renewSession, supabase } from "./db.js?v=1.3.218";
+import { failed } from "./track.js?v=1.3.218";
 
 const MAX_STEPS = 8; // vorher 12, jeder Schritt ist ein Gemini-Aufruf
 
@@ -73,7 +73,7 @@ export async function sample(input, opts = {}) {
   const tools = opts.tools || [];
   const byName = new Map(tools.map((t) => [t.name, t]));
   let text = "";
-  const max = Math.min(opts.maxSteps || MAX_STEPS, MAX_STEPS);
+  let max = Math.min(opts.maxSteps || MAX_STEPS, MAX_STEPS);
   for (let step = 0; step < max; step++) {
     const body = { contents };
     if (tools.length) body.tools = [{ functionDeclarations: declarations(tools) }];
@@ -94,7 +94,10 @@ export async function sample(input, opts = {}) {
       const tool = byName.get(p.functionCall.name);
       let out;
       try { out = tool ? await tool.execute(p.functionCall.args || {}) : "Unbekanntes Werkzeug"; }
-      catch (e) { out = "Fehler: " + String(e && e.message || e).slice(0, 300); }
+      catch (e) {
+        out = "Fehler: " + String(e && e.message || e).slice(0, 300);
+        if (tool?.retry) max = Math.min(max + 1, MAX_STEPS); // ein abgelehnter Entwurf bekommt einen Schritt zum Verbessern
+      }
       results.push({ functionResponse: { name: p.functionCall.name, response: { result: typeof out === "string" ? out : JSON.stringify(out) } } });
     }
     contents.push({ role: "user", parts: results });

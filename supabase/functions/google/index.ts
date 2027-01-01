@@ -8,6 +8,7 @@ import { granted } from "../_shared/scopes.ts";
 import { okUrl, safeFetch } from "../_shared/safefetch.ts";
 import { overDayLimit } from "../_shared/daylimit.ts";
 import { docs } from "../_shared/docs.ts";
+import { bare, replyHead } from "../_shared/reply.ts";
 import { KnowledgeError, shared } from "../_shared/knowledge.ts";
 import { drive, DRIVE_TOOLS } from "../_shared/drive.ts";
 import { type Job, decode, itemprop, itempropPlace, jobFrom, ldJob, looksLikeJob, normJobUrl, renderedPage, sectionsFrom, wholeJob } from "../_shared/jobpage.ts";
@@ -114,20 +115,27 @@ async function gmail(uid: string, tool: string, i: any) {
     }
     case "create_draft": {
       const lines: string[] = [];
-      if (Array.isArray(i.to) && i.to.length) lines.push("To: " + i.to.map((x: unknown) => String(x).replace(/[\r\n]+/g, " ")).join(", "));
       let threadId: string | undefined;
-      if (i.replyToMessageId) {
-        const o = await gfetch(uid, `${GM}/messages/${encodeURIComponent(i.replyToMessageId)}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References`);
-        threadId = o.threadId;
-        const mid = hdr(o, "message-id");
-        if (mid) { lines.push("In-Reply-To: " + mid, "References: " + [hdr(o, "references"), mid].filter(Boolean).join(" ")); }
-      }
-      const body = btoa(String.fromCharCode(...new TextEncoder().encode(String(i.body ?? "")))).replace(/(.{76})/g, "$1\r\n");
-      lines.push("Subject: " + mime(String(i.subject ?? "")), "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", body);
-      const d = await gfetch(uid, `${GM}/drafts`, { method: "POST", body: JSON.stringify({ message: { raw: b64urlStr(lines.join("\r\n")), ...(threadId ? { threadId } : {}) } }) });
+      let head = { to: bare(Array.isArray(i.to) ? i.to.map(String) : []), cc: bare(Array.isArray(i.cc) ? i.cc.map(String) : []), subject: String(i.subject ?? "").replace(/[\r\n]+/g, " ") };
       // Mit authuser öffnet der Link das verbundene Konto, auch wenn im Browser mehrere Google-Konten angemeldet sind
       const me = await gfetch(uid, `${GM}/profile`).catch(() => null);
-      return { id: d.id, viewUrl: `https://mail.google.com/mail/${me?.emailAddress ? "?authuser=" + encodeURIComponent(me.emailAddress) : "u/0/"}#drafts?compose=${d.message?.id ?? ""}` };
+      const threading: string[] = [];
+      if (i.replyToMessageId) {
+        const o = await gfetch(uid, `${GM}/messages/${encodeURIComponent(i.replyToMessageId)}?format=metadata&metadataHeaders=Message-ID&metadataHeaders=References&metadataHeaders=From&metadataHeaders=Reply-To&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject`);
+        threadId = o.threadId;
+        const mid = hdr(o, "message-id");
+        if (mid) threading.push("In-Reply-To: " + mid, "References: " + [hdr(o, "references"), mid].filter(Boolean).join(" "));
+        // Antwort an alle: Empfänger, CC und Betreff kommen aus der Originalmail, nicht vom Sprachmodell
+        const r = replyHead({ from: hdr(o, "from"), replyTo: hdr(o, "reply-to"), to: hdr(o, "to"), cc: hdr(o, "cc"), subject: hdr(o, "subject") }, String(me?.emailAddress ?? ""), { to: head.to, cc: head.cc, noCc: i.replyAll === false });
+        head = { to: r.to, cc: r.cc, subject: r.subject || head.subject };
+      }
+      if (head.to.length) lines.push("To: " + head.to.join(", "));
+      if (head.cc.length) lines.push("Cc: " + head.cc.join(", "));
+      lines.push(...threading);
+      const body = btoa(String.fromCharCode(...new TextEncoder().encode(String(i.body ?? "")))).replace(/(.{76})/g, "$1\r\n");
+      lines.push("Subject: " + mime(head.subject), "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", body);
+      const d = await gfetch(uid, `${GM}/drafts`, { method: "POST", body: JSON.stringify({ message: { raw: b64urlStr(lines.join("\r\n")), ...(threadId ? { threadId } : {}) } }) });
+      return { id: d.id, viewUrl: `https://mail.google.com/mail/${me?.emailAddress ? "?authuser=" + encodeURIComponent(me.emailAddress) : "u/0/"}#drafts?compose=${d.message?.id ?? ""}`, ...head };
     }
   }
   throw new GoogleError("tool_error", "Unbekanntes Gmail-Werkzeug: " + tool);
